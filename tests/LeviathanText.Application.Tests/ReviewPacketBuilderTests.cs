@@ -58,11 +58,11 @@ public class ReviewPacketBuilderTests : IDisposable
                     Captures = [new NativeCapture
                     {
                         Id = captureId,
-                        Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = new Checksum { Algorithm = "sha256", Digest = new string('a', 64) } },
+                        Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = LeviathanText.Imaging.ImageDecoder.ChecksumOf(File.ReadAllBytes(image)) },
                         ImageLocation = image, WidthPx = 220, HeightPx = 120,
                     }],
                     Regions = [new NativeRegion { Id = new EntityId(EntityKind.Region, "reg-1"), FrameRef = captureId }],
-                    Lines = [line], Revisions = [l1, l2],
+                    Lines = [line with { DiplomaticRevisionId = l1.Id }], Revisions = [l1, l2],
                 }],
             }],
         };
@@ -70,7 +70,7 @@ public class ReviewPacketBuilderTests : IDisposable
         var result = ReviewPacketBuilder.Build(project, Path.Combine(_dir, "packet"));
         Assert.Equal(1, result.LineCount);
         Assert.True(File.Exists(result.IndexPath));
-        Assert.Equal("line_id,surface_id,decision,corrected_text,notes\n", File.ReadAllText(result.DecisionsPath));
+        Assert.Equal("line_id,surface_id,decision,corrected_text,notes,revision_id\n", File.ReadAllText(result.DecisionsPath));
         var html = File.ReadAllText(result.IndexPath);
         Assert.Contains("αβγ", html);
         Assert.Contains("ἀβγ", html);

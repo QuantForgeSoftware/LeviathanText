@@ -1,0 +1,11 @@
+# Checkpoint 6 disposable install, update and rollback
+
+The guarded local rehearsal installed checkpoint 5 into a fresh disposable prefix, created a separate generated SQLite canary, updated to checkpoint 6, listed the backup, refused a wrong manifest digest, restored checkpoint 5 and listed the canary through the restored CLI. The seven actual child exits were 0, 0, 0, 0, 1, 0 and 0. The digest refusal occurred before either directory moved.
+
+Checkpoint 6's 249,211,567-byte archive matched SHA-256 `81b679c289d29dff7f653ff192f4dafce33d6be631c720f80be061d65f744a3f`. Admission joined independent seal SHA-256 `d0af93150022650283171b2dbb1a64ef107a11b7c20401971df5fee1dd431657` and external smoke SHA-256 `1c357f5f89c655a38b8466a98a8625d7edb6c4e29ee9a06c0894a12b78c21432`. The smoke recorded session 72892, exit zero and chunk `53011f`. Exact archive and manifest hashes remained unchanged for checkpoints 5 and 6.
+
+Independent read-only replay matched all seven exact launch arguments, actual exits, groups, and bounded stream hashes. The active checkpoint 5 tree had 1,009 manifest payload files and five installer-added files. The retained checkpoint 6 tree had 1,032 payload files and five installer-added files. Every payload length, mode and hash matched its manifest, and both complete tree snapshots matched their final directory modes and device/inode identities. The generated canary matched its creation-time digest, passed immutable SQLite integrity, retained its one exact project at version 1, and had no sidecars.
+
+Actual owner session 40336 exited zero in chunk `3e8079`. The first read-only verification stopped on an unparseable process census row in chunk `219fed`. The second read-only verification exited zero in chunk `b70d81` and found no matching rows for the held group or the nine known PIDs. The workload did not rerun. Terminal SHA-256 is `cc3d5c4381094deb360ac6f33b8ecc312aac6f2f2398a2fac1fa1de97bf8a63a`. Exact evidence is under `.artifacts/experiments/tester-package-checkpoint6-update-rollback-source-2026-11-11/`.
+
+This verifies the selected generated local workflow on macOS arm64. No tester installation, real store, package edit, external service or shared deployment was involved.

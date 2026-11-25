@@ -47,6 +47,12 @@ Image OCR writes L0-style text/records; it does not create L1 scholarly transcri
 XML OCR accepts `auto`, `baselines` or `bbox` line types. `image segment` rejects color input;
 `image dewarp` rejects true color and does not claim full center-normalizer parity.
 
+`image binarize`, `image dewarp` and `image segment` refuse symbolic output links
+and destinations that resolve to the source path. An existing regular destination
+can be replaced. On Unix, replacement outputs are private to the writing user,
+including when the old destination had group or other access. A distinct
+hardlinked destination is replaced as a separate file, preserving the source.
+
 Image-only paths (IIIF or scanned pages without PAGE layout):
 
 ```bash
@@ -76,6 +82,10 @@ curl -X POST http://127.0.0.1:5000/api/v1/jobs -H 'Content-Type: application/jso
 
 Check jobs with `leviathan jobs list` or `GET /api/v1/jobs`; watch with
 `GET /api/v1/jobs/{id}/events` (SSE; events are advisory, the job resource is authoritative).
+If a stored job is too large to fit in the stream, the server sends
+`job.resync-required` with reason `snapshot_too_large` and closes the stream.
+The workspace fetches the current job once over REST. Use **Refresh** to
+check it again; the notice itself does not report a job outcome.
 
 Job creation accepts `priority` (0–100; higher claimed first, ties by creation time). Authenticated
 callers own the job regardless of a client-supplied `ownerId`, so quota/audit cannot be evaded by
@@ -300,10 +310,17 @@ results and remaining review requirements; no model was promoted.
   source context; also `GET /projects/{id}/word-boundaries`. It never edits witness text.
 - `export searchable-pdf <projectId> <surfaceId> <out.pdf>` — one surface; add `--all` with a
   project-level output path for one page per surface. The capture image plus invisible L1 line
-  text is placed at its source rectangle. Unplaced lines, L2, alternatives and annotations are
-  listed in the loss report; the native/TEI records remain authoritative. The API equivalent
+  text is placed at its source rectangle. Text positioned in a different known frame is omitted
+  and counted in `different-frame-lines`; it does not set the page dimensions. Unplaced lines,
+  L2, alternatives and annotations are listed in the loss report. The native/TEI records
+  remain authoritative. The API equivalent
   is `.../searchable-pdf`; add `?report=true` for `{ pdf: base64, lossReport }`.
 - Legacy import also accepts `abbyy` FineReader XML alongside ALTO and hOCR.
+  Direct PAGE, ALTO, hOCR and FineReader exports refuse known different-frame geometry
+  that the format would place under the primary capture. Use native JSON or TEI for
+  those records, or export a bundle to see which positioned members were omitted.
+  Positioned files retain valid geometry when a current L1 pointer is invalid;
+  a document comment records how many emitted lines had that reading omitted.
 - `export training` — L1-only labels, restorations excluded, uncertainty spans listed.
 - `export bundle [--images]` — zip with native JSON, training export, profile report, integrity/overlap audit,
   surface/line/fragment crosswalks, annotation CSVs, per-surface formats, searchable PDFs,
@@ -311,7 +328,9 @@ results and remaining review requirements; no model was promoted.
   placed diplomatic text without a raster background. `--images` / `?images=true` adds local source images up to
   25 MiB each and a 250 MiB total cap. The copied bytes must decode within the dimension
   limit and match a recorded SHA-256 when present. PDF backgrounds use the same verified
-  bytes. Rejected images are listed in `images-omitted.txt`.
+  bytes. Rejected images are listed in `images-omitted.txt`. A surface with known
+  incompatible positioned geometry keeps its native and other usable outputs.
+  Its `positioned-exports-omitted.json` lists the omitted ALTO, hOCR or FineReader members.
   Bundled edition HTML links to included images by relative path; it omits previews when
   images are excluded or rejected. The native project retains original paths/checksums.
 - `export lines` — line-level CSV (ids, layer, annotation count, text) for external review.
@@ -444,10 +463,19 @@ legacy URL helpers remain; those are not used by the verified browser jobs flow.
 leviathan --store pilot.db import annotations <projectId> annotations.csv
 ```
 
-Header needs `line_id,kind,start,end`; optional `gap_extent`, `alternative_text`, `hand_label`,
+Header needs `line_id,kind,start,end`; optional `gap_extent`, `estimated_scalar_count`, `alternative_text`, `hand_label`,
 `description` are honored. Rows pass through the normal annotation validation (ranges, lost-gap
 extents, alternative text) and invalid rows are reported and skipped. The exporter's CSV can be
-edited externally and re-imported; annotation ids are always minted by the server.
+edited externally and re-imported. Keep its `anchored_revision` and `retracted` columns:
+stale or invalid anchors and rows marked retracted are skipped. A valid active row is
+an explicit new annotation with a new ID. Hand-authored files without the columns
+retain the current-revision behavior.
+An estimated lost span needs its exact scalar count. Keep that field when
+editing an export. Malformed explicit counts skip the row; blank or absent
+counts do not supply an estimate.
+When an explicit anchor is present, a nonblank `surface_id` must match the
+line's surface. Duplicate anchor or retraction headers, and duplicate
+surface headers in an anchored file, refuse the file before any write.
 
 ## Bulk line-text import
 
@@ -459,7 +487,29 @@ CSV needs `line_id` and `text` columns (quoted commas/quotes/newlines supported)
 applied through the normal revision service (parent chain, provenance, conflict rules), so an
 external review/adjudication sheet can be merged without bypassing history. Unknown ids and
 empty rows are reported and skipped, never silently dropped. CSV remains lossy; the project
-document is authoritative.
+document is authoritative. An L2 row appends to that line's editorial history without
+changing its current diplomatic revision.
+
+Keep the exported `revision_id` column when editing a line export. It identifies the
+source L1 for either target layer; a stale ID causes that row to be skipped. An explicit
+blank ID is accepted only for a line with no current pointer or retained local L1.
+A legacy file without the column does not carry this precondition.
+A nonblank surface supplied with an explicit revision must match the line.
+Duplicate revision headers, or duplicate surface headers in a file declaring
+a revision column, refuse the file before any write.
+
+If the file ends inside a quoted field, contains a quote inside an unquoted
+field, or has text after a closing quote, the importer refuses the file before
+applying any row. Fix the quoting or re-export the CSV and check its rows first.
+
+The API checks write access for every row save. If it is lost before any row commits,
+the request is refused. If earlier rows committed, the result reports how many were
+applied and skipped, the one-based logical CSV record that was denied (header is
+record 1), and the number of later nonblank records that were not attempted. The
+earlier commits remain saved; check them before submitting any records again.
+If the browser reports **Import outcome unavailable**, retain the selected
+file and inspect the saved revisions first. A malformed acknowledgement
+cannot establish whether any row was committed.
 
 ## Remote model registry (admin, opt-in)
 
@@ -545,6 +595,14 @@ For known-transcription corpora, generate a self-contained review packet:
 leviathan --store review.db review packet <projectId> .artifacts/review/p01 --limit 50
 ```
 
+Use a new output directory or an existing one where `index.html` and
+`decisions.csv` are absent and `crops/` is absent or an empty ordinary directory.
+Other files in the output root stay in place. To rebuild after a partial run or
+after receiving reviewer decisions, choose a different destination.
+The packet uses the line's declared current L1. If that binding is
+absent or invalid, the crop and separate L2 reference can still be
+shown, and the current reading and correction field stay blank.
+
 Prepared known-transcription packets:
 `.artifacts/review/p01/packet-50/`, `.artifacts/review/m02a/packet-50/` and
 `.artifacts/review/m01/packet-50/`. Page imports resolve images next to the XML or in a sibling
@@ -561,7 +619,16 @@ leviathan --store review.db review apply <projectId> decisions.csv --reviewer <i
 ```
 
 `preview` validates ids/decisions and reports counts without writing; `apply` performs the ledger
-writes.
+writes. New packets carry a `revision_id` for the displayed L1 reading. Preserve that
+column on return. If a row's reading has changed or its revision ID is missing or
+invalid, preview reports it and apply skips it. A legacy CSV without the column
+still applies to the current reading, so verify the displayed text first.
+The current checkout also checks a supplied nonblank surface against the
+line when the row names an explicit revision. Preview and apply refuse
+duplicate revision headers or duplicate surface headers in a revision-bound
+file before applying decisions.
+Preview checks the current store without simulating any changes from earlier rows.
+Apply checks each row against the current state before saving it.
 
 `agree` records accept, `correct` creates a new L1 correction revision, and `unclear` /
 `not-visible` record disputes with notes. Unknown/uncorrected rows are reported and skipped.
@@ -597,8 +664,11 @@ Deleting a project is destructive and requires an explicit flag:
 
 Backup uses `VACUUM INTO` (consistent snapshot), copies the image cache and writes a
 checksum manifest. Give each backup a new directory. The completed snapshot is published
-after the copies and manifest are ready. Stop services before a coordinated database and
-image-cache snapshot. Local capture files outside the adjacent cache need their own backup.
+after the staged store passes ordinary restore verification and the cache copies and
+manifest are ready. A failed verification leaves no published backup; keep the source
+and seek maintainer review before relying on it as a recovery point. Stop services
+before a coordinated database and image-cache snapshot. Local capture files outside
+the adjacent cache need their own backup.
 Restore verifies staged copies of the SQLite database and every listed image before
 publishing. It places the database after the image replacements and rolls those changes
 back on an ordinary publication error. Use a fresh target directory for a rehearsal and
@@ -622,7 +692,9 @@ Start the API with a bootstrap admin key (optional once accounts exist):
 LeviathanText__Auth__ApiKey=… dotnet run --project src/LeviathanText.Api
 ```
 
-Requests send `Authorization: Bearer <key>`, `X-Api-Key: <key>`, or (for SSE) `?api_key=…`.
+Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. The current workspace
+job stream uses a header. The server still accepts `?api_key=…` as a compatibility
+fallback; prefer a request header.
 Roles: **reader** (GET only), **annotator** (text import/edit/ordinary jobs/exports), **reviewer**
 (+ review decisions), **admin** (+ server-file imports, user management and project deletion). The configured key is
 an admin bootstrap credential and never replaces account management. `Auth:ReadOnly=true`
@@ -718,7 +790,7 @@ Entity→project resolution scans projects, which is acceptable
 at pilot scale but not a high-throughput design. Authentication/authorization events are recorded:
 `leviathan --store pilot.db audit list` or `GET /api/v1/audit?limit=` (admin only; mutations and
 denials, never key material). The Angular workspace has an **API key panel**: paste
-a key there and every request sends `X-Api-Key` (SSE appends `?api_key=`). Reload data after
+a key there. The job watch uses `X-Api-Key` in a request header. Reload data after
 changing keys. Opt-in per-project membership, invitation panels, presence and the session API
 exist; invitation email delivery, a session UI and edit locks are not implemented.
 

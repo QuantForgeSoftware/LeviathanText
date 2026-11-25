@@ -50,7 +50,7 @@ function setupLine(withAccess = true, initialText = 'BASE') {
     annotations: jasmine.createSpy('annotations').and.returnValue(of([])), providers: () => of({ providers: [] }),
     appendRevision: jasmine.createSpy('appendRevision').and.returnValue(append), setLineOrientation: jasmine.createSpy('orientation').and.returnValue(of({})),
     recordReview: jasmine.createSpy('recordReview').and.returnValue(of({})),
-    addAnnotation: jasmine.createSpy('addAnnotation').and.returnValue(of({})), lineCropUrl: () => '/generated-crop',
+    addAnnotation: jasmine.createSpy('addAnnotation').and.returnValue(of({})),
   };
   api['forWorkspaceRequest'] = jasmine.createSpy('forWorkspaceRequest').and.returnValue(api);
   TestBed.configureTestingModule({ imports: [LineEditor], providers: [{ provide: ApiClient, useValue: api },

@@ -45,39 +45,7 @@ public sealed class ReviewService(IProjectStore store)
                 Message = "A reviewer identity is required.",
             });
 
-        var (foundProject, surface, line) = FindLine(project, lineId);
-        var revisionId = line.DiplomaticRevisionId
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.StageContractViolation,
-                Scope = lineId.ToString(),
-                Message = "Line has no diplomatic revision to review.",
-            });
-        if (surface.Revisions.All(r => r.Id != revisionId))
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = revisionId.ToString(),
-                Message = "The line's current revision is missing from the surface.",
-            });
-        var current = surface.Revisions.Where(revision => revision.Id == revisionId).Take(2).ToArray();
-        if (current.Length != 1 || current[0].ScopeId != lineId || current[0].Layer != TextLayer.L1Diplomatic
-            || project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions)
-                .Count(revision => revision.Id == revisionId) != 1)
-            throw InvalidTarget(revisionId, "The current diplomatic revision is ambiguous or belongs to another line/layer; no review was recorded.");
-        if (reviewedRevisionId is { } requested && requested != revisionId)
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.RevisionConflict,
-                Scope = lineId.ToString(),
-                Details = new Dictionary<string, string>
-                {
-                    ["requestedRevision"] = requested.ToString(),
-                    ["currentRevision"] = revisionId.ToString(),
-                },
-                RemedyHint = RemedyHint.RebaseRevision,
-                Message = "Another writer changed this line after it was opened for review; reload before recording a decision.",
-            });
+        var (foundProject, surface, revisionId) = ResolveTarget(project, lineId, reviewedRevisionId);
 
         if (outcome == ReviewOutcome.Correct && string.IsNullOrWhiteSpace(correctionText))
             throw new LeviathanException(new LeviathanError
@@ -134,6 +102,45 @@ public sealed class ReviewService(IProjectStore store)
         return (foundProject, updatedSurface, decision, correction);
     }
 
+    internal static (NativeProject Project, NativeSurface Surface, EntityId RevisionId)
+        ResolveTarget(NativeProject project, EntityId lineId, EntityId? reviewedRevisionId)
+    {
+        var (foundProject, surface, line) = FindLine(project, lineId);
+        var revisionId = line.DiplomaticRevisionId
+            ?? throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.StageContractViolation,
+                Scope = lineId.ToString(),
+                Message = "Line has no diplomatic revision to review.",
+            });
+        var current = surface.Revisions.Where(revision => revision.Id == revisionId).Take(2).ToArray();
+        if (current.Length == 0)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.InputMissing,
+                Scope = revisionId.ToString(),
+                Message = "The line's current revision is missing from the surface.",
+            });
+        if (current.Length != 1 || current[0].ScopeId != lineId || current[0].Layer != TextLayer.L1Diplomatic
+            || project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions)
+                .Count(revision => revision.Id == revisionId) != 1)
+            throw InvalidTarget(revisionId, "The current diplomatic revision is ambiguous or belongs to another line/layer; no review was recorded.");
+        if (reviewedRevisionId is { } requested && requested != revisionId)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.RevisionConflict,
+                Scope = lineId.ToString(),
+                Details = new Dictionary<string, string>
+                {
+                    ["requestedRevision"] = requested.ToString(),
+                    ["currentRevision"] = revisionId.ToString(),
+                },
+                RemedyHint = RemedyHint.RebaseRevision,
+                Message = "Another writer changed this line after it was opened for review; reload before recording a decision.",
+            });
+        return (foundProject, surface, revisionId);
+    }
+
     /// <summary>
     /// Review status describes only the current diplomatic revision. Correction counts
     /// describe provenance of that revision, independently of reviews of its new text.
@@ -147,11 +154,12 @@ public sealed class ReviewService(IProjectStore store)
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
             if (surfaceId is { } wanted && surface.Id != wanted) continue;
-            var revisions = surface.Revisions.ToDictionary(r => r.Id);
+            var revisions = surface.Revisions.ToLookup(revision => revision.Id);
 
             foreach (var line in surface.Lines)
             {
-                if (line.DiplomaticRevisionId is not { } rid || !revisions.TryGetValue(rid, out var current))
+                if (line.DiplomaticRevisionId is not { } rid
+                    || CurrentDiplomaticRevision.Resolve(revisions, line.Id, rid) is not { } current)
                     continue;
                 transcribed++;
 

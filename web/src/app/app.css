@@ -1,0 +1,26 @@
+:host { display: block; }
+.main { max-width: 1160px; padding: 1.6rem 2rem 3rem; margin: 0 auto; }
+.main > h1 { margin: 0 0 0.35rem; }
+.main > p { color: #526675; margin-top: 0; }
+.getting-started {
+  border: 1px solid #bfd4d1;
+  border-left: 4px solid #12675f;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #edf8f3 0%, #f6fafb 100%);
+  padding: 1.2rem 1.4rem;
+  margin: 1.4rem 0;
+}
+.getting-started h2 { margin-top: 0; color: #194c45; }
+.getting-started ol { margin: 0.8rem 0; padding-left: 1.6rem; }
+.getting-started li { padding: 0.25rem 0 0.25rem 0.25rem; line-height: 1.55; }
+.getting-started li::marker { color: #12675f; font-weight: 700; }
+.getting-started p { line-height: 1.55; color: #385a58; }
+.getting-started a { color: #0c5b51; font-weight: 600; text-decoration-thickness: 1px; }
+.getting-started details { background: #ffffffa6; border-color: #cbdcd6; }
+@media (max-width: 640px) {
+  .main { padding: 1rem 0.75rem 2rem; }
+  .getting-started { padding: 1rem; }
+}
+
+.main > .eyebrow { margin: 0 0 0.35rem; color: #12675f; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.subtitle { font-size: 1.05rem; }

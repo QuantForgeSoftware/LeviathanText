@@ -1,0 +1,11 @@
+# Checkpoint 5 disposable install, update and rollback
+
+The guarded local rehearsal installed checkpoint 4 into a fresh disposable prefix, created a separate generated SQLite canary through the installed CLI, updated to checkpoint 5, listed the backup, refused a wrong manifest digest, restored checkpoint 4 and listed the canary through the restored CLI. The seven actual call exits were 0, 0, 0, 0, 1, 0 and 0. The wrong digest was rejected before either install directory moved.
+
+The checkpoint 5 archive was 249,180,464 bytes with SHA-256 `fd0af5cbca60a1f0d1d6eb58536a8379b030a67b8150bff13d3d1952b9d42daf`. Its independent seal SHA-256 was `ebd0914bd335cc8d01ee70cecd0eaed877a4e2a48e0a6f55a56a6bf437e87a1f`; external smoke SHA-256 was `70e43edb312a5d5f6923126236dd96f8d9594b22a522217b87dc86690186708d`. The latter recorded actual tool session 79221, exit 0 and chunk `b0e21d`. Both immutable package archives and manifests matched exact registered hashes before and after the rehearsal.
+
+Independent read-only replay verified all seven exact launch/exit arguments, process groups and bounded stream hashes. The active checkpoint 4 tree had 994 manifest payload files plus five installer-added files. The retained checkpoint 5 tree had 1,009 payload files plus five installer-added files. Every payload hash, length and mode matched its original manifest. The complete active and retained snapshots also matched their final directory identities and tree modes. The generated canary passed immutable SQLite integrity checks, retained the same exact project row at version 1, and matched its creation-time byte digest. No SQLite sidecars remained.
+
+Captured owner tool session 48786 exited 0 in chunk `d7ecfd`. The separately executed read-only replay exited 0 in chunk `f097f2`. Its bounded filtered census found no matching row for the held group or any of the nine known PIDs. Terminal SHA-256 is `ec8810542947b3ace926b58854622cfaafc7a0a7ee65ac89d025ebd36041e548`. Exact receipts and retained trees are under `.artifacts/experiments/tester-package-checkpoint5-update-rollback-source-2026-11-11/`.
+
+The result applies to the exact local packages, generated data and macOS arm64 host. No tester install, real store, external service, package edit or shared deployment was involved.

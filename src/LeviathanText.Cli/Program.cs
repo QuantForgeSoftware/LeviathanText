@@ -8,6 +8,7 @@ using LeviathanText.Infrastructure;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using SkiaSharp;
+using System.Security.AccessControl;
 
 namespace LeviathanText.Cli;
 
@@ -34,6 +35,34 @@ public static class Program
             Console.Error.WriteLine($"error: {ex.Message}");
             return 1;
         }
+    }
+
+    private static int ImportLineText(string storePath, string[] args)
+    {
+        var layer = TextLayer.L1Diplomatic;
+        var layerSupplied = false;
+        for (var i = 4; i < args.Length; i++)
+        {
+            if (args[i].StartsWith("--layer=", StringComparison.Ordinal))
+                throw new ArgumentException("Use --layer followed by a single defined text layer.");
+            if (args[i] != "--layer") continue;
+            if (layerSupplied) throw new ArgumentException("--layer may be supplied only once.");
+            if (++i == args.Length || args[i].Contains(',')
+                || !Enum.TryParse(args[i], ignoreCase: true, out layer) || !Enum.IsDefined(layer))
+                throw new ArgumentException("--layer requires a single defined text layer.");
+            layerSupplied = true;
+        }
+
+        using var store = new LocalStore(storePath);
+        var project = new ProjectService(store).Load(EntityId.Parse(args[2], EntityKind.Collection));
+        var authorIndex = Array.IndexOf(args, "--author");
+        var author = authorIndex >= 0 && authorIndex + 1 < args.Length ? args[authorIndex + 1] : "csv-import";
+        var result = LineTextImport.Import(project, File.ReadAllText(args[3]), layer, author,
+            new TranscriptionService(store), store);
+        foreach (var row in result.Rows.Where(row => !row.Applied).Take(10))
+            Console.Error.WriteLine($"skipped {row.LineId}: {row.Reason}");
+        Console.WriteLine($"applied {result.Applied} revision(s), skipped {result.Skipped} row(s), layer {layer}");
+        return 0;
     }
 
     private static int InventoryMigration(string[] rest)
@@ -81,6 +110,7 @@ public static class Program
         {
             var database = Path.Combine(stage, "store.db");
             store.BackupTo(database);
+            LocalStore.VerifyBackupDatabase(database);
             var entries = new List<object>();
             if (files.Length > 0)
             {
@@ -151,6 +181,13 @@ public static class Program
 
         var targetDirectory = Path.GetDirectoryName(targetDb)!;
         var imagesTarget = Path.Combine(targetDirectory, "images");
+        var sourceRoot = ResolveRestoreDirectory(Path.GetFullPath(source));
+        if (IsInsideBackup(sourceRoot, ResolveRestoreDirectory(targetDirectory))
+            || (images.Count > 0 && IsInsideBackup(sourceRoot, ResolveRestoreDirectory(imagesTarget))))
+        {
+            Console.Error.WriteLine("restore target is inside the backup; choose a separate destination");
+            return 1;
+        }
         if (IsObstructedFile(targetDb) || new[] { "-wal", "-shm", "-journal" }.Any(suffix => Path.Exists(targetDb + suffix))
             || (images.Count > 0 && (File.Exists(imagesTarget) || new DirectoryInfo(imagesTarget).LinkTarget is not null
                 || images.Any(image => IsObstructedFile(Path.Combine(imagesTarget, image.Name))))))
@@ -231,6 +268,30 @@ public static class Program
         }
     }
 
+    private static bool IsInsideBackup(string root, string path)
+    {
+        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        root = Path.TrimEndingDirectorySeparator(root);
+        path = Path.TrimEndingDirectorySeparator(path);
+        return path.Equals(root, comparison)
+            || path.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, comparison);
+    }
+
+    private static string ResolveRestoreDirectory(string path, int linkDepth = 0)
+    {
+        if (linkDepth > 40) throw new IOException("Too many directory links in restore paths.");
+        var directory = new DirectoryInfo(path);
+        if (directory.Parent is not { } parent) return directory.FullName;
+
+        var canonicalParent = ResolveRestoreDirectory(parent.FullName, linkDepth);
+        var entry = new DirectoryInfo(Path.Combine(canonicalParent, directory.Name));
+        if (entry.LinkTarget is null) return entry.FullName;
+        var linked = entry.ResolveLinkTarget(returnFinalTarget: false)
+            ?? throw new IOException("Cannot resolve restore directory link.");
+        return ResolveRestoreDirectory(linked.FullName, linkDepth + 1);
+    }
+
     private static bool IsObstructedFile(string path) =>
         Directory.Exists(path) || new FileInfo(path).LinkTarget is not null;
 
@@ -289,13 +350,25 @@ public static class Program
 
         if (rest is ["migrate", "rebind-images", ..])
         {
-            if (rest.Length is not (5 or 6) || rest.Length == 6 && rest[5] != "--dry-run")
-                throw new ArgumentException("Usage: migrate rebind-images <projectId> <old-root> <new-root> [--dry-run]");
+            const string usage = "Usage: migrate rebind-images <projectId> <old-root> <new-root> [--dry-run] [--relative-base <absolute-path>]";
+            if (rest.Length < 5) throw new ArgumentException(usage);
+            var dryRun = false;
+            string? relativeBase = null;
+            for (var i = 5; i < rest.Length; i++)
+            {
+                if (rest[i] == "--dry-run" && !dryRun)
+                    dryRun = true;
+                else if (rest[i] == "--relative-base" && relativeBase is null && i + 1 < rest.Length
+                         && Path.IsPathFullyQualified(rest[i + 1]))
+                    relativeBase = rest[++i];
+                else
+                    throw new ArgumentException(usage);
+            }
             var projectId = EntityId.Parse(rest[2]);
             if (!File.Exists(storePath))
                 throw new FileNotFoundException("Capture relocation requires an existing project store.", storePath);
-            using var relocationStore = LocalStore.OpenExisting(storePath, readOnly: rest.Length == 6);
-            var report = new CaptureRelocation(relocationStore).Rebind(projectId, rest[3], rest[4], rest.Length == 6);
+            using var relocationStore = LocalStore.OpenExisting(storePath, readOnly: dryRun);
+            var report = new CaptureRelocation(relocationStore).Rebind(projectId, rest[3], rest[4], dryRun, relativeBase);
             Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(report,
                 new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             return 0;
@@ -303,6 +376,9 @@ public static class Program
 
         if (rest is ["layout", "compare", ..])
             return LayoutCompareCommand.Run(rest[2..]);
+
+        if (rest is ["import", "line-text", _, _, ..])
+            return ImportLineText(storePath, rest);
 
         using var store = new LocalStore(storePath);
         var projects = new ProjectService(store);
@@ -412,7 +488,8 @@ public static class Program
                 Console.WriteLine($"imported object {imported.Id}, surface {imported.Surfaces[0].Id}, " +
                                   $"captures {imported.Surfaces[0].Captures.Count}");
                 if (manifest.ManifestLabel is not null) Console.WriteLine($"manifest: {manifest.ManifestLabel}");
-                if (manifest.RightsStatement is not null) Console.WriteLine($"rights: {manifest.RightsStatement}");
+                if (manifest.RightsStatement is not null) Console.WriteLine($"attribution: {manifest.RightsStatement}");
+                if (manifest.RightsUri is not null) Console.WriteLine($"declared rights: {manifest.RightsUri}");
                 foreach (var warning in warnings) Console.WriteLine($"note: {warning}");
                 return 0;
             }
@@ -497,24 +574,6 @@ public static class Program
                 foreach (var row in result.Rows.Where(r => !r.Applied).Take(10))
                     Console.Error.WriteLine($"skipped {row.LineId} ({row.Kind}): {row.Reason}");
                 Console.WriteLine($"applied {result.Applied} annotation(s), skipped {result.Skipped} row(s)");
-                return 0;
-            }
-
-            case "import" when rest.Length >= 4 && rest[1] == "line-text":
-            {
-                var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
-                var layerIndex = Array.IndexOf(rest, "--layer");
-                var layer = layerIndex >= 0 && layerIndex + 1 < rest.Length
-                    ? Enum.Parse<TextLayer>(rest[layerIndex + 1], ignoreCase: true)
-                    : TextLayer.L1Diplomatic;
-                var authorIndex = Array.IndexOf(rest, "--author");
-                var author = authorIndex >= 0 && authorIndex + 1 < rest.Length ? rest[authorIndex + 1] : "csv-import";
-
-                var result = LineTextImport.Import(project, File.ReadAllText(rest[3]), layer, author,
-                    new TranscriptionService(store), store);
-                foreach (var row in result.Rows.Where(r => !r.Applied).Take(10))
-                    Console.Error.WriteLine($"skipped {row.LineId}: {row.Reason}");
-                Console.WriteLine($"applied {result.Applied} revision(s), skipped {result.Skipped} row(s), layer {layer}");
                 return 0;
             }
 
@@ -1727,14 +1786,14 @@ public static class Program
 
     private static int ImageBinarize(string input, string output)
     {
-        if (SamePath(input, output))
+        if (ImageOutputPath(input, output) is not { } destination)
         {
             Console.Error.WriteLine("refusing to overwrite the source image; choose a different output path");
             return 1;
         }
         using var decoded = ImageDecoder.Decode(input);
         using var binary = Binarization.ToBlackWhite(decoded.Bitmap);
-        SavePng(binary, output);
+        SavePng(binary, input, output, destination);
         Console.WriteLine($"binarized: {output} ({binary.Width}x{binary.Height})");
         return 0;
     }
@@ -1855,7 +1914,7 @@ public static class Program
             Array.IndexOf(args, name) is var index && index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
         var input = args[2];
         var output = args[3];
-        if (SamePath(input, output))
+        if (ImageOutputPath(input, output) is not { } destination)
         {
             Console.Error.WriteLine("refusing to overwrite the source image; choose a different output path");
             return 1;
@@ -1863,7 +1922,7 @@ public static class Program
         var targetHeight = Flag("--height") is { } heightText ? int.Parse(heightText) : 64;
         using var decoded = ImageDecoder.Decode(input);
         using var dewarped = LineDewarper.Dewarp(decoded.Bitmap, new LineDewarper.Options { TargetHeight = targetHeight });
-        SavePng(dewarped, output);
+        SavePng(dewarped, input, output, destination);
         Console.WriteLine($"dewarped: {output} ({dewarped.Width}x{dewarped.Height})");
         return 0;
     }
@@ -2041,7 +2100,7 @@ public static class Program
 
         var input = args[2];
         var output = args[3];
-        if (SamePath(input, output))
+        if (ImageOutputPath(input, output) is not { } destination)
         {
             Console.Error.WriteLine("refusing to overwrite the source image; choose a different output path");
             return 1;
@@ -2126,7 +2185,11 @@ public static class Program
                 }).ToArray(),
             }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }),
         };
-        File.WriteAllText(output, content);
+        PublishImageOutput(input, output, destination, stream =>
+        {
+            using var writer = new StreamWriter(stream, leaveOpen: true);
+            writer.Write(content);
+        });
         Console.WriteLine($"segmented: {output} ({lines.Count} lines, {format}, {result.Method})");
         return 0;
     }
@@ -2134,14 +2197,89 @@ public static class Program
     private static bool SamePath(string first, string second) =>
         string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
 
-    private static void SavePng(SKBitmap bitmap, string output)
+    private static string? ImageOutputPath(string input, string output)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(output));
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        if (SamePath(input, output)) return null;
+        var destination = CanonicalImageEntry(output);
+        if (IsObstructedFile(destination)) return null;
+
+        var source = new FileInfo(CanonicalImageEntry(input));
+        for (int hops = 0; source.LinkTarget is not null; hops++)
+        {
+            if (hops >= 40) throw new IOException("Too many symbolic links in the source image path.");
+            var linked = source.ResolveLinkTarget(returnFinalTarget: false)
+                ?? throw new IOException("Cannot resolve the source image link.");
+            source = new FileInfo(CanonicalImageEntry(linked.FullName));
+        }
+        return SamePath(source.FullName, destination) ? null : destination;
+    }
+
+    private static string CanonicalImageEntry(string path)
+    {
+        var file = new FileInfo(Path.GetFullPath(path));
+        return Path.Combine(ResolveRestoreDirectory(file.DirectoryName!), file.Name);
+    }
+
+    private static void SavePng(SKBitmap bitmap, string input, string output, string destination)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-        using var stream = File.Create(output);
-        data.SaveTo(stream);
+        PublishImageOutput(input, output, destination, data.SaveTo);
+    }
+
+    private static void PublishImageOutput(string input, string output, string destination, Action<Stream> write)
+    {
+        var parent = Path.GetDirectoryName(destination)!;
+        var staged = Path.Combine(parent, $".lt-image-{Guid.NewGuid():N}.tmp");
+        bool destinationExists = File.Exists(destination);
+        bool owned = false;
+        try
+        {
+            string? destinationDacl;
+            using (var stream = CreateImageStage(staged, destination, destinationExists, out destinationDacl))
+            {
+                owned = true;
+                write(stream);
+                stream.Flush(flushToDisk: true);
+            }
+            if (!string.Equals(ImageOutputPath(input, output), destination, StringComparison.Ordinal))
+                throw new IOException("The image output path changed before publication.");
+            if (OperatingSystem.IsWindows() && destinationExists)
+            {
+                var current = new FileInfo(destination).GetAccessControl(AccessControlSections.Access);
+                if (!string.Equals(current.GetSecurityDescriptorSddlForm(AccessControlSections.Access), destinationDacl, StringComparison.Ordinal))
+                    throw new IOException("The image output permissions changed before publication.");
+                File.Replace(staged, destination, destinationBackupFileName: null, ignoreMetadataErrors: false);
+            }
+            else
+            {
+                // Replace the directory entry. A hard link can share the source
+                // inode, which must never be opened for writing.
+                File.Move(staged, destination, overwrite: destinationExists);
+            }
+            owned = false;
+        }
+        finally
+        {
+            if (owned) File.Delete(staged);
+        }
+    }
+
+    private static FileStream CreateImageStage(string staged, string destination, bool destinationExists, out string? destinationDacl)
+    {
+        destinationDacl = null;
+        if (OperatingSystem.IsWindows() && destinationExists)
+        {
+            var security = new FileInfo(destination).GetAccessControl(AccessControlSections.Access);
+            destinationDacl = security.GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
+            return new FileInfo(staged).Create(FileMode.CreateNew, FileSystemRights.Write, FileShare.None,
+                4096, FileOptions.None, security);
+        }
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(staged, options);
     }
 
     private static (string StorePath, string[] Args) ExtractStore(string[] args)
@@ -2183,7 +2321,7 @@ public static class Program
               leviathan [--store <path>] import dir <projectId> <page-xml-dir>
               leviathan [--store <path>] import iiif <projectId> <manifest.json>
               leviathan [--store <path>] import pdf <projectId> <document.pdf> [--out <dir>] [--dpi 200] [--max-pages 500] [--text]
-              leviathan migrate rebind-images <projectId> <old-root> <new-root> [--dry-run]
+              leviathan migrate rebind-images <projectId> <old-root> <new-root> [--dry-run] [--relative-base <absolute-path>]
               leviathan migrate inventory <existing-tree> [--out <report.json|csv>] [--csv] [--limit N] [--no-hash]
               leviathan migrate import <existing-tree> <new-project-name> [--limit N] [--out <ledger.csv>] [--audit]
               leviathan validate tei <record.xml> [--schema <tei.xsd>] [--expect-schema-sha256 <hash>] [--strict]

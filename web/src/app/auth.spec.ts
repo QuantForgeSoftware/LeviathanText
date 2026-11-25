@@ -1,7 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { apiKey, authInterceptor, capturedApiKeyContext, eventsUrlWithKey, setApiKey } from './auth';
+import { apiKey, authInterceptor, capturedApiKeyContext, setApiKey } from './auth';
 
 describe('workspace auth', () => {
   let http: HttpClient;
@@ -35,7 +35,8 @@ describe('workspace auth', () => {
     request.flush([]);
 
     expect(apiKey()).toBe('secret-key');
-    expect(eventsUrlWithKey('/api/v1/jobs/j1/events')).toBe('/api/v1/jobs/j1/events?api_key=secret-key');
+    expect(request.request.url).toBe('/api/v1/projects');
+    expect(request.request.url).not.toContain('api_key');
   });
 
   it('pins the captured request credential even when shared storage changes before dispatch', () => {

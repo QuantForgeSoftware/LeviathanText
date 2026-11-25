@@ -32,6 +32,8 @@ describe('ProjectsPage (search)', () => {
     http.expectOne('/api/v1/projects').flush([{ id: 'col-1', name: 'demo' }]);
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('.next-step')?.textContent).toContain('choose a collection');
+
     const projectButton = fixture.nativeElement.querySelector('button.link') as HTMLButtonElement;
     projectButton.click();
     freshOpen(http);
@@ -48,10 +50,12 @@ describe('ProjectsPage (search)', () => {
     http.expectOne('/api/v1/sessions').flush([]);
     fixture.detectChanges();
     expect(window.location.search).toContain('project=col-1');
+    expect(fixture.nativeElement.textContent).toContain('open a surface');
 
     const input = fixture.nativeElement.querySelector('input[placeholder="word or phrase"]') as HTMLInputElement;
     input.value = 'νθρωπ';
     input.dispatchEvent(new Event('input'));
+    fixture.detectChanges(); // Apply the empty-query disabled state after typing, as the browser does.
     const searchButton = Array.from(fixture.nativeElement.querySelectorAll('button'))
       .find(b => (b as HTMLButtonElement).textContent?.includes('Search')) as HTMLButtonElement;
     searchButton.click();
@@ -69,6 +73,8 @@ describe('ProjectsPage (search)', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('ln-1');
     expect(text).toContain('ἄνθρωπος');
+    expect(text).toContain('saved revision history');
+    expect(text).toContain('revision rev-1');
   });
 });
 

@@ -381,6 +381,8 @@ public sealed class GeometryService(IProjectStore store)
 
         var currentOrder = surface.Regions.OrderBy(r => r.ReadingOrderIndex).Select(r => r.Id).ToArray();
         RequireExpectedOrder(currentOrder, expectedRegionIds, surfaceId);
+        RequireProjectOrderIdentity(existing, project.Objects.SelectMany(obj => obj.Surfaces)
+            .SelectMany(page => page.Regions).Select(region => region.Id));
 
         var index = orderedRegionIds.Select((id, position) => (id, position)).ToDictionary(p => p.id, p => p.position);
         var beforeOrder = string.Join(',', currentOrder);
@@ -457,6 +459,15 @@ public sealed class GeometryService(IProjectStore store)
             throw InvalidFrame(scope, "The stored order contains ambiguous native identities. Repair its registration explicitly before editing.");
     }
 
+    private static void RequireProjectOrderIdentity(HashSet<EntityId> touched, IEnumerable<EntityId> all)
+    {
+        if (touched.Count == 0) return;
+        var seen = new HashSet<EntityId>();
+        foreach (var id in all)
+            if (touched.Contains(id) && !seen.Add(id))
+                throw InvalidFrame(id, "An identity in the edited order is ambiguous; no native evidence was changed.");
+    }
+
     private static IReadOnlyList<EntityId> ReplaceFrameSlots(IReadOnlyList<EntityId> current,
         HashSet<EntityId> selected, IReadOnlyList<EntityId>? requested, EntityId scope)
     {
@@ -526,7 +537,8 @@ public sealed class GeometryService(IProjectStore store)
         string author = "manual-editor", IReadOnlyList<EntityId>? expectedLineIds = null)
     {
         var (surface, _) = FindRegion(project, regionId);
-        var currentOrder = surface.Lines.Where(l => l.RegionId == regionId).Select(l => l.Id).ToArray();
+        var regionLines = surface.Lines.Where(l => l.RegionId == regionId).ToArray();
+        var currentOrder = regionLines.Select(l => l.Id).ToArray();
         RequireUniqueOrder(currentOrder, regionId);
         var expected = currentOrder.ToHashSet();
         var requested = orderedLineIds?.ToHashSet() ?? [];
@@ -540,24 +552,15 @@ public sealed class GeometryService(IProjectStore store)
             });
 
         RequireExpectedOrder(currentOrder, expectedLineIds, regionId);
+        RequireProjectOrderIdentity(expected, project.Objects.SelectMany(obj => obj.Surfaces)
+            .SelectMany(page => page.Lines).Select(line => line.Id));
 
         // Rebuild the surface line list: lines of this region in the requested order,
         // other regions' lines keep their relative positions.
-        var ordered = new List<NativeLine>();
-        var requestedList = orderedLineIds.ToList();
+        var linesById = regionLines.ToDictionary(line => line.Id);
         var pointer = 0;
-        foreach (var line in surface.Lines)
-        {
-            if (line.RegionId == regionId)
-            {
-                ordered.Add(surface.Lines.Single(l => l.Id == requestedList[pointer]));
-                pointer++;
-            }
-            else
-            {
-                ordered.Add(line);
-            }
-        }
+        var ordered = surface.Lines.Select(line =>
+            line.RegionId == regionId ? linesById[orderedLineIds[pointer++]] : line).ToArray();
 
         var beforeOrder = string.Join(',', currentOrder);
         var updated = surface with
@@ -683,13 +686,14 @@ public sealed class GeometryService(IProjectStore store)
 
         var (foundProject, surface, first) = FindLine(project, firstLineId);
         RequireNoLineEvidence(surface, first);
-        var second = surface.Lines.FirstOrDefault(l => l.Id == secondLineId)
-            ?? throw new LeviathanException(new LeviathanError
+        if (!surface.Lines.Any(l => l.Id == secondLineId))
+            throw new LeviathanException(new LeviathanError
             {
                 Code = ErrorCode.InputMissing,
                 Scope = secondLineId.ToString(),
                 Message = "No such line on the first line's surface.",
             });
+        var (_, _, second) = FindLine(foundProject, secondLineId);
         RequireNoLineEvidence(surface, second);
         if (first.FrameRef != second.FrameRef)
             throw InvalidFrame(secondLineId, "Lines in different source frames cannot be merged.");
@@ -776,13 +780,22 @@ public sealed class GeometryService(IProjectStore store)
         NativeProject project, EntityId surfaceId, string editId, string author = "manual-editor")
     {
         var (foundProject, surface) = FindSurface(project, surfaceId);
-        var source = surface.GeometryEdits.FirstOrDefault(e => e.Id == editId)
-            ?? throw new LeviathanException(new LeviathanError
+        var sources = surface.GeometryEdits.Where(e => e.Id == editId).Take(2).ToArray();
+        if (sources.Length == 0)
+            throw new LeviathanException(new LeviathanError
             {
                 Code = ErrorCode.InputMissing,
                 Scope = editId,
                 Message = "No such geometry edit on this surface.",
             });
+        if (sources.Length > 1)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.StageContractViolation,
+                Scope = editId,
+                Message = "The geometry edit identity is ambiguous on this surface.",
+            });
+        var source = sources[0];
         if (source.Kind != GeometryEditKind.LineGeometry || source.LineId is not { } lineId
             || string.IsNullOrWhiteSpace(source.Before))
             throw new LeviathanException(new LeviathanError
@@ -792,21 +805,15 @@ public sealed class GeometryService(IProjectStore store)
                 Message = "Only a line-geometry edit with a recorded before-state can be restored.",
             });
 
-        var snapshot = JsonSerializer.Deserialize<LineGeometrySnapshot>(source.Before,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.StageContractViolation,
-                Scope = editId,
-                Message = "The recorded geometry snapshot is unreadable.",
-            });
-        var line = surface.Lines.FirstOrDefault(l => l.Id == lineId)
-            ?? throw new LeviathanException(new LeviathanError
+        var snapshot = ParseLineGeometrySnapshot(source.Before) ?? throw InvalidRestoreSnapshot(editId);
+        if (!surface.Lines.Any(l => l.Id == lineId))
+            throw new LeviathanException(new LeviathanError
             {
                 Code = ErrorCode.InputMissing,
                 Scope = lineId.ToString(),
                 Message = "The line no longer exists on this surface.",
             });
+        var (_, _, line) = FindLine(foundProject, lineId);
 
         var current = GeometryJson(line.Polygon, line.Baseline);
         var restored = GeometryJson(snapshot.Polygon, snapshot.Baseline);
@@ -835,6 +842,34 @@ public sealed class GeometryService(IProjectStore store)
 
     private static string GeometryJson(IReadOnlyList<PointD> polygon, IReadOnlyList<PointD> baseline) =>
         JsonSerializer.Serialize(new { polygon, baseline });
+
+    internal static LineGeometrySnapshot? ParseLineGeometrySnapshot(string json)
+    {
+        LineGeometrySnapshot? snapshot;
+        try
+        {
+            snapshot = JsonSerializer.Deserialize<LineGeometrySnapshot>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (snapshot?.Polygon is null || snapshot.Baseline is null
+            || snapshot.Polygon.Any(IsNonFinite) || snapshot.Baseline.Any(IsNonFinite))
+            return null;
+        return snapshot;
+    }
+
+    private static bool IsNonFinite(PointD point) => !double.IsFinite(point.X) || !double.IsFinite(point.Y);
+
+    private static LeviathanException InvalidRestoreSnapshot(string editId) => new(new LeviathanError
+    {
+        Code = ErrorCode.StageContractViolation,
+        Scope = editId,
+        Message = "The recorded geometry snapshot must contain polygon and baseline arrays with finite coordinates.",
+    });
 
     private static (NativeProject Project, NativeSurface Surface) FindSurface(NativeProject project, EntityId surfaceId)
     {

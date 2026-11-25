@@ -106,7 +106,7 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
         var before = Snapshot(factory, id);
         using var descriptorResponse = await client.GetAsync(route + "?path=/private/not-selected.png"); descriptorResponse.EnsureSuccessStatusCode();
         var descriptor = (await descriptorResponse.Content.ReadFromJsonAsync<CaptureDisplayDescriptor>())!;
-        Assert.Equal("unavailable", descriptor.RecordedChecksumStatus); Assert.Equal((40, 24), (descriptor.SourceWidth, descriptor.SourceHeight));
+        Assert.Equal("verified", descriptor.RecordedChecksumStatus); Assert.Equal((40, 24), (descriptor.SourceWidth, descriptor.SourceHeight));
         Assert.Equal('"' + descriptor.DerivativeId + '"', descriptorResponse.Headers.ETag!.ToString()); Assert.True(descriptorResponse.Headers.CacheControl!.NoStore);
         using var request = ImageRequest(route, descriptor.DerivativeId); using var response = await client.SendAsync(request); response.EnsureSuccessStatusCode();
         var png = await response.Content.ReadAsByteArrayAsync(); Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
@@ -114,7 +114,10 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
         using var bitmap = SKBitmap.Decode(png); Assert.Equal((descriptor.DisplayWidth, descriptor.DisplayHeight), (bitmap.Width, bitmap.Height));
         Assert.Equal(before, Snapshot(factory, id));
         using var scope = factory.Services.CreateScope(); var project = scope.ServiceProvider.GetRequiredService<LocalStore>().LoadProject(EntityId.Parse(id, EntityKind.Collection))!;
-        Assert.Empty(Assert.Single(Assert.Single(project.Objects).Surfaces).Lines);
+        var surface = Assert.Single(Assert.Single(project.Objects).Surfaces);
+        Assert.Empty(surface.Lines);
+        Assert.Equal(new Checksum { Algorithm = "sha256", Digest = Hash(File.ReadAllBytes(image)) },
+            Assert.Single(surface.Captures).Frame.ImageChecksum);
         Assert.DoesNotContain(image, await descriptorResponse.Content.ReadAsStringAsync());
     }
 

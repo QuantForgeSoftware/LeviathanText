@@ -1,0 +1,9 @@
+# Independent review of the mounted form account-switch proof
+
+The retained Chrome 157 run passed all 15 checks. Its first ten client stages match the v2 source byte for byte. After the exact annotation response was dropped, the client switched through the visible sign-in panel to generated Reader B. A fresh identity response returned 200. The original mounted editor stayed hidden and inert without visible original text or note. The client observed zero exact project reads under B during that stage.
+
+Restoring A left the same editor concealed while the fresh authenticated project response was held. After the client continued that response unchanged, the fresh project and original line reads returned 200 and the same DOM node showed the exact unresolved form. Add, discard and next-line actions remained blocked. The full run recorded one revision POST, one annotation POST, one successful annotation response dropped downstream, zero retries, zero editor mutation attempts during the switch, and zero outsider page requests.
+
+I verified the registration and separate approval, four source pins, three held helper pins, prior failure and success bindings, and all five packaged web assets. Browser receipt `c8fe335eb20a18d43295ac77297a4742bafe06d87cc1fded481a0de0c8e3ca42` matches the launcher terminal. That terminal matches the owner receipt and its five retained child exits. The root records actual tool session 46042, chunk `52290a`, exit 0 and separate host cleanup evidence. This review did not reopen credentials, profiles or the SQLite store and launched nothing.
+
+The proof covers one generated Chromium profile, a surviving editor, and this exact owner transition. The form remains inspectable under A with mutation and navigation guards. Reload recovery, arbitrary host destruction, durable outcome adjudication and machine-wide browser networking remain outside the proof.

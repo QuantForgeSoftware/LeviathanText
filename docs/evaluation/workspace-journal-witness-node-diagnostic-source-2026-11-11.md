@@ -1,0 +1,7 @@
+# Exact witness Node diagnostic source packet
+
+The source-only packet is under `.artifacts/experiments/editor-journal-witness-node-diagnostic-source-2026-11-11/`. The 30-pin registration SHA-256 is `4b89b81eb5f6eddc88d444802e749d6d05e76335561237489cefb49508760c48` and the source freeze SHA-256 is `0094bd4292600933b6d8fc0930d5045bd8da70a99d45c9083739177b4477dc88`.
+
+The supervisor binds the original candidate freeze, exact runtime files and host, retains each spawned process group, and requires readiness and a positive live RSS sample before releasing work. The child loads the store and fixture from captured hash-verified source bytes. It records relative Node monotonic timestamps after the release gate. The supervisor bounds those intervals with the independently observed elapsed visit time and checks generated storage and parse counts on an untimed attempt. A separate verifier requires a detached actual root exit and quiet observation, then checks the raw streams, receipt inventory, sample values, executed commands and aggregate denominators.
+
+Seven generated Python controls passed. Both Node arms produced identical generated output hashes using a fabricated clock, with the registered storage and parse counts. The timing entry point, actual native sampler and group lifecycle were not exercised. Independent source review, an externally pinned invocation and a cooperative quiet window are still required for execution.

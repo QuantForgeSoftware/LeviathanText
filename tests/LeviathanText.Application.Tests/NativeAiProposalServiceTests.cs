@@ -512,6 +512,47 @@ public sealed class NativeAiProposalServiceTests
         Assert.Equal(saves, fixture.Store.Saves);
     }
 
+    [Fact]
+    public async Task Long_Greek_and_astral_issue_preview_accept_keep_exact_checksums_and_reject_tamper()
+    {
+        var fixture = new Fixture(new string('α', 1023) + "𐅃" + "α\u0313\u0301β");
+        var issued = await fixture.Issue(new(0, 1), "Ω𐅃");
+        var issuedAttachment = Assert.Single(fixture.Current.Objects[0].Attachments, a => a.Role == NativeAiProposalService.IssuedRole);
+        Assert.True(issuedAttachment.Content.Length > 1024);
+        Assert.Equal(Hash(issuedAttachment.Content), issuedAttachment.Sha256);
+        Assert.True(fixture.Service.Preview(fixture.Current, [issued.Proposal.Id]).IsFullyApplicable);
+        var accepted = fixture.Service.Accept(fixture.Current, [issued.Proposal.Id], Acceptor);
+        Assert.Single(accepted.Acceptances);
+        Assert.All(fixture.Current.Objects[0].Attachments, a => Assert.Equal(Hash(a.Content), a.Sha256));
+
+        var project = fixture.Current; var obj = project.Objects[0];
+        fixture.Store.SaveProject(project with { Objects = [obj with
+        {
+            Attachments = [.. obj.Attachments.Select(a => a.Id == issuedAttachment.Id ? a with { Content = a.Content + " " } : a)],
+        }] });
+        int saves = fixture.Store.Saves;
+        var error = Assert.Throws<LeviathanException>(() => fixture.Service.GetIssued(fixture.Current, issued.Proposal.Id));
+        Assert.Equal(ErrorCode.StageContractViolation, error.Error.Code);
+        Assert.Equal("An AI record attachment is oversized or has an invalid checksum.", error.Error.Message);
+        Assert.Equal(saves, fixture.Store.Saves);
+    }
+
+    [Fact]
+    public async Task Invalid_checksum_still_precedes_invalid_JSON_without_writes()
+    {
+        var fixture = new Fixture(); var issued = await fixture.Issue(new(1, 2), "Ω");
+        var project = fixture.Current; var obj = project.Objects[0];
+        fixture.Store.SaveProject(project with { Objects = [obj with
+        {
+            Attachments = [.. obj.Attachments.Select(a => a.Role == NativeAiProposalService.IssuedRole ? a with { Content = "{" } : a)],
+        }] });
+        int saves = fixture.Store.Saves;
+        var error = Assert.Throws<LeviathanException>(() => fixture.Service.GetIssued(fixture.Current, issued.Proposal.Id));
+        Assert.Equal(ErrorCode.StageContractViolation, error.Error.Code);
+        Assert.Equal("An AI record attachment is oversized or has an invalid checksum.", error.Error.Message);
+        Assert.Equal(saves, fixture.Store.Saves);
+    }
+
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     private sealed class Fixture

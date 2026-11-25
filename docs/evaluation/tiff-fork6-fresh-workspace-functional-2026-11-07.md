@@ -1,0 +1,38 @@
+# Isolated fork6 fresh-workspace functional qualification
+
+This candidate changes only TIFF's internal fresh-inflate initialization to reuse two completely cleared private arrays while constructing fresh state objects. Production, the exact A21 owner decoder, the A20 OJPEG proposal and the A22 valid-input refusal experiment remain separate. The original A21 +26.03% large-input latency failure remains failed. No new resource/performance result or adoption is asserted.
+
+## Frozen implementation and independent source review
+
+Artifact root: `.artifacts/experiments/sec01-fork6-freshworkspace-v1/`.
+
+- `source-freeze-v1.json`: SHA256 `0afdce92b379035e7bcaa1bbef5a2a43f7ff49db7e875c99ce0f1cb52392ff84`.
+- `fork5-to-fork6.patch`: SHA256 `d561b2c9211bd9a1abae976b61e78731629a92edcb8d99d72f264ab6c45b079b`.
+- Baseline fork5 DLL: `ebf562d8d92efa6ef7d5af6287d3254f1723b7817c51ebf00747ea8cd25a5485`.
+- Candidate fork6 DLL: `3c78a7a9dfa7a53d9ee0b7ddc170956c5a3a3241fc034f448ac033a081981ce0`.
+
+Exactly four vendor files change: DeflateCodec, ZStream, Inflate and InfBlocks. Public/default initialization remains unchanged. The TIFF-only path retains only exact-sized 32,768-byte window and 4,320-int Huffman arrays, clears their entire extents, and constructs new Inflate/InfBlocks objects. Missing, freed or wrong-sized arrays fall back to original fresh allocation. There is no shared pool, ordinary reset substitution, or OJPEG/workspace-refusal policy composition. Original notices/source bytes are retained except the registered delta; isolated version/build metadata is separately pinned. The isolated build has zero errors and one pre-existing CS8981 warning. A first helper-only compile failure and its corrected build log are retained; it executed no decoder.
+
+Root independently reviewed the exact four-file patch and initialization/lifetime rules and reported no source blocker for this narrow candidate. This does not close dictionary conformance, full TIFF behavior, resource or maintenance/adoption gates.
+
+## First sequence campaign: preservation passes, conformance remains failed
+
+`sequential-admission-v1.json`, `sequential-results-v1.json` and `sequential-process-v1.json` preserve the first registered result without relabeling. Twenty-four generated vectors × three chunk modes × four engines produce 288 rows. The baseline and both fresh candidate engines pass 144/144 comparative data/return/input/output/step-trace equalities and 216/216 fresh-object/zero-workspace assertions. Candidate TIFF reuse eligibility and private cross-instance-array controls pass. The deliberately naive reset negative differs in 12 controls, including seeded malformed history. The owned child exited 1, was reaped, and source closure passed; no limit fired.
+
+The overall first result is **failed**, because three independently valid provided-dictionary controls fail in both forks. The dictionary Adler32 is `0xe7315ba9`; the existing DICT4 code sign-extends its high byte through a signed int before comparing it with positive Adler32. Both original and candidate reject that valid dictionary. No semantic fix is included in this allocation experiment. This is an independent managed-fork conformance gap, not evidence about production ImageSharp. The malformed distance control also intentionally preserves original behavior rather than claiming upstream conformance.
+
+## Separately registered low-bit dictionary extension
+
+`dictionary-extension-admission-v1.json` binds the original failed result and the unchanged exact fork binaries. `dictionary-extension-controls-v1.json` adds only dictionary-required/provided cases with Adler32 1013188257 (high bit clear), each under the same three chunk modes and three fresh engines. Python zlib independently generated and round-tripped the valid 289-byte body before managed execution.
+
+`dictionary-extension-results-v1.json` SHA256 `bdf37edbb8b993e5d07d1bf8a835d93b82259500e0c8c28d30d7c56f65fa9f15` reports all 18 rows passing: 12 comparative data/trace equalities, fresh-state checks, and all nine independently expected provided-dictionary outputs. The candidate TIFF path reuses both eligible arrays; public/default initialization continues to allocate. `dictionary-extension-process-v1.json` records owned PID 74330, exit 0, reaped, no termination limit and unchanged registered inputs. Watchdog elapsed/RSS observations are not performance acceptance.
+
+## Remaining gates
+
+The narrow fresh-initialization preservation controls pass; universal independent conformance does not. The unchanged A21 owner/runtime/fixture closures and observer-only actual-loaded assembly gate now preserve all 223 fixed acceptance/pixel/snapshot/recoverable/late-corruption outcomes without retuning. Fork5/fork6 deliberately share AssemblyVersion, so staged hashes alone were not treated as execution proof. Resource comparisons require a new prospective registration, independent review and root-approved quiet window; do not infer speed, total memory, other RIDs or production security from these generated controls.
+
+## Observer-only runtime attribution and notice bundle
+
+The initial unexecuted preload-hook draft is retained as `assembly-hook/StartupHook.pre-observer-draft.cs.txt`; root rejected preloading because it changes ordinary dependency resolution. The final hook only subscribes to AssemblyLoad, scans already loaded assemblies and records natural loads. It neither preloads nor installs a resolver. Any wrong path/hash/non-default load context fails the child. Native-only or early-refusal routes can report explicit `NotLoaded`, which is not proof of fork execution. Five separately registered generated observer controls pass (natural no-load, exact natural load, and required nonzero failures for wrong hash, wrong location and wrong load context). All five children were reaped; no TIFF decode was involved. The frozen observer/controller/source/three runtime closures and original 223-case cohort are registered in `functional-registration-v1.json` (SHA256 `eef858e417428bf0a8f9de4e41e3dc2ec9ebddf17ca5693e9e716f01caaf352c`); root bound this exact registration before execution. The subsequent campaign passed all 223 fixed A21 outcomes with no mismatch/limit; all children exited zero and were reaped. The observer recorded 176 natural exact-fork6 loads and 47 explicit NotLoaded cases. Only the 176 loaded cases establish actual fork execution. The global watchdog joined and source/runtime/fixture closures passed. Separate post-run closure rehashed registered bytes, every result/attestation, the exact notice archive and all source entries, and verified all 223 known PIDs absent; `functional-independent-closure-v1.json` records the operator check (not an independent-person review).
+
+A separate candidate-only exact source/notice archive is `.artifacts/experiments/sec01-fork6-source-notices-v1/fork6-source-notices-v1.zip`, SHA256 `f7d41efaa955dfd328f799698de83596c6d61920cd0f3d02e74d61cab4bbde65` (575,308 bytes, 178 entries). Every entry round-trips byte-for-byte. The complete 153 vendor C# source files and unchanged umbrella license remain present, with exact original zLib notice prefixes/provenance, cumulative verified-base patches and the separately pinned four-file fork5→6 delta. Seven vendor files differ cumulatively from the verified upstream base (three inherited fork5 changes plus four new allocation changes); two owned version/build files are separate. This is not a uniformly MIT/SPDX-relicensed package, a source-to-published-NuGet reproducibility proof, legal/security clearance, a relocatable qualified release or adoption. No binary or production NOTICE change is included. The fork5 archive and all previous notices/receipts remain unchanged.

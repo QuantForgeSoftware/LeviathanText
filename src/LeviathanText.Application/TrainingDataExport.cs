@@ -16,7 +16,7 @@ namespace LeviathanText.Application;
 /// - Uncertain spans (unclear/illegible/lost/alternative readings) stay in the text —
 ///   they are visible evidence — but are listed so scorers can stratify exact vs.
 ///   uncertainty spans; exact spans are the complement.
-/// - Not-yet-transcribed and empty lines are excluded with a reason.
+/// - Not-yet-transcribed, empty and invalidly bound lines are excluded with a reason.
 /// </summary>
 public static class TrainingDataExport
 {
@@ -46,11 +46,24 @@ public static class TrainingDataExport
 
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
-            var revisionById = surface.Revisions.ToDictionary(r => r.Id);
+            var revisionsById = surface.Revisions.ToLookup(revision => revision.Id);
 
             foreach (var line in surface.Lines)
             {
-                var revision = line.DiplomaticRevisionId is { } id && revisionById.TryGetValue(id, out var r) ? r : null;
+                TextRevision? revision = null;
+                if (line.DiplomaticRevisionId is { } id)
+                {
+                    var candidates = revisionsById[id];
+                    revision = candidates.FirstOrDefault();
+                    if (revision is null || candidates.Skip(1).Any()
+                        || revision.ScopeId != line.Id || revision.Layer != TextLayer.L1Diplomatic)
+                    {
+                        lines.Add(new LineExport(line.Id, null, "", "excluded",
+                            "invalid-current-l1-binding", [], [], []));
+                        excluded++;
+                        continue;
+                    }
+                }
                 var retracted = surface.AnnotationRetractions.Select(r => r.AnnotationId).ToHashSet();
                 var annotations = surface.Annotations
                     .Where(a => a.AnchoredRevisionId == (revision?.Id ?? default) && !retracted.Contains(a.Id))

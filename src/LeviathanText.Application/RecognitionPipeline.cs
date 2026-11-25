@@ -59,6 +59,9 @@ public sealed class RecognitionPipeline
         _imageResolver = imageResolver;
     }
 
+    private static IReadOnlyList<PointD> CropGeometry(NativeLine line)
+        => line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
+
     public SurfaceOutcome Run(NativeProject project, EntityId surfaceId, Options options, CancellationToken cancellation = default,
         bool persistL0 = true)
     {
@@ -93,8 +96,28 @@ public sealed class RecognitionPipeline
                 Message = "Surface has no capture to recognize against.",
             });
 
+        // This stage uses one raster for the whole surface. Refuse before the
+        // resolver or model when any crop would use a different pixel frame.
+        var placed = surface.Lines.Where(line => CropGeometry(line).Count >= 2);
+        var primaryFrame = capture.Frame?.ImageRef;
+        var firstMismatch = placed.FirstOrDefault(line =>
+            primaryFrame is not { Kind: EntityKind.Capture or EntityKind.Derivative }
+            || line.FrameRef != primaryFrame);
+        if (firstMismatch is not null)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.FrameUnregistered, Scope = firstMismatch.Id.ToString(),
+                Message = "Recognition uses the primary capture; this line has no geometry in its exact pixel frame.",
+            });
+        if (placed.Any())
+            CaptureDisplayService.ResolveCapture(project, surfaceId, capture.Id);
+
         // Remote captures (IIIF URLs) are fetched once into the checksummed cache.
-        if (!File.Exists(capture.ImageLocation) && _imageResolver is not null)
+        if (File.Exists(capture.ImageLocation))
+        {
+            ImageResolver.VerifyLocalChecksum(capture);
+        }
+        else if (_imageResolver is not null)
         {
             var resolved = _imageResolver.EnsureLocal(project, surfaceId);
             project = resolved.Project;
@@ -148,7 +171,7 @@ public sealed class RecognitionPipeline
             foreach (var line in surface.Lines)
             {
                 cancellation.ThrowIfCancellationRequested();
-                var geometry = line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
+                var geometry = CropGeometry(line);
                 if (geometry.Count < 2)
                 {
                     skippedLines.Add(line.Id); // absent geometry: explicit skip, never silent

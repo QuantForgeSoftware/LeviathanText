@@ -390,16 +390,8 @@ static (EntityId? ProjectId, bool Indirect, bool Ambiguous) ProjectScopeForMembe
 
 static (EntityId? ProjectId, bool Indirect, bool Ambiguous) ProjectScopeForJob(JobRecord job, LocalStore store)
 {
-    var target = job.BoundProjectId ?? job.Inputs.FirstOrDefault()?.Entity;
-    if (target is not { } entity) return default;
-    EntityId? project;
-    if (entity.Kind == EntityKind.Collection)
-        project = entity;
-    else if (entity.Kind is EntityKind.Surface or EntityKind.Line or EntityKind.Region or EntityKind.Annotation)
-        project = store.FindProjectForEntity(entity);
-    else
-        return default;
-    return project is { } id && store.ProjectExists(id) ? (id, false, false) : (null, false, true);
+    var scope = store.ResolveJobProject(job);
+    return (scope.ProjectId, false, scope.Unresolved);
 }
 
 static bool CanAccessJob(JobRecord job, LocalStore store, UserAccount? principal, bool membershipEnabled)
@@ -425,17 +417,33 @@ api.MapGet("projects", (ProjectService projects, LocalStore store, HttpContext h
     return Results.Ok(rows);
 });
 
-api.MapPost("projects", (ProjectService projects, LocalStore store, HttpContext http, [FromBody] CreateProjectRequest request) =>
+api.MapPost("projects", (ProjectService projects, LocalStore store, IConfiguration configuration, HttpContext http, [FromBody] CreateProjectRequest request) =>
 {
-    var project = projects.Create(request.Name, track: request.Track);
-    if (http.Items["user"] is UserAccount principal) store.AddProjectMember(project.Id, principal.Id);
-    return Results.Created($"/api/v1/projects/{project.Id}", new { id = project.Id.ToString(), name = project.Name });
+    try
+    {
+        CaptureAccessPolicy.BindCreation(http, store, configuration);
+        var project = projects.Create(request.Name, track: request.Track);
+        return Results.Created($"/api/v1/projects/{project.Id}", new { id = project.Id.ToString(), name = project.Name });
+    }
+    catch (Exception error) when (error is CaptureAccessDeniedException or NativeAiAccessDeniedException)
+    {
+        return WorkspaceWriteDenied();
+    }
 });
 
-api.MapDelete("projects/{id}", (ProjectService projects, string id) =>
+api.MapDelete("projects/{id}", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id) =>
 {
-    projects.Delete(EntityId.Parse(id, EntityKind.Collection));
-    return Results.NoContent();
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    try
+    {
+        CaptureAccessPolicy.BindAdminWrite(http, store, configuration, projectId);
+        projects.Delete(projectId);
+        return Results.NoContent();
+    }
+    catch (Exception error) when (error is CaptureAccessDeniedException or NativeAiAccessDeniedException)
+    {
+        return WorkspaceWriteDenied();
+    }
 });
 
 api.MapGet("surfaces/{surfaceId}/fragments", (ProjectService projects, string surfaceId) =>
@@ -450,7 +458,7 @@ api.MapGet("surfaces/{surfaceId}/fragments", (ProjectService projects, string su
     return Results.Ok(obj.Fragments.Where(f => f.SurfaceIds.Contains(surface)));
 });
 
-api.MapPost("surfaces/{surfaceId}/fragments", (ProjectService projects, string surfaceId,
+api.MapPost("surfaces/{surfaceId}/fragments", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId,
     [FromBody] AddFragmentRequest request) =>
 {
     var surface = EntityId.Parse(surfaceId, EntityKind.Surface);
@@ -463,9 +471,12 @@ api.MapPost("surfaces/{surfaceId}/fragments", (ProjectService projects, string s
     var ids = request.SurfaceIds?.Select(value => EntityId.Parse(value, EntityKind.Surface)).ToList()
         ?? [surface];
     if (!ids.Contains(surface)) ids.Add(surface);
-    var (_, fragment) = projects.AddFragment(project, obj.Id, request.ExternalRefs, request.Metadata, ids);
-    return Results.Created($"/api/v1/surfaces/{surfaceId}/fragments/{fragment.Id}",
-        new { id = fragment.Id.ToString(), surfaceIds = fragment.SurfaceIds.Select(s => s.ToString()) });
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, fragment) = projects.AddFragment(project, obj.Id, request.ExternalRefs, request.Metadata, ids);
+        return Results.Created($"/api/v1/surfaces/{surfaceId}/fragments/{fragment.Id}",
+            new { id = fragment.Id.ToString(), surfaceIds = fragment.SurfaceIds.Select(s => s.ToString()) });
+    });
 });
 
 api.MapGet("projects/{id}/objects/{objectId}/fragments", (ProjectService projects, string id, string objectId) =>
@@ -479,16 +490,19 @@ api.MapGet("projects/{id}/objects/{objectId}/fragments", (ProjectService project
     return Results.Ok(obj.Fragments);
 });
 
-api.MapPost("projects/{id}/objects/{objectId}/fragments", (ProjectService projects, string id,
+api.MapPost("projects/{id}/objects/{objectId}/fragments", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id,
     string objectId, [FromBody] AddFragmentRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
-    var (updated, fragment) = projects.AddFragment(project,
-        EntityId.Parse(objectId, EntityKind.PhysicalObject),
-        request.ExternalRefs, request.Metadata,
-        request.SurfaceIds?.Select(value => EntityId.Parse(value, EntityKind.Surface)).ToList());
-    return Results.Created($"/api/v1/projects/{id}/objects/{objectId}/fragments/{fragment.Id}",
-        new { id = fragment.Id.ToString(), surfaceIds = fragment.SurfaceIds.Select(s => s.ToString()), updated.Version });
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (updated, fragment) = projects.AddFragment(project,
+            EntityId.Parse(objectId, EntityKind.PhysicalObject),
+            request.ExternalRefs, request.Metadata,
+            request.SurfaceIds?.Select(value => EntityId.Parse(value, EntityKind.Surface)).ToList());
+        return Results.Created($"/api/v1/projects/{id}/objects/{objectId}/fragments/{fragment.Id}",
+            new { id = fragment.Id.ToString(), surfaceIds = fragment.SurfaceIds.Select(s => s.ToString()), updated.Version });
+    });
 });
 
 api.MapGet("projects/{id}", (ProjectService projects, string id) =>
@@ -497,7 +511,7 @@ api.MapGet("projects/{id}", (ProjectService projects, string id) =>
     return Results.Json(project, ContractJson.Options);
 });
 
-api.MapPost("projects/{id}/import-page", (ProjectService projects, string id, [FromBody] ImportPageRequest request) =>
+api.MapPost("projects/{id}/import-page", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportPageRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
 
@@ -511,14 +525,17 @@ api.MapPost("projects/{id}/import-page", (ProjectService projects, string id, [F
             Message = "Page XML path must be absolute and readable on the server host.",
         });
 
-    var (imported, unsupported) = new InterchangeService(projects).ImportPage(project, request.PageXmlPath, request.Kind ?? "page");
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        lineCount = imported.Surfaces[0].Lines.Count,
-        unsupported,
-    });
+        var (imported, unsupported) = new InterchangeService(projects).ImportPage(project, request.PageXmlPath, request.Kind ?? "page");
+        return Results.Ok(new
+        {
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            lineCount = imported.Surfaces[0].Lines.Count,
+            unsupported,
+        });
+    }, requireAdmin: true);
 });
 
 api.MapGet("projects/{id}/surfaces/{surfaceId}/diplomatic", (ProjectService projects, string id, string surfaceId) =>
@@ -603,7 +620,7 @@ api.MapGet("projects/{id}/surfaces/{surfaceId}/tei", (ProjectService projects, s
         : Results.Text(exported.Xml, "application/xml");
 });
 
-api.MapPost("projects/{id}/import-image", (ProjectService projects, string id, [FromBody] ImportImageRequest request) =>
+api.MapPost("projects/{id}/import-image", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportImageRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
     if (!Path.IsPathRooted(request.ImagePath))
@@ -614,13 +631,16 @@ api.MapPost("projects/{id}/import-image", (ProjectService projects, string id, [
             Message = "Image path must be absolute on the server host.",
         });
 
-    var imported = new InterchangeService(projects).ImportImage(project, request.ImagePath, request.Kind ?? "page");
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        captureId = imported.Surfaces[0].Captures[0].Id.ToString(),
-    });
+        var imported = new InterchangeService(projects).ImportImage(project, request.ImagePath, request.Kind ?? "page");
+        return Results.Ok(new
+        {
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            captureId = imported.Surfaces[0].Captures[0].Id.ToString(),
+        });
+    }, requireAdmin: true);
 });
 
 api.MapPost("projects/{id}/import-pdf", (ProjectService projects, string id, [FromBody] ImportPdfRequest request) =>
@@ -660,53 +680,75 @@ api.MapPost("projects/{id}/import-pdf", (ProjectService projects, string id, [Fr
     });
 });
 
-api.MapPost("projects/{id}/import-line-text", (ProjectService projects, IProjectStore store, string id, [FromBody] ImportLineTextRequest request) =>
+api.MapPost("projects/{id}/import-line-text", (ProjectService projects, IProjectStore store, HttpContext http,
+    LocalStore localStore, IConfiguration configuration, string id, [FromBody] ImportLineTextRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
     if (string.IsNullOrWhiteSpace(request.CsvText))
         throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = "csv", Message = "CSV text is empty." });
 
-    var result = LineTextImport.Import(project, request.CsvText, request.Layer,
-        string.IsNullOrWhiteSpace(request.AuthorId) ? "csv-import" : request.AuthorId,
-        new TranscriptionService(store), store);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, localStore, configuration, project.Id, () =>
     {
-        applied = result.Applied,
-        skipped = result.Skipped,
-        rows = result.Rows.Take(50),
+        var result = LineTextImport.Import(project, request.CsvText, request.Layer,
+            string.IsNullOrWhiteSpace(request.AuthorId) ? "csv-import" : request.AuthorId,
+            new TranscriptionService(store), store,
+            error => error is CaptureAccessDeniedException or NativeAiAccessDeniedException);
+        if (result.StoppedAtRow is { } stoppedAtRow)
+        {
+            if (result.Applied == 0) return WorkspaceWriteDenied();
+            return Results.Ok(new
+            {
+                applied = result.Applied,
+                skipped = result.Skipped,
+                rows = result.Rows.Take(50),
+                stopped = true,
+                stopReason = "write_access_lost",
+                stoppedAtRow,
+                unattempted = result.Unattempted,
+            });
+        }
+        return Results.Ok(new
+        {
+            applied = result.Applied,
+            skipped = result.Skipped,
+            rows = result.Rows.Take(50),
+        });
     });
 });
 
-api.MapPost("projects/{id}/import-tei", (ProjectService projects, string id, [FromBody] ImportTeiRequest request) =>
+api.MapPost("projects/{id}/import-tei", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportTeiRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
-    var interchange = new InterchangeService(projects);
-    if (request.SkipDuplicate && interchange.FindTeiDuplicate(project, File.ReadAllText(request.DocumentPath), request.Page) is { } duplicate)
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
+        var interchange = new InterchangeService(projects);
+        if (request.SkipDuplicate && interchange.FindTeiDuplicate(project, File.ReadAllText(request.DocumentPath), request.Page) is { } duplicate)
+        {
+            return Results.Ok(new
+            {
+                skipped = true,
+                objectId = duplicate.Id.ToString(),
+                surfaceId = duplicate.Surfaces[0].Id.ToString(),
+                lineCount = duplicate.Surfaces[0].Lines.Count,
+                l2Count = duplicate.Surfaces[0].Revisions.Count(r => r.Layer == TextLayer.L2Editorial),
+                attachments = duplicate.Attachments.Select(a => new { a.Id, a.Name, a.MediaType, a.Sha256, a.Role }),
+                imageUrl = (string?)null,
+                notes = Array.Empty<object>(),
+            });
+        }
+        var (imported, notes, imageUrl) = interchange
+            .ImportTei(project, request.DocumentPath, request.ImagePath, request.Kind ?? "page", request.Page);
         return Results.Ok(new
         {
-            skipped = true,
-            objectId = duplicate.Id.ToString(),
-            surfaceId = duplicate.Surfaces[0].Id.ToString(),
-            lineCount = duplicate.Surfaces[0].Lines.Count,
-            l2Count = duplicate.Surfaces[0].Revisions.Count(r => r.Layer == TextLayer.L2Editorial),
-            attachments = duplicate.Attachments.Select(a => new { a.Id, a.Name, a.MediaType, a.Sha256, a.Role }),
-            imageUrl = (string?)null,
-            notes = Array.Empty<object>(),
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            lineCount = imported.Surfaces[0].Lines.Count,
+            l2Count = imported.Surfaces[0].Revisions.Count(r => r.Layer == TextLayer.L2Editorial),
+            attachments = imported.Attachments.Select(a => new { a.Id, a.Name, a.MediaType, a.Sha256, a.Role }),
+            imageUrl,
+            notes,
         });
-    }
-    var (imported, notes, imageUrl) = interchange
-        .ImportTei(project, request.DocumentPath, request.ImagePath, request.Kind ?? "page", request.Page);
-    return Results.Ok(new
-    {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        lineCount = imported.Surfaces[0].Lines.Count,
-        l2Count = imported.Surfaces[0].Revisions.Count(r => r.Layer == TextLayer.L2Editorial),
-        attachments = imported.Attachments.Select(a => new { a.Id, a.Name, a.MediaType, a.Sha256, a.Role }),
-        imageUrl,
-        notes,
-    });
+    }, requireAdmin: true);
 });
 
 api.MapGet("projects/{id}/overlap", (ProjectService projects, string id, string? format) =>
@@ -760,19 +802,22 @@ api.MapGet("projects/{id}/attachments/{attachmentId}", (ProjectService projects,
         attachment.MediaType, attachment.Name);
 });
 
-api.MapPost("projects/{id}/import-epidoc", (ProjectService projects, string id, [FromBody] ImportEpiDocRequest request) =>
+api.MapPost("projects/{id}/import-epidoc", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportEpiDocRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
-    var (imported, notes, imageUrl) = new InterchangeService(projects)
-        .ImportEpiDoc(project, request.DocumentPath, request.ImagePath, request.Kind ?? "inscription-face");
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        lineCount = imported.Surfaces[0].Lines.Count,
-        imageUrl,
-        notes,
-    });
+        var (imported, notes, imageUrl) = new InterchangeService(projects)
+            .ImportEpiDoc(project, request.DocumentPath, request.ImagePath, request.Kind ?? "inscription-face");
+        return Results.Ok(new
+        {
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            lineCount = imported.Surfaces[0].Lines.Count,
+            imageUrl,
+            notes,
+        });
+    }, requireAdmin: true);
 });
 
 api.MapPost("surfaces/{surfaceId}/presence", (ProjectService projects, PresenceService presence,
@@ -857,7 +902,7 @@ api.MapGet("surfaces/{surfaceId}/unplaced-lines", (ProjectService projects, stri
     }));
 });
 
-api.MapPost("projects/{id}/import-legacy", (ProjectService projects, string id, [FromBody] ImportLegacyRequest request) =>
+api.MapPost("projects/{id}/import-legacy", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportLegacyRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
     if (!Path.IsPathRooted(request.DocumentPath) || !Path.IsPathRooted(request.ImagePath))
@@ -868,15 +913,18 @@ api.MapPost("projects/{id}/import-legacy", (ProjectService projects, string id, 
             Message = "Document and image paths must be absolute on the server host.",
         });
 
-    var (imported, unsupported) = new InterchangeService(projects)
-        .ImportLegacyLayout(project, request.DocumentPath, request.ImagePath, request.Format, request.Kind ?? "page");
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        lineCount = imported.Surfaces[0].Lines.Count,
-        unsupported,
-    });
+        var (imported, unsupported) = new InterchangeService(projects)
+            .ImportLegacyLayout(project, request.DocumentPath, request.ImagePath, request.Format, request.Kind ?? "page");
+        return Results.Ok(new
+        {
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            lineCount = imported.Surfaces[0].Lines.Count,
+            unsupported,
+        });
+    }, requireAdmin: true);
 });
 
 api.MapPost("projects/{id}/import-iiif", (ProjectService projects, string id, [FromBody] ImportIiifRequest request) =>
@@ -902,88 +950,111 @@ api.MapPost("projects/{id}/import-iiif", (ProjectService projects, string id, [F
     });
 });
 
-api.MapPut("lines/{lineId}/geometry", (ProjectService projects, GeometryService geometry, HttpContext http, string lineId, [FromBody] LineGeometryRequest request) =>
+api.MapPut("lines/{lineId}/geometry", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] LineGeometryRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
 
-    var (_, _, line) = geometry.SetLineGeometry(project, lineEntityId, request.Polygon, request.Baseline,
-        MutationAttribution.Actor(http, request.AuthorId), request.ExpectedGeometry);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        lineId = line.Id.ToString(),
-        polygon = line.Polygon,
-        baseline = line.Baseline,
+        var (_, _, line) = geometry.SetLineGeometry(project, lineEntityId, request.Polygon, request.Baseline,
+            MutationAttribution.Actor(http, request.AuthorId), request.ExpectedGeometry);
+        return Results.Ok(new
+        {
+            lineId = line.Id.ToString(),
+            polygon = line.Polygon,
+            baseline = line.Baseline,
+        });
     });
 });
 
-api.MapPut("lines/{lineId}/orientation", (ProjectService projects, GeometryService geometry, HttpContext http, string lineId, [FromBody] OrientationRequest request) =>
+api.MapPut("lines/{lineId}/orientation", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] OrientationRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
 
-    var (_, _, line) = geometry.SetLineOrientation(project, lineEntityId,
-        request.Direction, request.Script, MutationAttribution.Actor(http, request.AuthorId));
-    return Results.Ok(new { lineId = line.Id.ToString(), direction = line.Direction, script = line.Script });
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, _, line) = geometry.SetLineOrientation(project, lineEntityId,
+            request.Direction, request.Script, MutationAttribution.Actor(http, request.AuthorId));
+        return Results.Ok(new { lineId = line.Id.ToString(), direction = line.Direction, script = line.Script });
+    });
 });
 
-api.MapPut("regions/{regionId}/orientation", (ProjectService projects, GeometryService geometry, HttpContext http, string regionId, [FromBody] OrientationRequest request) =>
+api.MapPut("regions/{regionId}/orientation", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string regionId, [FromBody] OrientationRequest request) =>
 {
     var regionEntityId = EntityId.Parse(regionId, EntityKind.Region);
     var project = projects.LoadProjectForRegion(regionEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = regionId, Message = "Region not found in any project." });
 
-    var (_, _, region) = geometry.SetRegionOrientation(project, regionEntityId,
-        request.Direction, request.Script, MutationAttribution.Actor(http, request.AuthorId));
-    return Results.Ok(new { regionId = region.Id.ToString(), direction = region.Direction, script = region.Script });
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, _, region) = geometry.SetRegionOrientation(project, regionEntityId,
+            request.Direction, request.Script, MutationAttribution.Actor(http, request.AuthorId));
+        return Results.Ok(new { regionId = region.Id.ToString(), direction = region.Direction, script = region.Script });
+    });
 });
 
-api.MapPost("surfaces/{surfaceId}/lines", (ProjectService projects, GeometryService geometry, HttpContext http, string surfaceId, [FromBody] AddLineRequest request) =>
+api.MapPost("surfaces/{surfaceId}/lines", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, [FromBody] AddLineRequest request) =>
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     var project = projects.LoadProjectForSurface(surfaceEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
 
-    var (_, _, line) = geometry.AddLine(project, surfaceEntityId, request.Polygon, request.Baseline,
-        request.RegionId, MutationAttribution.Actor(http, request.AuthorId));
-    return Results.Created($"/api/v1/lines/{line.Id}", new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        lineId = line.Id.ToString(),
-        regionId = line.RegionId.ToString(),
-        polygon = line.Polygon,
-        baseline = line.Baseline,
+        var (_, _, line) = geometry.AddLine(project, surfaceEntityId, request.Polygon, request.Baseline,
+            request.RegionId, MutationAttribution.Actor(http, request.AuthorId));
+        return Results.Created($"/api/v1/lines/{line.Id}", new
+        {
+            lineId = line.Id.ToString(),
+            regionId = line.RegionId.ToString(),
+            polygon = line.Polygon,
+            baseline = line.Baseline,
+        });
     });
 });
 
-api.MapPost("lines/{lineId}/split", (ProjectService projects, GeometryService geometry, HttpContext http, string lineId, [FromBody] SplitLineRequest request) =>
+api.MapPost("lines/{lineId}/split", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] SplitLineRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
-    var (_, _, top, bottom) = geometry.SplitLine(project, lineEntityId, request.Y, MutationAttribution.Actor(http, request.AuthorId));
-    return Results.Ok(new { topLineId = top.Id.ToString(), bottomLineId = bottom.Id.ToString() });
+
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, _, top, bottom) = geometry.SplitLine(project, lineEntityId, request.Y, MutationAttribution.Actor(http, request.AuthorId));
+        return Results.Ok(new { topLineId = top.Id.ToString(), bottomLineId = bottom.Id.ToString() });
+    });
 });
 
-api.MapPost("lines/{lineId}/merge", (ProjectService projects, GeometryService geometry, HttpContext http, string lineId, [FromBody] MergeLinesRequest request) =>
+api.MapPost("lines/{lineId}/merge", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] MergeLinesRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
-    var (_, _, merged) = geometry.MergeLines(project, lineEntityId,
-        EntityId.Parse(request.OtherLineId, EntityKind.Line), MutationAttribution.Actor(http, request.AuthorId));
-    return Results.Ok(new { lineId = merged.Id.ToString() });
+
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, _, merged) = geometry.MergeLines(project, lineEntityId,
+            EntityId.Parse(request.OtherLineId, EntityKind.Line), MutationAttribution.Actor(http, request.AuthorId));
+        return Results.Ok(new { lineId = merged.Id.ToString() });
+    });
 });
 
-api.MapDelete("lines/{lineId}", (ProjectService projects, GeometryService geometry, HttpContext http, string lineId, string? author) =>
+api.MapDelete("lines/{lineId}", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, string? author) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
 
-    geometry.DeleteLine(project, lineEntityId, MutationAttribution.Actor(http, author));
-    return Results.NoContent();
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        geometry.DeleteLine(project, lineEntityId, MutationAttribution.Actor(http, author));
+        return Results.NoContent();
+    });
 });
 
 api.MapGet("surfaces/{surfaceId}/geometry-history", (ProjectService projects, string surfaceId) =>
@@ -996,33 +1067,40 @@ api.MapGet("surfaces/{surfaceId}/geometry-history", (ProjectService projects, st
 });
 
 api.MapPost("surfaces/{surfaceId}/geometry-history/{editId}/restore", (ProjectService projects,
-    GeometryService geometry, HttpContext http, string surfaceId, string editId, [FromBody] RestoreGeometryRequest? request) =>
+    GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, string editId, [FromBody] RestoreGeometryRequest? request) =>
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     var project = projects.LoadProjectForSurface(surfaceEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
-    var (_, surface, edit) = geometry.RestoreLineGeometry(project, surfaceEntityId, editId,
-        MutationAttribution.Actor(http, request?.AuthorId));
-    return Results.Ok(new
+
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        editId = edit.Id,
-        surfaceId = surface.Id.ToString(),
-        lineId = edit.LineId?.ToString(),
+        var (_, surface, edit) = geometry.RestoreLineGeometry(project, surfaceEntityId, editId,
+            MutationAttribution.Actor(http, request?.AuthorId));
+        return Results.Ok(new
+        {
+            editId = edit.Id,
+            surfaceId = surface.Id.ToString(),
+            lineId = edit.LineId?.ToString(),
+        });
     });
 });
 
-api.MapPut("surfaces/{surfaceId}/reading-order", (ProjectService projects, GeometryService geometry, HttpContext http, string surfaceId, [FromBody] ReadingOrderRequest request) =>
+api.MapPut("surfaces/{surfaceId}/reading-order", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, [FromBody] ReadingOrderRequest request) =>
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     var project = projects.LoadProjectForSurface(surfaceEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
 
-    var (_, surface) = geometry.SetReadingOrder(project, surfaceEntityId, request.RegionIds,
-        MutationAttribution.Actor(http, request.AuthorId), request.ExpectedRegionIds);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        surfaceId = surface.Id.ToString(),
-        order = surface.Regions.OrderBy(r => r.ReadingOrderIndex).Select(r => r.Id.ToString()),
+        var (_, surface) = geometry.SetReadingOrder(project, surfaceEntityId, request.RegionIds,
+            MutationAttribution.Actor(http, request.AuthorId), request.ExpectedRegionIds);
+        return Results.Ok(new
+        {
+            surfaceId = surface.Id.ToString(),
+            order = surface.Regions.OrderBy(r => r.ReadingOrderIndex).Select(r => r.Id.ToString()),
+        });
     });
 });
 
@@ -1255,35 +1333,41 @@ api.MapGet("projects/{id}/training-export", (ProjectService projects, string id)
     return Results.Content(TrainingDataExport.ToJson(TrainingDataExport.Export(project)), "application/json");
 });
 
-api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometryService geometry, HttpContext http, string regionId, [FromBody] LineOrderRequest request) =>
+api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string regionId, [FromBody] LineOrderRequest request) =>
 {
     var regionEntityId = EntityId.Parse(regionId, EntityKind.Region);
     var project = projects.LoadProjectForRegion(regionEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = regionId, Message = "Region not found in any project." });
 
-    var (_, surface) = geometry.SetLineOrder(project, regionEntityId, request.LineIds,
-        MutationAttribution.Actor(http, request.AuthorId), request.ExpectedLineIds);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        regionId = regionId,
-        order = surface.Lines.Where(l => l.RegionId == regionEntityId).Select(l => l.Id.ToString()),
+        var (_, surface) = geometry.SetLineOrder(project, regionEntityId, request.LineIds,
+            MutationAttribution.Actor(http, request.AuthorId), request.ExpectedLineIds);
+        return Results.Ok(new
+        {
+            regionId = regionId,
+            order = surface.Lines.Where(l => l.RegionId == regionEntityId).Select(l => l.Id.ToString()),
+        });
     });
 });
 
-api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, LayoutService layout, LayoutModelRegistry models, string surfaceId, bool? columns, bool? rtlColumns) =>
+api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, LayoutService layout, LayoutModelRegistry models, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, bool? columns, bool? rtlColumns) =>
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     var project = projects.LoadProjectForSurface(surfaceEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
 
     var surface = project.Objects.SelectMany(o => o.Surfaces).Single(s => s.Id == surfaceEntityId);
-    var outcome = layout.Detect(project, surfaceEntityId, model: models.Resolve(surface.Kind),
-        detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        surfaceId = outcome.Surface.Id.ToString(),
-        lineCount = outcome.LineCount,
-        method = outcome.Method,
+        var outcome = layout.Detect(project, surfaceEntityId, model: models.Resolve(surface.Kind),
+            detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false);
+        return Results.Ok(new
+        {
+            surfaceId = outcome.Surface.Id.ToString(),
+            lineCount = outcome.LineCount,
+            method = outcome.Method,
+        });
     });
 });
 
@@ -1294,11 +1378,9 @@ api.MapGet("lines/{lineId}", (ProjectService projects, TranscriptionService tran
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
-    var history = transcription.RevisionHistory(project, lineEntityId, TextLayer.L1Diplomatic);
-    var all = transcription.AllRevisions(project, lineEntityId);
-    var surfaceForReviews = project.Objects.SelectMany(o => o.Surfaces).Single(s => s.Lines.Any(l => l.Id == lineEntityId));
-    var lineRecord = surfaceForReviews.Lines.Single(l => l.Id == lineEntityId);
-    var reviews = surfaceForReviews.ReviewDecisions
+    var (surface, lineRecord, current, all) = transcription.ReadLine(project, lineEntityId);
+    var history = all.Where(revision => revision.Layer == TextLayer.L1Diplomatic);
+    var reviews = surface.ReviewDecisions
         .Where(d => d.LineId == lineEntityId)
         .OrderBy(d => d.At)
         .Select(d => new
@@ -1314,7 +1396,8 @@ api.MapGet("lines/{lineId}", (ProjectService projects, TranscriptionService tran
     return Results.Ok(new
     {
         line = lineId,
-        diplomatic = history.LastOrDefault()?.Text,
+        diplomatic = current?.Text,
+        currentDiplomaticRevisionId = current?.Id.ToString(),
         direction = lineRecord.Direction,
         script = lineRecord.Script,
         reviews,
@@ -1342,8 +1425,16 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
-    var surface = project.Objects.SelectMany(o => o.Surfaces).Single(s => s.Lines.Any(l => l.Id == lineEntityId));
-    var line = surface.Lines.Single(l => l.Id == lineEntityId);
+    var matches = project.Objects.SelectMany(obj => obj.Surfaces)
+        .SelectMany(surface => surface.Lines.Where(line => line.Id == lineEntityId)
+            .Select(line => (Surface: surface, Line: line))).Take(2).ToArray();
+    if (matches.Length != 1)
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = lineId,
+            Message = "The line identity is missing or ambiguous; repair its native registration before cropping.",
+        });
+    var (surface, line) = matches[0];
     var geometry = line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
     if (geometry.Count < 2)
         throw new LeviathanException(new LeviathanError
@@ -1353,8 +1444,18 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
             Message = "Line has no geometry for an excerpt.",
         });
 
-    var resolved = imageResolver.EnsureLocal(project, surface.Id);
+    var resolved = imageResolver.EnsureLocalForFrame(project, surface.Id, line.FrameRef);
     using var decoded = LeviathanText.Imaging.ImageDecoder.Decode(resolved.Capture.ImageLocation);
+    var recorded = resolved.Capture.Frame.ImageChecksum;
+    if (string.Equals(recorded.Algorithm, "sha256", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(recorded.Digest, decoded.SourceChecksum.Digest, StringComparison.OrdinalIgnoreCase))
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.ChecksumMismatch, Scope = lineId,
+            Message = "Decoded source bytes do not match the line geometry's recorded image checksum.",
+        });
+    CaptureDisplayService.ValidateObservedFrameDimensions(resolved.Project, line.FrameRef,
+        decoded.Bitmap.Width, decoded.Bitmap.Height);
     var points = geometry.Select(p => new SkiaSharp.SKPoint((float)p.X, (float)p.Y)).ToList();
     var extracted = LeviathanText.Imaging.LineCropper.Extract(decoded.Bitmap, points);
     try
@@ -1369,7 +1470,7 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
     }
 });
 
-api.MapPost("lines/{lineId}/revisions", (ProjectService projects, TranscriptionService transcription, HttpContext http, string lineId, [FromBody] AppendRevisionRequest request) =>
+api.MapPost("lines/{lineId}/revisions", (ProjectService projects, TranscriptionService transcription, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] AppendRevisionRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
@@ -1378,30 +1479,33 @@ api.MapPost("lines/{lineId}/revisions", (ProjectService projects, TranscriptionS
     EntityId? parent = string.IsNullOrEmpty(request.ParentRevisionId)
         ? null
         : EntityId.Parse(request.ParentRevisionId, EntityKind.TranscriptionRevision);
-    if (request.Merge)
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        var (_, mergedSurface, mergedRevision, merged) = transcription.AppendLineRevisionMerged(
-            project, lineEntityId, request.Layer, request.Text,
+        if (request.Merge)
+        {
+            var (_, mergedSurface, mergedRevision, merged) = transcription.AppendLineRevisionMerged(
+                project, lineEntityId, request.Layer, request.Text,
+                new AgentRef { Id = MutationAttribution.Actor(http, request.AuthorId), IsModel = false }, parent);
+            return Results.Ok(new
+            {
+                revisionId = mergedRevision.Id.ToString(),
+                surfaceId = mergedSurface.Id.ToString(),
+                layer = mergedRevision.Layer.ToString(),
+                merged,
+            });
+        }
+
+        var (_, surface, revision) = transcription.AppendLineRevision(project, lineEntityId, request.Layer,
+            request.Text,
             new AgentRef { Id = MutationAttribution.Actor(http, request.AuthorId), IsModel = false }, parent);
+
         return Results.Ok(new
         {
-            revisionId = mergedRevision.Id.ToString(),
-            surfaceId = mergedSurface.Id.ToString(),
-            layer = mergedRevision.Layer.ToString(),
-            merged,
+            revisionId = revision.Id.ToString(),
+            surfaceId = surface.Id.ToString(),
+            layer = revision.Layer.ToString(),
+            merged = false,
         });
-    }
-
-    var (_, surface, revision) = transcription.AppendLineRevision(project, lineEntityId, request.Layer,
-        request.Text,
-        new AgentRef { Id = MutationAttribution.Actor(http, request.AuthorId), IsModel = false }, parent);
-
-    return Results.Ok(new
-    {
-        revisionId = revision.Id.ToString(),
-        surfaceId = surface.Id.ToString(),
-        layer = revision.Layer.ToString(),
-        merged = false,
     });
 });
 
@@ -1410,32 +1514,43 @@ api.MapGet("lines/{lineId}/revisions", (ProjectService projects, TranscriptionSe
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
-    var history = transcription.RevisionHistory(project, lineEntityId,
-        layer is null ? TextLayer.L1Diplomatic : Enum.Parse<TextLayer>(layer, ignoreCase: true));
+    var selectedLayer = TextLayer.L1Diplomatic;
+    if (layer is not null && (layer.Contains(',') || !Enum.TryParse(layer, ignoreCase: true, out selectedLayer)
+        || !Enum.IsDefined(selectedLayer)))
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation,
+            Scope = "layer",
+            Message = "Select one defined transcription layer.",
+        });
+    var history = transcription.RevisionHistory(project, lineEntityId, selectedLayer);
     return Results.Ok(history.Select(r => new
     {
         id = r.Id.ToString(), layer = r.Layer.ToString(), text = r.Text, author = r.Author.Id, at = r.CreatedAt,
     }));
 });
 
-api.MapPost("lines/{lineId}/review", (ProjectService projects, ReviewService reviews, HttpContext http, string lineId, [FromBody] ReviewRequest request) =>
+api.MapPost("lines/{lineId}/review", (ProjectService projects, ReviewService reviews, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] ReviewRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
 
-    var (_, _, decision, correction) = reviews.Record(project, lineEntityId, MutationAttribution.Actor(http, request.Reviewer, ""),
-        request.Outcome, request.Note, request.CorrectionText,
-        string.IsNullOrWhiteSpace(request.RevisionId)
-            ? null
-            : EntityId.Parse(request.RevisionId, EntityKind.TranscriptionRevision));
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        reviewId = decision.Id,
-        outcome = decision.Outcome.ToString(),
-        revisionId = decision.RevisionId.ToString(),
-        correctedRevisionId = correction?.Id.ToString(),
-    });
+        var (_, _, decision, correction) = reviews.Record(project, lineEntityId, MutationAttribution.Actor(http, request.Reviewer, ""),
+            request.Outcome, request.Note, request.CorrectionText,
+            string.IsNullOrWhiteSpace(request.RevisionId)
+                ? null
+                : EntityId.Parse(request.RevisionId, EntityKind.TranscriptionRevision));
+        return Results.Ok(new
+        {
+            reviewId = decision.Id,
+            outcome = decision.Outcome.ToString(),
+            revisionId = decision.RevisionId.ToString(),
+            correctedRevisionId = correction?.Id.ToString(),
+        });
+    }, requireReviewer: true);
 });
 
 api.MapGet("projects/{id}/review-summary", (ProjectService projects, ReviewService reviews, string id, string? surfaceId) =>
@@ -1451,13 +1566,16 @@ api.MapGet("projects/{id}/adjudication.csv", (ProjectService projects, ReviewSer
     return Results.Text(reviews.ExportAdjudicationCsv(project), "text/csv");
 });
 
-api.MapPost("annotations/{annotationId}/retract", (ProjectService projects, TranscriptionService transcription, HttpContext http, string annotationId, [FromBody] RetractAnnotationRequest request) =>
+api.MapPost("annotations/{annotationId}/retract", (ProjectService projects, TranscriptionService transcription, HttpContext http, LocalStore store, IConfiguration configuration, string annotationId, [FromBody] RetractAnnotationRequest request) =>
 {
     var id = EntityId.Parse(annotationId, EntityKind.Annotation);
     var project = projects.LoadProjectForAnnotation(id)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = annotationId, Message = "Annotation not found in any project." });
-    var (_, _, retraction) = transcription.RetractAnnotation(project, id, MutationAttribution.Actor(http, request.Reviewer, ""), request.Reason);
-    return Results.Ok(new { retractionId = retraction.Id, annotationId = annotationId });
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    {
+        var (_, _, retraction) = transcription.RetractAnnotation(project, id, MutationAttribution.Actor(http, request.Reviewer, ""), request.Reason);
+        return Results.Ok(new { retractionId = retraction.Id, annotationId = annotationId });
+    });
 });
 
 api.MapGet("lines/{lineId}/annotations", (ProjectService projects, TranscriptionService transcription, string lineId) =>
@@ -1468,7 +1586,7 @@ api.MapGet("lines/{lineId}/annotations", (ProjectService projects, Transcription
     return Results.Ok(transcription.AnnotationsFor(project, lineEntityId));
 });
 
-api.MapPost("lines/{lineId}/annotations", (ProjectService projects, TranscriptionService transcription, HttpContext http, string lineId, [FromBody] AddAnnotationRequest request) =>
+api.MapPost("lines/{lineId}/annotations", (ProjectService projects, TranscriptionService transcription, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] AddAnnotationRequest request) =>
 {
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
@@ -1485,6 +1603,7 @@ api.MapPost("lines/{lineId}/annotations", (ProjectService projects, Transcriptio
             : EntityId.Parse(request.AnchoredRevisionId, EntityKind.TranscriptionRevision),
         Range = request.Range,
         GapExtent = request.GapExtent,
+        EstimatedScalarCount = request.EstimatedScalarCount,
         AlternativeText = request.AlternativeText,
         HandLabel = request.HandLabel,
         Description = request.Description,
@@ -1499,13 +1618,35 @@ api.MapPost("lines/{lineId}/annotations", (ProjectService projects, Transcriptio
         Author = MutationAttribution.AnnotationAuthor(http),
     };
 
-    var (_, _, anchored) = transcription.AddAnnotation(project, lineEntityId, annotation);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        annotationId = anchored.Id.ToString(),
-        anchoredRevisionId = anchored.AnchoredRevisionId.ToString(),
+        var (_, _, anchored) = transcription.AddAnnotation(project, lineEntityId, annotation);
+        return Results.Ok(new
+        {
+            annotationId = anchored.Id.ToString(),
+            anchoredRevisionId = anchored.AnchoredRevisionId.ToString(),
+        });
     });
 });
+
+static IResult RunAuthorizedWorkspaceWrite(HttpContext http, LocalStore store, IConfiguration configuration,
+    EntityId projectId, Func<IResult> write, bool requireReviewer = false, bool requireAdmin = false)
+{
+    try
+    {
+        if (requireAdmin) CaptureAccessPolicy.BindAdminWrite(http, store, configuration, projectId);
+        else CaptureAccessPolicy.BindWrite(http, store, configuration, projectId, requireReviewer);
+        return write();
+    }
+    catch (Exception error) when (error is CaptureAccessDeniedException or NativeAiAccessDeniedException)
+    {
+        return WorkspaceWriteDenied();
+    }
+}
+
+static IResult WorkspaceWriteDenied() =>
+    Results.Json(new { code = "forbidden", message = "Write access to this project is no longer available." },
+        statusCode: StatusCodes.Status403Forbidden);
 
 // Jobs: durable creation with idempotency keys; progress via server-sent events (project-plan §4),
 // with the job resource remaining authoritative.
@@ -1723,32 +1864,25 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
             new Checksum { Algorithm = "page-xml-directory", Digest = "dir:" + request.SourceDirectory })];
     }
 
-    var principal = http.Items["user"] as UserAccount;
-    EntityId? boundProjectId = null;
-    if (inputs is { Count: > 0 } && principal is { Role: not UserRole.Admin }
-        && configuration.GetValue<bool>("LeviathanText:Auth:ProjectMembership"))
+    try
     {
-        var target = inputs[0].Entity;
-        var project = target.Kind == EntityKind.Collection ? target : store.FindProjectForEntity(target);
-        if (project is not { } projectId || !store.IsProjectMember(projectId, principal.Id))
-            return Results.Json(new { code = "forbidden", message = "You are not a member of this project." },
-                statusCode: StatusCodes.Status403Forbidden);
-
-        // Surface IDs can repeat across imported projects. The worker must use the
-        // project authorized here, even if a separate lookup would find another copy.
-        boundProjectId = projectId;
+        if (configuration.GetValue<bool>("LeviathanText:Auth:ReadOnly")
+            || !JobStreamAccessPolicy.TryRefresh(http, store, configuration, out var current)
+            || current?.Role == UserRole.Reader)
+            return WorkspaceWriteDenied();
+        var bootstrap = current is { Id: "usr-bootstrap", Role: UserRole.Admin };
+        var owner = new AgentRef { Id = current?.Id ?? request.OwnerId, IsModel = false };
+        var job = enqueuer.EnqueueAuthorized(request.Type, owner, inputs, request.IdempotencyKey, request.Priority,
+            current?.Id, JobStreamAccessPolicy.CapturedAccountKeyHash(http),
+            configuration.GetValue<bool>("LeviathanText:Auth:ProjectMembership"), bootstrap);
+        if (job is null)
+            return Results.Conflict(new { code = "idempotency_conflict", message = "This idempotency key is unavailable." });
+        return Results.Content(ContractJson.ToJson(job), "application/json");
     }
-
-    // A client-supplied owner id is a local-mode convenience.
-    var ownerId = principal?.Id ?? request.OwnerId;
-    var job = enqueuer.Enqueue(request.Type, new AgentRef { Id = ownerId, IsModel = false },
-        inputs: inputs, idempotencyKey: request.IdempotencyKey, priority: request.Priority, boundProjectId: boundProjectId);
-    if (principal is { Role: not UserRole.Admin } && job.Owner.Id != principal.Id)
-        return Results.Conflict(new { code = "idempotency_conflict", message = "This idempotency key is unavailable." });
-    if (!CanAccessJob(job, store, principal, configuration.GetValue<bool>("LeviathanText:Auth:ProjectMembership")))
-        return Results.Json(new { code = "forbidden", message = "You are not a member of this project." },
-            statusCode: StatusCodes.Status403Forbidden);
-    return Results.Content(ContractJson.ToJson(job), "application/json");
+    catch (Exception error) when (error is ProjectWriteAccessDeniedException or NativeAiAccessDeniedException)
+    {
+        return WorkspaceWriteDenied();
+    }
 });
 
 api.MapGet("jobs", (LocalStore store, HttpContext http, IConfiguration configuration, string? status) =>
@@ -1775,8 +1909,25 @@ api.MapGet("jobs/{id}", (LocalStore store, string id) =>
     return Results.Content(ContractJson.ToJson(job), "application/json");
 });
 
-api.MapPost("jobs/{id}/cancel", (JobEnqueuer enqueuer, string id) =>
-    Results.Content(ContractJson.ToJson(enqueuer.Cancel(EntityId.Parse(id, EntityKind.Job))), "application/json"));
+api.MapPost("jobs/{id}/cancel", (JobEnqueuer enqueuer, LocalStore store, IConfiguration configuration, HttpContext http, string id) =>
+{
+    var jobId = EntityId.Parse(id, EntityKind.Job);
+    try
+    {
+        if (configuration.GetValue<bool>("LeviathanText:Auth:ReadOnly")
+            || !JobStreamAccessPolicy.TryRefresh(http, store, configuration, out var current)
+            || current?.Role == UserRole.Reader)
+            return WorkspaceWriteDenied();
+        var bootstrap = current is { Id: "usr-bootstrap", Role: UserRole.Admin };
+        var job = enqueuer.CancelAuthorized(jobId, current?.Id, JobStreamAccessPolicy.CapturedAccountKeyHash(http),
+            configuration.GetValue<bool>("LeviathanText:Auth:ProjectMembership"), bootstrap);
+        return Results.Content(ContractJson.ToJson(job), "application/json");
+    }
+    catch (Exception error) when (error is ProjectWriteAccessDeniedException or NativeAiAccessDeniedException)
+    {
+        return WorkspaceWriteDenied();
+    }
+});
 
 api.MapGet("jobs/{id}/events", (JobEventBus bus, LocalStore store, HttpContext http,
     IConfiguration configuration, string id, CancellationToken cancellation) =>
@@ -1873,7 +2024,8 @@ public sealed record AddAnnotationRequest(
     ScalarRange? ExpansionRange = null,
     string? SequenceId = null,
     int? SequenceIndex = null,
-    AnnotationOrderBasis? OrderBasis = null);
+    AnnotationOrderBasis? OrderBasis = null,
+    int? EstimatedScalarCount = null);
 
 public sealed record LineGeometryRequest(IReadOnlyList<PointD> Polygon, IReadOnlyList<PointD> Baseline,
     string? AuthorId = null, LineGeometrySnapshot? ExpectedGeometry = null);

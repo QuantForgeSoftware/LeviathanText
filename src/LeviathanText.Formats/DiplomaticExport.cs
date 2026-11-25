@@ -32,14 +32,21 @@ public static class DiplomaticExport
 {
     public static (string Text, LossReport Report) Export(NativeSurface surface, IReadOnlyList<TextRevision> revisions)
     {
-        var revisionById = revisions.ToDictionary(r => r.Id);
+        var revisionById = revisions.ToLookup(r => r.Id);
         var linesInOrder = surface.Lines.OrderBy(l => surface.Regions.FirstOrDefault(r => r.Id == l.RegionId)?.ReadingOrderIndex ?? int.MaxValue);
 
         var parts = new List<string>();
+        int invalidCurrent = 0;
         foreach (var line in linesInOrder)
         {
-            if (line.DiplomaticRevisionId is { } revId && revisionById.TryGetValue(revId, out var revision))
+            var revision = NativeDiplomaticRevision.Resolve(line, revisionById);
+            if (revision is not null)
                 parts.Add(revision.Text);
+            else if (line.DiplomaticRevisionId is not null)
+            {
+                invalidCurrent++;
+                parts.Add($"[{line.Id}: invalid-current-l1-binding]");
+            }
             else
                 parts.Add($"[{line.Id}: not-yet-transcribed]");
         }
@@ -53,6 +60,7 @@ public static class DiplomaticExport
             new("alternatives", Active(surface).Count(a => a.Kind == AnnotationKind.AlternativeReading),
                 "alternative readings are dropped; only the transcribed reading survives"),
             new("editorial-layer", CountEditorial(revisions), "L2 editorial readings are a separate layer and are not exported"),
+            new("invalid-current-l1-binding", invalidCurrent, "invalid current L1 revision bindings are not exported"),
             new("provenance", revisions.Count, "revision history and authorship are not representable in plain text"),
         };
 

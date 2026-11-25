@@ -5,6 +5,36 @@ namespace LeviathanText.Formats.Tests;
 
 public class HocrFormatTests
 {
+    [Fact]
+    public void Missing_or_malformed_bbox_reports_each_affected_line_without_changing_fallback()
+    {
+        const string xml = """
+            <html xmlns="http://www.w3.org/1999/xhtml"><body><div class="ocr_page">
+              <span class="ocr_line" id="missing">α</span>
+              <span class="ocr_line" id="other" title="baseline 0 0">β</span>
+              <span class="ocr_line" id="malformed" title="bbox 0 nope 2 3">γ</span>
+              <span class="ocr_line" id="zero" title="bbox 0 0 0 0">δ</span>
+              <span class="ocr_line" id="normal" title="bbox 1 2 5 6; baseline 0 0">ε</span>
+            </div></body></html>
+            """;
+        var result = HocrFormat.Import(xml, new EntityId(EntityKind.Capture, "capture"), SampleProject.Sum);
+
+        Assert.Equal(new[] { "missing", "other", "malformed" }
+            .Select(id => new PageXml.ImportIssue("bbox",
+                $"Missing or malformed title bbox on ocr_line '{id}'; zero geometry was used.", PageXml.IssueSeverity.Loss)),
+            result.Unsupported);
+        Assert.Equal(5, result.Lines.Count);
+        Assert.All(result.Lines.Take(4), line =>
+        {
+            Assert.Equal(Enumerable.Repeat(new PointD(0, 0), 4), line.Polygon);
+            Assert.Equal(Enumerable.Repeat(new PointD(0, 0), 2), line.Baseline);
+        });
+        Assert.Equal([new PointD(1, 2), new PointD(5, 2), new PointD(5, 6), new PointD(1, 6)], result.Lines[4].Polygon);
+        Assert.Equal([new PointD(1, 6), new PointD(5, 6)], result.Lines[4].Baseline);
+        Assert.Equal(["α", "β", "γ", "δ", "ε"], result.Revisions.Select(revision => revision.Text));
+        Assert.Equal(result.Revisions.Select(revision => revision.ScopeId), result.Lines.Select(line => line.Id));
+    }
+
     [Theory]
     [InlineData(TextDirection.Ltr, false, "bbox 10 58 110 58")]
     [InlineData(TextDirection.Ltr, true, "bbox 10 32 110 32")]
@@ -181,6 +211,28 @@ public class HocrFormatTests
         var imported = HocrFormat.Import(html, new EntityId(EntityKind.Capture, "c1"), SampleProject.Sum);
         Assert.Equal("abc caption text", Assert.Single(imported.Revisions).Text.Trim());
         Assert.Contains(imported.Unsupported, i => i.Element == "ocr_caption");
+    }
+
+    [Fact]
+    public void Nested_word_glyph_markup_contributes_its_text_once()
+    {
+        var html = """
+            <html xmlns="http://www.w3.org/1999/xhtml"><body><div class="ocr_page">
+              <span class="ocr_line" id="nested" dir="rtl" title="bbox 5 7 90 20">
+                <span class="ocrx_word"><span class="ocrx_cinfo">α&#x0313;</span><span>β</span></span>
+                <span class="ocrx_word">γ</span><span class="ocr_caption">caption</span>
+              </span>
+            </div></body></html>
+            """;
+        var result = HocrFormat.Import(html, new EntityId(EntityKind.Capture, "c1"), SampleProject.Sum);
+        var line = Assert.Single(result.Lines);
+        var revision = Assert.Single(result.Revisions);
+        Assert.Equal("α\u0313β γ caption", revision.Text);
+        Assert.Equal(revision.Id, line.DiplomaticRevisionId);
+        Assert.Equal(TextDirection.Rtl, line.Direction);
+        Assert.Equal(new PointD(5, 7), line.Polygon[0]);
+        Assert.Equal(new PointD(90, 20), line.Polygon[2]);
+        Assert.Equal(["ocrx_cinfo", "ocr_caption"], result.Unsupported.Select(item => item.Element));
     }
 
     [Fact]

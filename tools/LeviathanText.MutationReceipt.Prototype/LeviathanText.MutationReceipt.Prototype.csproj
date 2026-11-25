@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+    <Compile Remove="tests/**/*.cs" />
+    <Compile Include="../../src/LeviathanText.Core/Text/ThreeWayMerge.cs" Link="Imported/ThreeWayMerge.cs" />
+  </ItemGroup>
+</Project>

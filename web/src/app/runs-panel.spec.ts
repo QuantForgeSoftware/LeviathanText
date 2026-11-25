@@ -21,6 +21,22 @@ describe('RunsPanel', () => {
 
   afterEach(() => http.verify());
 
+  it('gives an empty workspace a next step without a training action', () => {
+    const fixture = TestBed.createComponent(RunsPanel);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/v1/runs').flush([]);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No experiment results are recorded');
+    expect(text).toContain('continue with collections and transcription');
+    expect(text).toContain('This panel does not start experiments');
+    expect(text).not.toContain('train via the CLI');
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .map(b => (b as HTMLButtonElement).textContent?.trim());
+    expect(buttons).toEqual(['Refresh']);
+  });
+
   it('lists runs, shows details and renders a learning curve', () => {
     const fixture = TestBed.createComponent(RunsPanel);
     fixture.detectChanges();

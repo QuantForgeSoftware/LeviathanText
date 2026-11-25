@@ -229,3 +229,14 @@ Verified field dictionary: `docs/contracts/corpus-manifest.md` SHA-256 `e504c6ab
 ## 12. MAN-01 local-deposit re-audit — 2026-11-04
 
 The [local-deposit audit](local-greek-page-intake-2026-11-04.md#m01-and-m02a-manuscripts) checks each extracted file against its frozen archive and every PAGE image join against decoded dimensions. It documents conflicting filename prefixes, direct line versus word text, diacritics, suspected editorial delimiters, previous split exposure, and outstanding collection and hand attribution. [The PAGE-only extension](local-greek-page-intake-2026-11-04.md#m02b-and-m02c-page-only-intake) verifies 803 and 1,006 direct line strings from their archive metadata. Both datasets still need raster and upstream rights checks.
+
+
+## November6 acquired additions
+
+**M04 — [TranscriboQuest2024,13758190](https://zenodo.org/records/13758190):** acquired and checksum-verified. Actual archive inventory is **9 raster/ALTO pairs,313 TextLine nodes (259 nonempty)**, from five later Greek codices. Seven pairs join exactly and two require explicit Unicode-NFC filename matching; filenames and source coordinates remain unchanged. Record/README/catalogue agree CC BY4.0 for the deposit, but photograph clearance is incomplete: a Vatican raster visibly carries copyright/all-rights-reserved notices. See the [intake audit](transcriboquest-intake-2026-11-06.md) for item provenance, geometry, mixed-script review flags and rights gates. Zero accepted labels or held-out claims.
+
+**External minuscule model family:** [NFC15838142](https://zenodo.org/records/15838142) and [NFD15837901](https://zenodo.org/records/15837901) are acquired, checksum-verified and statically inspected; [report](greek-minuscule-model-intake-2026-11-06.md). Both CC BY-SA4.0 recognition networks are Core ML/Kraken models, incompatible with the current C# checkpoint architecture. Their205/121 scalar alphabets and source transcription rules are audited; abbreviation expansions and relocated diacritics prevent treating predictions as automatic literal L1 truth. Underlying photos and exact training splits remain separately unresolved. No external model execution or training occurred during intake.
+
+The2024 Uppsala Gr.5 IIIF manifest identifies a Public Domain Mark1.0 grant for the three ms_1 pages (f.148v,149r,149v), matching file prefixes and4080×4132 dimensions. This is a promising76-line source subset, with institution-to-archive pixel identity and scholarly readings still unverified; it does not clear the other six photographs.
+
+The [cross-profile codec audit](greek-resource-codec-coverage-2026-11-06.md) finds only135/259 nonempty2024lines wholly covered by the NFC codec and138/259 by NFD under matching normalization. Papyrus coverage is205/552 and265/552 respectively, with substantial uppercase/lunate/proxy gaps. These are alphabet diagnostics, not inference accuracy or justification to fold source spellings.

@@ -1,0 +1,9 @@
+# ALTO and hOCR direction loss source proposal
+
+The isolated packet is under `.artifacts/experiments/interchange-direction-loss-source-2026-11-11/`. It retains baseline source, candidate source, a patch and dedicated proposed tests. The initial source-only freeze is preserved. The tests and narrow patch were subsequently applied to main under the coordinated C# build window.
+
+ALTO currently maps absent and unknown BASEDIRECTION to null, then merges child metadata over inherited metadata. The proposal adds one loss issue for each explicit unmapped Page, TextBlock or TextLine declaration at the point that element is imported. Existing trimming, case conversion, vertical direction mapping and metadata inheritance remain in use. An unknown child value can therefore retain its inherited direction while its explicit declaration is reported as omitted.
+
+hOCR currently accepts exact lowercase ltr and rtl, and uses ocr_vertical and textangle before the horizontal attribute. The proposal reports explicit dir values outside that accepted pair while retaining the current direction expression. Text, geometry and original markup attachments follow their existing paths.
+
+Fourteen proposed test cases cover ALTO scope-specific losses and inheritance, valid and absent direction normalization, and hOCR unknown, empty, case-sensitive and vertical declarations. Both focused Release builds passed with zero warnings and errors. The fourteen new cases produced five baseline failures and nine passes, then fourteen candidate passes. The first baseline filter also selected three existing PAGE direction tests, which passed. The retained baseline receipt therefore contains seventeen cases. An initial sandbox IPC refusal is preserved separately. A complete integrated gate remains root-owned. Raw source XML remains the authoritative record of the unmapped declarations.

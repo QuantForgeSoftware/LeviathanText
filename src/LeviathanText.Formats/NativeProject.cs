@@ -88,7 +88,7 @@ public sealed record NativeSurface
     /// <summary>codex-page | papyrus-side | inscription-face | other:…</summary>
     public required string Kind { get; init; }
 
-    /// <summary>External source identifiers (e.g. "tei:surfaceId", "iiif:canvas").</summary>
+    /// <summary>External source identifiers (e.g. "tei:surfaceId", "iiif:canvas:&lt;captureId&gt;").</summary>
     public IReadOnlyDictionary<string, string> ExternalRefs { get; init; } =
         new Dictionary<string, string>();
 

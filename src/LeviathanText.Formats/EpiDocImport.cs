@@ -29,9 +29,7 @@ public static class EpiDocImport
     public static Result Parse(string xml)
     {
         // Word spaces between inline elements are content; do not discard them.
-        var doc = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in EpiDoc imports.");
+        var doc = XmlImportDocument.Parse(xml, LoadOptions.PreserveWhitespace);
 
         var body = doc.Descendants(Tei + "body").FirstOrDefault()
             ?? throw new InvalidDataException("Missing TEI body.");

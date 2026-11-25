@@ -52,6 +52,41 @@ class RollbackLocalTests(unittest.TestCase):
         self.assertTrue(backup.exists())
         self.assertEqual([], list(self.root.glob("app.failed-*")))
 
+    def test_equal_latest_backup_timestamps_refuse_without_moving_either_install(self):
+        one = self.backup("backup-20261105T120000Z", "one")
+        two = self.backup("pre-update-20261105T120000Z", "two")
+        result = subprocess.run(["bash", str(SCRIPT), str(self.prefix)], capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("multiple backups share the latest timestamp", result.stderr)
+        self.assertEqual("current", (self.prefix / "identity").read_text())
+        self.assertEqual("one", (one / "identity").read_text())
+        self.assertEqual("two", (two / "identity").read_text())
+        self.assertEqual([], list(self.root.glob("app.failed-*")))
+
+    def test_explicit_listed_backup_can_select_an_older_recovery_point(self):
+        selected = self.backup("backup-20261104T120000Z", "selected")
+        newest = self.backup("pre-update-20261105T120000Z", "newest")
+        result = subprocess.run(["bash", str(SCRIPT), str(self.prefix), "--backup", str(selected)],
+                                capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("selected", (self.prefix / "identity").read_text())
+        self.assertEqual("newest", (newest / "identity").read_text())
+        self.assertFalse(selected.exists())
+
+    def test_explicit_unlisted_backup_refuses_without_running_its_cli(self):
+        self.backup("backup-20261105T120000Z", "expected")
+        foreign = self.root / "unrelated"
+        (foreign / "cli").mkdir(parents=True)
+        cli = foreign / "cli/LeviathanText.Cli"
+        marker = self.root / "unexpected-smoke"
+        cli.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+        cli.chmod(0o755)
+        result = subprocess.run(["bash", str(SCRIPT), str(self.prefix), "--backup", str(foreign)],
+                                capture_output=True, text=True)
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertFalse(marker.exists())
+        self.assertEqual("current", (self.prefix / "identity").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

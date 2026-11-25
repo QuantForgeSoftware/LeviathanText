@@ -1,0 +1,11 @@
+# Independent review of the two actual downstream CLI calls
+
+Both downstream calls passed the fixed proof on a fresh copy of the retained post-apply database. I rehashed all 397 frozen pins and replayed the terminal verifier read-only. The terminal SHA-256 `83b2c23d5906375d08427995b937e7a1571a7aa20501f1fc00ebca9f6178ae21` matches the root tool receipt for session 86526, which observed actual exit zero. The tool receipt SHA-256 is `c302e055cd6d1e44b512f0136331c36e0dc705d2d59bf95d459b9ff9aa0cce63`. The two recorded CLI children were reaped and their groups observed absent.
+
+The export ran from the wrong fixture CWD and exited zero with empty stderr. I independently read all 26 unique ZIP entries and checked their CRCs. The sole image entry `images/cap-relative.png` matches the retained moved PNG byte for byte, SHA-256 `768dac12c77f37513f4fde3de9deddd071230db870d89ef0896285efb17b8185`. It differs from the same-name CWD decoy. The manifest reports one included image and there is no omission entry. The exported `project.json` equals the full retained native graph loaded at version 2, including the receipt and materialized defaults. The ZIP SHA-256 is `db7e6c2fba7377a9c11a7546e5439aa4682f048256ec31fd81b9a11ce442db8c`.
+
+The unavailable legacy rebind exited one with empty stdout and the exact error `Relative capture cap-relative requires a recorded SHA-256 checksum.` The immutable baseline copy, disposable store, and all four before/after snapshots are byte-identical to the retained input. Their SHA-256 is `0f9ca4ef432e29ce4dcdd30586a9c8d845e3528da808cb196a9605440b509b1b`. The final read-only SQLite check found the known project at version 2 and the legacy project at version 1, with no journal sidecars. Both commands' stream hashes match the terminal.
+
+The original four-call apply proof remains failed. The retained original failure receipt still matches its observed exit-one seal, and the downstream terminal explicitly reports `priorApplyQualified: false`. This result establishes export and refusal behavior on the retained post-apply state. It provides no new evidence that apply changes only the requested path and receipt. No native CLI was rerun during this review.
+
+The sealed results are under `.artifacts/experiments/relative-capture-rebind-downstream-cli-source-2026-11-10/actual-v1/`.

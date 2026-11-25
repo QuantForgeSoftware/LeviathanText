@@ -114,4 +114,55 @@ public sealed class CorpusOverlapTests
 
         Assert.Contains(overlaps, overlap => overlap.Kind == "line-source-id" && overlap.Value == "same-line");
     }
+
+    [Fact]
+    public void Repeated_iiif_canvas_joins_exact_current_capture_refs_across_surfaces()
+    {
+        const string repeated = "https://generated.invalid/canvas/recto";
+        const string orphan = "https://generated.invalid/canvas/unbound";
+        const string different = "https://generated.invalid/canvas/Recto";
+        var project = SampleProjectBuilder.Build();
+        var obj = project.Objects[0];
+        var surface = obj.Surfaces[0];
+        var capture = surface.Captures[0];
+        NativeSurface View(string id, string canvas)
+        {
+            var captureId = new EntityId(EntityKind.Capture, "capture-" + id);
+            var current = capture with
+            {
+                Id = captureId,
+                Frame = capture.Frame with
+                {
+                    ImageRef = captureId,
+                    ImageChecksum = new Checksum { Algorithm = "unavailable", Digest = "pending" },
+                },
+            };
+            return surface with
+            {
+                Id = new EntityId(EntityKind.Surface, "surface-" + id),
+                Captures = [current],
+                Regions = [],
+                Lines = [],
+                Revisions = [],
+                ExternalRefs = new Dictionary<string, string>
+                {
+                    [$"iiif:canvas:{current.Id}"] = canvas,
+                    [$"iiif:canvas:orphan-{id}"] = orphan,
+                },
+            };
+        }
+        var first = View("a", repeated);
+        var second = View("b", repeated);
+        var third = View("c", different);
+        var changed = project with { Objects = [obj with { Surfaces = [first, second, third] }] };
+        var canonical = NativeJson.Save(changed);
+
+        var rows = CorpusOverlap.Audit(changed);
+
+        var match = Assert.Single(rows, row => row.Kind == "iiif-canvas-id");
+        Assert.Equal(repeated, match.Value);
+        Assert.Equal($"{first.Id}/{first.Captures[0].Id}, {second.Id}/{second.Captures[0].Id}", match.Entities);
+        Assert.DoesNotContain(rows, row => row.Value.Contains(orphan, StringComparison.Ordinal));
+        Assert.Equal(canonical, NativeJson.Save(changed));
+    }
 }

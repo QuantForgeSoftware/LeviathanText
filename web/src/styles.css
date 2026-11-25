@@ -1,1 +1,121 @@
-/* You can add global styles to this file, and also import other style files */
+/* Shared workspace presentation. Image and overlay sizing stays component-owned. */
+:root {
+  color-scheme: light;
+  --ink: #203440;
+  --muted: #526675;
+  --paper: #ffffff;
+  --canvas: #eef3f5;
+  --line: #c9d6de;
+  --accent: #12675f;
+  --accent-dark: #0a514b;
+  --accent-soft: #e7f3f0;
+  --focus: #b25f08;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--canvas);
+}
+body { margin: 0; line-height: 1.55; }
+h1, h2, h3, h4 { color: #19343e; line-height: 1.25; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -0.04em; }
+h2 { font-size: 1.25rem; margin: 0 0 0.8rem; letter-spacing: -0.015em; }
+h3 { font-size: 1.08rem; margin: 1.3rem 0 0.7rem; }
+h4 { font-size: 1rem; }
+p { margin: 0.75rem 0; }
+a { color: #0b635c; text-underline-offset: 0.18em; }
+a:hover { color: #073e39; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+button, input, select, textarea { font: inherit; }
+button {
+  border: 1px solid #aebfc9;
+  border-radius: 6px;
+  background: #fff;
+  color: #234653;
+  padding: 0.45rem 0.75rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #edf5f4; border-color: #397c75; }
+button:active:not(:disabled) { background: #dceee9; }
+button:disabled { color: #667682; background: #f0f3f5; border-color: #d1dbe1; cursor: not-allowed; }
+input, select, textarea {
+  border: 1px solid #a9bdc8;
+  border-radius: 5px;
+  background: #fff;
+  color: #203440;
+  padding: 0.45rem 0.55rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+textarea { min-height: 5rem; line-height: 1.65; }
+input:read-only, textarea:read-only { background: #f4f7f8; }
+label { color: #354f5c; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+details { border: 1px solid #d6e0e5; border-radius: 6px; padding: 0.65rem 0.8rem; margin: 0.6rem 0; }
+summary { cursor: pointer; color: #234653; font-weight: 600; }
+details[open] > summary { margin-bottom: 0.6rem; }
+table { border-collapse: collapse; max-width: 100%; }
+th { color: #405c68; background: #edf3f5; font-weight: 600; }
+th, td { vertical-align: top; }
+li { margin: 0.3rem 0; }
+.greek, .marked, .l0 {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Times New Roman", serif;
+}
+app-auth-panel, app-projects-page, app-jobs-panel, app-runs-panel,
+app-users-panel, app-audit-panel, app-invite-accept-panel, app-rendering-check { display: block; }
+app-auth-panel > section, app-projects-page > section,
+app-jobs-panel > section, app-runs-panel > section, app-rendering-check > section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem 1.4rem;
+  margin: 1.15rem 0;
+  box-shadow: 0 2px 5px #19343e05;
+}
+app-auth-panel > section { border-top: 3px solid var(--accent); }
+app-auth-panel input[type="password"] { width: min(100%, 26rem); }
+app-auth-panel .tools, app-jobs-panel .tools, app-runs-panel .tools,
+app-projects-page > section > .tools, app-projects-page .bulk .tools,
+app-line-editor .tools { flex-wrap: wrap; }
+app-projects-page > section > ul { padding-left: 1.25rem; }
+app-projects-page > section > ul > li { padding: 0.35rem 0; }
+app-projects-page code { margin-left: 0.4rem; color: #526675; }
+app-projects-page .next-step, app-surface-view > section > p:first-of-type {
+  border-left: 3px solid #4d9b8b;
+  padding: 0.6rem 0.85rem;
+  background: #f0f8f5;
+  color: #2b524c;
+}
+app-jobs-panel table, app-runs-panel table, app-rendering-check table { width: 100%; }
+app-jobs-panel th, app-jobs-panel td, app-runs-panel th, app-runs-panel td,
+app-rendering-check th, app-rendering-check td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #dce4e8; }
+app-jobs-panel td code, app-runs-panel td code { color: #315660; }
+app-jobs-panel .help, app-runs-panel .help { max-width: 78ch; color: #4a6470; }
+app-line-editor fieldset { min-width: 0; border: 1px solid #cbd9e0; border-radius: 7px; margin-top: 1rem; }
+app-line-editor legend { color: #385962; padding: 0 0.4rem; font-weight: 600; }
+app-line-editor textarea { background: #fffefa; }
+app-surface-view > section > p.tools { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+app-dual-pane .pane { min-width: 0; overflow-wrap: anywhere; }
+app-surface-view .lines { padding-left: 1.7rem; }
+app-surface-view .lines > li { padding: 0.2rem 0; }
+app-surface-view .lines .greek { border-bottom: 1px dotted #739b95; }
+app-surface-view .lines .greek:hover { background: #e9f4ef; }
+[role="alert"] { color: #8a351d; }
+@media (max-width: 640px) {
+  app-dual-pane .panes { flex-direction: column; }
+  app-auth-panel > section, app-projects-page > section,
+  app-jobs-panel > section, app-runs-panel > section, app-rendering-check > section { padding: 1rem; border-radius: 7px; }
+  button { padding: 0.5rem 0.65rem; }
+  app-jobs-panel th, app-jobs-panel td, app-runs-panel th, app-runs-panel td,
+  app-rendering-check th, app-rendering-check td { padding: 0.5rem 0.35rem; font-size: 0.85rem; }
+  app-jobs-panel code, app-runs-panel code { font-size: 0.75rem; }
+}
+@media (max-width: 640px) {
+  app-projects-page .bulk label { min-width: 0; max-width: 100%; }
+  app-projects-page .bulk input[type="file"] { width: 100%; min-width: 0; }
+  app-rendering-check table { display: block; overflow-x: auto; }
+}

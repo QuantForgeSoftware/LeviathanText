@@ -11,7 +11,9 @@ import { ApiClient, JobSummary } from './api-client';
 import { apiKey, apiKeyRevision, ApiKeyStorageKey, cacheCredentialGeneration } from './auth';
 import { cacheAuthorityRevision, CacheAuthorityRevisionStorageKey, clearCache } from './offline-cache-storage';
 import { subscribeWorkspaceBoundary } from './workspace-access';
-import { openHeaderJobStream, HeaderJobStream, HeaderJobStreamOptions } from './header-job-stream';
+import { openHeaderJobStream, HeaderJobStream, HeaderJobStreamOptions, terminalJobResyncReason } from './header-job-stream';
+
+const oversizedJobStatus = 'This job is too large for live updates. Use Refresh for current status.';
 
 export const JOB_STREAM_FACTORY = new InjectionToken<typeof openHeaderJobStream>('HEADER_JOB_STREAM_FACTORY', { providedIn: 'root', factory: () => openHeaderJobStream });
 interface JobCredentialScope { key: string; counter: number; revision: number; generation: number; authority: string | null; }
@@ -25,8 +27,14 @@ interface JobEventLine {
   selector: 'app-jobs-panel',
   standalone: true,
   template: `
-    <section>
+    <section id="jobs">
       <h2>Jobs</h2>
+      <p class="help">Jobs are background tasks. Click <strong>Refresh</strong> to check their current status,
+        then <strong>Watch</strong> beside a job to see its events below.</p>
+      <p class="help">Want to check the queue? <strong>Enqueue noop job</strong> adds a harmless test task;
+        it does not change images or text. <strong>pending</strong> means waiting for a worker,
+        <strong>running</strong> means processing, and <strong>succeeded</strong> means finished.
+        If a job stays pending, ask the operator to start a worker for this workspace.</p>
       <div class="tools">
         <button type="button" (click)="refresh()">Refresh</button>
         <button type="button" (click)="enqueue()" [disabled]="enqueuing()">Enqueue noop job</button>
@@ -59,7 +67,7 @@ interface JobEventLine {
         @for (event of events(); track $index) {
           <li><b>{{ event.kind }}</b>: <code>{{ event.data }}</code></li>
         } @empty {
-          <li>No events yet.</li>
+          <li>No events yet. Click Watch beside a job to open its event stream.</li>
         }
       </ul>
     </section>
@@ -69,6 +77,7 @@ interface JobEventLine {
     th, td { border-bottom: 1px solid #dde; padding: 0.25rem 0.6rem; text-align: left; font-size: 0.9rem; }
     .tools { display: flex; gap: 0.5rem; align-items: center; }
     .hint { color: #667; font-size: 0.85rem; }
+    .help { max-width: 70ch; line-height: 1.5; }
   `],
 })
 export class JobsPanel implements OnInit, OnDestroy {
@@ -89,6 +98,7 @@ export class JobsPanel implements OnInit, OnDestroy {
   private destroyed = false;
   private refreshRequest: Subscription | null = null;
   private snapshotRequest: Subscription | null = null;
+  private snapshotAgain = false;
   private enqueueRequest: Subscription | null = null;
   private readonly destroyRef = inject(DestroyRef);
   private readonly onStorage = (event: StorageEvent) => {
@@ -178,10 +188,10 @@ export class JobsPanel implements OnInit, OnDestroy {
           }
         } else if (kind === 'job.resync-required') {
           this.record(kind, 'Refreshing authoritative job state.');
-          let capacity = false;
-          try { capacity = event.data.length <= 1024 && JSON.parse(event.data).reason === 'subscription_capacity'; } catch { /* malformed advisory still requests a refresh */ }
-          this.status.set(capacity ? 'Live update capacity reached. Refresh for current status.' : 'Live history has a gap; current job state is being refreshed.');
-          if (capacity) this.stopSource(source);
+          const reason = terminalJobResyncReason(event.data);
+          this.status.set(reason === 'capacity' ? 'Live update capacity reached. Refresh for current status.'
+            : reason === 'snapshot-too-large' ? oversizedJobStatus : 'Live history has a gap; current job state is being refreshed.');
+          if (reason) this.stopSource(source);
           this.refreshWatched(jobId, generation, credential);
         }
       },
@@ -200,7 +210,8 @@ export class JobsPanel implements OnInit, OnDestroy {
           this.jobs.set([]); this.events.set([]); this.omittedEvents.set(0);
           this.status.set('Live update access was refused. Refresh with the current credential.');
         } else {
-          this.status.set(notice.reason === 'capacity' ? 'Live update capacity reached. Refresh for current status.' : 'Live updates ended. Refresh for current status.');
+          this.status.set(notice.reason === 'capacity' ? 'Live update capacity reached. Refresh for current status.'
+            : notice.reason === 'snapshot-too-large' ? oversizedJobStatus : 'Live updates ended. Refresh for current status.');
           this.refreshWatched(jobId, generation, credential);
         }
       },
@@ -224,25 +235,45 @@ export class JobsPanel implements OnInit, OnDestroy {
   }
 
   private refreshWatched(jobId: string, generation: number, credential: JobCredentialScope): void {
-    if (this.snapshotRequest && !this.snapshotRequest.closed) return;
+    if (this.snapshotRequest && !this.snapshotRequest.closed) {
+      this.snapshotAgain = true;
+      return;
+    }
     // One authoritative read lane: a later selected-job read supersedes an
     // in-flight list read, just as a later list refresh supersedes a snapshot.
     this.refreshGeneration++; this.refreshRequest?.unsubscribe();
     const snapshot = ++this.snapshotGeneration;
     const current = () => snapshot === this.snapshotGeneration && generation === this.watchGeneration && this.currentCredentials(credential);
-    this.snapshotRequest = this.api.jobSnapshot(jobId, credential.key, current).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const request = new Subscription();
+    this.snapshotRequest = request;
+    const finish = () => {
+      if (this.snapshotRequest !== request) return;
+      const again = this.snapshotAgain;
+      this.snapshotAgain = false;
+      this.snapshotRequest = null;
+      request.unsubscribe();
+      if (again && current()) this.refreshWatched(jobId, generation, credential);
+    };
+    request.add(this.api.jobSnapshot(jobId, credential.key, current).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: job => {
-        if (!current() || job.id !== jobId) return;
+        // The response may have been read before a newer resync was observed.
+        if (!current() || this.snapshotAgain || job.id !== jobId) return;
         this.jobs.update(list => [job, ...list.filter(item => item.id !== jobId)].slice(0, 100));
       },
       error: error => {
-        if (!current()) return;
-        this.status.set('Could not refresh current job state.');
-        if (error?.status === 401 || error?.status === 403) {
-          clearCache(); // Fence all mounted workspaces on this current authoritative refusal.
+        if (current()) {
+          if (error?.status === 401 || error?.status === 403) {
+            this.snapshotAgain = false;
+            this.status.set('Could not refresh current job state.');
+            clearCache(); // Fence all mounted workspaces on this current authoritative refusal.
+          } else if (!this.snapshotAgain) {
+            this.status.set('Could not refresh current job state.');
+          }
         }
+        finish();
       },
-    });
+      complete: finish,
+    }));
   }
 
   private captureCredentials(): JobCredentialScope {
@@ -255,7 +286,8 @@ export class JobsPanel implements OnInit, OnDestroy {
   }
 
   private cancelSnapshot(): void {
-    this.snapshotGeneration++; this.snapshotRequest?.unsubscribe(); this.snapshotRequest = null;
+    this.snapshotGeneration++; this.snapshotAgain = false;
+    this.snapshotRequest?.unsubscribe(); this.snapshotRequest = null;
   }
 
   private stopSource(source: HeaderJobStream): void {

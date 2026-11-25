@@ -10,21 +10,34 @@ internal sealed class RequestProjectStore(LocalStore store) : IProjectStore
     private EntityId? _projectId;
     private WriteAuthorization? _writeAuthorization;
     private Action? _beforeWrite;
+    private CreationAuthorization? _creationAuthorization;
 
-    private sealed record WriteAuthorization(string? ActorId, bool RequireMembership, string? ExpectedKeyHash);
+    private sealed record CreationAuthorization(string? ActorId, string? ExpectedKeyHash, bool Bootstrap);
+
+    private sealed record WriteAuthorization(string? ActorId, bool RequireMembership, string? ExpectedKeyHash, bool RequireReviewer, bool RequireAdmin);
 
     public void Bind(EntityId projectId, Action? beforeWrite = null)
     {
         _projectId = projectId;
+        _creationAuthorization = null;
         _writeAuthorization = null;
         _beforeWrite = beforeWrite;
     }
 
     public void BindAuthorized(EntityId projectId, string? actorId, bool requireMembership,
-        string? expectedKeyHash = null, Action? beforeWrite = null)
+        string? expectedKeyHash = null, Action? beforeWrite = null, bool requireReviewer = false, bool requireAdmin = false)
     {
         _projectId = projectId;
-        _writeAuthorization = new(actorId, requireMembership, expectedKeyHash);
+        _creationAuthorization = null;
+        _writeAuthorization = new(actorId, requireMembership, expectedKeyHash, requireReviewer, requireAdmin);
+        _beforeWrite = beforeWrite;
+    }
+
+    public void BindCreation(string? actorId, string? expectedKeyHash, bool bootstrap, Action beforeWrite)
+    {
+        _projectId = null;
+        _writeAuthorization = null;
+        _creationAuthorization = new(actorId, expectedKeyHash, bootstrap);
         _beforeWrite = beforeWrite;
     }
 
@@ -47,9 +60,20 @@ internal sealed class RequestProjectStore(LocalStore store) : IProjectStore
         RequireScope(project.Id);
         // Live configuration refresh stays outside the store lock/SQLite transaction.
         _beforeWrite?.Invoke();
+        if (_creationAuthorization is { } creation)
+        {
+            try { return store.CreateProjectAuthorized(project, creation.ActorId, creation.ExpectedKeyHash, creation.Bootstrap); }
+            catch (ProjectWriteAccessDeniedException denied) { throw new NativeAiAccessDeniedException(denied); }
+        }
         if (_writeAuthorization is { } authorization)
         {
-            try { return store.SaveProjectAuthorized(project, authorization.ActorId, authorization.RequireMembership, authorization.ExpectedKeyHash); }
+            try
+            {
+                if (authorization.RequireAdmin)
+                    return store.SaveProjectAdminAuthorized(project, authorization.ActorId, authorization.ExpectedKeyHash);
+                return store.SaveProjectAuthorized(project, authorization.ActorId, authorization.RequireMembership,
+                    authorization.ExpectedKeyHash, authorization.RequireReviewer);
+            }
             catch (ProjectWriteAccessDeniedException denied) { throw new NativeAiAccessDeniedException(denied); }
         }
         return store.SaveProject(project);
@@ -58,6 +82,13 @@ internal sealed class RequestProjectStore(LocalStore store) : IProjectStore
     public void DeleteProject(EntityId id)
     {
         RequireScope(id);
+        _beforeWrite?.Invoke();
+        if (_writeAuthorization is { } authorization)
+        {
+            try { store.DeleteProjectAuthorized(id, authorization.ActorId, authorization.ExpectedKeyHash); }
+            catch (ProjectWriteAccessDeniedException denied) { throw new NativeAiAccessDeniedException(denied); }
+            return;
+        }
         store.DeleteProject(id);
     }
 

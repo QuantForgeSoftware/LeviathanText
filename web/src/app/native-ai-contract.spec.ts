@@ -33,7 +33,11 @@ describe('Native AI browser contract', () => {
     button('Accept').click();
     const acceptance = http.expectOne('/api/v1/proposals/prop-native/accept');
     expect(acceptance.request.body.proposal).toEqual(proposal);
-    acceptance.flush({ proposal: { ...proposal, status: 'accepted' }, revisionId: 'rev-l2', receipt: { proposalId: 'prop-native' }, alreadyAccepted: false });
+    acceptance.flush({
+      proposal: { ...proposal, status: 'accepted' }, revisionId: 'rev-l2', alreadyAccepted: false,
+      receipt: { schemaVersion: 1, projectId: 'col-native', lineId: 'ln-native', proposalId: 'prop-native',
+        sourceRevisionId: 'rev-native', editorialRevisionId: 'rev-l2', task: proposal.request.task, range: proposal.request.range },
+    });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('accepted as L2 editorial revision');
     http.verify();

@@ -1,0 +1,9 @@
+# Fork 7 whole-path v2 source freeze
+
+V2 retains the 223-case schedule, the original outcome and attribution expectations, the staged runtime and all 1,126 v1 pins. The successor registration adds four provenance and source pins. Registration SHA-256 is `e178231f60314453983885b1eb8d04dbcbc964d812e6810193b2df2a058afaba` and source freeze SHA-256 is `0c51b56bf25bdd6351449fa1a6063240454d99ac0713d55d25c925d751989906`. The packet is under `.artifacts/experiments/sec01-fork7-wholepath-source-2026-11-10-v2/`.
+
+Every completed case now needs a positive sampled RSS value within 512 MiB. The runner polls the same retained child immediately after the sample command. A sample returned after child exit is discarded. A live observation with zero, malformed or excessive RSS fails. The closure verifier requires a separately supplied root-observation SHA-256 and parses that exact verified buffer. It reads the launcher stdout and stderr once and checks those bytes against the root receipt and terminal binding.
+
+Each case writes an exclusive start marker before dispatch. A successful case retains its five original artifacts and its start marker. After observing an unsuccessful runner exit, the root guardian can call the verified runner's `failure_summary(output)` and bind all 223 slots to the external failure receipt. The summary distinguishes a present receipt, a failed or partial slot with its retained files, and a slot with no attempted work. A present receipt in a failed campaign records evidence availability. Successful comparison requires separate closure of the complete campaign. The registration permits one attempt.
+
+Ten pure controls passed, including positive, zero, malformed, over-cap and stale RSS evidence and failed-slot accounting. Root still owns the active outer 900-second guard, actual process exit and cleanup observation, and detached closure. This freeze records source preparation before admission.

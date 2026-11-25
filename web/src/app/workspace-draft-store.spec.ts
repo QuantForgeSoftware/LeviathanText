@@ -180,3 +180,107 @@ describe('WorkspaceDraftStore', () => {
   });
 
 });
+
+describe('WorkspaceDraftStore exact journal witness', () => {
+  let storage: MemoryStorage, store: WorkspaceDraftStore, sequence: number;
+  beforeEach(() => {
+    storage = new MemoryStorage();
+    sequence = 0;
+    store = new WorkspaceDraftStore(storage, () => `witness-${++sequence}`);
+  });
+
+  function append(previous?: WorkspaceDraftHandle): WorkspaceDraftHandle {
+    const result = store.save(snapshot(), previous);
+    if (!result.ok) throw Error(result.reason);
+    return result.handle;
+  }
+
+  it('advances an opaque missing witness over exactly one owned append', () => {
+    const loaded = store.loadWithWitness(SCOPE);
+    expect(loaded.result.status).toBe('missing');
+    expect(JSON.stringify(loaded.witness)).toBe('{}');
+    const saved = store.saveWithWitness(snapshot(), loaded.witness!);
+    expect(saved.result.ok).toBeTrue();
+    expect(store.recheckWitness(saved.witness!)).toBe('same');
+    expect(store.recheckWitness(loaded.witness!)).toBe('changed');
+    expect(new WorkspaceDraftStore(storage).recheckWitness(saved.witness!)).toBe('unavailable');
+    expect(storage.length).toBe(1);
+  });
+
+  it('reports verified occupancy through the last record slot without a new storage scan', () => {
+    const first = append();
+    const prefix = first.storageKey.slice(0, -first.recordId.length);
+    const envelope = JSON.parse(first.raw);
+    let parentRecordId = first.recordId;
+    for (let n = 2; n < WorkspaceDraftLimits.recordsPerScope; n++) {
+      const recordId = `generated-${n}`;
+      storage.values.set(prefix + recordId, JSON.stringify({ ...envelope, recordId, parentRecordId }));
+      parentRecordId = recordId;
+    }
+    const loaded = store.loadWithWitness(SCOPE);
+    if (loaded.result.status !== 'found') throw Error('expected a healthy journal');
+    const scan = spyOn(storage, 'key').and.callThrough();
+    expect(store.witnessRecordCount(loaded.witness!)).toBe(WorkspaceDraftLimits.recordsPerScope - 1);
+    expect(scan).not.toHaveBeenCalled();
+    const saved = store.saveWithWitness(snapshot(), loaded.witness!, loaded.result.handle);
+    if (!saved.result.ok) throw Error(saved.result.reason);
+    expect(store.witnessRecordCount(saved.witness!)).toBe(WorkspaceDraftLimits.recordsPerScope);
+    const write = spyOn(storage, 'setItem').and.callThrough();
+    expect(store.saveWithWitness(snapshot(), saved.witness!, saved.result.handle).result)
+      .toEqual({ ok: false, reason: 'journal-full' });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('refuses an exact raw ancestor change even while the same tip remains healthy', () => {
+    const first = append(), tip = append(first);
+    const loaded = store.loadWithWitness(SCOPE);
+    storage.values.set(first.storageKey, first.raw + ' ');
+    expect(store.load(SCOPE)).toEqual(loaded.result);
+    const write = spyOn(storage, 'setItem').and.callThrough();
+    expect(store.recheckWitness(loaded.witness!)).toBe('changed');
+    expect(store.saveWithWitness(snapshot(), loaded.witness!, tip).result.ok).toBeFalse();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('preserves legacy tip-only append admission for callers without a witness', () => {
+    const first = append(), tip = append(first);
+    storage.values.set(first.storageKey, first.raw + ' ');
+    expect(store.save(snapshot(), tip).ok).toBeTrue();
+    expect(storage.getItem(first.storageKey)).toBe(first.raw + ' ');
+  });
+
+  it('withholds advancement if an ancestor changes during the append and retains the appended bytes', () => {
+    const first = append(), tip = append(first);
+    const loaded = store.loadWithWitness(SCOPE);
+    const write = spyOn(storage, 'setItem').and.callFake((key, raw) => {
+      storage.values.set(key, raw);
+      storage.values.set(first.storageKey, first.raw + ' ');
+    });
+    const saved = store.saveWithWitness(snapshot(), loaded.witness!, tip);
+    expect(saved.result.ok).toBeFalse();
+    expect(saved.witness).toBeUndefined();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(storage.length).toBe(3);
+  });
+
+  it('ignores unrelated stable bytes and distinguishes malformed owned bytes from unavailable storage', () => {
+    const first = append();
+    const loaded = store.loadWithWitness(SCOPE);
+    storage.values.set('other-generated-scope', '{malformed');
+    expect(store.recheckWitness(loaded.witness!)).toBe('same');
+    storage.values.set(first.storageKey, '{malformed');
+    expect(store.recheckWitness(loaded.witness!)).toBe('changed');
+    expect(store.loadWithWitness(SCOPE).witness).toBeUndefined();
+    spyOn(storage, 'getItem').and.throwError('generated blocked storage');
+    expect(store.recheckWitness(loaded.witness!)).toBe('unavailable');
+  });
+
+  it('withholds a healthy witness when exact bytes change within the load scan', () => {
+    const first = append();
+    let reads = 0;
+    spyOn(storage, 'getItem').and.callFake(() => ++reads === 1 ? first.raw : first.raw + ' ');
+    const loaded = store.loadWithWitness(SCOPE);
+    expect(loaded.result.status).toBe('invalid');
+    expect(loaded.witness).toBeUndefined();
+  });
+});

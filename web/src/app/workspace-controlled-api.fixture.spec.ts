@@ -6,7 +6,7 @@ import { defer, filter, catchError, EMPTY, throwError, Observable } from 'rxjs';
 import type { ApiClient } from './api-client';
 
 export function controlledWorkspaceApi(api: ApiClient, intent: { credential: string; current(): boolean }): ApiClient {
-  const pureUrlHelpers = new Set(['lineCropUrl', 'jobEventsUrl', 'adjudicationUrl', 'captureDisplayPath']);
+  const pureUrlHelpers = new Set(['jobEventsUrl', 'adjudicationUrl', 'captureDisplayPath']);
   return new Proxy(api, { get(target, key) {
     const member = Reflect.get(target, key);
     if (typeof member !== 'function') return member;

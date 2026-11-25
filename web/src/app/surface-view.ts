@@ -29,6 +29,9 @@ import { FragmentPanel } from './fragment-panel';
     @if (exportData(); as data) {
       <section data-workspace-protected [hidden]="!workspaceAvailable()" [attr.inert]="!workspaceAvailable() ? '' : null">
         <h2>Diplomatic text</h2>
+        @if (lines().length > 0) {
+          <p>Next: select a line below, or click its box on the image. Compare the visible letters with the image before editing. <strong>L1</strong> records visible text; <strong>L2</strong> keeps editorial readings and expansions separate.</p>
+        }
         @if (captures().length > 1) {
           <label>View
             <select (change)="onCapture($event)" [disabled]="captureSwitchBlocked()">
@@ -38,6 +41,9 @@ import { FragmentPanel } from './fragment-panel';
             </select>
           </label>
         }
+        @if (lines().length === 0) {
+          <p class="next-step" role="status">This page has no text lines yet. Ask your project owner to import line layout, or use <strong>Edit geometry / reading order</strong> to add lines if you have editing access. Recognition is optional and requires a model.</p>
+        }
         <ol class="lines">
           @for (line of lines(); track $index) {
             <li>
@@ -45,7 +51,7 @@ import { FragmentPanel } from './fragment-panel';
                     [attr.dir]="lineDirection($index) === 'rtl' ? 'rtl' : null"
                     [class.vertical]="isVerticalLine($index)"
                     [attr.title]="lineScript($index) ? 'script: ' + lineScript($index) : null"
-                    (click)="select($index)" role="button" tabindex="0">{{ line }}</span>
+                    (click)="select($index)" (keydown.enter)="select($index); $event.preventDefault()" (keydown.space)="select($index); $event.preventDefault()" role="button" tabindex="0">{{ line }}</span>
             </li>
           }
         </ol>
@@ -57,6 +63,7 @@ import { FragmentPanel } from './fragment-panel';
             <span class="hint">editing as {{ editorName }}</span>
             <button type="button" (click)="navigateLine(1)" [disabled]="!hasNeighbour(1)">Next line →</button>
           </p>
+          <p>Edit <strong>Diplomatic (L1)</strong>, then click <strong>Save revision</strong> and wait for the unsaved indicator to clear. Save before adding annotations or moving to another line. Review decisions require a reviewer account.</p>
           <app-line-editor [lineId]="editingLineId()!" [surfaceId]="surfaceId()" [authorId]="editorName" [imageUrl]="imageLink()" [previewLink]="selectedLineImageLink()" (readingSaved)="onReadingSaved($event)" (navigationBlocked)="lineNavigationBlocked.set($event)" />
           <app-dual-pane [lineId]="editingLineId()!" [imageLink]="selectedLineImageLink()" [refreshToken]="readingRefreshToken()" />
         }
@@ -69,6 +76,8 @@ import { FragmentPanel } from './fragment-panel';
         @if (captures().length > 0) {
           <p role="status">{{ captureStatus() }}</p>
           <button type="button" (click)="retryPreview()">Retry image</button>
+        }
+        @if (captures().length > 0 || geometryHasNavigationWork()) {
           <app-geometry-editor
             [projectId]="projectId()"
             [surfaceId]="surfaceId()"
@@ -105,7 +114,7 @@ import { FragmentPanel } from './fragment-panel';
             <button type="button" (click)="recognize()" [disabled]="recognizeBusy()">Recognize surface (L0)</button>
             <span class="hint">{{ recognizeStatus() }}</span>
           } @else {
-            <span class="hint">No model packages found on the server.</span>
+            <span class="hint">No recognition model is configured. You can still edit existing lines, annotate, search and export.</span>
           }
         </p>
 
@@ -123,6 +132,7 @@ import { FragmentPanel } from './fragment-panel';
           </ul>
         }
 
+        <p>After saving, download an export below. Your browser may ask where to save the file; check its downloads list if no file opens. Read its <strong>Loss report</strong>: text and XML formats may omit information. Keep a <strong>bundle</strong> when you need the native project and its history.</p>
         <p class="tools">
           <button type="button" (click)="downloadTei()">Download TEI/EpiDoc</button>
           <button type="button" (click)="downloadSearchablePdf()">Download searchable PDF</button>
@@ -189,7 +199,10 @@ export class SurfaceView implements OnDestroy, OnChanges {
   private validatedSurface = '';
   protected lineHasNavigationWork(): boolean { return this.lineNavigationBlocked() || this.lineEditor()?.hasNavigationWork() === true; }
   currentLineId(): string | null { return this.editingLineId(); }
-  hasNavigationWork(): boolean { return this.captureSwitchBlocked() || this.geometryEditor()?.hasNavigationWork() === true || this.lineHasNavigationWork(); }
+  protected geometryHasNavigationWork(): boolean {
+    return this.captureSwitchBlocked() || this.geometryEditor()?.hasNavigationWork() === true;
+  }
+  hasNavigationWork(): boolean { return this.geometryHasNavigationWork() || this.lineHasNavigationWork(); }
   protected workspaceAvailable(): boolean {
     const allowed = this.scope.active() && this.identityReady() && !this.identityQuarantined()
       && this.validatedProject === this.projectId() && this.validatedSurface === this.surfaceId();
@@ -337,7 +350,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: xml => {
         if (!intent.current()) return;
         this.download(`${intent.surfaceId}.tei.xml`, xml, 'application/xml');
-        this.exportStatus.set('TEI downloaded');
+        this.exportStatus.set('TEI export ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('TEI export failed'); },
     });
@@ -349,7 +362,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: html => {
         if (!intent.current()) return;
         this.download(`${intent.surfaceId}-edition.html`, html, 'text/html');
-        this.exportStatus.set('edition HTML downloaded');
+        this.exportStatus.set('Edition HTML ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('edition HTML export failed'); },
     });
@@ -361,7 +374,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: csv => {
         if (!intent.current()) return;
         this.download(`${intent.surfaceId}-word-boundaries.csv`, csv, 'text/csv');
-        this.exportStatus.set('word boundaries downloaded');
+        this.exportStatus.set('Word boundaries ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('word-boundary export failed'); },
     });
@@ -373,7 +386,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: blob => {
         if (!intent.current()) return;
         this.downloadBlob(`${intent.surfaceId}.pdf`, blob);
-        this.exportStatus.set('searchable PDF downloaded');
+        this.exportStatus.set('Searchable PDF ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('searchable PDF export failed'); },
     });
@@ -385,7 +398,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: document => {
         if (!intent.current()) return;
         this.download(`${intent.projectId}-training.json`, JSON.stringify(document, null, 2), 'application/json');
-        this.exportStatus.set('training export downloaded');
+        this.exportStatus.set('Training export ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('training export failed'); },
     });
@@ -397,7 +410,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       next: blob => {
         if (!intent.current()) return;
         this.downloadBlob(`${intent.projectId}.zip`, blob);
-        this.exportStatus.set('bundle downloaded');
+        this.exportStatus.set('Bundle ready. Check your browser’s downloads.');
       },
       error: () => { if (intent.current()) this.exportStatus.set('bundle export failed'); },
     });
@@ -609,7 +622,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
           this.objectUrl = URL.createObjectURL(blob);
           this.captureDisplay.set(descriptor); this.imageLink.set(this.objectUrl);
           this.captureStatus.set(descriptor.recordedChecksumStatus === 'unavailable'
-            ? 'The original image checksum was not recorded.' : '');
+            ? 'Image loaded. The import did not record its original checksum; source identity has not been verified against a recorded checksum.' : 'Image loaded.');
         } catch { this.onPreviewImageFailed(); }
       },
       error: error => {

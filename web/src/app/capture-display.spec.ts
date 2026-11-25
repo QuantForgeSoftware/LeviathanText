@@ -173,6 +173,23 @@ describe('SurfaceView capture preview lifecycle', () => {
     s.fixture.debugElement.query(By.directive(CaptureLifecycleGeometryProbe)).componentInstance.captureSwitchBlocked.emit(true); s.switchTo(1); expect(s.component.captureIndex()).toBe(0);
   });
 
+  it('retains the mounted geometry child when a fresh same-surface read has no captures', () => {
+    const s = setup();
+    const geometry = s.fixture.debugElement.query(By.directive(CaptureLifecycleGeometryProbe)).componentInstance as CaptureLifecycleGeometryProbe;
+    geometry.captureSwitchBlocked.emit(true);
+    s.fixture.detectChanges();
+    const requests = s.metadata.length;
+    s.payload.objects[0].surfaces[0].captures = [];
+    s.confirmAccess();
+    const retained = s.fixture.debugElement.query(By.directive(CaptureLifecycleGeometryProbe));
+    expect(retained?.componentInstance).toBe(geometry);
+    expect(geometry.readOnly()).toBeTrue();
+    expect(geometry.display()).toBeNull();
+    expect(s.component.hasNavigationWork()).toBeTrue();
+    expect(s.metadata.length).toBe(requests);
+    s.fixture.destroy();
+  });
+
   it('preserves remote direct view only after fresh project authorization and without credential-bearing HTTP image requests', () => {
     const s = setup(true); expect(s.component.imageLink()).toBe(''); expect(s.metadata.length).toBe(0);
     s.fresh[0].next(s.payload); s.fixture.detectChanges(); expect(s.component.imageLink()).toBe('https://public.invalid/first.jpg');

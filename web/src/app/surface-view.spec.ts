@@ -62,15 +62,42 @@ describe('SurfaceView native AI save refresh', () => {
     };
     const editorText = () => (fixture.nativeElement.querySelector('app-line-editor input.greek') as HTMLInputElement).value;
     const paneText = () => (fixture.nativeElement.querySelectorAll('app-dual-pane .pane')[1] as HTMLElement).querySelector('.greek')?.textContent;
-    return { fixture, api, acceptance, advisory, revisionSave, propose, edit, editorText, paneText, button, click,
+    const acknowledgeAcceptance = () => {
+      const proposal = api.acceptProposal.calls.mostRecent().args[1] as {
+        id: string; request: { targetRevisionId: string; range: { start: number; end: number }; task: string };
+      };
+      acceptance.next({
+        proposal: { ...proposal, status: 'accepted' }, revisionId: 'rev-new-l2', alreadyAccepted: false,
+        receipt: { schemaVersion: 1, projectId: 'col-fixture', lineId: 'ln-first', proposalId: proposal.id,
+          sourceRevisionId: proposal.request.targetRevisionId, editorialRevisionId: 'rev-new-l2',
+          range: proposal.request.range, task: proposal.request.task },
+      });
+    };
+    return { fixture, api, acceptance, advisory, revisionSave, propose, edit, editorText, paneText, button, click, acknowledgeAcceptance,
       setEditorial: (text: string) => { editorial = text; }, setAnnotations: (value: typeof annotations) => { annotations = value; } };
+  }
+
+  for (const key of ['Enter', ' ']) {
+    it(`opens a line with the keyboard (${key}) and preserves a dirty line on further navigation`, () => {
+      const s = setup();
+      const rows = s.fixture.nativeElement.querySelectorAll('.lines [role="button"]') as NodeListOf<HTMLElement>;
+      rows[1].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      s.fixture.detectChanges();
+      expect(s.editorText()).toBe('ζη');
+      s.edit('ζηθ');
+      const calls = s.api.line.calls.count();
+      rows[0].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      s.fixture.detectChanges();
+      expect(s.editorText()).toBe('ζηθ');
+      expect(s.api.line.calls.count()).toBe(calls);
+    });
   }
 
   it('shows newly accepted editorial text on the current line without navigation or clearing its L1 draft', () => {
     const s = setup();
     expect(s.paneText()).toBe('αδ');
     s.propose(); s.click('app-proposal-panel', 'Accept'); s.edit('αβε');
-    s.setEditorial('αΩ'); s.acceptance.next({ revisionId: 'rev-new-l2' }); s.fixture.detectChanges();
+    s.setEditorial('αΩ'); s.acknowledgeAcceptance(); s.fixture.detectChanges();
     expect(s.paneText()).toBe('αΩ');
     expect(s.editorText()).toBe('αβε');
     expect(readOwnedDraft('ln-first', { projectId: 'col-fixture', surfaceId: 'surf-fixture' })?.draftText).toBe('αβε');
@@ -97,7 +124,7 @@ describe('SurfaceView native AI save refresh', () => {
     s.click('app-line-editor', 'Save revision');
     expect(s.api.appendRevision).not.toHaveBeenCalled();
     const reads = s.api.line.calls.count();
-    s.setEditorial('αΩ'); s.acceptance.next({}); s.fixture.detectChanges();
+    s.setEditorial('αΩ'); s.acknowledgeAcceptance(); s.fixture.detectChanges();
     expect(s.api.line.calls.count()).toBe(reads + 2); // Both editor and read-only pane can refresh after the serialized acceptance.
     expect(s.paneText()).toBe('αΩ');
     expect(s.editorText()).toBe('αβε');
@@ -134,7 +161,7 @@ describe('SurfaceView native AI save refresh', () => {
       expect(s.editorText()).toBe('αβ');
       expect(s.button('app-proposal-panel', 'Accept').disabled).toBeTrue();
       const reads = s.api.lineLayerHistory.calls.count();
-      s.setEditorial('αΩ'); s.acceptance.next({}); s.fixture.detectChanges();
+      s.setEditorial('αΩ'); s.acknowledgeAcceptance(); s.fixture.detectChanges();
       expect(s.api.line.calls.allArgs().every(args => args[0] === 'ln-first')).toBeTrue();
       expect(s.api.lineLayerHistory.calls.count()).toBe(reads + 1);
       expect(s.paneText()).toBe('αΩ');

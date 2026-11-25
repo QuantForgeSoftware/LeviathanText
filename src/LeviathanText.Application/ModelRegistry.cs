@@ -189,12 +189,19 @@ public static class ModelRegistryDownload
                 }
             }
 
-            var digest = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(archivePath, cancellation))).ToLowerInvariant();
-            if (!string.Equals(digest, entry.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Registry package checksum does not match the registry entry.");
-
-            using (var archive = ZipFile.OpenRead(archivePath))
+            string digest;
+            long encodedBytes;
+            await using (var encoded = new FileStream(archivePath, FileMode.Open, FileAccess.Read,
+                FileShare.Read, 81920, FileOptions.Asynchronous))
             {
+                encodedBytes = encoded.Length;
+                if (encodedBytes > MaxEncodedBytes)
+                    throw new InvalidDataException("Registry package exceeds the encoded-size limit.");
+                digest = Convert.ToHexString(await SHA256.HashDataAsync(encoded, cancellation)).ToLowerInvariant();
+                if (!string.Equals(digest, entry.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Registry package checksum does not match the registry entry.");
+                encoded.Position = 0;
+                using var archive = new ZipArchive(encoded, ZipArchiveMode.Read, leaveOpen: true);
                 long extracted = 0;
                 foreach (var item in archive.Entries)
                 {
@@ -229,7 +236,6 @@ public static class ModelRegistryDownload
                 }
             }
             cancellation.ThrowIfCancellationRequested();
-            var encodedBytes = new FileInfo(archivePath).Length;
             Directory.Move(package, destination);
             return new DownloadedModel(entry.Id, destination, digest, encodedBytes);
         }

@@ -11,8 +11,8 @@ namespace LeviathanText.Application;
 /// Text search across a project's revisions (collection workflow). Two modes:
 /// <list type="bullet">
 /// <item><c>literal</c> — ordinal substring on the stored text (marks are significant);</item>
-/// <item><c>base</c> — comparison on NFD-decomposed text with combining marks and case
-/// folded away (search convenience only; nothing is stored or exported folded).</item>
+/// <item><c>base</c> — comparison after canonical decomposition, removing combining marks
+/// and applying simple invariant case mapping (nothing is stored or exported folded).</item>
 /// </list>
 /// Hits report the revision/layer and a scalar range in the <b>stored</b> text.
 /// </summary>
@@ -52,6 +52,15 @@ public static class SearchService
                 Message = "Search mode must be 'literal' or 'base'.",
             });
 
+        var foldedQuery = baseMode ? Fold(query) : query;
+        if (baseMode && string.IsNullOrWhiteSpace(foldedQuery))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.StageContractViolation,
+                Scope = "search",
+                Message = "Base search needs a character other than whitespace or combining marks.",
+            });
+
         var hits = new List<Hit>();
         bool truncated = false;
         int total = 0;
@@ -61,7 +70,7 @@ public static class SearchService
             foreach (var revision in surface.Revisions.OrderBy(r => r.CreatedAt))
             {
                 var match = baseMode
-                    ? FindBaseMatch(revision.Text, query)
+                    ? FindBaseMatch(revision.Text, foldedQuery)
                     : FindLiteralMatch(revision.Text, query);
                 if (match is null) continue;
 
@@ -92,65 +101,41 @@ public static class SearchService
     }
 
     /// <summary>Mark/case-folded search; maps the hit back to scalar offsets in the stored text.</summary>
-    private static ScalarRange? FindBaseMatch(string text, string query)
+    private static ScalarRange? FindBaseMatch(string text, string normalizedQuery)
     {
-        var transformed = new StringBuilder(text.Length);
-        var scalarToTransformed = new List<int>(text.Length); // transformed index -> stored scalar offset
-        int scalar = 0;
+        var storedScalar = new List<int>(text.Length); // folded UTF-16 index -> stored scalar
+        var normalizedText = Fold(text, storedScalar);
+        int found = normalizedText.IndexOf(normalizedQuery, StringComparison.Ordinal);
+        if (found < 0) return null;
 
-        foreach (var rune in text.EnumerateRunes())
+        return new ScalarRange(storedScalar[found], storedScalar[found + normalizedQuery.Length - 1] + 1);
+    }
+
+    private static string Fold(string value, List<int>? storedScalar = null)
+    {
+        var builder = new StringBuilder(value.Length);
+        Span<char> utf16 = stackalloc char[2];
+        int scalar = 0;
+        foreach (var rune in value.EnumerateRunes())
         {
-            var category = Rune.GetUnicodeCategory(rune);
-            bool isMark = category is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
-            if (!isMark)
+            if (!IsMark(rune))
             {
-                foreach (var c in rune.ToString().Normalize(NormalizationForm.FormD))
+                foreach (var part in rune.ToString().Normalize(NormalizationForm.FormD).EnumerateRunes())
                 {
-                    var folded = char.ToLowerInvariant(c);
-                    if (CharUnicodeInfo.GetUnicodeCategory(folded) is UnicodeCategory.NonSpacingMark
-                        or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
-                        continue;
-                    transformed.Append(folded);
-                    scalarToTransformed.Add(scalar);
+                    if (IsMark(part)) continue;
+                    var length = Rune.ToUpperInvariant(part).EncodeToUtf16(utf16);
+                    builder.Append(utf16[..length]);
+                    if (storedScalar is not null)
+                        for (int i = 0; i < length; i++) storedScalar.Add(scalar);
                 }
             }
             scalar++;
         }
-
-        var normalizedText = transformed.ToString();
-        var normalizedQuery = Fold(query);
-        int found = normalizedText.IndexOf(normalizedQuery, StringComparison.Ordinal);
-        if (found < 0) return null;
-
-        int startScalar = scalarToTransformed[found];
-        int lastTransformed = found + normalizedQuery.Length - 1;
-        int endScalar = lastTransformed < scalarToTransformed.Count
-            ? scalarToTransformed[lastTransformed] + 1
-            : ScalarText.ScalarLength(text);
-        return new ScalarRange(startScalar, endScalar);
-    }
-
-    private static string Fold(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-        foreach (var rune in value.EnumerateRunes())
-        {
-            var category = Rune.GetUnicodeCategory(rune);
-            if (category is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
-                continue;
-            foreach (var c in rune.ToString().Normalize(NormalizationForm.FormD))
-            {
-                var folded = char.ToLowerInvariant(c);
-                if (CharUnicodeInfo.GetUnicodeCategory(folded) is UnicodeCategory.NonSpacingMark
-                    or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
-                    continue;
-                builder.Append(folded);
-            }
-        }
         return builder.ToString();
     }
+
+    private static bool IsMark(Rune rune) => Rune.GetUnicodeCategory(rune) is
+        UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
     private static string Snippet(string text, int scalarStart, int radius = 32)
     {

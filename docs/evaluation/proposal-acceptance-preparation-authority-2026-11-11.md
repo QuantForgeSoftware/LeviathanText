@@ -1,0 +1,7 @@
+# Proposal acceptance after a synchronous parent notification
+
+Proposal acceptance publishes a pending event to its parent before dispatch. Angular delivers that event synchronously. The handler now checks its captured source, request version and workspace intent again after the notification. If the notification invalidates the source, the handler clears the definitely-unsent pending state in the panel and parent and drops the stale proposal so it cannot appear under a later authority. The handler makes no request or automatic retry. The advisory path remains separate because it publishes typed intent evidence.
+
+A generated mounted `LineEditor` and `ProposalPanel` control revokes access during the pending event. The baseline called the acceptance facade and left both components locked. The fix emits the paired pending and cleared events, makes zero acceptance calls, and leaves no stale proposal on access return. The production transport already suppresses stale captured intents. The control used a recording facade and local headless Karma, so it establishes the component behavior without a live HTTP request.
+
+The focused Angular suite recorded one failure and 54 passes before the fix, then 55 passes. The original dispatched acceptance quarantine and callback controls also passed. Logs are retained under `.artifacts/experiments/proposal-acceptance-preparation-authority-2026-11-11/`.

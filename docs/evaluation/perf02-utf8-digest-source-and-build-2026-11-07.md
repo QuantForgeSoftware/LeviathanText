@@ -1,0 +1,29 @@
+# PERF02 UTF8 digest source and compile status
+
+The isolated prototype compiled in Release with **0warnings/0errors** and no production references or package dependencies. Root subsequently authorized and executed the guarded semantics-only run: **2,044 cases plus null passed**. No timing result is claimed here; a separately admitted measurement is prepared below. The frozen prospective contract/source README records its earlier source-only state; this status record supersedes that stage description without altering admitted code or historical pins.
+
+Sources: `tools/LeviathanText.Utf8Digest.Prototype/`. [Prospective contract](../tasks/perf02-bounded-utf8-digest-contract-2026-11-07.md) fixes1024UTF16unit threshold/chunks, exact hash semantics, five workloads, allocation/latency criteria and all-visit retention. Console default GC is not API serverGC equivalence. The actual semantics run observed serverGc=false and Interactive latency mode under.NET10.0.9Arm64; runtimeconfig declares no serverGC override.
+
+Artifact root `.artifacts/overnight-2026-11-07/perf02-utf8-digest-source-v1/` retains read-only generated F1/F1000 distributions, original source observation, source freezes, compile receipt and prospective semantics admissions. Release output is under a separate `.artifacts/overnight-2026-11-07/utf8-digest-build/`, never main outputs. Empty explicit restore feed, existing framework-only restore and all four fitting/corpus/locked/live flags0 were used. Build reported22.21seconds. No fitting/model/provider/API endpoint ran. The guarded console semantics execution below is separate from compilation.
+
+The executing prototype DLL is `5250f93eaa2f70420a7abaa3a1add220708f2852ab44652ab5e170cdaf604f3b`. Planned command forces.NET10.0.9 through `dotnet exec --fx-version10.0.9`. The practical pin set includes bundled managed/native.NET components, host/fxr, compiled DLL/deps/runtimeconfig and sources. Platform Apple/CommonCrypto libraries may reside in the OS dyld shared cache; this is not a hermetic OS image or a claim all platform dependencies are independently pinned.
+
+The new Python wrapper uses the previously reviewed fixed PERF02 owned watchdog, not the C# cooperative deadline alone:180second child cap,2second TERM grace,5second cleanup wait,64KiB cap per stdout/stderr, owned child/session only. It launches only this fixed DLL; the DLL has no process-launch API. It makes no arbitrary descendant-cleanup claim. A fired guard or late graceful exit remains failure. Explicit measurement and quiet-window booleans must both be true before a measurement dispatch; current semantics admission sets both false.
+
+Independent source review identified an admission closure gap **before any execution**: original202pins omitted the fixtures, which the C# reader checked only on initial load. The unexecuted original manifest and wrapper snapshot remain retained. The amendment adds both exact fixture paths/hashes to the pre/post pin set and makes the wrapper require them to match the admission's declared F1/F1000 hashes. No C# source or compiled output changed.
+
+Current prospective `semantics-admission-v2.json` SHA256 is `2ae438ac880d6240ffbba441ff090adaa5495c99ffb09cf472c6aca4c361d602` (204pins); wrapper SHA256 is `2fcede309e56e4256d476d714bcc3418419c743a9c14862a8a909bb6f1265201`. `candidate-source-freeze-v3.json` binds this amendment. Root and independent peer reviewed the amended source/admission before the semantics dispatch. Timing additionally requires a separate coordinated quiet window and admitted measurement manifest.
+
+Read-only distribution: F1000's2,000attachments contain1,900,318UTF8bytes, each887–1,012bytes and ASCII escaped JSON. A large-input-only optimization would leave those attachment calls unchanged. The independent Python oracle generated42vectors, but generated expected values are not proof that compiled C# matches them. Prior index/RSS failures remain unchanged and no memory correction, whole-request latency improvement or production integration is claimed.
+
+
+## Admitted semantics and measurement preparation
+
+Root executed the immutable `semantics-actual-v1` run through the reviewed wrapper. The report records2,044cases (42oracle vectors plus2F1 and2,000F1000attachments), exact candidate/baseline expected hashes and matching null exception semantics. Runtime was.NET10.0.9Arm64, serverGc=false, Interactive. It contains no measured calls and performanceGatePassed=null. Program wall time0.3007565seconds and wrapper wall0.465233seconds describe the semantics run only.
+
+I independently inspected dispatch/result/cleanup binding and rehashed all204admission components. PID91366exited0, was reaped, watchdog joined/unfired, outputs were not truncated and all source/fixture pins closed. Receipt: `semantics-independent-inspection-v1.json`. This is independent evidence inspection, not a second execution or a measurement.
+
+Root granted a project-quiet window after the worker study closed. Prepared `measurement-admission-v1.json`, SHA256 `df9889a1e5134858e59599618cf0b53cf746a66b3f8447a4bd552b2b8369927d`, changes only quietWindowAuthorized/measurementAuthorized to true. All204pins, baseline/candidate/harness/thresholds/workloads/runtime configuration remain identical. Root owns the single actual guarded measurement and will retain its outcome, including any failed allocation/latency gate. This author launched no competing tests/builds/timing.
+
+
+Root subsequently executed the single registered measurement. All five fixed gates passed, with60visits and full source/fixture closure independently audited. See [measurement results and limits](perf02-bounded-utf8-digest-results-2026-11-07.md); the earlier sections retain the source/compile/semantics chronology and do not describe a second measurement. [Production integration proposal](../tasks/perf02-utf8-digest-production-integration-proposal-2026-11-07.md) remains source/test planning only.

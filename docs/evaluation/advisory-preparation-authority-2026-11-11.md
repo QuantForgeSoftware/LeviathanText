@@ -1,0 +1,7 @@
+# Advisory save after synchronous parent notifications
+
+An advisory save checks the captured source, request generation and workspace intent after each synchronous notification. Revocation during the pending notification stops the operation before typed evidence is published. Revocation during typed evidence publication cancels only that unpublished operation's private mounted marker through an exact opaque token, even if the access boundary already marked the operation unknown. The parent ignores mismatched tokens and leaves acknowledged evidence intact. The stale proposal clears and the panel and parent leave their pending states. There is no automatic retry or journal write.
+
+Both generated revocation controls failed before the fix. They reproduced recording-facade calls and a pending lock. Revocation during typed publication also left an unknown marker for a request the scoped transport would suppress. Both controls now produce zero annotation calls, exact unchanged journal bytes and no mounted pending marker. A separate existing acknowledgement control verifies that the request sends the exact immutable body originally published and that acknowledgement survives both a journal fence and an attempted cancellation of its token.
+
+The focused Angular baseline reported two failures and 55 passes. The corrected suite, including the token controls, passed all 57 cases. Logs are retained under `.artifacts/experiments/advisory-preparation-authority-2026-11-11/`. Tests used local recording doubles and headless Karma.

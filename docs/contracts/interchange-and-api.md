@@ -92,6 +92,12 @@ forensic loading; semantic integrity is evaluated separately. This correction is
 | Exports | Synchronous for bounded sizes; otherwise a job. Response includes export version, profile version, and (when lossy) the loss report inline or by reference. |
 | IIIF import | A job; result lists imported canvases, captured attribution/rights, and anything skipped. |
 
+For `GET /lines/{id}`, `diplomatic` and `currentDiplomaticRevisionId` refer to the
+same declared current L1. Both are explicitly `null` when no current revision
+is declared, even if chronological `history` is nonempty. Clients should use
+the explicit ID for anchors and save parents. An invalid declared pointer
+refuses the read rather than selecting a historical or other-layer reading.
+
 ### 2.2 Jobs and events
 
 | Concern | Contract |
@@ -122,7 +128,7 @@ within the pilot; shapes follow §2.0 and errors use the closed vocabulary.
 | Projects | `GET/POST /projects`, `GET/DELETE /projects/{id}`, `GET /projects/{id}/stats` |
 | Ingestion | `POST /projects/{id}/import-page`, `…/import-iiif`, `…/import-image`, `…/import-legacy` |
 | Layout | `POST /surfaces/{id}/detect-layout`, `PUT /surfaces/{id}/reading-order`, `PUT /regions/{id}/line-order`, `POST /surfaces/{id}/lines`, `DELETE /lines/{id}`, `PUT /lines/{id}/geometry` |
-| Transcription | `GET/POST /lines/{id}/revisions`, `GET /lines/{id}` (L1 chain plus all-layer `revisions`), `GET/POST /lines/{id}/annotations` |
+| Transcription | `GET/POST /lines/{id}/revisions`, `GET /lines/{id}` (chronological L1 `history`, all-layer `revisions`, and explicit current L1 text/ID), `GET/POST /lines/{id}/annotations` |
 | Orientation | `PUT /lines/{id}/orientation`, `PUT /regions/{id}/orientation` (direction/script; null = inherit/undeclared) |
 | Exports | `GET /projects/{id}/surfaces/{sid}/{diplomatic,tei,alto,hocr}`, `GET /projects/{id}/{training-export,bundle,lines.csv,annotations.csv}` |
 | Search/QA | `GET /projects/{id}/search?q=&mode=literal|base`, `GET /projects/{id}/profile-report` |

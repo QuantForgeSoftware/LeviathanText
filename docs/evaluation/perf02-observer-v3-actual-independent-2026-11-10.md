@@ -1,0 +1,9 @@
+# PERF-02 observer v3 independent actual review
+
+The observer screen passed its registered 1.10 overhead threshold. The ON/OFF ratio was **0.99606851338343**. The four OFF/ON/ON/OFF visit medians were approximately 57.410, 57.175, 57.606 and 57.825 ms. Independent replay recomputed the medians from the retained monotonic start and end times. It verified 100 request receipts, of which 20 were warmups and 80 entered the calculation.
+
+The review verified all 972 pins and replayed the complete closed inventory. Each visit contains 25 raw API start/finish pairs and 25 exact response receipts. The four visits retain 89, 88, 88 and 88 RSS samples, all joined to their numbered owned probe streams. Before each visit the owned quiet checks recorded no loaded native models and 75% reported free memory. The root observation interval fell within the bound quiet lease. Terminal preparation, observed launcher exit and root observation were in that order.
+
+The launcher recorded reaping all 377 direct children. Root recorded launcher exit zero, reap and absence of its inherited process group. The external tool exit record reports zero and binds the exact root observation. Root observed closure before publication at approximately 104.987 seconds. The terminal hash is `897f8072428430eb3bb2131e65bb5129894389d3f415d23db285f6548771c547` and the root observation hash is `7e6561cd42b17dbf549e1f4f91293ffa1c13c5684d728820757e1c4eca24bdaf`.
+
+This screen compares the diagnostic observer on and off against the same baseline runtime and fixed generated already-accepted requests. Its result concerns the registered median threshold for those four visits. RSS is sampled. Product comparison, throughput and tail latency across deployments, true peak memory and provider work remain outside this result. The read-only replay and receipt are under `.artifacts/experiments/perf02-observer-v3-independent-2026-11-10/`.

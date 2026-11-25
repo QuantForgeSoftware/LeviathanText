@@ -18,24 +18,32 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
 
     public Result EnsureLocal(NativeProject project, EntityId surfaceId)
     {
-        var surface = project.Objects.SelectMany(o => o.Surfaces).FirstOrDefault(s => s.Id == surfaceId)
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = surfaceId.ToString(),
-                Message = "No such surface in the project.",
-            });
+        var surface = NativeImageTarget.Surface(project, surfaceId);
+        var capture = NativeImageTarget.Capture(project, surface, "Surface has no capture.");
+        return EnsureLocal(project, surface, capture, allowRemote: true);
+    }
 
-        var capture = surface.Captures.FirstOrDefault()
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = surfaceId.ToString(),
-                Message = "Surface has no capture.",
-            });
+    public Result EnsureLocalForFrame(NativeProject project, EntityId surfaceId, EntityId frameRef)
+    {
+        var surface = NativeImageTarget.Surface(project, surfaceId);
+        var capture = NativeImageTarget.CaptureForFrame(project, surface, frameRef);
+        return EnsureLocal(project, surface, capture, allowRemote: ReferenceEquals(capture, surface.Captures[0]));
+    }
 
+    private Result EnsureLocal(NativeProject project, NativeSurface surface, NativeCapture capture, bool allowRemote)
+    {
         if (File.Exists(capture.ImageLocation))
+        {
+            VerifyLocalChecksum(capture);
             return new Result(project, surface, capture);
+        }
+
+        if (!allowRemote)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.FrameUnregistered, Scope = capture.Id.ToString(),
+                Message = "The line geometry's secondary capture requires directly available local image bytes.",
+            });
 
         if (!Uri.TryCreate(capture.ImageLocation, UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -46,34 +54,40 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
                 Message = "Capture image is neither a readable local file nor an http(s) URL.",
             });
 
+        var expectedRemote = DeclaredSha256(capture);
         Directory.CreateDirectory(cacheDirectory);
         using var ownedClient = http is null ? new HttpClient { Timeout = TimeSpan.FromSeconds(60) } : null;
         var client = http ?? ownedClient!;
-        using var response = client.SendAsync(new HttpRequestMessage(HttpMethod.Get, uri))
+        // Headers-only completion keeps HttpClient from buffering an unbounded
+        // body before the actual-byte admission below. Its normal Timeout ends
+        // at headers in this mode, so retain one deadline through body reads.
+        var deadline = client.Timeout == Timeout.InfiniteTimeSpan
+            ? TimeSpan.FromSeconds(60) : TimeSpan.FromSeconds(Math.Min(60, client.Timeout.TotalSeconds));
+        using var cancellation = new CancellationTokenSource(deadline);
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        using var response = client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation.Token)
             .GetAwaiter().GetResult();
         response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is > MaxBytes)
+            throw RemoteTooLarge(capture.ImageLocation);
 
         using var buffer = new MemoryStream();
-        using (var stream = response.Content.ReadAsStream())
+        using (var stream = response.Content.ReadAsStreamAsync(cancellation.Token).GetAwaiter().GetResult())
         {
             var chunk = new byte[81920];
             int read;
-            while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+            while ((read = stream.ReadAsync(chunk.AsMemory(), cancellation.Token).GetAwaiter().GetResult()) > 0)
             {
                 if (buffer.Length + read > MaxBytes)
-                    throw new LeviathanException(new LeviathanError
-                    {
-                        Code = ErrorCode.RejectedArchive,
-                        Scope = capture.ImageLocation,
-                        Details = new Dictionary<string, string> { ["maxBytes"] = MaxBytes.ToString() },
-                        Message = "Remote image exceeds the configured size limit.",
-                    });
+                    throw RemoteTooLarge(capture.ImageLocation);
                 buffer.Write(chunk, 0, read);
             }
         }
 
         var bytes = buffer.ToArray();
         var digest = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        if (expectedRemote is not null)
+            VerifySha256(expectedRemote, digest, capture.ImageLocation);
         var extension = (response.Content.Headers.ContentType?.MediaType) switch
         {
             "image/png" => ".png",
@@ -81,7 +95,8 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
             _ => ".jpg",
         };
         var path = Path.Combine(cacheDirectory, digest + extension);
-        if (!File.Exists(path)) File.WriteAllBytes(path, bytes);
+        if (File.Exists(path)) VerifySha256(digest, HashFile(path), path);
+        else File.WriteAllBytes(path, bytes);
 
         var updatedCapture = capture with
         {
@@ -94,11 +109,57 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
         };
         var updatedProject = project with
         {
-            Objects = [.. project.Objects.Select(o => o.Surfaces.Any(s => s.Id == surfaceId)
-                ? o with { Surfaces = [.. o.Surfaces.Select(s => s.Id == surfaceId ? updatedSurface : s)] }
+            Objects = [.. project.Objects.Select(o => o.Surfaces.Any(s => s.Id == surface.Id)
+                ? o with { Surfaces = [.. o.Surfaces.Select(s => s.Id == surface.Id ? updatedSurface : s)] }
                 : o)],
         };
         updatedProject = updatedProject with { Version = store.SaveProject(updatedProject) };
         return new Result(updatedProject, updatedSurface, updatedCapture);
     }
+    internal static void VerifyLocalChecksum(NativeCapture capture)
+    {
+        var expected = DeclaredSha256(capture);
+        if (expected is not null)
+            VerifySha256(expected, HashFile(capture.ImageLocation), capture.ImageLocation);
+    }
+
+    // Verify only a declared known algorithm. Legacy opaque checksums retain
+    // compatibility and are not attested by a local passthrough.
+    private static string? DeclaredSha256(NativeCapture capture)
+    {
+        var checksum = capture.Frame?.ImageChecksum;
+        if (checksum is null || !string.Equals(checksum.Algorithm, "sha256", StringComparison.OrdinalIgnoreCase)) return null;
+        var digest = checksum.Digest;
+        if (digest is null || digest.Length != 64 || !digest.All(char.IsAsciiHexDigit))
+            throw ChecksumFailure(capture.ImageLocation, "Recorded SHA-256 is not a complete 64-hex digest.");
+        return digest;
+    }
+
+    private static string HashFile(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexStringLower(SHA256.HashData(stream));
+    }
+
+    private static void VerifySha256(string expected, string observed, string location)
+    {
+        if (!string.Equals(expected, observed, StringComparison.OrdinalIgnoreCase))
+            throw ChecksumFailure(location, "Observed image bytes do not match the expected SHA-256. Source and cache bytes were retained.");
+    }
+
+    private static LeviathanException ChecksumFailure(string location, string message) => new(new LeviathanError
+    {
+        Code = ErrorCode.ChecksumMismatch,
+        Scope = location,
+        Message = message,
+    });
+
+    private static LeviathanException RemoteTooLarge(string location) => new(new LeviathanError
+    {
+        Code = ErrorCode.RejectedArchive,
+        Scope = location,
+        Details = new Dictionary<string, string> { ["maxBytes"] = MaxBytes.ToString() },
+        Message = "Remote image exceeds the configured size limit.",
+    });
+
 }

@@ -1,0 +1,11 @@
+# Independent checkpoint 2 disposable package verification
+
+The checkpoint 2 macOS arm64 package and bounded smoke passed read-only replay. The sealed directory and streamed archive each contained exactly 901 payload files plus the manifest. All sizes, modes and SHA-256 hashes matched, including 166 compiled runtime files linked to the build receipt. The archive is 248,953,668 bytes with SHA-256 `1ae80a46fc86bc2500157966018881bbb1a5dc0b8fc360d5a58cd29f12706f4e`. Its manifest SHA-256 is `5573c2ccd050eb7a67d8dd3e3f3e06ec364eceafcb35842fd1dd11ebf699e827`. The 224 source files, five browser assets and 705 packaging inputs matched their frozen inventory. The checkpoint records 3,134 backend passes, 18 excluded tests and 880 frontend passes.
+
+The build receipt records actual tool exit 0 in session 30431, chunk `d8f21f`. The detached owner observed exit and empty target-group census. The observed owner interval was 13.864514 seconds. All six fixed restore and publish stage receipts matched their launch arguments, child IDs, group, exit and exact streams. The generated local-only NuGet configuration matched the build terminal.
+
+The smoke receipt records actual tool exit 0 in session 89067, chunk `7b357d`. The detached observation and invocation digests matched, with an empty post-exit census for group 59346. The observed owner interval was 1.987506 seconds. All four child receipts and all six HTTP response hashes and sizes matched the terminal, as did the exact 23 retained files. The served UI index and JavaScript matched the package. Terminal SHA-256 is `7de9aba6639fc3ba28824cdf0f55281fe8b712c948866cc90854eb52758a4b6d`.
+
+The final database passed immutable read-only integrity inspection. It contained one generated project at version 1 and one succeeded noop job with the exact durable completion artifact. The database bytes stayed exact before and after replay. Its SHA-256 is `3fa5a14af71a06d3cb0dd5b82f260820b7c52d18e6275da21969da20373b5172`.
+
+This evidence covers the fixed disposable host, package and loopback smoke. The reported intervals are closure observations. They do not establish workload performance, browser interaction, broader deployment, dependency advisory closure, or full SDK/cache reproducibility. No package command, browser, network request or new process census ran during this review.

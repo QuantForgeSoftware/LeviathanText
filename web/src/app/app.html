@@ -1,15 +1,41 @@
-<main class="main">
+<main class="main" (click)="followHelpLink($event)">
+  <p class="eyebrow">Manuscripts · Papyri · Inscriptions</p>
   <h1>{{ title() }}</h1>
   <app-offline-banner />
-  <p>Greek recognition and scholarly transcription workspace.</p>
-  <app-projects-page />
-  <app-jobs-panel />
-  <app-runs-panel />
+  <p class="subtitle">Read the image. Preserve the evidence. Build a Greek transcription.</p>
+  <section class="getting-started" aria-labelledby="getting-started-title">
+    <h2 id="getting-started-title">Start here</h2>
+    <ol>
+      <li><a href="#sign-in">Sign in</a> with the API key supplied by your project owner. Save it, then use <strong>Retry access</strong> if the workspace is paused.</li>
+      <li><a href="#collections">Choose a collection</a>, open a surface (one page or object face), then select a line of Greek text.</li>
+      <li>Compare the line with its image, edit <strong>Diplomatic (L1)</strong>, and choose <strong>Save revision</strong>. Then try an annotation, search, or export.</li>
+    </ol>
+    <p>You can edit and review without running a model. <a href="#jobs">Jobs</a> tracks queued work; <a href="#experiment-runs">Experiment runs</a> shows recorded results.</p>
+    <details>
+      <summary>If something goes wrong</summary>
+      <p>If a save is uncertain or draft storage fails, keep this tab open and contact your project owner. Do not repeat the write or clear browser storage. A paused workspace needs a valid account and connection; changing accounts does not transfer drafts.</p>
+    </details>
+  </section>
   <app-auth-panel />
-  <app-users-panel />
-  <app-audit-panel />
-  <app-invite-accept-panel />
+  <app-projects-page />
+  @defer {
+    <app-jobs-panel />
+  } @placeholder {
+    <section id="jobs"></section>
+  }
+  @defer {
+    <app-runs-panel />
+  } @placeholder {
+    <section id="experiment-runs"></section>
+  }
+  @defer {
+    <app-users-panel />
+  }
+  @defer {
+    <app-audit-panel />
+  }
+  @defer {
+    <app-invite-accept-panel />
+  }
   <app-rendering-check />
 </main>
-
-<router-outlet />

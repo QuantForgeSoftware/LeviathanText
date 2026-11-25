@@ -1,0 +1,7 @@
+# Native backup current diplomatic references
+
+A forced restore could replace a healthy database and cache with a checksum-valid snapshot whose line pointed to a missing revision, to another line's revision, or to a recognition-layer revision. The last two generated cases also exported the unrelated reading as the target line's text in line CSV before restore. The exporter emits an empty current reading when the pointer target is missing.
+
+The backup and restore preflight now checks non-null current diplomatic pointers against the containing surface's revisions. A missing target or a uniquely resolved target with a different line scope or layer causes refusal before publication. Unassigned lines and correctly scoped L1 pointers still restore. Ambiguous legacy revision IDs are deferred to the independent integrity audit. This check leaves parent ancestry and other reference kinds outside its scope.
+
+The generated CLI regression uses real SQLite files, a checksum manifest and distinct source and destination cache bytes. The retained baseline failed all three destructive cases on the destination database hash and passed all three compatibility controls. The repaired cases preserve the source database, manifest and source image hashes, and refuse without changing the destination database or cache. Compatible cases publish exact database and cache bytes. All 135 focused CLI and 173 focused Infrastructure tests passed. The receipts are under `.artifacts/restore-current-l1-reference-2026-11-11/`.

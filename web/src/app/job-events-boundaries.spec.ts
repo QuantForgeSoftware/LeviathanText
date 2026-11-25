@@ -57,22 +57,54 @@ describe('JobsPanel event boundaries', () => {
     current.emit('job.progress', 'current'); expect(s.component.events()[0].data).toBe('current');
   });
 
-  it('coalesces resync reads and keeps a watched job even when it falls outside the recent page', () => {
+  it('coalesces an in-flight resync burst into one trailing authoritative read', () => {
     const s = setup(); s.component.watch('job-a'); const source = OwnedEventSource.instances[0];
     source.emit('job.resync-required', '{"reason":"history_trimmed"}');
-    source.emit('job.resync-required', '{"reason":"slow_consumer"}');
+    for (let i = 0; i < 20; i++) source.emit('job.resync-required', '{"reason":"slow_consumer"}');
     expect(s.api.jobSnapshot).toHaveBeenCalledTimes(1);
-    s.snapshots[0].next({ id: 'job-a', type: 'noop', status: 'running', retriesUsed: 0 }); s.snapshots[0].complete();
-    expect(s.component.jobs()[0].id).toBe('job-a'); expect(source.closed).toBe(0);
-    source.emit('job.resync-required'); expect(s.api.jobSnapshot).toHaveBeenCalledTimes(2);
+    // This HTTP response was materialized before the later gaps and durable claim.
+    s.snapshots[0].next({ id: 'job-a', type: 'noop', status: 'pending', retriesUsed: 0 });
+    source.emit('job.progress', '{"status":"running"}');
+    expect(s.component.jobs()).toEqual([]);
+    s.snapshots[0].complete();
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(2);
+    s.snapshots[1]?.next({ id: 'job-a', type: 'noop', status: 'running', retriesUsed: 0 });
+    s.snapshots[1]?.complete();
+    expect(s.component.jobs()[0]?.status).toBe('running');
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(2);
+    expect(source.closed).toBe(0);
+  });
+
+  it('drops trailing resync demand when the selected watch changes', () => {
+    const s = setup(); s.component.watch('job-a'); const old = OwnedEventSource.instances[0];
+    old.emit('job.resync-required'); old.emit('job.resync-required');
+    s.component.watch('job-b'); const active = OwnedEventSource.instances[1];
+    s.snapshots[0].complete();
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(1);
+    active.emit('job.resync-required');
+    s.snapshots[1].next({ id: 'job-b', type: 'noop', status: 'running', retriesUsed: 0 });
+    s.snapshots[1].complete();
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(2);
+    expect(s.component.jobs()[0].id).toBe('job-b');
+  });
+
+  it('drops trailing resync demand when the captured credential changes', () => {
+    const s = setup(); s.component.watch('job-a'); const source = OwnedEventSource.instances[0];
+    source.emit('job.resync-required'); source.emit('job.resync-required');
+    setApiKey('generated-new-credential'); s.fixture.detectChanges();
+    s.snapshots[0].complete();
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(1);
+    expect(s.component.jobs()).toEqual([]);
+    expect(source.closed).toBe(1);
   });
 
   it('prevents an old pending snapshot from replacing a later authoritative terminal refresh', () => {
     const s = setup(); s.component.watch('job-a'); const source = OwnedEventSource.instances[0];
-    source.emit('job.resync-required');
+    source.emit('job.resync-required'); source.emit('job.resync-required');
     s.api.jobs.and.returnValue(of([{ id: 'job-a', type: 'noop', status: 'succeeded', retriesUsed: 0 }]));
     source.emit('job.completed');
-    s.snapshots[0].next({ id: 'job-a', type: 'noop', status: 'pending', retriesUsed: 0 });
+    s.snapshots[0].next({ id: 'job-a', type: 'noop', status: 'pending', retriesUsed: 0 }); s.snapshots[0].complete();
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(1);
     expect(s.component.jobs()[0].status).toBe('succeeded'); expect(s.component.watching()).toBeNull();
   });
 
@@ -103,6 +135,17 @@ describe('JobsPanel event boundaries', () => {
     expect(s.component.jobs()[0].status).toBe('running');
   });
 
+  it('uses one current authorized snapshot when the stream snapshot is too large', () => {
+    const s = setup(); s.component.watch('job-a'); const source = OwnedEventSource.instances[0];
+    const data = '{"reason":"snapshot_too_large","snapshotUrl":"/api/v1/jobs/ignored"}';
+    source.emit('job.resync-required', data); source.emit('job.resync-required', data);
+    expect(source.closed).toBe(1); expect(s.component.watching()).toBeNull();
+    expect(s.api.jobSnapshot).toHaveBeenCalledOnceWith('job-a', '', jasmine.any(Function));
+    s.snapshots[0].next({ id: 'job-a', type: 'noop', status: 'running', retriesUsed: 0 });
+    expect(s.component.jobs()[0].status).toBe('running');
+    expect(s.component.status()).toContain('too large');
+  });
+
   it('clears prior credential state and ignores old callbacks after same-tab and storage changes', () => {
     const s = setup(); s.component.watch('job-a'); const first = OwnedEventSource.instances[0]; first.emit('job.progress', 'old');
     setApiKey('generated-job-client-key'); s.fixture.detectChanges();
@@ -122,9 +165,11 @@ describe('JobsPanel event boundaries', () => {
 
   it('clears selected history after a forbidden snapshot and disposes sources on destruction', () => {
     const s = setup(); s.component.watch('job-a'); const source = OwnedEventSource.instances[0];
-    source.emit('job.progress', 'authorized before revoke'); source.emit('job.resync-required');
+    source.emit('job.progress', 'authorized before revoke');
+    source.emit('job.resync-required'); source.emit('job.resync-required');
     s.snapshots[0].error({ status: 403 }); expect(s.component.jobs()).toEqual([]); expect(s.component.events()).toEqual([]);
     expect(source.closed).toBe(1);
+    expect(s.api.jobSnapshot).toHaveBeenCalledTimes(1);
     s.component.watch('job-b'); const current = OwnedEventSource.instances[1]; s.fixture.destroy();
     expect(current.closed).toBe(1); current.emit('job.progress', 'late'); expect(s.component.events()).toEqual([]);
   });

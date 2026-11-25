@@ -23,7 +23,7 @@ public static class ProjectStats
     public static Counts Build(NativeProject project)
     {
         var surfaces = project.Objects.SelectMany(o => o.Surfaces).ToList();
-        var flagged = ProfileReport.Build(project).FlaggedTotal;
+        var profile = ProfileReport.Build(project);
         var annotations = surfaces.SelectMany(s => s.Annotations).ToList();
 
         return new Counts(
@@ -32,13 +32,13 @@ public static class ProjectStats
             surfaces.Sum(s => s.Captures.Count),
             surfaces.Sum(s => s.Regions.Count),
             surfaces.Sum(s => s.Lines.Count),
-            surfaces.Sum(s => s.Lines.Count(l => l.DiplomaticRevisionId is not null)),
+            profile.Surfaces.Sum(s => s.Lines),
             surfaces.Sum(s => s.Lines.Count(l => l.DiplomaticRevisionId is { } id
                 && s.Revisions.Any(r => r.Id == id && r.Layer == TextLayer.L1Diplomatic))),
             surfaces.Sum(s => s.Revisions.Count(r => r.Layer == TextLayer.L0RawRecognition)),
             surfaces.Sum(s => s.Revisions.Count(r => r.Layer == TextLayer.L2Editorial)),
             annotations.Count,
-            flagged,
+            profile.FlaggedTotal,
             annotations.GroupBy(a => a.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count()));
     }
 }

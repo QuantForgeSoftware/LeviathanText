@@ -1,0 +1,22 @@
+# UTF8 digest narrow integration status
+
+Root authorized source/test implementation after the registered isolated measurement. The narrow delta is implemented and scoped verification passed **185tests/0failed/0skipped**; final independent review/adoption remains pending. No API performance, provider, fitting or training work occurred.
+
+New Core.Text.Utf8Sha256 uses the exact measured1024unit short/stateful candidate body. NativeAiProposalService's private Digest delegates; its only other change is removing the unused cryptography import. NativeBackupAttachmentIntegrity delegates its private hash implementation while leaving eligibility/comparison/refusal untouched. Both assemblies already reference Core; no reference/package/schema changes. LocalStore, including container→required→checksum order, remains byte-identical to the captured pre-edit source.
+
+Pre-edit source snapshots and the frozen allocation-test protocol are retained under `.artifacts/overnight-2026-11-07/perf02-utf8-digest-integration-v1/`. `regression-registration-v1.json` SHA256 `11b1f505e6c1bcefd5e94af2c13ed8b4b7adad0f66b6dd92ff1176f729c966f7` predates production edits. Each generated large allocation case uses3warmups then4hashes; input/expected/results preparation and assertions are outside current-thread allocation measurement. Ceiling16KiB/call, no forcedGC/timing assertion, plus a separate old-expression allocation control. This is a future regression gate, not a test result.
+
+`source-pins-v1.json` captures new helper/delegation/tests and unchanged LocalStore. Source inspection verified exact candidate body and unchanged golden fixture (42independent code-unit vectors). Tests add null compatibility, normalization/newline preservation and large allocation cases, actual fake-provider service issue/preview/accept hashes and tamper/checksum-before-JSON refusal, plus current/legacy restore thresholds1023/1024/1025/large and required-null-before-hash destination/cache/source preservation. No live provider is used.
+
+Next gates: root review of exact source/protocol; coordinated isolated/scoped build/test window with all four fitting/corpus/locked/live flags0, six fitting exclusions and explicit Core/Application/Infrastructure/CLI relevant allowlists;0warnings/errors and retained receipts; final independent delta/result review. Root owns plan/todo/completed integration. Whole-request serverGC/RSS/index acceptance remains open regardless of these helper checks.
+
+
+## Scoped verification and retained analyzer failure
+
+Root approved bounded engineering verification after preserving previous worker runtime evidence via its independent preservation mapping. Four exact-class selections, with all four fitting/corpus/locked/live flags0 and all six fitting exclusions, produced: Core6tests (including42golden vectors within one fact), Application43, Infrastructure101 andCLI35. These are185actualTRX test executions, not42separate golden-test executions. The new allocation cases used the fixed3warmup/4hash16KiBprotocol and passed without timing assertions.
+
+The initial Application build emitted xUnit2031 for `Assert.Single(collection.Where(...))`. Although process exit0 and all tests passed, this failed the zero-warning requirement. The original driver checked exit status only and continued other suites before final compiler-log validation caught the warning. Its full logs/TRX and `NOT-ACCEPTED-warning-v1.json` remain retained; that original pass is not relabeled zero-warning. I changed only the assertion to the predicate overload and corrected the driver to stop immediately on a nonzero-warning/error compiler result.
+
+Root authorized only the corrected Application rebuild/retest. Its43tests passed with0compilerwarnings/errors. Unchanged Core/Infrastructure/CLI receipts remain valid and were not rerun. Final selected source hashes close, LocalStore remains byte-identical, and every owned command was reaped with watchdog joined/unfired. Evidence: `source-pins-v2.json`, `verification-v1/`, `verification-v2/` and `verification-receipt-v2.json`; the latter pins145post-verification compiled components and all selected logs/TRX/source inputs. Post-verification binary hashes are not asserted to be prospective performance runtime pins.
+
+No broad solution/ML/corpus/fitting/live-provider/API-performance test ran. Final independent delta review and root's central engineering gate remain pending. The isolated console microbenchmark does not establish API serverGC/RSS acceptance or repair prior ledger-index failures.

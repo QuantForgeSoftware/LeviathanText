@@ -22,7 +22,10 @@ public static class IiifImport
         string? ManifestId,
         string? ManifestLabel,
         string? RightsStatement,
-        IReadOnlyList<CanvasRecord> Canvases);
+        IReadOnlyList<CanvasRecord> Canvases)
+    {
+        public string? RightsUri { get; init; }
+    }
 
     public static ManifestResult ParseManifest(string json)
     {
@@ -73,28 +76,29 @@ public static class IiifImport
 
         string? rightsStatement = null;
         if (root.TryGetProperty("requiredStatement", out var required) && required.ValueKind == JsonValueKind.Object)
-            rightsStatement = FirstEnglish(required.GetPropertySafe("value"));
+            rightsStatement = FirstDisplayValue(required.GetPropertySafe("value"));
 
         return new ManifestResult(
             root.TryGetProperty("id", out var mid) ? mid.GetString() : null,
             LabelOf(root),
             rightsStatement,
-            canvases);
+            canvases)
+        {
+            RightsUri = root.TryGetProperty("rights", out var rights) && rights.ValueKind == JsonValueKind.String
+                && Uri.TryCreate(rights.GetString(), UriKind.Absolute, out _) ? rights.GetString() : null,
+        };
     }
 
     private static string? LabelOf(JsonElement element) =>
-        element.TryGetProperty("label", out var label) ? FirstEnglish(label) : null;
+        element.TryGetProperty("label", out var label) ? FirstDisplayValue(label) : null;
 
-    /// <summary>First string of a localized value: either {"en": [...]} or a bare array; null otherwise.</summary>
-    private static string? FirstEnglish(JsonElement localized)
+    // The bounded native fields hold one string. Prefer English, then an unlocalized value.
+    private static string? FirstDisplayValue(JsonElement localized)
     {
-        var array = localized.ValueKind switch
-        {
-            JsonValueKind.Array => localized,
-            JsonValueKind.Object when localized.TryGetProperty("en", out var en) && en.ValueKind == JsonValueKind.Array => en,
-            _ => default,
-        };
-        return array.ValueKind == JsonValueKind.Array
+        if (localized.ValueKind == JsonValueKind.Array) return FirstString(localized);
+        return FirstString(localized.GetPropertySafe("en")) ?? FirstString(localized.GetPropertySafe("none"));
+
+        static string? FirstString(JsonElement array) => array.ValueKind == JsonValueKind.Array
             && array.GetArrayLength() > 0
             && array[0].ValueKind == JsonValueKind.String
             ? array[0].GetString()

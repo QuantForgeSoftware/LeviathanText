@@ -7,7 +7,7 @@
 import { Component, computed, input, signal, SimpleChanges } from '@angular/core';
 import { catchError, combineLatest, of, Subscription } from 'rxjs';
 import { WorkspaceComponentScope } from './workspace-component-scope';
-import { ApiClient, AnnotationView } from './api-client';
+import { ApiClient, AnnotationView, currentDiplomaticReading } from './api-client';
 import { scalarCount, scalarDiff } from './text-utils';
 
 @Component({
@@ -116,9 +116,10 @@ export class DualPane {
     }).subscribe({
       next: ({ line, annotations, history }) => {
         if (version !== this.loadVersion || lineId !== this.lineId() || line.line !== lineId) return;
-        this.diplomatic.set(line.diplomatic ?? '—');
+        const diplomatic = currentDiplomaticReading(line);
+        if (diplomatic !== undefined) this.diplomatic.set(line.diplomatic ?? '—');
         this.direction.set(line.direction ?? null);
-        this.diplomaticRevision.set(line.history.at(-1)?.id ?? null);
+        this.diplomaticRevision.set(diplomatic?.id ?? null);
         const latest = history.at(-1);
         this.hasEditorial.set(latest !== undefined);
         this.editorial.set(latest?.text ?? '—');

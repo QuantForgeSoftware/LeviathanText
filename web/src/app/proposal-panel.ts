@@ -5,6 +5,7 @@
  * L1 diplomatic text is untouched (interchange-and-api.md §2.3).
  */
 import { Component, input, output, signal, SimpleChanges, Inject, Optional } from '@angular/core';
+import { take } from 'rxjs';
 import { ApiClient } from './api-client';
 import { WORKSPACE_ACCESS, WorkspaceAccess, WorkspaceRequestIntent } from './workspace-access-types';
 
@@ -25,11 +26,33 @@ interface ProposalSource {
   range: { start: number; end: number };
 }
 
+const ACCEPTANCE_UNKNOWN = 'Acceptance has not been confirmed. The proposal is retained; retry is blocked pending reconciliation.';
+
 export interface ProposalSavedEvent {
   lineId: string;
   sourceRevisionId: string;
   kind: 'editorial' | 'advisory';
 }
+
+type AdvisoryAnnotationKind = 'Translation' | 'StructuredExtraction' | 'LexicalAnnotation' | 'MorphologicalAnnotation';
+
+export interface AdvisorySaveIntent {
+  readonly token: object;
+  readonly proposalId: string;
+  readonly lineId: string;
+  readonly body: Readonly<{
+    kind: AdvisoryAnnotationKind;
+    anchoredRevisionId: string;
+    range: Readonly<{ start: number; end: number }>;
+    alternativeText: string;
+    description: string;
+  }>;
+}
+
+export type AdvisorySaveEvidence = { readonly phase: 'pending'; readonly intent: AdvisorySaveIntent }
+  | { readonly phase: 'acknowledged'; readonly token: object; readonly annotationId: string | null }
+  | { readonly phase: 'unsent'; readonly token: object }
+  | { readonly phase: 'unknown' | 'refused'; readonly token: object };
 
 @Component({
   selector: 'app-proposal-panel',
@@ -85,12 +108,15 @@ export class ProposalPanel {
   rangeStart = input.required<number>();
   rangeEnd = input.required<number>();
   writeBlocked = input<boolean | (() => boolean)>(false);
+  scopeFenced = input(false);
+  savePreflight = input<() => boolean>(() => true);
   protected parentWriteBlocked(): boolean {
     const guard = this.writeBlocked();
     return typeof guard === 'function' ? guard() : guard;
   }
   readonly saved = output<ProposalSavedEvent>();
   readonly mutationPending = output<boolean>();
+  readonly advisorySaveEvidence = output<AdvisorySaveEvidence>();
   protected workspaceAvailable(): boolean { return this.access?.isActive() === true; }
 
   protected workspaceWritable(): boolean {
@@ -222,14 +248,25 @@ export class ProposalPanel {
 
   protected accept(): void {
     const proposal = this.proposal();
-    if (!proposal || !this.canSave(proposal)) return;
+    if (!proposal || !this.canSave(proposal) || !this.savePreflight()()) return;
     const version = this.requestVersion;
     const source = this.source!;
+    const proposalId = this.idOf(proposal);
+    const task = (proposal['request'] as Record<string, unknown>)['task'];
     this.busy.set(true);
     this.hasPendingMutation = true; this.mutationPending.emit(true);
-    this.api.forWorkspaceRequest(source.intent).acceptProposal(this.idOf(proposal), proposal, 'workspace-editor').subscribe({
-      next: () => {
+    if (!this.isCurrentRequest(version, source)) {
+      // The parent notification is synchronous. No acceptance was sent.
+      this.abortUnsentSave();
+      return;
+    }
+    this.api.forWorkspaceRequest(source.intent).acceptProposal(proposalId, proposal, 'workspace-editor').pipe(take(1)).subscribe({
+      next: result => {
         if (!this.isCurrentRequest(version, source)) return;
+        if (!this.matchesAcceptance(result, proposalId, task, source)) {
+          this.message.set(ACCEPTANCE_UNKNOWN);
+          return;
+        }
         this.busy.set(false);
         if (this.hasPendingMutation) { this.hasPendingMutation = false; this.mutationPending.emit(false); }
         this.message.set('accepted as L2 editorial revision');
@@ -239,7 +276,7 @@ export class ProposalPanel {
       error: (error: { status?: number }) => {
         if (!this.isCurrentRequest(version, source)) return;
         if (![400, 409, 412, 422].includes(error?.status ?? 0)) {
-          this.message.set('Acceptance has not been confirmed. The proposal is retained; retry is blocked pending reconciliation.');
+          this.message.set(ACCEPTANCE_UNKNOWN);
           return;
         }
         this.busy.set(false);
@@ -271,20 +308,38 @@ export class ProposalPanel {
 
   protected saveAdvisory(proposal: Record<string, unknown>): void {
     const kind = this.advisoryKind(proposal);
-    if (!kind || !this.canSave(proposal)) return;
+    if (!kind || !this.canSave(proposal) || !this.savePreflight()()) return;
     const source = this.source!;
     const version = this.requestVersion;
-    this.busy.set(true);
-    this.hasPendingMutation = true; this.mutationPending.emit(true);
-    this.api.forWorkspaceRequest(source.intent).addAnnotation(source.lineId, {
+    const body = Object.freeze({
       kind,
       anchoredRevisionId: source.revisionId,
-      range: { ...source.range },
+      range: Object.freeze({ ...source.range }),
       alternativeText: this.textOf(proposal),
       description: `${kind} · ${this.providerOf(proposal)}`,
-    }).subscribe({
-      next: () => {
+    });
+    const token = Object.freeze({});
+    const intent: AdvisorySaveIntent = Object.freeze({
+      token, proposalId: this.idOf(proposal), lineId: source.lineId, body,
+    });
+    this.busy.set(true);
+    this.hasPendingMutation = true; this.mutationPending.emit(true);
+    if (!this.isCurrentRequest(version, source)) {
+      this.abortUnsentSave();
+      return;
+    }
+    this.advisorySaveEvidence.emit({ phase: 'pending', intent });
+    if (!this.isCurrentRequest(version, source)) {
+      this.advisorySaveEvidence.emit({ phase: 'unsent', token });
+      this.abortUnsentSave();
+      return;
+    }
+    this.api.forWorkspaceRequest(source.intent).addAnnotation(intent.lineId, body).subscribe({
+      next: result => {
         if (!this.isCurrentRequest(version, source)) return;
+        this.advisorySaveEvidence.emit({
+          phase: 'acknowledged', token, annotationId: typeof result?.annotationId === 'string' ? result.annotationId : null,
+        });
         this.busy.set(false);
         if (this.hasPendingMutation) { this.hasPendingMutation = false; this.mutationPending.emit(false); }
         this.clearProposal();
@@ -294,9 +349,11 @@ export class ProposalPanel {
       error: (error: { status?: number }) => {
         if (!this.isCurrentRequest(version, source)) return;
         if (![400, 409, 412, 422].includes(error?.status ?? 0)) {
+          this.advisorySaveEvidence.emit({ phase: 'unknown', token });
           this.message.set('Advisory save has not been confirmed. The proposal is retained; retry is blocked pending reconciliation.');
           return;
         }
+        this.advisorySaveEvidence.emit({ phase: 'refused', token });
         this.busy.set(false);
         if (this.hasPendingMutation) { this.hasPendingMutation = false; this.mutationPending.emit(false); }
         if (error.status === 409) {
@@ -307,13 +364,20 @@ export class ProposalPanel {
     });
   }
 
+  private abortUnsentSave(): void {
+    this.clearProposal();
+    this.busy.set(false);
+    this.hasPendingMutation = false;
+    this.mutationPending.emit(false);
+  }
+
   private clearProposal(): void {
     this.proposal.set(null);
     this.source = null;
   }
 
   private isCurrentRequest(version: number, source: ProposalSource): boolean {
-    return source.intent.current() && this.workspaceAvailable() && version === this.requestVersion && source.lineId === this.lineId()
+    return !this.scopeFenced() && source.intent.current() && this.workspaceAvailable() && version === this.requestVersion && source.lineId === this.lineId()
       && source.revisionId === this.revisionId();
   }
 
@@ -322,6 +386,23 @@ export class ProposalPanel {
     const range = request?.['range'] as { start?: number; end?: number } | undefined;
     return request?.['targetRevisionId'] === source.revisionId
       && range?.start === source.range.start && range?.end === source.range.end;
+  }
+
+  private matchesAcceptance(value: unknown, proposalId: string, task: unknown, source: ProposalSource): boolean {
+    const result = value as Record<string, unknown> | null | undefined;
+    const accepted = result?.['proposal'] as Record<string, unknown> | undefined;
+    const request = accepted?.['request'] as Record<string, unknown> | undefined;
+    const receipt = result?.['receipt'] as Record<string, unknown> | undefined;
+    const range = receipt?.['range'] as { start?: number; end?: number } | undefined;
+    const revisionId = result?.['revisionId'];
+    return typeof task === 'string' && typeof result?.['alreadyAccepted'] === 'boolean'
+      && typeof revisionId === 'string' && /^rev-[A-Za-z0-9_.:-]{1,63}$/.test(revisionId)
+      && accepted?.['status'] === 'accepted' && accepted['id'] === proposalId
+      && request?.['task'] === task && this.matchesSource(accepted, source)
+      && receipt?.['schemaVersion'] === 1 && receipt['projectId'] === source.intent.projectId
+      && receipt['lineId'] === source.lineId && receipt['proposalId'] === proposalId
+      && receipt['sourceRevisionId'] === source.revisionId && receipt['editorialRevisionId'] === revisionId
+      && receipt['task'] === task && range?.start === source.range.start && range?.end === source.range.end;
   }
 
   private canSave(proposal: Record<string, unknown>): boolean {
@@ -334,7 +415,7 @@ export class ProposalPanel {
     return false;
   }
 
-  private advisoryKind(proposal: Record<string, unknown>): string | null {
+  private advisoryKind(proposal: Record<string, unknown>): AdvisoryAnnotationKind | null {
     const request = proposal['request'] as Record<string, unknown> | undefined;
     const task = String(request?.['task'] ?? '');
     switch (task) {

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="DecodedRaster.cs"/><Compile Include="BoundedPnmDecoder.cs"/><Compile Include="BoundedTgaDecoder.cs"/><PackageReference Include="SkiaSharp" Version="4.153.1"/></ItemGroup>
+</Project>

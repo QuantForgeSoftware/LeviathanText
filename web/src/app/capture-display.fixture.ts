@@ -3,6 +3,9 @@ import { ComponentFixture } from '@angular/core/testing';
 import { CaptureDisplayDescriptor } from './api-client';
 import { GeometryEditor } from './geometry-editor';
 
+/** A real decodable PNG keeps asynchronous component tests from emitting a later image error. */
+export const GeneratedPngUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z3JkAAAAASUVORK5CYII=';
+
 export function displayFixture(projectId = 'col1', surfaceId = 'surf1', overrides: Partial<CaptureDisplayDescriptor> = {}): CaptureDisplayDescriptor {
   return {
     schemaVersion: 1, projectId, surfaceId, captureId: 'cap1', sourceFrameRef: 'cap1',
@@ -16,7 +19,7 @@ export function displayFixture(projectId = 'col1', surfaceId = 'surf1', override
 
 export function prepareGeometryDisplay(fixture: ComponentFixture<GeometryEditor>, projectId = 'col1', surfaceId = 'surf1'): void {
   fixture.componentRef.setInput('display', displayFixture(projectId, surfaceId));
-  fixture.componentRef.setInput('imageUrl', 'blob:generated-geometry-fixture');
+  fixture.componentRef.setInput('imageUrl', GeneratedPngUrl);
 }
 
 export function markGeometryImageLoaded(fixture: ComponentFixture<GeometryEditor>): void {

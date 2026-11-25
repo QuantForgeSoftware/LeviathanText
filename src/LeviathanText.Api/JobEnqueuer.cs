@@ -29,18 +29,7 @@ public sealed class JobEnqueuer(LocalStore store, JobEventBus bus, IConfiguratio
         maxActivePerOwner = maxActivePerOwner > 0
             ? maxActivePerOwner
             : configuration.GetValue<int>("LeviathanText:Jobs:MaxActivePerOwner");
-        var job = new JobRecord
-        {
-            Id = new EntityId(EntityKind.Job, Guid.NewGuid().ToString("N")[..12]),
-            Type = type,
-            Inputs = inputs ?? [],
-            BoundProjectId = boundProjectId,
-            IdempotencyKey = idempotencyKey,
-            Owner = owner,
-            Priority = priority,
-            CreatedAt = DateTimeOffset.UtcNow,
-            Status = JobStatus.Pending,
-        };
+        var job = NewJob(type, owner, inputs, idempotencyKey, priority, boundProjectId);
         if (!store.TryCreateJob(job, maxActivePerOwner))
         {
             if (ExistingJob() is { } winner) return winner;
@@ -60,6 +49,39 @@ public sealed class JobEnqueuer(LocalStore store, JobEventBus bus, IConfiguratio
         bus.Publish(job.Id, "job.created", ContractJson.ToJson(job));
         return job;
     }
+
+    internal JobRecord? EnqueueAuthorized(string type, AgentRef owner, IReadOnlyList<StageArtifact>? inputs,
+        string? idempotencyKey, int priority, string? actorId, string? keyHash, bool membership, bool bootstrap)
+    {
+        var requested = NewJob(type, owner, inputs, idempotencyKey, priority, boundProjectId: null);
+        // Capture configuration outside the store transaction, but preserve replay before quota validation.
+        int quota = 0;
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? invalidQuota = null;
+        try { quota = configuration.GetValue<int>("LeviathanText:Jobs:MaxActivePerOwner"); }
+        catch (InvalidOperationException error) { invalidQuota = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error); }
+        int ReadQuota()
+        {
+            invalidQuota?.Throw();
+            return quota;
+        }
+        var (job, created) = store.EnqueueJobAuthorized(requested, actorId, keyHash, membership, bootstrap, ReadQuota);
+        if (created) bus.Publish(job!.Id, "job.created", ContractJson.ToJson(job));
+        return job;
+    }
+
+    private static JobRecord NewJob(string type, AgentRef owner, IReadOnlyList<StageArtifact>? inputs,
+        string? idempotencyKey, int priority, EntityId? boundProjectId) => new()
+    {
+        Id = new EntityId(EntityKind.Job, Guid.NewGuid().ToString("N")[..12]),
+        Type = type,
+        Inputs = inputs ?? [],
+        BoundProjectId = boundProjectId,
+        IdempotencyKey = idempotencyKey,
+        Owner = owner,
+        Priority = priority,
+        CreatedAt = DateTimeOffset.UtcNow,
+        Status = JobStatus.Pending,
+    };
 
     public JobRecord RecordProgress(JobRecord job, double progress)
     {
@@ -100,4 +122,11 @@ public sealed class JobEnqueuer(LocalStore store, JobEventBus bus, IConfiguratio
         return store.LoadJob(jobId)
             ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = jobId.ToString(), Message = "Unknown job." });
     }
+    internal JobRecord CancelAuthorized(EntityId jobId, string? actorId, string? keyHash, bool membership, bool bootstrap)
+    {
+        var (job, changed) = store.CancelJobAuthorized(jobId, actorId, keyHash, membership, bootstrap);
+        if (changed) bus.Publish(job.Id, "job.cancelled", ContractJson.ToJson(job));
+        return job;
+    }
+
 }

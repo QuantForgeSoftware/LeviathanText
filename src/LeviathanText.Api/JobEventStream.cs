@@ -9,6 +9,10 @@ namespace LeviathanText.Api;
 /// <summary>Bounded advisory replay/live delivery plus authoritative, freshly authorized SQLite observations.</summary>
 public static class JobEventStream
 {
+    // The workspace SSE parser accepts at most 64 Ki UTF-16 units per line.
+    // ContractJson emits compact JSON on one data line.
+    private const int MaxSnapshotDataUnits = 64 * 1024 - 6; // "data: "
+    private const string SnapshotTooLarge = "snapshot_too_large";
     public static async IAsyncEnumerable<SseItem<string>> Read(JobEventBus bus, EntityId jobId,
         Func<bool> authorized, Func<JobRecord?> observe, long fromSequence,
         [EnumeratorCancellation] CancellationToken cancellation)
@@ -26,7 +30,12 @@ public static class JobEventStream
             cancellation.ThrowIfCancellationRequested();
             cursor = replay.Cursor;
             queue.DiscardThrough(cursor);
-            yield return Resync(jobId, subscribed ? replay.Reason ?? "history_unavailable" : "subscription_capacity");
+            var reason = SnapshotExceedsLimit(observe()) ? SnapshotTooLarge
+                : subscribed ? replay.Reason ?? "history_unavailable" : "subscription_capacity";
+            if (!authorized()) yield break;
+            cancellation.ThrowIfCancellationRequested();
+            yield return Resync(jobId, reason);
+            if (reason == SnapshotTooLarge) yield break;
         }
         else foreach (var evt in replay.Events)
         {
@@ -48,13 +57,23 @@ public static class JobEventStream
                 queue.DiscardThrough(cursor);
                 lastPayload = null;
                 if (!authorized()) yield break;
+                var reason = SnapshotExceedsLimit(observe()) ? SnapshotTooLarge : "slow_consumer";
+                if (!authorized()) yield break;
                 cancellation.ThrowIfCancellationRequested();
-                yield return Resync(jobId, "slow_consumer");
+                yield return Resync(jobId, reason);
+                if (reason == SnapshotTooLarge) yield break;
             }
             var job = observe();
             if (job is null || !authorized()) yield break;
             cancellation.ThrowIfCancellationRequested();
             var payload = ContractJson.ToJson(job);
+            if (payload.Length > MaxSnapshotDataUnits)
+            {
+                if (!authorized()) yield break;
+                cancellation.ThrowIfCancellationRequested();
+                yield return Resync(jobId, SnapshotTooLarge);
+                yield break;
+            }
             if (payload != lastPayload)
             {
                 lastPayload = payload;
@@ -83,7 +102,11 @@ public static class JobEventStream
                     cursor = Math.Max(evt.Sequence, bus.ReadReplay(jobId, 0).Cursor);
                     queue.DiscardThrough(cursor);
                     lastPayload = null;
-                    yield return Resync(jobId, "live_delivery_gap");
+                    var reason = SnapshotExceedsLimit(observe()) ? SnapshotTooLarge : "live_delivery_gap";
+                    if (!authorized()) yield break;
+                    cancellation.ThrowIfCancellationRequested();
+                    yield return Resync(jobId, reason);
+                    if (reason == SnapshotTooLarge) yield break;
                     break;
                 }
                 cursor = evt.Sequence;
@@ -93,6 +116,9 @@ public static class JobEventStream
             available = queue.WaitAsync(cancellation);
         }
     }
+
+    private static bool SnapshotExceedsLimit(JobRecord? job) =>
+        job is not null && ContractJson.ToJson(job).Length > MaxSnapshotDataUnits;
 
     private static SseItem<string> Resync(EntityId jobId, string reason) =>
         new(JsonSerializer.Serialize(new { reason, jobId = jobId.ToString(), snapshotUrl = $"/api/v1/jobs/{jobId}" }), JobEventBus.ResyncKind)

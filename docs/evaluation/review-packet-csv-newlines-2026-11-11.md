@@ -1,0 +1,9 @@
+# Review packet CSV newlines
+
+The exact sealed checkpoint 5 CLI created a fresh generated project, imported two generated PAGE lines and wrote the review packet. All three children exited zero and were reaped. The actual tool exited zero in chunk `a94065`. A separate filtered process census in chunk `b210d9` found no rows for the three child PIDs or groups. The packet generation preserved the generated SQLite bytes.
+
+The generated HTML, SHA-256 `4e33383b23e063d9cabb0ba97c415d93297544279613edeab87a084178bd8711`, contains the exact JavaScript extracted from the preserved pre-change C# raw template. Node 22 ran its download handler with the two actual generated row identities and inert DOM, anchor and Blob stubs. The old Blob contained three literal backslash-n separators and bare LF-only and CR-only fields. The exact CSV assertion failed. Its final baseline CSV SHA-256 is `602b60a2649a4636189357186408cab0797e42db1fbae179a9e4f1ac9c9d0f3c`.
+
+The fix changes only two JavaScript escape lines in the C# raw template. The same generated DOM fixture then produced exact LF-separated CSV, quoted LF and CR field content, escaped embedded quotes, and left the ordinary field unquoted. An independent strict CSV parse returned the exact header and two records, preserving the generated multiline Greek and notes. The candidate CSV SHA-256 is `b6ff10890b69c40ac7bd704d8b85ee3e62dfd7a93d97c636bd458e6477d5d2ac`.
+
+The candidate control executed the exact JavaScript extracted from the changed C# raw template. It reused the generated baseline HTML row identities and did not rebuild the candidate CLI or use a browser. All baseline HTML, source captures, byte-level CSVs and receipts are retained under `.artifacts/experiments/review-packet-csv-newlines-2026-11-11/`. No model or real collection data was accessed.

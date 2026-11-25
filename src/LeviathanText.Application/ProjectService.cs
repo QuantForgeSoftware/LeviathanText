@@ -44,25 +44,40 @@ public sealed class ProjectService(IProjectStore store)
 
     public IReadOnlyList<(EntityId Id, string Name)> List() => store.ListProjects();
 
-    /// <summary>Scan all projects for one containing a line (editor endpoints address lines directly).</summary>
+    /// <summary>Find the unique in-scope project containing an indirectly addressed line.</summary>
     public NativeProject? LoadProjectForLine(EntityId lineId) =>
-        List().Select(entry => Load(entry.Id)).FirstOrDefault(p =>
-            p.Objects.SelectMany(o => o.Surfaces).Any(s => s.Lines.Any(l => l.Id == lineId)));
+        FindUniqueProject(lineId, surface => surface.Lines.Any(line => line.Id == lineId));
 
-    /// <summary>Scan all projects for one containing a surface.</summary>
+    /// <summary>Find the unique in-scope project containing an indirectly addressed surface.</summary>
     public NativeProject? LoadProjectForSurface(EntityId surfaceId) =>
-        List().Select(entry => Load(entry.Id)).FirstOrDefault(p =>
-            p.Objects.SelectMany(o => o.Surfaces).Any(s => s.Id == surfaceId));
+        FindUniqueProject(surfaceId, surface => surface.Id == surfaceId);
 
-    /// <summary>Scan all projects for one containing an annotation.</summary>
+    /// <summary>Find the unique in-scope project containing an indirectly addressed annotation.</summary>
     public NativeProject? LoadProjectForAnnotation(EntityId annotationId) =>
-        List().Select(entry => Load(entry.Id)).FirstOrDefault(p =>
-            p.Objects.SelectMany(o => o.Surfaces).Any(s => s.Annotations.Any(a => a.Id == annotationId)));
+        FindUniqueProject(annotationId, surface => surface.Annotations.Any(annotation => annotation.Id == annotationId));
 
-    /// <summary>Scan all projects for one containing a region.</summary>
+    /// <summary>Find the unique in-scope project containing an indirectly addressed region.</summary>
     public NativeProject? LoadProjectForRegion(EntityId regionId) =>
-        List().Select(entry => Load(entry.Id)).FirstOrDefault(p =>
-            p.Objects.SelectMany(o => o.Surfaces).Any(s => s.Regions.Any(r => r.Id == regionId)));
+        FindUniqueProject(regionId, surface => surface.Regions.Any(region => region.Id == regionId));
+
+    private NativeProject? FindUniqueProject(EntityId entityId, Func<NativeSurface, bool> contains)
+    {
+        NativeProject? found = null;
+        foreach (var entry in List())
+        {
+            var candidate = Load(entry.Id);
+            if (!candidate.Objects.SelectMany(obj => obj.Surfaces).Any(contains)) continue;
+            if (found is not null)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.RevisionConflict,
+                    Scope = entityId.ToString(),
+                    Message = "The entity identity is ambiguous across projects.",
+                });
+            found = candidate;
+        }
+        return found;
+    }
 
     public long Save(NativeProject project) => store.SaveProject(project);
 
@@ -74,7 +89,9 @@ public sealed class ProjectService(IProjectStore store)
         NativeProject project, EntityId objectId, IReadOnlyDictionary<string, string>? externalRefs = null,
         IReadOnlyDictionary<string, string>? metadata = null, IReadOnlyList<EntityId>? surfaceIds = null)
     {
-        var obj = project.Objects.FirstOrDefault(o => o.Id == objectId)
+        var matches = project.Objects.Where(o => o.Id == objectId).Take(2).ToArray();
+        if (matches.Length > 1) throw AmbiguousFragmentTarget(objectId);
+        var obj = matches.FirstOrDefault()
             ?? throw new LeviathanException(new LeviathanError
             {
                 Code = ErrorCode.InputMissing,
@@ -90,14 +107,20 @@ public sealed class ProjectService(IProjectStore store)
                 Message = "A fragment must reference at least one surface.",
             });
         var objectSurfaces = obj.Surfaces.Select(s => s.Id).ToHashSet();
-        var unknown = ids.FirstOrDefault(id => !objectSurfaces.Contains(id));
-        if (unknown != default)
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.StageContractViolation,
-                Scope = unknown.ToString(),
-                Message = "Fragment surface does not belong to the target object.",
-            });
+        foreach (var id in ids)
+            if (id == default || !objectSurfaces.Contains(id))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.StageContractViolation,
+                    Scope = id == default ? objectId.ToString() : id.ToString(),
+                    Message = "Fragment surface does not belong to the target object.",
+                });
+
+        var requested = ids.ToHashSet();
+        var seen = new HashSet<EntityId>();
+        foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
+            if (requested.Contains(surface.Id) && !seen.Add(surface.Id))
+                throw AmbiguousFragmentTarget(surface.Id);
 
         var fragment = new NativeFragment
         {
@@ -115,6 +138,13 @@ public sealed class ProjectService(IProjectStore store)
         updated = updated with { Version = store.SaveProject(updated) };
         return (updated, fragment);
     }
+
+    private static LeviathanException AmbiguousFragmentTarget(EntityId id) => new(new LeviathanError
+    {
+        Code = ErrorCode.StageContractViolation, Scope = id.ToString(),
+        Message = "The fragment target identity is ambiguous; no fragment was added.",
+        Details = new Dictionary<string, string> { ["reason"] = "ambiguous-fragment-target" },
+    });
 }
 
 /// <summary>
@@ -153,7 +183,8 @@ public sealed class InterchangeService(ProjectService projects)
         var imagePath = new[] { imageName, stem + ".png", stem + ".jpg", stem + ".tif" }
             .SelectMany(name => imageDirectories.Select(dir => Path.Combine(dir, name)))
             .FirstOrDefault(File.Exists) ?? imageName;
-        var imageDimensions = TryImageDimensions(imagePath)
+        var observed = LocalImageObservation.TryRead(imagePath);
+        var imageDimensions = (observed is null ? TryImageDimensions(imagePath) : (observed.Width, observed.Height))
             ?? (result.WidthPx is { } declaredWidth && result.HeightPx is { } declaredHeight
                 ? (declaredWidth, declaredHeight)
                 : ((int Width, int Height)?)null);
@@ -165,7 +196,7 @@ public sealed class InterchangeService(ProjectService projects)
             Captures = [new NativeCapture
             {
                 Id = captureId,
-                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = UnknownChecksum() },
+                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = observed?.Checksum ?? UnknownChecksum() },
                 ImageLocation = imagePath,
                 WidthPx = imageDimensions?.Width,
                 HeightPx = imageDimensions?.Height,
@@ -219,6 +250,8 @@ public sealed class InterchangeService(ProjectService projects)
                 Message = "Image is not readable on this host.",
             });
 
+        var observed = LocalImageObservation.TryRead(imagePath);
+        var dimensions = observed is null ? TryImageDimensions(imagePath) : (observed.Width, observed.Height);
         var captureId = NewCaptureId(project);
         var surface = new NativeSurface
         {
@@ -227,10 +260,10 @@ public sealed class InterchangeService(ProjectService projects)
             Captures = [new NativeCapture
             {
                 Id = captureId,
-                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = UnknownChecksum() },
+                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = observed?.Checksum ?? UnknownChecksum() },
                 ImageLocation = Path.GetFullPath(imagePath),
-                WidthPx = TryImageDimensions(imagePath)?.Width,
-                HeightPx = TryImageDimensions(imagePath)?.Height,
+                WidthPx = dimensions?.Width,
+                HeightPx = dimensions?.Height,
             }],
             Regions = [],
             Lines = [],
@@ -384,24 +417,33 @@ public sealed class InterchangeService(ProjectService projects)
     /// unsupported construct is reported. Lines start without geometry; placement is manual.
     /// </summary>
     /// <summary>
-    /// Find an existing object whose retained TEI attachment has exactly this source hash.
-    /// Used for an explicit repeat-import/dedup report; detection does not mutate the project.
+    /// Find an existing TEI import with the same source hash and page selection.
+    /// Historical metadata-only matches remain eligible when the import profile is unknown.
     /// </summary>
     public NativeObject? FindTeiDuplicate(NativeProject project, string xml, string? pageNumber = null)
     {
+        if (string.IsNullOrWhiteSpace(pageNumber)) pageNumber = null;
         var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(xml)));
-        return project.Objects.FirstOrDefault(o =>
-            string.Equals(o.Metadata.GetValueOrDefault("tei:importPage"), pageNumber, StringComparison.Ordinal)
-            && (o.Attachments.Any(a => string.Equals(a.Sha256, hash, StringComparison.OrdinalIgnoreCase))
-                || (o.Metadata.TryGetValue("tei:sourceSha256", out var stored)
-                    && string.Equals(stored, hash, StringComparison.OrdinalIgnoreCase))));
+        return project.Objects.FirstOrDefault(obj =>
+        {
+            if (!string.Equals(obj.Metadata.GetValueOrDefault("tei:importPage"), pageNumber, StringComparison.Ordinal))
+                return false;
+            var matchingAttachments = obj.Attachments.Where(attachment =>
+                string.Equals(attachment.Sha256, hash, StringComparison.OrdinalIgnoreCase));
+            if (matchingAttachments.Any(attachment => attachment.Role == "original-tei-markup")) return true;
+            if (matchingAttachments.Any(attachment => attachment.Role == "original-epidoc-markup")
+                || obj.Metadata.GetValueOrDefault("tei:importProfile") == "epidoc") return false;
+            return obj.Metadata.TryGetValue("tei:sourceSha256", out var stored)
+                && string.Equals(stored, hash, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     public (NativeObject Imported, IReadOnlyList<PageXml.ImportIssue> Notes, string? ImageUrl)
         ImportTei(NativeProject project, string teiPath, string imagePath, string surfaceKind = "page",
             string? pageNumber = null)
     {
+        if (string.IsNullOrWhiteSpace(pageNumber)) pageNumber = null;
         if (!File.Exists(teiPath))
             throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = teiPath, Message = "TEI file is not readable." });
         if (!File.Exists(imagePath))
@@ -440,6 +482,13 @@ public sealed class InterchangeService(ProjectService projects)
                     Code = ErrorCode.InputMissing,
                     Scope = pageNumber,
                     Message = "No lines belong to the requested TEI page/folio.",
+                });
+            if (selected.Any(line => line.PageIndex != selected[0].PageIndex))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.StageContractViolation,
+                    Scope = pageNumber,
+                    Message = "The requested TEI page/folio label identifies multiple populated page sections. Supply a source with an unambiguous folio and its matching image.",
                 });
             info = selected;
         }
@@ -689,6 +738,10 @@ public sealed class InterchangeService(ProjectService projects)
                 Role = "original-epidoc-markup",
             });
         }
+        else
+        {
+            metadata["tei:importProfile"] = "epidoc";
+        }
 
         var imported = new NativeObject
         {
@@ -836,7 +889,8 @@ public sealed class InterchangeService(ProjectService projects)
 
         var (scopedRegions, scopedLines, scopedRevisions) =
             ScopeImportedIds(parsed.Regions, parsed.Lines, parsed.Revisions, scopeToken);
-        var legacyDimensions = TryImageDimensions(imagePath)
+        var observed = LocalImageObservation.TryRead(imagePath);
+        var legacyDimensions = (observed is null ? TryImageDimensions(imagePath) : (observed.Width, observed.Height))
             ?? (declaredWidth is { } width && declaredHeight is { } height ? (width, height) : ((int Width, int Height)?)null);
         var surface = new NativeSurface
         {
@@ -845,7 +899,7 @@ public sealed class InterchangeService(ProjectService projects)
             Captures = [new NativeCapture
             {
                 Id = captureId,
-                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = UnknownChecksum() },
+                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = observed?.Checksum ?? UnknownChecksum() },
                 ImageLocation = Path.GetFullPath(imagePath),
                 WidthPx = legacyDimensions?.Width,
                 HeightPx = legacyDimensions?.Height,
@@ -976,6 +1030,7 @@ public sealed class InterchangeService(ProjectService projects)
             warnings.Add("manifest yielded no canvases with image bodies; nothing imported");
 
         var captures = new List<NativeCapture>();
+        var canvasReferences = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < canvases.Count; i++)
         {
             var canvas = canvases[i];
@@ -987,6 +1042,8 @@ public sealed class InterchangeService(ProjectService projects)
                 ImageLocation = canvas.Images[0].ImageUrl,
                 RightsEvidenceRef = manifest.RightsStatement,
             });
+            if (!string.IsNullOrWhiteSpace(canvas.CanvasId))
+                canvasReferences.Add($"iiif:canvas:{captureId}", canvas.CanvasId);
             if (canvas.Images.Count > 1)
                 warnings.Add($"canvas {canvas.CanvasId} exposes {canvas.Images.Count} image bodies; first used");
         }
@@ -995,17 +1052,22 @@ public sealed class InterchangeService(ProjectService projects)
         {
             Id = NewId(EntityKind.Surface, project, "surf"),
             Kind = "inscription-face",
+            ExternalRefs = canvasReferences,
             Captures = captures,
             Regions = [],
             Lines = [],
         };
 
+        var metadata = new Dictionary<string, string>();
+        if (manifest.ManifestLabel is { } label) metadata.Add("iiif:label", label);
+        if (manifest.RightsUri is { } rights) metadata.Add("iiif:rights", rights);
         var imported = new NativeObject
         {
             Id = NewId(EntityKind.PhysicalObject, project, "obj"),
             ExternalRefs = manifest.ManifestId is null
                 ? new Dictionary<string, string>()
                 : new Dictionary<string, string> { ["iiif-manifest"] = manifest.ManifestId },
+            Metadata = metadata,
             Surfaces = [surface],
         };
 
@@ -1026,25 +1088,54 @@ public sealed class InterchangeService(ProjectService projects)
     public string ExportPage(NativeProject project, EntityId surfaceId)
     {
         var surface = FindSurface(project, surfaceId);
-        return PageXml.Export(surface, surface.Captures[0], surface.Revisions);
+        var capture = surface.Captures[0];
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
+        return PageXml.Export(surface, capture, surface.Revisions);
     }
 
     public string ExportAlto(NativeProject project, EntityId surfaceId)
     {
         var surface = FindSurface(project, surfaceId);
-        return AltoXml.Export(surface, surface.Captures[0], surface.Revisions);
+        var capture = surface.Captures[0];
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Alto);
+        return AltoXml.Export(surface, capture, surface.Revisions);
     }
 
     public string ExportHocr(NativeProject project, EntityId surfaceId)
     {
         var surface = FindSurface(project, surfaceId);
-        return HocrFormat.Export(surface, surface.Captures[0], surface.Revisions);
+        var capture = surface.Captures[0];
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Hocr);
+        return HocrFormat.Export(surface, capture, surface.Revisions);
     }
 
     public string ExportAbbyy(NativeProject project, EntityId surfaceId)
     {
         var surface = FindSurface(project, surfaceId);
-        return AbbyyXml.Export(surface, surface.Captures[0], surface.Revisions);
+        var capture = surface.Captures[0];
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Abbyy);
+        return AbbyyXml.Export(surface, capture, surface.Revisions);
+    }
+
+    private static void RequirePositionedMarkupFrame(NativeProject project, NativeSurface surface,
+        NativeCapture capture, PositionedMarkupFormat format)
+    {
+        var incompatible = PositionedExportFrames.Inspect(surface, capture, format, PositionedExportFrames.Declared(project));
+        if (!incompatible.HasAny) return;
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.FrameUnregistered,
+            Scope = surface.Id.ToString(),
+            Message = "The requested positioned export contains geometry in a different known coordinate frame.",
+            Details = new Dictionary<string, string>
+            {
+                ["format"] = PositionedExportFrames.FormatName(format),
+                ["captureId"] = capture.Id.ToString(),
+                ["sourceFrameRef"] = capture.Frame.ImageRef.ToString(),
+                ["lineCount"] = incompatible.LineIds.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["regionCount"] = incompatible.RegionIds.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            },
+        });
     }
 
     public string ExportTei(NativeProject project, EntityId surfaceId, string title) =>
@@ -1055,20 +1146,23 @@ public sealed class InterchangeService(ProjectService projects)
     {
         var surface = FindSurface(project, surfaceId);
         var owner = project.Objects.FirstOrDefault(o => o.Surfaces.Any(s => s.Id == surfaceId));
-        var revisionsById = surface.Revisions.ToDictionary(r => r.Id);
+        var revisionsById = surface.Revisions.ToLookup(revision => revision.Id);
         var latestL2 = surface.Revisions
             .Where(r => r.Layer == TextLayer.L2Editorial)
             .GroupBy(r => r.ScopeId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.CreatedAt).First());
         var lines = surface.Lines.Select(line =>
         {
-            var l1 = line.DiplomaticRevisionId is { } rid ? revisionsById.GetValueOrDefault(rid) : null;
+            var l1 = NativeDiplomaticRevision.Resolve(line, revisionsById);
             var l2 = latestL2.GetValueOrDefault(line.Id);
             var tags = line.Tags.Select(t => $"{t.Key}={string.Join('|', t.Value)}").ToList();
             var info = new TeiXml.TeiLineInfo(line.Id, line.LineNumber,
                 line.Tags.GetValueOrDefault("source-id")?.FirstOrDefault(), line.Direction, line.Script,
                 line.Languages, tags);
-            return new TeiXml.TeiExportLine(line.Id, l1, l2, surface.Annotations, info);
+            return new TeiXml.TeiExportLine(line.Id, l1, l2, surface.Annotations, info)
+            {
+                InvalidDiplomaticBinding = line.DiplomaticRevisionId is not null && l1 is null,
+            };
         }).ToList();
 
         var sourceGraphic = owner?.ExternalRefs.GetValueOrDefault("tei:graphic:screen");
@@ -1078,6 +1172,17 @@ public sealed class InterchangeService(ProjectService projects)
                 index == 0 && !string.IsNullOrWhiteSpace(sourceGraphic) ? sourceGraphic! : c.ImageLocation,
                 c.Id.Suffix, c.WidthPx, c.HeightPx))
             .ToList();
+        // Imported TEI objects have one surface. Object-level graphic references
+        // cannot assign additional views to individual surfaces of a larger object.
+        if (owner is { Surfaces.Count: 1 } && graphics.Count > 0)
+        {
+            const string graphicPrefix = "tei:graphic:";
+            var emitted = graphics.Select(graphic => graphic.Url).ToHashSet(StringComparer.Ordinal);
+            foreach (var (key, url) in owner.ExternalRefs)
+                if (key.StartsWith(graphicPrefix, StringComparison.Ordinal)
+                    && key.Length > graphicPrefix.Length && !string.IsNullOrWhiteSpace(url) && emitted.Add(url))
+                    graphics.Add(new TeiXml.TeiGraphic(url, key[graphicPrefix.Length..], null, null));
+        }
         var idnos = (owner?.ExternalRefs ?? new Dictionary<string, string>())
             .Where(pair => pair.Key.StartsWith("tei:", StringComparison.Ordinal) && !pair.Key.StartsWith("tei:graphic:", StringComparison.Ordinal))
             .Select(pair => new TeiXml.TeiIdno(
@@ -1118,10 +1223,14 @@ public sealed class InterchangeService(ProjectService projects)
                 });
             }
         }
-        if (folioBreak is null && licenceTarget is null && sourceHash is not null
+        if ((folioBreak is null || licenceTarget is null) && sourceHash is not null
             && owner?.Attachments.FirstOrDefault(a => a.Role == "original-tei-markup"
                 && string.Equals(a.Sha256, sourceHash, StringComparison.OrdinalIgnoreCase)) is { } source)
-            (licenceTarget, folioBreak) = TeiXml.ReadRetainedSourceLinks(source.Content, folio);
+        {
+            var retainedLinks = TeiXml.ReadRetainedSourceLinks(source.Content, folio);
+            licenceTarget ??= retainedLinks.LicenceTarget;
+            folioBreak ??= retainedLinks.FolioBreak;
+        }
 
         return TeiXml.ExportDocument(lines, title, new TeiXml.TeiExportContext(
             SurfaceId: owner?.Metadata.GetValueOrDefault("tei:surfaceId") ?? surface.Id.Suffix,
@@ -1149,7 +1258,7 @@ public sealed class InterchangeService(ProjectService projects)
         => ExportSearchablePdf(project, surfaceId, includeCaptureImage: true);
 
     internal (byte[] Pdf, LossReport Report) ExportSearchablePdf(NativeProject project, EntityId surfaceId,
-        bool includeCaptureImage, byte[]? captureBytes = null)
+        bool includeCaptureImage, byte[]? captureBytes = null, IReadOnlySet<EntityId>? declaredFrames = null)
     {
         var surface = FindSurface(project, surfaceId);
         var capture = surface.Captures.FirstOrDefault()
@@ -1162,19 +1271,28 @@ public sealed class InterchangeService(ProjectService projects)
         int width = capture.WidthPx ?? 0;
         int height = capture.HeightPx ?? 0;
 
-        var revisions = surface.Revisions.ToDictionary(r => r.Id);
+        var knownFrames = declaredFrames ?? PositionedExportFrames.Declared(project);
+        var revisions = surface.Revisions.ToLookup(revision => revision.Id);
         var lines = new List<SearchablePdf.TextLine>();
-        int unplaced = 0;
+        int unplaced = 0, invalidBinding = 0, differentFrame = 0;
         foreach (var line in surface.Lines)
         {
-            if (line.DiplomaticRevisionId is not { } revisionId
-                || !revisions.TryGetValue(revisionId, out var revision)
-                || string.IsNullOrWhiteSpace(revision.Text))
+            var revision = NativeDiplomaticRevision.Resolve(line, revisions);
+            if (revision is null)
+            {
+                if (line.DiplomaticRevisionId is not null) invalidBinding++;
                 continue;
+            }
+            if (string.IsNullOrWhiteSpace(revision.Text)) continue;
             IReadOnlyList<PointD> geometry = line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
             if (geometry.Count == 0)
             {
                 unplaced++;
+                continue;
+            }
+            if (PositionedExportFrames.IsDifferent(line.FrameRef, capture, knownFrames))
+            {
+                differentFrame++;
                 continue;
             }
             double left = geometry.Min(p => p.X), right = geometry.Max(p => p.X);
@@ -1184,7 +1302,7 @@ public sealed class InterchangeService(ProjectService projects)
 
         if (width <= 0 || height <= 0)
         {
-            var points = surface.Lines.SelectMany(line => line.Polygon.Count > 0 ? line.Polygon : line.Baseline).ToList();
+            var points = PdfDimensionPoints(surface, capture, knownFrames);
             if (points.Count == 0)
                 throw new LeviathanException(new LeviathanError
                 {
@@ -1211,6 +1329,10 @@ public sealed class InterchangeService(ProjectService projects)
                 "alternative readings are not represented in the PDF"),
             new("provenance", surface.Revisions.Count,
                 "revision history and authorship remain in the native project"),
+            new("invalid-current-l1-binding", invalidBinding,
+                "invalid current diplomatic revision bindings were omitted from the PDF text layer"),
+            new("different-frame-lines", differentFrame,
+                "lines positioned in a different or ambiguous known coordinate frame were omitted from the PDF text layer"),
             new("unplaced-lines", unplaced,
                 "lines without geometry were omitted from the PDF text layer"),
         };
@@ -1232,20 +1354,25 @@ public sealed class InterchangeService(ProjectService projects)
     public (byte[] Pdf, LossReport Report) ExportSearchablePdfProject(NativeProject project, string title)
     {
         var pages = new List<SearchablePdf.Page>();
-        int unplaced = 0, omitted = 0, editorial = 0, uncertainty = 0, alternatives = 0, revisions = 0;
+        var knownFrames = PositionedExportFrames.Declared(project);
+        int unplaced = 0, invalidBinding = 0, differentFrame = 0, omitted = 0, editorial = 0, uncertainty = 0, alternatives = 0, revisions = 0;
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
             var capture = surface.Captures.FirstOrDefault();
-            var revisionMap = surface.Revisions.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
+            var revisionMap = surface.Revisions.ToLookup(revision => revision.Id);
             var lines = new List<SearchablePdf.TextLine>();
             foreach (var line in surface.Lines)
             {
-                if (line.DiplomaticRevisionId is not { } revisionId
-                    || !revisionMap.TryGetValue(revisionId, out var revision)
-                    || string.IsNullOrWhiteSpace(revision.Text))
+                var revision = NativeDiplomaticRevision.Resolve(line, revisionMap);
+                if (revision is null)
+                {
+                    if (line.DiplomaticRevisionId is not null) invalidBinding++;
                     continue;
+                }
+                if (string.IsNullOrWhiteSpace(revision.Text)) continue;
                 IReadOnlyList<PointD> geometry = line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
                 if (geometry.Count == 0) { unplaced++; continue; }
+                if (PositionedExportFrames.IsDifferent(line.FrameRef, capture, knownFrames)) { differentFrame++; continue; }
                 lines.Add(new SearchablePdf.TextLine(revision.Text,
                     geometry.Min(p => p.X), geometry.Min(p => p.Y),
                     geometry.Max(p => p.X), geometry.Max(p => p.Y)));
@@ -1253,7 +1380,7 @@ public sealed class InterchangeService(ProjectService projects)
             int width = capture?.WidthPx ?? 0, height = capture?.HeightPx ?? 0;
             if (width <= 0 || height <= 0)
             {
-                var points = surface.Lines.SelectMany(line => line.Polygon.Count > 0 ? line.Polygon : line.Baseline).ToList();
+                var points = PdfDimensionPoints(surface, capture, knownFrames);
                 if (points.Count == 0) { omitted++; continue; }
                 width = Math.Max(1, (int)Math.Ceiling(points.Max(p => p.X)));
                 height = Math.Max(1, (int)Math.Ceiling(points.Max(p => p.Y)));
@@ -1279,6 +1406,10 @@ public sealed class InterchangeService(ProjectService projects)
             new("uncertainty", uncertainty, "uncertainty annotations are not searchable text"),
             new("alternatives", alternatives, "alternative readings are not represented"),
             new("provenance", revisions, "revision history remains in the native project"),
+            new("invalid-current-l1-binding", invalidBinding,
+                "invalid current diplomatic revision bindings were omitted from the PDF text layer"),
+            new("different-frame-lines", differentFrame,
+                "lines positioned in a different or ambiguous known coordinate frame were omitted from the PDF text layer"),
             new("unplaced-lines", unplaced, "lines without geometry were omitted"),
             new("omitted-surfaces", omitted, "surfaces without dimensions or geometry were omitted"),
         };
@@ -1290,6 +1421,10 @@ public sealed class InterchangeService(ProjectService projects)
         };
         return (SearchablePdf.ExportPages(pages, title), report);
     }
+
+    private static List<PointD> PdfDimensionPoints(NativeSurface surface, NativeCapture? capture, IReadOnlySet<EntityId> knownFrames) =>
+        surface.Lines.Where(line => !PositionedExportFrames.IsDifferent(line.FrameRef, capture, knownFrames))
+            .SelectMany(line => line.Polygon.Count > 0 ? line.Polygon : line.Baseline).ToList();
 
     private static NativeSurface FindSurface(NativeProject project, EntityId surfaceId) =>
         project.Objects.SelectMany(o => o.Surfaces).FirstOrDefault(s => s.Id == surfaceId)

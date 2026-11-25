@@ -12,8 +12,13 @@ if [[ -z "$RID" ]]; then
   echo "could not determine a runtime identifier; pass one explicitly (e.g. osx-arm64)" >&2
   exit 2
 fi
-if [[ -e "$OUT" ]]; then
-  echo "refusing to overwrite existing release directory: $OUT" >&2
+# Keep the release artifact contract aligned with the qualified native runtime.
+if [[ "$RID" != "osx-arm64" ]]; then
+  echo "unqualified release runtime: $RID; use osx-arm64 for a verified package" >&2
+  exit 2
+fi
+if [[ -e "$OUT" || -L "$OUT" || -e "$OUT.tar.gz" || -L "$OUT.tar.gz" ]]; then
+  echo "refusing to overwrite release directory or archive: $OUT" >&2
   exit 2
 fi
 COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
@@ -80,30 +85,8 @@ including Angular's browser-license output. Inventory review flags remain unreso
 where upstream/native-component notice coverage needs verification.
 TXT
 
-echo "== manifest =="
-python3 - "$OUT" "$RID" "$COMMIT" "$DOTNET_VERSION" "$DIRTY" <<'PY'
-import hashlib, json, os, sys
-root, rid, commit, dotnet, dirty = sys.argv[1:6]
-files = []
-for dirpath, _, names in os.walk(root):
-    for name in sorted(names):
-        path = os.path.join(dirpath, name)
-        rel = os.path.relpath(path, root)
-        data = open(path, 'rb').read()
-        files.append({"path": rel.replace(os.sep, '/'), "bytes": len(data),
-                      "sha256": hashlib.sha256(data).hexdigest()})
-manifest = {"product": "LeviathanText", "releaseKind": "pilot-framework-dependent",
-            "runtime": rid, "commit": commit, "workingTreeDirty": dirty == "true", "dotnetVersion": dotnet,
-            "pythonRequired": False, "krakenRequired": False,
-            "modelArtifactsBundled": False, "files": files}
-with open(os.path.join(root, "release-manifest.json"), "w", encoding="utf-8") as fh:
-    json.dump(manifest, fh, indent=2, sort_keys=True)
-    fh.write("\n")
-print(f"{len(files)} files, {sum(f['bytes'] for f in files)} bytes")
-PY
-
-# BSD tar on macOS otherwise adds AppleDouble members absent from the manifest.
-COPYFILE_DISABLE=1 tar -czf "$OUT.tar.gz" -C "$OUT" .
+echo "== seal manifest and archive =="
+python3 -I -B "$ROOT/scripts/seal-release.py" "$OUT" "$OUT.tar.gz" "$RID" "$COMMIT" "$DOTNET_VERSION" "$DIRTY"
 echo "== done =="
 echo "directory: $OUT"
 echo "archive:   $OUT.tar.gz"

@@ -1,0 +1,9 @@
+# Direct-held CLI interchange owner source
+
+The separately frozen packet is under `.artifacts/experiments/cli-interchange-direct-held-source-2026-11-11/`. Its packet SHA-256 is `debe10be0c2270b1de39a0fea11bd4c20c75c52b780b36e61c088a4e99a0737a`. The source freeze SHA-256 is `cd9647bc7a4b11da4c15413e10748bf7906cf4ad517e61b08f0996f75148265c`.
+
+The outer process directly retains the group launcher. It uses a readiness and completion pipe instead of polling the launcher, and finishes all group signaling before its first wait. The launcher receives the release byte only after the owner fsyncs its exact group receipt. It reaps the runner and waits for the completion acknowledgement. The owner examines the group while retaining the launcher, sends any required TERM and KILL before reaping, then performs group observations only. A residual group after reap produces failure. Before release, parent EOF or deadline stops without a runner. After release, EOF or the launcher's deadline kills its current process group.
+
+Exact runtime and framework path inventories are checked before launch and after closure. The source places the outer alarm before the remaining program imports and retains a final publication reserve. The companion detached verifier reuses the four-command native/fixture/archive replay and requires the direct-held signal/wait receipt and actual outer exit evidence.
+
+Seven pure controls passed for release ordering, EOF and deadline refusal, failure cleanup order, post-reap signal refusal and failed-wait authority. No native process was launched. Execution is explicitly gated on independent qualification of unreaped direct-child identity and owner-loss pipe/alarm behavior on this host. The source packet does not itself establish those platform facts. An enclosing actual-exit observation remains required.

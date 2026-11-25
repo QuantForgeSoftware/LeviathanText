@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs;proof/**/*.cs" />
+    <Compile Include="$(ContinuityGeneratedSource)" Condition="'$(ContinuityGeneratedSource)' != ''" Link="Generated/ContinuityReceiptStore.cs" />
+    <ProjectReference Include="../LeviathanText.MutationReceipt.Prototype/LeviathanText.MutationReceipt.Prototype.csproj" />
+  </ItemGroup>
+  <Target Name="RequireGeneratedContinuitySource" BeforeTargets="CoreCompile">
+    <Error Condition="'$(ContinuityGeneratedSource)' == '' Or !Exists('$(ContinuityGeneratedSource)')"
+           Text="Run derive.py into a fresh artifact directory and set ContinuityGeneratedSource." />
+  </Target>
+</Project>

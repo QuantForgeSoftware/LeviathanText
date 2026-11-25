@@ -10,3 +10,38 @@ dist/
 # generated Python verification bytecode
 __pycache__/
 *.py[cod]
+
+# local editor and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+
+# local logs, caches and temporary output
+*.log
+*.tmp
+*.bak
+*.tsbuildinfo
+coverage/
+.nyc_output/
+.cache/
+tmp/
+temp/
+
+# local environment overrides and secrets (keep the example template)
+.env
+.env.*
+!.env.example
+
+# local databases and model-weight outputs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.gguf
+*.safetensors
+*.onnx

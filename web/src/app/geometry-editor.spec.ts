@@ -9,11 +9,14 @@ import { provideWorkspaceTestAccess } from './workspace-testing.fixture.spec';
 
 describe('GeometryEditor', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [GeometryEditor],
       providers: [provideWorkspaceTestAccess({ projectId: 'col1' }), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
+
+  afterEach(() => localStorage.clear());
 
   it('serializes polygon and baseline coordinates in image-frame units', () => {
     const fixture = TestBed.createComponent(GeometryEditor);
@@ -139,12 +142,12 @@ describe('GeometryEditor guarded geometry saves', () => {
       selectedId: { set(value: string): void };
       dirty: () => boolean;
       actionStatus: () => string;
-      saveGeometry(): void;
-      splitSelected(): void;
+      saveGeometry(): Promise<void>;
+      splitSelected(): Promise<void>;
       deleteSelected(): void;
-      mergeSelectedWithNext(): void;
-      saveOrder(): void;
-      saveLineOrder(): void;
+      mergeSelectedWithNext(): Promise<void>;
+      saveOrder(): Promise<void>;
+      saveLineOrder(): Promise<void>;
       move(regionId: string, delta: number): void;
       moveLine(lineId: string, delta: number): void;
       lineOrderDirty(): boolean;
@@ -184,7 +187,7 @@ describe('GeometryEditor guarded geometry saves', () => {
     const draft = moved(first, 5);
     component.lines.set([draft, second]);
     component.selectedId.set(first.id);
-    component.saveGeometry();
+    await component.saveGeometry();
 
     const request = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
     expect(request.request.method).toBe('PUT');
@@ -205,26 +208,26 @@ describe('GeometryEditor guarded geometry saves', () => {
     const other = moved(second, 3);
     component.lines.set([submitted, other]);
     component.selectedId.set(first.id);
-    component.saveGeometry();
+    await component.saveGeometry();
     const firstSave = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
 
     component.lines.set([later, other]);
     component.selectedId.set(second.id);
-    firstSave.flush({ lineId: first.id, ...points(submitted) });
+    firstSave.flush({ frameRef: 'cap1', lineId: first.id, ...points(submitted) });
 
     expect(component.lines()).toEqual([later, other]);
     expect(component.dirty()).toBe(true);
-    component.saveGeometry();
+    await component.saveGeometry();
     const secondSave = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln2/geometry');
     expect(secondSave.request.body.expectedGeometry).toEqual(points(second));
-    secondSave.flush({ lineId: second.id, ...points(other) });
+    secondSave.flush({ frameRef: 'cap1', lineId: second.id, ...points(other) });
 
     expect(component.dirty()).toBe(true);
     component.selectedId.set(first.id);
-    component.saveGeometry();
+    await component.saveGeometry();
     const retry = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
     expect(retry.request.body.expectedGeometry).toEqual(points(submitted));
-    retry.flush({ lineId: first.id, ...points(later) });
+    retry.flush({ frameRef: 'cap1', lineId: first.id, ...points(later) });
     expect(component.dirty()).toBe(false);
     http.verify();
   });
@@ -232,13 +235,13 @@ describe('GeometryEditor guarded geometry saves', () => {
   it('quarantines a pending save on attempted scope change and retains the old draft', async () => {
     const { component, http, load } = await setup();
     const submitted = moved(first, 5);
-    component.lines.set([submitted, second]); component.selectedId.set(first.id); component.saveGeometry();
+    component.lines.set([submitted, second]); component.selectedId.set(first.id); await component.saveGeometry();
     const delayed = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
     await load('col2', 'surf2', [second]);
     expect(component.lines()).toEqual([submitted, second]);
     expect(component.dirty()).toBeTrue();
-    component.saveGeometry(); http.expectNone('/api/v1/projects/col2');
-    delayed.flush({ lineId: first.id, ...points(submitted) });
+    await component.saveGeometry(); http.expectNone('/api/v1/projects/col2');
+    delayed.flush({ frameRef: 'cap1', lineId: first.id, ...points(submitted) });
     expect(component.lines()).toEqual([submitted, second]);
     expect(component.dirty()).toBeTrue();
     http.verify();
@@ -256,7 +259,7 @@ describe('GeometryEditor guarded geometry saves', () => {
     const unplaced: GeometryLine = { ...first, polygon: [], baseline: [] };
     const { component, http } = await setup([unplaced]);
     component.selectUnplaced(first.id);
-    component.createLine({ x: 12, y: 15, width: 10, height: 10 });
+    await component.createLine({ x: 12, y: 15, width: 10, height: 10 });
 
     const request = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
     expect(request.request.body.expectedGeometry).toEqual(points(unplaced));
@@ -275,16 +278,16 @@ describe('GeometryEditor guarded geometry saves', () => {
       const requestUrl = action === 'add' ? '/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines'
         : action === 'split' ? '/api/v1/lines/ln1/split'
         : action === 'merge' ? '/api/v1/lines/ln1/merge' : '/api/v1/lines/ln1';
-      if (action === 'add') component.createLine({ x: 1, y: 2, width: 10, height: 10 });
-      if (action === 'split') component.splitSelected();
-      if (action === 'merge') component.mergeSelectedWithNext();
+      if (action === 'add') await component.createLine({ x: 1, y: 2, width: 10, height: 10 });
+      if (action === 'split') await component.splitSelected();
+      if (action === 'merge') await component.mergeSelectedWithNext();
       if (action === 'delete') component.deleteSelected();
       const delayed = http.expectOne(requestUrl);
 
       await load('col2', 'surf2', [first, second]);
       const retained = component.lines();
       const pending = (component as unknown as { pendingStructureWrite: unknown }).pendingStructureWrite;
-      delayed.flush({ lineId: first.id });
+      delayed.flush({ frameRef: 'cap1', lineId: first.id });
 
       http.expectNone('/api/v1/projects/col2');
       expect(component.lines()).toEqual(retained);
@@ -299,19 +302,21 @@ describe('GeometryEditor guarded geometry saves', () => {
   it('keeps line-order edits made while a save is pending', async () => {
     const { component, http } = await setup();
     component.moveLine(first.id, 1);
-    component.saveLineOrder();
+    await component.saveLineOrder();
+    expect((component as unknown as { lineOrderRecoveryStatus(): string }).lineOrderRecoveryStatus()).toContain('intent preserved');
     const save = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/regions/reg1/line-order');
     expect(save.request.body.lineIds).toEqual([second.id, first.id]);
     expect(save.request.body.expectedRegionLineIds).toEqual([first.id, second.id]);
     component.moveLine(first.id, -1);
-    save.flush({});
+    save.flush({ regionId: 'reg1', lineIds: save.request.body.lineIds });
 
     expect(component.lineOrderDirty()).toBe(true);
-    component.saveLineOrder();
+    await component.saveLineOrder();
+    expect((component as unknown as { lineOrderRecoveryStatus(): string }).lineOrderRecoveryStatus()).toContain('intent preserved');
     const next = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/regions/reg1/line-order');
     expect(next.request.body.lineIds).toEqual([first.id, second.id]);
     expect(next.request.body.expectedRegionLineIds).toEqual([second.id, first.id]);
-    next.flush({});
+    next.flush({ regionId: 'reg1', lineIds: next.request.body.lineIds });
     expect(component.lineOrderDirty()).toBe(false);
     http.verify();
   });
@@ -319,51 +324,52 @@ describe('GeometryEditor guarded geometry saves', () => {
   it('keeps region-order edits made while a save is pending', async () => {
     const { component, http } = await setup([first, second], [{ id: 'reg1', readingOrderIndex: 0 }, { id: 'reg2', readingOrderIndex: 1 }]);
     component.move('reg1', 1);
-    component.saveOrder();
+    await component.saveOrder();
     const save = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order');
     expect(save.request.body.regionIds).toEqual(['reg2', 'reg1']);
     expect(save.request.body.expectedSurfaceRegionIds).toEqual(['reg1', 'reg2']);
     component.move('reg1', -1);
-    save.flush({});
+    save.flush({ surfaceId: 'surf1', regionIds: save.request.body.regionIds });
 
     expect(component.orderDirty()).toBe(true);
-    component.saveOrder();
+    await component.saveOrder();
     const next = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order');
     expect(next.request.body.regionIds).toEqual(['reg1', 'reg2']);
     expect(next.request.body.expectedSurfaceRegionIds).toEqual(['reg2', 'reg1']);
-    next.flush({});
+    next.flush({ surfaceId: 'surf1', regionIds: next.request.body.regionIds });
     expect(component.orderDirty()).toBe(false);
     http.verify();
   });
 
   it('retains a stale line-order draft and its original snapshot after HTTP409', async () => {
     const { component, http } = await setup();
-    component.moveLine(first.id, 1); component.saveLineOrder();
+    component.moveLine(first.id, 1); await component.saveLineOrder();
     const save = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/regions/reg1/line-order');
     expect(save.request.body.expectedRegionLineIds).toEqual([first.id, second.id]);
     save.flush({}, { status: 409, statusText: 'Conflict' });
     expect(component.lineOrderDirty()).toBeTrue();
     expect(component.actionStatus()).toContain('draft is retained; reload and reconcile');
-    component.saveLineOrder();
+    await component.saveLineOrder();
+    expect((component as unknown as { lineOrderRecoveryStatus(): string }).lineOrderRecoveryStatus()).toContain('intent preserved');
     const retry = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/regions/reg1/line-order');
     expect(retry.request.body.expectedRegionLineIds).toEqual([first.id, second.id]);
     expect(retry.request.body.lineIds).toEqual([second.id, first.id]);
-    retry.flush({}); http.verify();
+    retry.flush({ regionId: 'reg1', lineIds: retry.request.body.lineIds }); http.verify();
   });
 
   it('retains a stale region-order draft and its original snapshot after HTTP409', async () => {
     const { component, http } = await setup([first, second], [{ id: 'reg1', readingOrderIndex: 0 }, { id: 'reg2', readingOrderIndex: 1 }]);
-    component.move('reg1', 1); component.saveOrder();
+    component.move('reg1', 1); await component.saveOrder();
     const save = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order');
     expect(save.request.body.expectedSurfaceRegionIds).toEqual(['reg1', 'reg2']);
     save.flush({}, { status: 409, statusText: 'Conflict' });
     expect(component.orderDirty()).toBeTrue();
     expect(component.actionStatus()).toContain('draft is retained; reload and reconcile');
-    component.saveOrder();
+    await component.saveOrder();
     const retry = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order');
     expect(retry.request.body.expectedSurfaceRegionIds).toEqual(['reg1', 'reg2']);
     expect(retry.request.body.regionIds).toEqual(['reg2', 'reg1']);
-    retry.flush({}); http.verify();
+    retry.flush({ surfaceId: 'surf1', regionIds: retry.request.body.regionIds }); http.verify();
   });
 
   it('uses null-first region order and stable native ties in the expected snapshot', async () => {
@@ -373,11 +379,11 @@ describe('GeometryEditor guarded geometry saves', () => {
       { id: 'reg-tied', readingOrderIndex: 0 },
     ]);
     expect(component.regions().map(region => region.id)).toEqual(['reg-unset', 'reg1', 'reg-tied']);
-    component.move('reg1', 1); component.saveOrder();
+    component.move('reg1', 1); await component.saveOrder();
     const save = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order');
     expect(save.request.body.expectedSurfaceRegionIds).toEqual(['reg-unset', 'reg1', 'reg-tied']);
     expect(save.request.body.regionIds).toEqual(['reg-unset', 'reg-tied', 'reg1']);
-    save.flush({}); http.verify();
+    save.flush({ surfaceId: 'surf1', regionIds: ['reg-unset', 'reg-tied', 'reg1'] }); http.verify();
   });
 
   it('keeps line-order writes attached to their loaded region after region reordering', async () => {
@@ -385,15 +391,15 @@ describe('GeometryEditor guarded geometry saves', () => {
       { id: 'reg1', readingOrderIndex: 0 }, { id: 'reg2', readingOrderIndex: 1 },
     ]);
     component.move('reg1', 1);
-    component.saveOrder();
-    http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order').flush({});
+    await component.saveOrder();
+    http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/reading-order').flush({ surfaceId: 'surf1', regionIds: ['reg2', 'reg1'] });
 
     component.moveLine(first.id, 1);
-    component.saveLineOrder();
+    await component.saveLineOrder();
 
     const order = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/regions/reg1/line-order');
     expect(order.request.body.lineIds).toEqual([second.id, first.id]);
-    order.flush({});
+    order.flush({ regionId: 'reg1', lineIds: [second.id, first.id] });
     http.verify();
   });
 

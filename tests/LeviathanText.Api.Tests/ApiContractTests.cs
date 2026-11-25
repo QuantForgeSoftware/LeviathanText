@@ -681,6 +681,85 @@ public sealed class ApiContractTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Line_text_csv_import_chains_editorial_rows_without_changing_current_diplomatic_text()
+    {
+        using var client = NewClient();
+        var (_, lineId, _) = await ImportFixtureAsync(client, "csv-editorial-chain");
+        var projectId = await GetProjectIdAsync(client, "csv-editorial-chain");
+        var entity = EntityId.Parse(projectId, EntityKind.Collection);
+        using var scope = _factory.Services.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<LeviathanText.Formats.IProjectStore>();
+        var before = store.LoadProject(entity)!;
+        var obj = Assert.Single(before.Objects);
+        var original = Assert.Single(obj.Surfaces);
+        var originalLine = Assert.Single(original.Lines, line => line.Id.ToString() == lineId);
+        Assert.NotNull(originalLine.DiplomaticRevisionId);
+        Assert.DoesNotContain(original.Revisions, revision => revision.Layer == TextLayer.L2Editorial);
+        const string first = "πρῶτον";
+        const string second = "δεύτερον";
+
+        using var response = await client.PostAsJsonAsync($"/api/v1/projects/{projectId}/import-line-text", new
+        {
+            csvText = $"line_id,text\n{lineId},{first}\n{lineId},{second}\n",
+            layer = "L2Editorial", authorId = "generated-editor",
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal((2, 0), (body.RootElement.GetProperty("applied").GetInt32(), body.RootElement.GetProperty("skipped").GetInt32()));
+
+        var after = store.LoadProject(entity)!;
+        var surface = Assert.Single(Assert.Single(after.Objects).Surfaces);
+        var appended = surface.Revisions.Skip(original.Revisions.Count).ToArray();
+        Assert.Equal(new[] { first, second }, appended.Select(revision => revision.Text));
+        Assert.All(appended, revision =>
+        {
+            Assert.Equal(originalLine.Id, revision.ScopeId);
+            Assert.Equal(TextLayer.L2Editorial, revision.Layer);
+            Assert.Equal("generated-editor", revision.Author.Id);
+        });
+        Assert.Null(appended[0].ParentRevisionId);
+        Assert.Equal(appended[0].Id, appended[1].ParentRevisionId);
+        var expected = before with
+        {
+            Version = before.Version + 2,
+            Objects = [obj with { Surfaces = [original with { Revisions = [.. original.Revisions, .. appended] }] }],
+        };
+        Assert.Equal(LeviathanText.Formats.NativeJson.Save(expected), LeviathanText.Formats.NativeJson.Save(after));
+    }
+
+    [Theory]
+    [InlineData("unknown-layer")]
+    [InlineData("91")]
+    [InlineData("L0RawRecognition,L1Diplomatic")]
+    public async Task Revision_history_refuses_unknown_explicit_layers(string layer)
+    {
+        using var client = NewClient();
+        var (_, lineId, _) = await ImportFixtureAsync(client, "history-invalid-layer-" + layer);
+        using var response = await client.GetAsync($"/api/v1/lines/{lineId}/revisions?layer={Uri.EscapeDataString(layer)}");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("stageContractViolation", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("layer", body.RootElement.GetProperty("scope").GetString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?layer=l1diplomatic")]
+    [InlineData("?layer=1")]
+    public async Task Revision_history_keeps_default_and_defined_diplomatic_selection(string query)
+    {
+        using var client = NewClient();
+        var (_, lineId, _) = await ImportFixtureAsync(client, "history-valid-layer-" + query.Length);
+        using var response = await client.GetAsync($"/api/v1/lines/{lineId}/revisions{query}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var revision = Assert.Single(body.RootElement.EnumerateArray());
+        Assert.Equal("L1Diplomatic", revision.GetProperty("layer").GetString());
+    }
+
+    [Fact]
     public async Task EpiDoc_bootstrap_imports_l2_reference_lines_and_places_geometry()
     {
         var client = NewClient();

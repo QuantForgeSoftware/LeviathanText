@@ -1,0 +1,9 @@
+# Independent review of the PERF-02 harmless OS qualifier v2
+
+Both v1 findings are closed in v2. The fixture consumes the pinned broker codec's complete 24-byte hello frame, including the newline. The outer verifier checks case-specific details and actual fixture exit codes. It rejects the previous detail-free evidence and contradictory KILL, nonzero, denial, EOF and sentinel receipts even when their inventory is resealed. Independent replay passed all 31 pure controls and verified the source freeze SHA `487b1df8091fa0709affdf5c83ef3a1efb3b109bf759fe2da54126e44ffa7c10` and all 93 pins.
+
+The guardian records the signal sequence around the retained handle and verifies the reaped leader's group still exists before testing descendant teardown. The stop injections refuse returned entries. EOF and fake-terminal negatives wait for the fixture's bounded exit before closing admission with their registered reasons. The registered cases dispatch generated fixtures, private IPC and the bounded loopback denial test. The source review found no further case-path blocker.
+
+The actual invocation still depends on the root guardian retaining the outer launcher and enforcing the total deadline from startup through actual exit and final publication. The launcher keeps its active deadline through external observation publication. The native guardian retains fixture handles and checks their groups. The outer launcher observes those fixture groups and retains signaling authority for its direct guardian group. Root acceptance requires actual outer exit, reap and absence, and a detached final inventory binding the exact output bytes and modes. Changing guardian artifact modes after its terminal inventory is written would invalidate an exact inventory replay.
+
+This review used frozen source and generated controls. Actual OS qualification remains pending root invocation and observation.

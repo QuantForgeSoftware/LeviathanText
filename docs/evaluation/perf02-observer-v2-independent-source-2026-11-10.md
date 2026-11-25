@@ -1,0 +1,9 @@
+# Independent source review of the PERF-02 observer v2 packet
+
+All 957 pins verified, and the independent replay passed all 13 pure controls. The source freeze SHA-256 is `51c2fa1add77c91031e007ec8e04466f554af40d11ec95edce5c785a6b9b3717`. The registration SHA-256 is `05d006ea2ff0df4b31049d29017e7f0759c5783735b6acd257b9294729a9d20e`.
+
+Each closed slot requires exactly 25 ordered raw API start/finish pairs at the owned loopback endpoint and 25 exact prepared, completed and response records. The captured API log is hash-bound to the owned PID and listen port. The retained actual single-request server qualification log also matches the revised parser's one-pair shape. The trace preserves four baseline visits in OFF/ON/ON/OFF order. The first five requests per visit are warmup, leaving 80 timed requests. The gate compares the median of the two ON visit medians with the median of the two OFF visit medians and requires a positive OFF denominator. Root owns one inherited launcher group and releases the start pipe after retaining its process handle. The launcher reaps its directly owned children, and root requires actual launcher exit zero and group absence.
+
+The inner visit timeline and the root lease interval are checked separately. A generated case passes both checks with its terminal prepared 265 seconds after its claimed root observation. The verifier should capture the monotonic time when it first observes actual launcher exit and require terminal preparation at or before that time, followed by root observation. Bind all three values into the root receipt. This closes the monotonic timeline from the inner result to the actual external observation. The pure reproducer is under `.artifacts/experiments/perf02-observer-v2-independent-2026-11-10/`.
+
+The review used source, generated tests and retained logs. It did not launch the observer.

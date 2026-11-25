@@ -107,16 +107,16 @@ public sealed class ProjectBundleTests
         {
             var project = SampleProjectBuilder.Build();
             var obj = project.Objects[0];
-            var surface = obj.Surfaces[0];
             var invalid = project with
             {
-                Objects = [obj with { Surfaces = [surface with { Revisions = [surface.Revisions[0], surface.Revisions[0]] }] }],
+                // Keep a failure after the staged ZIP opens, independent of revision rescue.
+                Objects = [obj with { ExternalRefs = null! }],
             };
             var path = Path.Combine(directory.FullName, "existing.zip");
             byte[] original = "existing export"u8.ToArray();
             File.WriteAllBytes(path, original);
 
-            Assert.Throws<ArgumentException>(() => ProjectBundle.Export(invalid, path));
+            Assert.Throws<ArgumentNullException>(() => ProjectBundle.Export(invalid, path));
 
             Assert.Equal(original, File.ReadAllBytes(path));
             Assert.Single(directory.GetFiles());

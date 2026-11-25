@@ -109,3 +109,10 @@ export interface WorkspaceDraftStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
+
+/** Unauthenticated preservation copy only; never a trusted replay/import envelope. */
+export type WorkspaceDraftExportRefusal = 'storage-unavailable' | 'scope-schema' | 'owner-unavailable'
+  | 'storage-changed' | 'storage-budget' | 'invalid-record' | 'packet-too-large';
+export type WorkspaceDraftExportResult =
+  | { readonly ok: true; readonly json: string; readonly utf8Bytes: number; readonly recordCount: number }
+  | { readonly ok: false; readonly reason: WorkspaceDraftExportRefusal };

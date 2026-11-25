@@ -1,0 +1,7 @@
+# Project version exhaustion at save and backup admission
+
+Both primary save paths now refuse an existing project at the maximum signed 64-bit version. Authorization still runs first, and a versioned save with a stale token still returns the existing revision conflict. A save from the preceding integer can advance to the maximum. A subsequent save returns a scoped `StageContractViolation` with reason `project-version-exhausted`. Backup verification refuses the saturated version before restore publication and leaves the database unchanged.
+
+The generated SQLite baseline ran 13 controls. Two versioned saves committed the changed document, stored the promoted SQLite REAL value and returned the wrapped negative version. Two unversioned saves threw an untyped overflow and rolled back. Both current and legacy backup fixtures admitted the saturated integer. Seven boundary, stale, authorization and backup compatibility cases passed. The candidate passed all 13 controls within a 200-test focused Release suite. The refusal controls compared exact database bytes and raw stored values. The suite also exercised existing save, authorization and backup tests with fitting, corpus, locked data and live providers disabled.
+
+The change covers version exhaustion. Empty legacy schemas with TEXT or REAL version affinity and broader write constraints remain separate compatibility questions. Baseline source, test logs and source pins are in `.artifacts/project-version-exhaustion-2026-11-10/`.

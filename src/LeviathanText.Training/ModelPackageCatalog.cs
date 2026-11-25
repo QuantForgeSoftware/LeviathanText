@@ -42,8 +42,7 @@ public static class ModelPackageCatalog
         string name,
         IReadOnlyCollection<string>? tasks = null)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Contains('/') || name.Contains('\\')
-            || name.Contains("..", StringComparison.Ordinal))
+        if (!ModelPackageLimits.IsPackageLocalName(name))
             return null;
         return Inspect(Path.Combine(root, name), tasks);
     }
@@ -52,9 +51,11 @@ public static class ModelPackageCatalog
     {
         try
         {
+            ModelPackageLimits.EnsurePackageDirectory(directory);
             if (!Directory.Exists(directory)) return null;
             ModelPackageLimits.EnsureNoExecutablePayloads(directory);
             var manifestPath = Path.Combine(directory, RecognitionModelLoader.ManifestFileName);
+            ModelPackageLimits.EnsurePackageFile(manifestPath, ModelPackageLimits.MaxManifestBytes, "run manifest");
             TrainingRunManifest? manifest = null;
             if (File.Exists(manifestPath))
             {
@@ -69,17 +70,18 @@ public static class ModelPackageCatalog
             {
                 var metadataFiles = Directory.GetFiles(directory, "*.best.json");
                 if (metadataFiles.Length != 1) return null;
-                modelName = Path.GetFileName(metadataFiles[0]).Replace(".best.json", string.Empty, StringComparison.Ordinal);
+                modelName = Path.GetFileName(metadataFiles[0])[..^".best.json".Length];
             }
 
-            ModelPackageLimits.EnsureFileSize(
+            if (!ModelPackageLimits.IsPackageLocalName(modelName)) return null;
+            ModelPackageLimits.EnsurePackageFile(
                 CheckpointStore.MetadataPath(directory, modelName, ".best"),
                 ModelPackageLimits.MaxMetadataBytes, "checkpoint metadata");
             var metadata = CheckpointStore.ReadMetadata(directory, modelName, ".best");
             if (metadata.Labels.Count == 0) return null;
             var modelPath = CheckpointStore.ModelPath(directory, modelName, ".best");
+            ModelPackageLimits.EnsurePackageFile(modelPath, ModelPackageLimits.MaxModelBytes, "model weights");
             if (!File.Exists(modelPath)) return null;
-            ModelPackageLimits.EnsureFileSize(modelPath, ModelPackageLimits.MaxModelBytes, "model weights");
             var labels = new Recognition.LabelSet(metadata.Labels);
             if (!string.Equals(CheckpointStore.LabelSetHash(labels), metadata.LabelSetHash, StringComparison.Ordinal))
                 return null;

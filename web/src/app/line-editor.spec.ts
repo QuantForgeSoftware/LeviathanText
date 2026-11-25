@@ -4,6 +4,10 @@ import { of, Subject, throwError } from 'rxjs';
 import { ApiClient } from './api-client';
 import { LineEditor } from './line-editor';
 
+const l1Ack = (revisionId: string, merged = false) => ({
+  revisionId, surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L1Diplomatic', merged,
+});
+
 describe('LineEditor (crash recovery)', () => {
   const lineId = 'ln-draft-test';
 
@@ -210,7 +214,7 @@ describe('LineEditor (review ledger)', () => {
       providers: () => of({ providers: [] }),
       recordReview: (_line: string, body: { reviewer: string; outcome: string; correctionText?: string | null; revisionId?: string | null }) => {
         calls.push(body);
-        return of({ reviewId: 'rv-2', outcome: body.outcome });
+        return of({ reviewId: 'rv-0123456789ab', outcome: 'Accept', revisionId: body.revisionId, correctedRevisionId: null });
       },
     };
     TestBed.configureTestingModule({
@@ -251,7 +255,7 @@ describe('LineEditor (annotation retraction)', () => {
       },
       retractAnnotation: (id: string) => {
         calls.push(id);
-        return of({ retractionId: 'ar-1', annotationId: id });
+        return of({ retractionId: 'ar-0123456789ab', annotationId: id });
       },
       appendRevision: () => of({}),
       addAnnotation: () => of({}),
@@ -291,11 +295,11 @@ describe('LineEditor (abbreviation expansion)', () => {
       annotations: () => of([]),
       appendRevision: (_line: string, layer: string, text: string) => {
         appended = `${layer}:${text}`;
-        return of({ revisionId: 'rev-l2' });
+        return of({ revisionId: 'rev-l2', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L2Editorial', merged: false });
       },
       addAnnotation: (_line: string, body: unknown) => {
         annotation = body as Record<string, unknown>;
-        return of({ annotationId: 'ann-abbr' });
+        return of({ annotationId: 'ann-abbr', anchoredRevisionId: annotation['anchoredRevisionId'] });
       },
       providers: () => of({ providers: [] }),
     };
@@ -314,7 +318,7 @@ describe('LineEditor (abbreviation expansion)', () => {
     kind.value = 'Abbreviation';
     kind.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    const numbers = fixture.nativeElement.querySelectorAll('input[type="number"]') as NodeListOf<HTMLInputElement>;
+    const numbers = fixture.nativeElement.querySelectorAll('input[inputmode="numeric"]') as NodeListOf<HTMLInputElement>;
     numbers[0].value = '0';
     numbers[0].dispatchEvent(new Event('input'));
     numbers[1].value = '2';
@@ -404,7 +408,7 @@ describe('LineEditor (concurrent merge)', () => {
   }
 
   it('asks the server for a three-way merge when saving a stale parent', () => {
-    const { fixture, calls } = setup(() => of({ revisionId: 'rev-2', merged: true }));
+    const { fixture, calls } = setup(() => of(l1Ack('rev-2', true)));
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
     input.value = 'Αβγ';
     input.dispatchEvent(new Event('input'));
@@ -537,13 +541,10 @@ describe('LineEditor line navigation', () => {
     return { api, fixture, edit, click, switchTo };
   }
 
-  it('loads the new line and its own draft, resetting undo and annotation form state', () => {
+  it('loads the new line and its own draft when no unsubmitted form work is present', () => {
     seedOwnedDraft('ln-second', 'second draft', 'γδ', { baseRevisionId: 'ln-second-revision' });
     const { api, fixture, edit, switchTo } = setup();
     edit('first draft');
-    const kind = fixture.nativeElement.querySelector('.annotation-form select') as HTMLSelectElement;
-    kind.value = 'Abbreviation'; kind.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
     switchTo('ln-second');
 
     expect(api.line).toHaveBeenCalledWith('ln-second');
@@ -632,7 +633,7 @@ describe('LineEditor line navigation', () => {
     const kind = fixture.nativeElement.querySelector('.annotation-form select') as HTMLSelectElement;
     kind.value = 'Abbreviation'; kind.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    const end = fixture.nativeElement.querySelectorAll('.annotation-form input[type="number"]')[1] as HTMLInputElement;
+    const end = fixture.nativeElement.querySelectorAll('.annotation-form input[inputmode="numeric"]')[1] as HTMLInputElement;
     end.value = '1'; end.dispatchEvent(new Event('input'));
     const expansion = fixture.nativeElement.querySelector('input[placeholder="expanded text"]') as HTMLInputElement;
     expansion.value = 'expanded'; expansion.dispatchEvent(new Event('input'));
@@ -665,7 +666,7 @@ describe('LineEditor editorial parent semantics', () => {
       // Mirrors AppendLineRevision's layer-specific parent check: an L1 parent is rejected.
       const appendRevision = jasmine.createSpy('appendRevision').and.callFake(
         (_line: string, _layer: string, _text: string, _author: string, parent?: string) =>
-          parent === expectedParent ? of({ revisionId: 'rev-new-l2' }) : throwError(() => ({ status: 409 })));
+          parent === expectedParent ? of({ revisionId: 'rev-new-l2', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L2Editorial', merged: false }) : throwError(() => ({ status: 409 })));
       TestBed.configureTestingModule({ imports: [LineEditor], providers: [provideWorkspaceTestAccess(), { provide: ApiClient, useValue: {
         line, appendRevision, providers: () => of({ providers: [] }),
         annotations: () => of([{ id: 'ann-alt', kind: 'AlternativeReading', anchoredRevisionId: 'rev-l1',
@@ -686,6 +687,7 @@ describe('LineEditor editorial parent semantics', () => {
 });
 
 describe('LineEditor same-line pending writes', () => {
+  const acceptedReview = { reviewId: 'rv-0123456789ab', outcome: 'Accept', revisionId: 'rev-base', correctedRevisionId: null };
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
@@ -724,7 +726,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('retains text typed after submission through acknowledgement and reconciliation', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision'); s.edit('αγδ');
-    s.saved.next({ revisionId: 'rev-saved' });
+    s.saved.next(l1Ack('rev-saved'));
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγδ');
     s.refreshed.next(s.payload('αγ', 'rev-saved')); s.fixture.detectChanges();
     expect(s.text()).toBe('αγδ');
@@ -734,7 +736,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('retains edits made while the reconciliation read is pending', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision');
-    s.saved.next({ revisionId: 'rev-saved' }); s.edit('αγδ');
+    s.saved.next(l1Ack('rev-saved')); s.edit('αγδ');
     s.refreshed.next(s.payload('αγ', 'rev-saved')); s.fixture.detectChanges();
     expect(s.text()).toBe('αγδ');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγδ');
@@ -742,7 +744,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('acknowledges a merged saved value when no later edits exist', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision');
-    s.saved.next({ revisionId: 'rev-saved' });
+    s.saved.next(l1Ack('rev-saved'));
     s.refreshed.next(s.payload('δαγ', 'rev-saved')); s.fixture.detectChanges();
     expect(s.text()).toBe('δαγ');
     const resolved = readOwnedDraft('ln-pending')!;
@@ -753,14 +755,14 @@ describe('LineEditor same-line pending writes', () => {
   it('prevents overlapping saves until the new parent has been reconciled', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision'); s.edit('αγδ'); s.click('Save revision');
     expect(s.api.appendRevision).toHaveBeenCalledTimes(1);
-    s.saved.next({ revisionId: 'rev-saved' }); s.fixture.detectChanges();
+    s.saved.next(l1Ack('rev-saved')); s.fixture.detectChanges();
     expect(s.button('Save revision').disabled).toBeTrue();
     s.refreshed.next(s.payload('αγ', 'rev-saved')); s.fixture.detectChanges();
     expect(s.button('Save revision').disabled).toBeFalse();
   });
 
   it('does not let a review refresh overwrite a later unsaved draft', () => {
-    const s = setup(); s.click('Accept'); s.edit('αγ'); s.reviewed.next({});
+    const s = setup(); s.click('Accept'); s.edit('αγ'); s.reviewed.next(acceptedReview);
     s.refreshed.next(s.payload('αβ')); s.fixture.detectChanges();
     expect(s.text()).toBe('αγ');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγ');
@@ -774,7 +776,8 @@ describe('LineEditor same-line pending writes', () => {
 
   it('retains later edits after a correction creates a new revision', () => {
     const s = setup(); s.edit('αγ'); s.click('Correct with current text'); s.edit('αγδ');
-    s.reviewed.next({}); s.refreshed.next(s.payload('αγ', 'rev-corrected')); s.fixture.detectChanges();
+    s.reviewed.next({ ...acceptedReview, outcome: 'Correct', correctedRevisionId: 'rev-corrected' });
+    s.refreshed.next(s.payload('αγ', 'rev-corrected')); s.fixture.detectChanges();
     expect(s.text()).toBe('αγδ');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγδ');
     expect(s.button('Save revision').disabled).toBeFalse();
@@ -790,7 +793,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('keeps the submitted draft if a successful save cannot be refreshed', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision');
-    s.saved.next({ revisionId: 'rev-saved' }); s.refreshed.error({ status: 500 }); s.fixture.detectChanges();
+    s.saved.next(l1Ack('rev-saved')); s.refreshed.error({ status: 500 }); s.fixture.detectChanges();
     expect(s.text()).toBe('αγ');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγ');
     expect(s.button('Save revision').disabled).toBeTrue();
@@ -805,7 +808,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('rebases typing after a merged acknowledgement before allowing a new save', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision'); s.edit('αγε');
-    s.saved.next({ revisionId: 'rev-merged' });
+    s.saved.next(l1Ack('rev-merged', true));
     s.refreshed.next(s.payload('δαγ', 'rev-merged')); s.fixture.detectChanges();
     expect(s.text()).toBe('δαγε');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('δαγε');
@@ -815,28 +818,30 @@ describe('LineEditor same-line pending writes', () => {
     expect(s.api.appendRevision.calls.mostRecent().args).toEqual(['ln-pending', 'L1Diplomatic', 'δαγε', 'human', 'rev-merged', true]);
   });
 
-  it('resets source offsets after reconciliation changes the displayed text', () => {
+  it('preserves unsubmitted source offsets and blocks reanchoring after changed text', () => {
     const s = setup();
-    const offsets = s.fixture.nativeElement.querySelectorAll('.annotation-form input[type="number"]') as NodeListOf<HTMLInputElement>;
+    const offsets = s.fixture.nativeElement.querySelectorAll('.annotation-form input[inputmode="numeric"]') as NodeListOf<HTMLInputElement>;
     offsets[0].value = '1'; offsets[0].dispatchEvent(new Event('input'));
     offsets[1].value = '2'; offsets[1].dispatchEvent(new Event('input'));
     s.edit('αγ'); s.click('Save revision');
-    s.saved.next({ revisionId: 'rev-merged' });
+    s.saved.next(l1Ack('rev-merged', true));
     s.refreshed.next(s.payload('δαγ', 'rev-merged')); s.fixture.detectChanges();
     expect(s.text()).toBe('δαγ');
-    expect(offsets[0].value).toBe('0'); expect(offsets[1].value).toBe('0');
+    expect(offsets[0].value).toBe('1'); expect(offsets[1].value).toBe('2');
+    expect(s.fixture.nativeElement.textContent).toContain('older or unknown saved reading');
     expect(s.fixture.nativeElement.textContent).toContain('position 0');
   });
 
-  it('discards annotation form offsets selected before editing once a new text revision is saved', () => {
+  it('retains form offsets from the earlier actual reading until explicit discard', () => {
     const s = setup();
-    const offsets = s.fixture.nativeElement.querySelectorAll('.annotation-form input[type="number"]') as NodeListOf<HTMLInputElement>;
+    const offsets = s.fixture.nativeElement.querySelectorAll('.annotation-form input[inputmode="numeric"]') as NodeListOf<HTMLInputElement>;
     offsets[0].value = '1'; offsets[0].dispatchEvent(new Event('input'));
     offsets[1].value = '2'; offsets[1].dispatchEvent(new Event('input'));
     s.edit('γδε'); s.click('Save revision');
-    s.saved.next({ revisionId: 'rev-saved' });
+    s.saved.next(l1Ack('rev-saved'));
     s.refreshed.next(s.payload('γδε', 'rev-saved')); s.fixture.detectChanges();
-    expect(offsets[0].value).toBe('0'); expect(offsets[1].value).toBe('0');
+    expect(offsets[0].value).toBe('1'); expect(offsets[1].value).toBe('2');
+    expect(s.fixture.nativeElement.textContent).toContain('older or unknown saved reading');
   });
 
   for (const readStartedBeforeSave of [false, true]) {
@@ -846,23 +851,23 @@ describe('LineEditor same-line pending writes', () => {
         s.edit('αγ'); s.click('Save revision'); s.edit('αγε');
         expect(s.api.appendRevision).not.toHaveBeenCalled();
         expect(s.button('Save revision').disabled).toBeTrue();
-        s.reviewed.next({}); s.refreshed.next(s.payload('αβ')); s.fixture.detectChanges();
+        s.reviewed.next(acceptedReview); s.refreshed.next(s.payload('αβ')); s.fixture.detectChanges();
         expect(s.text()).toBe('αγε'); expect(s.button('Save revision').disabled).toBeFalse();
         s.click('Save revision'); s.edit('αγεδ');
         expect(s.api.appendRevision).toHaveBeenCalledTimes(1);
-        s.saved.next({ revisionId: 'rev-saved' });
+        s.saved.next(l1Ack('rev-saved'));
         s.refreshed.next(s.payload('αγε', 'rev-saved')); s.fixture.detectChanges();
         expect(s.text()).toBe('αγεδ'); expect(s.button('Save revision').disabled).toBeFalse();
         return;
       }
-      if (readStartedBeforeSave) s.reviewed.next({});
+      if (readStartedBeforeSave) s.reviewed.next(acceptedReview);
       s.edit('αγ'); s.click('Save revision'); s.edit('αγε');
-      if (!readStartedBeforeSave) s.reviewed.next({});
+      if (!readStartedBeforeSave) s.reviewed.next(acceptedReview);
       s.refreshed.next(s.payload('αβ')); s.fixture.detectChanges();
       expect(s.button('Save revision').disabled).toBeTrue();
       s.click('Save revision');
       expect(s.api.appendRevision).toHaveBeenCalledTimes(1);
-      s.saved.next({ revisionId: 'rev-saved' });
+      s.saved.next(l1Ack('rev-saved'));
       s.refreshed.next(s.payload('αγ', 'rev-saved')); s.fixture.detectChanges();
       expect(s.text()).toBe('αγε');
       expect(s.button('Save revision').disabled).toBeFalse();
@@ -871,7 +876,7 @@ describe('LineEditor same-line pending writes', () => {
 
   it('keeps overlapping post-submit edits blocked across reload until explicitly compared', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision'); s.edit('αδε');
-    s.saved.next({ revisionId: 'rev-merged' });
+    s.saved.next(l1Ack('rev-merged', true));
     s.refreshed.next(s.payload('αζ', 'rev-merged')); s.fixture.detectChanges();
     expect(s.text()).toBe('αδε');
     expect(s.button('Save revision').disabled).toBeTrue();
@@ -923,7 +928,7 @@ describe('LineEditor same-line pending writes', () => {
   });
 
   it('rebases an unsaved draft during metadata refresh rather than overwriting remote changes later', () => {
-    const s = setup(); s.click('Accept'); s.edit('αγ'); s.reviewed.next({});
+    const s = setup(); s.click('Accept'); s.edit('αγ'); s.reviewed.next(acceptedReview);
     s.refreshed.next(s.payload('δαβ', 'rev-other')); s.fixture.detectChanges();
     expect(s.text()).toBe('δαγ');
     s.click('Save revision');

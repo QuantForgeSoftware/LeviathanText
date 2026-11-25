@@ -1,0 +1,11 @@
+# Read-only expansion and confidence range diagnostics
+
+Root scope under native integrity qualification: extend existing ProjectIntegrity audit diagnostics for persisted abbreviation links and per-grapheme confidence ranges. This is not a restore-admission change, source repair, normalization, training or scholarly label decision. Preserve native JSON byte-for-byte and existing duplicate/legacy loading.
+
+Current AddAnnotation already validates an abbreviation's linked L2 revision, same line, nonempty in-bounds scalar range and exact ExpansionText. Native/imported projects may bypass that write path; ProjectIntegrity currently checks only whether ExpansionRevisionId exists. Add explicit diagnostic findings for incomplete links, ambiguous duplicate target identities, wrong scope/layer, invalid scalar range and exact linked-text mismatch. Do not pick one duplicate target as authoritative; retain duplicate-id and emit ambiguity instead. Missing anchors retain existing diagnostics and do not invent source scope. Preserve NFC/NFD differences; supplementary scalars count once. No normalization or quotation of source text in new messages.
+
+For every existing revision, report per-grapheme confidence ranges whose end exceeds its scalar length. Existing ScalarRange constructor handles negative/reversed ranges; do not invent confidence calibration/ordering/coverage requirements or reinterpret empty-span policy.
+
+First preserve generated before-failure results and exact source baseline. Permanent controls cover each distinct diagnostic, exact valid Greek NFD/astral linked text, boundary positions, duplicate ambiguity, missing anchors/targets, unchanged JSON and exported diagnostics. Independent review and focused plus audited regression verification required. Parent native integrity/restore/ancestry/geometry gates stay open.
+
+Independent review refinement: traversing a previously ignored confidence list must not introduce a forensic-audit NullReferenceException. Explicit-null list/entry survives NativeJson loading (though restore containers already refuse it). Report fixed invalid-confidence-container diagnostics and preserve bytes; do not change forensic loading or silently treat malformed entries as verified confidence. Retain the candidate regression proof and two generated controls.

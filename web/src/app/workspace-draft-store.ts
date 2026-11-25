@@ -1,5 +1,6 @@
+import { serializeRecoveryPacket, WorkspaceRecoveryPacketOverflow } from './workspace-recovery-packet';
 import type { WorkspaceDraftHandle, WorkspaceDraftLoadResult, WorkspaceDraftSaveResult, WorkspaceDraftScope,
-  WorkspaceDraftSnapshot, WorkspaceDraftStorage, WorkspaceJson } from './workspace-access-types';
+  WorkspaceDraftSnapshot, WorkspaceDraftStorage, WorkspaceDraftExportResult, WorkspaceDraftExportRefusal, WorkspaceJson } from './workspace-access-types';
 
 const PREFIX = 'leviathan:workspace-draft:v1:';
 export const WorkspaceDraftLimits = Object.freeze({ recordBytes: 2 * 1024 * 1024, aggregateBytes: 4 * 1024 * 1024,
@@ -8,6 +9,17 @@ const forbidden = /^(?:__proto__|prototype|constructor)$|api.?key|credential|aut
 const namespace = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 interface Envelope { version: 1; recordId: string; parentRecordId: string | null; snapshot: WorkspaceDraftSnapshot; }
 interface Entry { key: string; raw: string; value: Envelope; }
+declare const witnessBrand: unique symbol;
+export type WorkspaceDraftWitness = { readonly [witnessBrand]: true };
+interface WitnessState { scope: WorkspaceDraftScope; entries: ReadonlyMap<string, string>; }
+function rawInventory(entries: ReadonlyArray<Pick<Entry, 'key' | 'raw'>>): Map<string, string> {
+  const inventory = new Map(entries.map(({ key, raw }) => [key, raw]));
+  if (inventory.size !== entries.length) invalid('duplicate-storage-key');
+  return inventory;
+}
+function sameInventory(expected: ReadonlyMap<string, string>, actual: ReadonlyMap<string, string>): boolean {
+  return expected.size === actual.size && [...expected].every(([key, raw]) => actual.get(key) === raw);
+}
 class InvalidRecord extends Error {}
 function invalid(reason: string): never { throw new InvalidRecord(reason); }
 function text(value: unknown, max = 512): value is string {
@@ -94,11 +106,24 @@ function boundedRaw(raw: string): void {
 }
 function parse(raw: string): Envelope {
   boundedRaw(raw);
-  const value = cloneJson(JSON.parse(raw), 0, { nodes: 0, units: 0 }, new Set());
+  let decoded: unknown;
+  try { decoded = JSON.parse(raw); }
+  catch (error) { if (error instanceof SyntaxError) invalid('record-json'); throw error; }
+  const value = cloneJson(decoded, 0, { nodes: 0, units: 0 }, new Set());
   if (!object(value) || !keys(value, ['version', 'recordId', 'parentRecordId', 'snapshot']) || value['version'] !== 1
     || !recordId(value['recordId']) || !(value['parentRecordId'] === null || recordId(value['parentRecordId']))
     || value['parentRecordId'] === value['recordId'] || !validSnapshot(value['snapshot'])) invalid('record-schema');
   return value as unknown as Envelope;
+}
+function exportReason(error: unknown): WorkspaceDraftExportRefusal {
+  if (error instanceof WorkspaceRecoveryPacketOverflow) return 'packet-too-large';
+  if (error instanceof InvalidRecord) {
+    if (error.message === 'storage-changed') return 'storage-changed';
+    if (error.message === 'packet-too-large') return 'packet-too-large';
+    if (['storage-key-budget', 'scope-record-budget', 'scope-byte-budget', 'record-too-large'].includes(error.message)) return 'storage-budget';
+    return 'invalid-record';
+  }
+  return error instanceof SyntaxError ? 'invalid-record' : 'storage-unavailable';
 }
 function browserStorage(): WorkspaceDraftStorage | null { try { return globalThis.localStorage ?? null; } catch { return null; } }
 
@@ -108,16 +133,73 @@ export class WorkspaceDraftStore {
   constructor(private readonly storage: WorkspaceDraftStorage | null = browserStorage(),
     private readonly createRecordId: () => string = () => globalThis.crypto.randomUUID()) {}
 
+  private readonly witnesses = new WeakMap<WorkspaceDraftWitness, WitnessState>();
+
+  private issueWitness(scope: WorkspaceDraftScope, entries: ReadonlyMap<string, string>): WorkspaceDraftWitness {
+    const witness = Object.freeze({}) as WorkspaceDraftWitness;
+    this.witnesses.set(witness, { scope, entries });
+    return witness;
+  }
+
+  loadWithWitness(scope: WorkspaceDraftScope): { result: WorkspaceDraftLoadResult; witness?: WorkspaceDraftWitness } {
+    let witness: WorkspaceDraftWitness | undefined;
+    const result = this.loadInternal(scope, (checked, entries) => {
+      witness = this.issueWitness(checked, rawInventory(entries));
+    });
+    return witness ? { result, witness } : { result };
+  }
+
+  witnessRecordCount(witness: WorkspaceDraftWitness): number | null {
+    return this.witnesses.get(witness)?.entries.size ?? null;
+  }
+
+  /** Compare one bounded observation. The caller retains any observed change. */
+  recheckWitness(witness: WorkspaceDraftWitness): 'same' | 'changed' | 'unavailable' {
+    const state = this.witnesses.get(witness);
+    if (!state) return 'unavailable';
+    try {
+      const observed = this.scanInventory(state.scope);
+      return sameInventory(state.entries, observed) ? 'same' : 'changed';
+    } catch (error) {
+      return error instanceof InvalidRecord ? 'changed' : 'unavailable';
+    }
+  }
+
+  /** A post-write refusal leaves the append in storage for explicit recovery. */
+  saveWithWitness(input: WorkspaceDraftSnapshot, witness: WorkspaceDraftWitness, previous?: WorkspaceDraftHandle):
+    { result: WorkspaceDraftSaveResult; witness?: WorkspaceDraftWitness } {
+    const state = this.witnesses.get(witness);
+    if (!state) return { result: { ok: false, reason: 'journal-witness-unavailable' } };
+    let advanced: WorkspaceDraftWitness | undefined;
+    const result = this.saveInternal(input, previous, state, entries => {
+      advanced = this.issueWitness(state.scope, entries);
+    });
+    return advanced ? { result, witness: advanced } : { result };
+  }
+
+  /** Scope-only event admission. Never read an event's old or new raw value. */
+  observesStorageChange(scope: WorkspaceDraftScope, area: Storage | null, key: string | null): boolean {
+    return this.storage !== null && area === this.storage && validScope(scope)
+      && (key === null || key.startsWith(scopeKey(scope)));
+  }
+
   save(input: WorkspaceDraftSnapshot, previous?: WorkspaceDraftHandle): WorkspaceDraftSaveResult {
+    return this.saveInternal(input, previous);
+  }
+
+  private saveInternal(input: WorkspaceDraftSnapshot, previous?: WorkspaceDraftHandle, witness?: WitnessState,
+    advance?: (entries: ReadonlyMap<string, string>) => void): WorkspaceDraftSaveResult {
     if (this.storage === null) return { ok: false, reason: 'storage-unavailable' };
     try {
       const snapshot = cloneJson(input, 1, { nodes: 0, units: 0 }, new Set());
       if (!validSnapshot(snapshot)) return { ok: false, reason: 'snapshot-schema-or-unknown-base' };
       const prefix = scopeKey(snapshot.scope);
       const existing = this.scan(snapshot.scope);
+      if (witness && (!sameScope(witness.scope, snapshot.scope) || !sameInventory(witness.entries, rawInventory(existing))))
+        return { ok: false, reason: 'journal-witness-changed' };
       let parentRecordId: string | null = null;
       if (existing.length > 0) {
-        const current = this.load(snapshot.scope);
+        const current = witness ? this.resolveEntries(existing) : this.load(snapshot.scope);
         if (current.status !== 'found') return { ok: false, reason: 'existing-recovery-not-unique' };
         if (!previous) return { ok: false, reason: 'existing-record-needs-handle' };
         if (current.handle.storageKey !== previous.storageKey || current.handle.recordId !== previous.recordId
@@ -131,38 +213,84 @@ export class WorkspaceDraftStore {
       const raw = JSON.stringify(value); boundedRaw(raw);
       const total = existing.reduce((sum, entry) => sum + new TextEncoder().encode(entry.raw).length, 0) + new TextEncoder().encode(raw).length;
       if (total > WorkspaceDraftLimits.aggregateBytes) return { ok: false, reason: 'journal-full' };
+      if (witness && !sameInventory(witness.entries, this.scanInventory(snapshot.scope)))
+        return { ok: false, reason: 'journal-witness-changed' };
       this.storage.setItem(key, raw); // One authoritative text/base/state write.
       if (this.storage.getItem(key) !== raw) return { ok: false, reason: 'write-not-verified' };
-      const recovered = this.load(snapshot.scope);
+      let observed: Map<string, string> | undefined;
+      const recovered = this.loadInternal(snapshot.scope, witness ? (_scope, entries) => {
+        observed = rawInventory(entries);
+      } : undefined);
       if (recovered.status !== 'found' || recovered.handle.storageKey !== key || recovered.handle.recordId !== id || recovered.handle.raw !== raw)
         return { ok: false, reason: 'recovery-not-unique-current' };
+      if (witness) {
+        const expected = new Map(witness.entries);
+        expected.set(key, raw);
+        if (!observed || !sameInventory(expected, observed)) return { ok: false, reason: 'journal-witness-changed' };
+        advance?.(observed);
+      }
       return { ok: true, handle: { storageKey: key, recordId: id, raw } };
     } catch (error) { return { ok: false, reason: error instanceof InvalidRecord ? error.message : 'storage-or-serialization-failed' }; }
   }
   load(scope: WorkspaceDraftScope): WorkspaceDraftLoadResult {
+    return this.loadInternal(scope);
+  }
+
+  private loadInternal(scope: WorkspaceDraftScope,
+    onHealthy?: (scope: WorkspaceDraftScope, entries: Entry[]) => void): WorkspaceDraftLoadResult {
     if (this.storage === null) return { status: 'unavailable', reason: 'storage-unavailable' };
     try {
       const checked = cloneJson(scope, 0, { nodes: 0, units: 0 }, new Set());
       if (!validScope(checked)) return { status: 'invalid', reason: 'scope-schema' };
-      const entries = this.scan(checked); if (entries.length === 0) return { status: 'missing' };
-      const records = new Map(entries.map(entry => [entry.value.recordId, entry]));
-      const parents = new Set<string>();
-      for (const entry of entries) {
-        const visited = new Set<string>(); let at: Entry | undefined = entry;
-        while (at) {
-          if (visited.has(at.value.recordId)) return { status: 'invalid', reason: 'cyclic-lineage' };
-          visited.add(at.value.recordId);
-          const parent: string | null = at.value.parentRecordId;
-          if (parent === null) break;
-          parents.add(parent); at = records.get(parent);
-          if (!at) return { status: 'invalid', reason: 'incomplete-lineage' };
-        }
-      }
-      const tips = entries.filter(entry => !parents.has(entry.value.recordId));
-      if (tips.length !== 1) return { status: 'ambiguous', recordIds: tips.map(entry => entry.value.recordId) };
-      const entry = tips[0]; return { status: 'found', snapshot: entry.value.snapshot,
-        handle: { storageKey: entry.key, recordId: entry.value.recordId, raw: entry.raw } };
+      const entries = this.scan(checked);
+      const result = this.resolveEntries(entries);
+      if (result.status === 'missing' || result.status === 'found') onHealthy?.(checked, entries);
+      return result;
     } catch (error) { return { status: error instanceof InvalidRecord ? 'invalid' : 'unavailable', reason: error instanceof InvalidRecord ? error.message : 'storage-unavailable' }; }
+  }
+  private resolveEntries(entries: Entry[]): WorkspaceDraftLoadResult {
+    if (entries.length === 0) return { status: 'missing' };
+    const records = new Map(entries.map(entry => [entry.value.recordId, entry]));
+    const parents = new Set<string>();
+    const complete = new Set<string>();
+    for (const entry of entries) {
+      if (complete.has(entry.value.recordId)) continue;
+      const visited = new Set<string>(); let at: Entry | undefined = entry;
+      while (at && !complete.has(at.value.recordId)) {
+        if (visited.has(at.value.recordId)) return { status: 'invalid', reason: 'cyclic-lineage' };
+        visited.add(at.value.recordId);
+        const parent: string | null = at.value.parentRecordId;
+        if (parent === null) break;
+        parents.add(parent); at = records.get(parent);
+        if (!at) return { status: 'invalid', reason: 'incomplete-lineage' };
+      }
+      for (const id of visited) complete.add(id);
+    }
+    const tips = entries.filter(entry => !parents.has(entry.value.recordId));
+    if (tips.length !== 1) return { status: 'ambiguous', recordIds: tips.map(entry => entry.value.recordId) };
+    const entry = tips[0]; return { status: 'found', snapshot: entry.value.snapshot,
+      handle: { storageKey: entry.key, recordId: entry.value.recordId, raw: entry.raw } };
+  }
+  /** Copy every structurally valid exact-owned record, without choosing a tip,
+   * resolving an uncertain write, deleting bytes or granting replay authority. */
+  exportRecovery(scope: WorkspaceDraftScope): WorkspaceDraftExportResult {
+    if (this.storage === null) return { ok: false, reason: 'storage-unavailable' };
+    let checked: WorkspaceDraftScope;
+    try {
+      const copy = cloneJson(scope, 0, { nodes: 0, units: 0 }, new Set());
+      if (!validScope(copy)) return { ok: false, reason: 'scope-schema' };
+      checked = copy;
+    } catch { return { ok: false, reason: 'scope-schema' }; }
+    if (checked.accountId === 'usr-local' || checked.accountId === 'usr-bootstrap') return { ok: false, reason: 'owner-unavailable' };
+    try {
+      const entries = this.scan(checked).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+      if (new Set(entries.map(entry => entry.key)).size !== entries.length) invalid('duplicate-storage-key');
+      const packet = serializeRecoveryPacket(checked, entries);
+      const after = this.scan(checked).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+      if (entries.length !== after.length || entries.some((entry, index) => entry.key !== after[index].key || entry.raw !== after[index].raw))
+        return { ok: false, reason: 'storage-changed' };
+      return { ok: true, ...packet, recordCount: entries.length };
+    } catch (error) { return { ok: false, reason: exportReason(error) }; }
   }
   /** Explicit ownerless inspection only. Never auto-load, bind, remove or rewrite. */
   readLegacyLine(lineId: string): { status: 'missing' | 'unavailable'; reason?: string } | { status: 'ownerless'; raw: Readonly<Record<string, string>> } {
@@ -176,11 +304,24 @@ export class WorkspaceDraftStore {
       return Object.keys(raw).length ? { status: 'ownerless', raw } : { status: 'missing' };
     } catch { return { status: 'unavailable', reason: 'legacy-unavailable' }; }
   }
+  private scanInventory(scope: WorkspaceDraftScope): ReadonlyMap<string, string> {
+    return rawInventory(this.scanEntries(scope, (key, raw) => ({ key, raw })));
+  }
+
   private scan(scope: WorkspaceDraftScope): Entry[] {
+    return this.scanEntries(scope, (key, raw, prefix) => {
+      const value = parse(raw);
+      if (!sameScope(value.snapshot.scope, scope) || key !== prefix + value.recordId) invalid('scope-key-mismatch');
+      return { key, raw, value };
+    });
+  }
+
+  private scanEntries<T extends Pick<Entry, 'key' | 'raw'>>(scope: WorkspaceDraftScope,
+    makeEntry: (key: string, raw: string, prefix: string) => T): T[] {
     const storage = this.storage!;
     const count = storage.length;
     if (!Number.isSafeInteger(count) || count < 0 || count > WorkspaceDraftLimits.storageKeys) invalid('storage-key-budget');
-    const prefix = scopeKey(scope), entries: Entry[] = [], allKeys: string[] = []; let total = 0;
+    const prefix = scopeKey(scope), entries: T[] = [], allKeys: string[] = []; let total = 0;
     for (let i = 0; i < count; i++) {
       const key = storage.key(i); if (key === null) invalid('storage-changed');
       allKeys.push(key);
@@ -189,9 +330,7 @@ export class WorkspaceDraftStore {
       const raw = storage.getItem(key); if (raw === null) invalid('storage-changed');
       boundedRaw(raw); total += new TextEncoder().encode(raw).length;
       if (total > WorkspaceDraftLimits.aggregateBytes) invalid('scope-byte-budget');
-      const value = parse(raw);
-      if (!sameScope(value.snapshot.scope, scope) || key !== prefix + value.recordId) invalid('scope-key-mismatch');
-      entries.push({ key, raw, value });
+      entries.push(makeEntry(key, raw, prefix));
     }
     if (storage.length !== count) invalid('storage-changed');
     for (let i = 0; i < count; i++) if (storage.key(i) !== allKeys[i]) invalid('storage-changed');

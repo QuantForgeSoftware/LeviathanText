@@ -1,0 +1,9 @@
+# Independent review of the observed recovery fence
+
+The mounted editor sets a dedicated write fence when its owned journal load reports ambiguous or invalid records. It adopts no record from that result and leaves the source line visible. It prevents draft appends and blocks mutation entry points, including the proposal component's write guard. Neither same-line refresh nor authorization resume clears the flag. A genuine line transition resets the flag and performs that line's own load. The existing navigation predicate does not count the fence as unsaved work.
+
+The five focused test cases cover competing tips, missing ancestry, malformed storage, a genuine line transition, and a unique editable draft. The three refusal controls check that storage remains byte-exact, write methods are not called and the recovery download control remains visible. The download uses its separate current-owner authorization. Its existing validator can still refuse malformed records, so control visibility is not evidence that a malformed packet downloaded.
+
+There is one keyboard collateral. The fence now makes `workspaceWritable()` false for an otherwise authorized editor. The existing `onKeydown` prevents the default for every such key event. In the new fenced state this also suppresses native Tab, arrow navigation and copy. Preserve the ordinary read-only keys while keeping save and undo shortcuts and mutation handlers blocked. The caret callback likewise currently uses the write predicate despite tracking read-only selection. Add a focused keyboard control and a same-line authorization-resume control if changing this boundary.
+
+This review is limited to already observed load results. Cross-tab changes that occur after a successful load are a separate design problem. [Cross-tab design](workspace-cross-tab-journal-race-design-2026-11-10.md)

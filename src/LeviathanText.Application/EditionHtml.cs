@@ -40,7 +40,10 @@ public static class EditionHtml
                 Message = "Surface not found in the project.",
             });
         var capture = surface.Captures.FirstOrDefault();
-        var revisions = surface.Revisions.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
+        var revisions = surface.Revisions.ToLookup(r => r.Id);
+        var editorialByLine = revisions.Select(group => group.First())
+            .Where(revision => revision.Layer == TextLayer.L2Editorial)
+            .ToLookup(revision => revision.ScopeId);
         var annotations = surface.Annotations
             .Where(a => !surface.AnnotationRetractions.Any(r => r.AnnotationId == a.Id))
             .ToList();
@@ -72,6 +75,7 @@ public static class EditionHtml
         html.AppendLine("</figure><main><ol class=\"lines\">");
 
         int unplaced = 0;
+        int invalidCurrent = 0;
         int apparatusEntries = 0;
         var regionOrder = surface.Regions
             .GroupBy(r => r.Id)
@@ -81,18 +85,15 @@ public static class EditionHtml
                      .ThenBy(l => l.LineNumber ?? int.MaxValue)
                      .ThenBy(l => l.Id.ToString(), StringComparer.Ordinal))
         {
-            var lineRevisions = revisions.Values.Where(r => r.ScopeId == line.Id).ToList();
-            var l1 = line.DiplomaticRevisionId is { } pointer && revisions.TryGetValue(pointer, out var pointed)
-                ? pointed
-                : lineRevisions.Where(r => r.Layer == TextLayer.L1Diplomatic)
-                    .OrderByDescending(r => r.CreatedAt).FirstOrDefault();
-            var l2 = lineRevisions.Where(r => r.Layer == TextLayer.L2Editorial)
-                .OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+            var l1 = NativeDiplomaticRevision.Resolve(line, revisions);
             if (l1 is null)
             {
                 unplaced++;
+                if (line.DiplomaticRevisionId is not null)
+                    invalidCurrent++;
                 continue;
             }
+            var l2 = editorialByLine[line.Id].OrderByDescending(r => r.CreatedAt).FirstOrDefault();
             var lineAnnotations = annotations
                 .Where(a => a.AnchoredRevisionId == l1.Id || (l2 is not null && a.AnchoredRevisionId == l2.Id))
                 .ToList();
@@ -125,7 +126,9 @@ public static class EditionHtml
             new("presentation-only", 1,
                 "HTML edition is a reading/printing aid; use TEI/native JSON for interchange"),
             new("unplaced-lines", unplaced,
-                "lines without a diplomatic revision are omitted"),
+                "lines without a resolved current diplomatic revision are omitted"),
+            new("invalid-current-l1-binding", invalidCurrent,
+                "invalid current L1 revision bindings are omitted"),
             new("apparatus-entries", apparatusEntries,
                 "apparatus text is escaped plain text; structured links remain in the native/TEI records"),
             new("image-omitted", image.Omission is null ? 0 : 1, image.Omission ?? ""),

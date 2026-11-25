@@ -21,8 +21,12 @@ public sealed class CaptureRelocation(IProjectStore store)
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
         ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    public CaptureRelocationReport Rebind(EntityId projectId, string oldRoot, string newRoot, bool dryRun = false)
+    public CaptureRelocationReport Rebind(EntityId projectId, string oldRoot, string newRoot, bool dryRun = false,
+        string? relativeBase = null)
     {
+        if (relativeBase is not null && !Path.IsPathFullyQualified(relativeBase))
+            throw new ArgumentException("The legacy relative base must be an absolute path.", nameof(relativeBase));
+        var basePath = relativeBase is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(relativeBase));
         var oldPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(oldRoot));
         var newPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(newRoot));
         if (!Directory.Exists(newPath)) throw new DirectoryNotFoundException("New image root does not exist.");
@@ -33,6 +37,12 @@ public sealed class CaptureRelocation(IProjectStore store)
         var project = store.LoadProject(projectId) ?? throw new ArgumentException("Project does not exist.");
         if (project.Version <= 0)
             throw new InvalidOperationException("Capture relocation requires a versioned persisted project.");
+        // A relocation receipt names each target by ID. Its IDs must resolve
+        // unambiguously even if another occurrence is outside the selected tree.
+        var objectIds = project.Objects.ToLookup(obj => obj.Id);
+        var surfaceIds = project.Objects.SelectMany(obj => obj.Surfaces).ToLookup(surface => surface.Id);
+        var captureIds = project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(surface => surface.Captures)
+            .ToLookup(capture => capture.Id);
         var entries = new List<CaptureRelocationEntry>();
         var objects = new List<NativeObject>();
         foreach (var obj in project.Objects)
@@ -42,15 +52,24 @@ public sealed class CaptureRelocation(IProjectStore store)
             {
                 Captures = surface.Captures.Select(capture =>
                 {
-                    // Relative paths have no stable project-root contract; remote references stay remote.
-                    if (!Path.IsPathFullyQualified(capture.ImageLocation)) return capture;
-                    var source = Path.GetFullPath(capture.ImageLocation);
+                    // Relative paths have no implicit root. Interpret only portable local
+                    // spellings against the operator's explicit base; URLs stay remote.
+                    if (string.IsNullOrWhiteSpace(capture.ImageLocation)) return capture;
+                    var relative = !Path.IsPathFullyQualified(capture.ImageLocation);
+                    if (relative && (basePath is null || !IsPortableRelativeLocation(capture.ImageLocation))) return capture;
+                    var source = relative ? Path.GetFullPath(capture.ImageLocation, basePath!)
+                        : Path.GetFullPath(capture.ImageLocation);
                     if (!Within(oldPath, source) || source.Equals(oldPath, PathComparison)) return capture;
+                    RequireUnique(obj.Id, objectIds[obj.Id].Count(), "object");
+                    RequireUnique(surface.Id, surfaceIds[surface.Id].Count(), "surface");
+                    RequireUnique(capture.Id, captureIds[capture.Id].Count(), "capture");
                     if (!Within(oldCanonical, CanonicalPath(source)))
                         throw new IOException("Source capture escapes the selected image root through a link.");
                     var destination = Path.GetFullPath(Path.Combine(newPath, Path.GetRelativePath(oldPath, source)));
                     if (!Within(newCanonical, CanonicalPath(destination)))
                         throw new IOException("Destination capture escapes the selected image root through a link.");
+                    if (relative && !string.Equals(capture.Frame.ImageChecksum.Algorithm, "sha256", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"Relative capture {capture.Id} requires a recorded SHA-256 checksum.");
                     var expected = ExpectedDigest(capture, source, out var verification);
                     if (!Hash(destination).Equals(expected, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"Moved image checksum mismatch for capture {capture.Id}.");
@@ -60,12 +79,20 @@ public sealed class CaptureRelocation(IProjectStore store)
                 }).ToArray(),
             }).ToArray();
             if (entries.Count == start) { objects.Add(obj); continue; }
-            var receipt = JsonSerializer.Serialize(new
-            {
-                schema = "leviathan.capture-relocation.v1", projectId = projectId.ToString(),
-                projectVersion = project.Version, at = DateTimeOffset.UtcNow,
-                oldRoot = oldPath, newRoot = newPath, captures = entries.Skip(start).ToArray(),
-            });
+            var captures = entries.Skip(start).ToArray();
+            var at = DateTimeOffset.UtcNow;
+            var receipt = captures.Any(entry => !Path.IsPathFullyQualified(entry.PreviousLocation))
+                ? JsonSerializer.Serialize(new
+                {
+                    schema = "leviathan.capture-relocation.v2", projectId = projectId.ToString(),
+                    projectVersion = project.Version, at, oldRoot = oldPath, newRoot = newPath,
+                    relativeBase = basePath, captures,
+                })
+                : JsonSerializer.Serialize(new
+                {
+                    schema = "leviathan.capture-relocation.v1", projectId = projectId.ToString(),
+                    projectVersion = project.Version, at, oldRoot = oldPath, newRoot = newPath, captures,
+                });
             if (Encoding.UTF8.GetByteCount(receipt) > TeiXml.MaxAttachmentBytes)
                 throw new InvalidDataException("Relocation receipt exceeds the attachment byte limit; select a smaller tree.");
             objects.Add(obj with
@@ -81,6 +108,22 @@ public sealed class CaptureRelocation(IProjectStore store)
         }
         if (!dryRun && entries.Count > 0) store.SaveProject(project with { Objects = objects });
         return new(projectId.ToString(), oldPath, newPath, !dryRun && entries.Count > 0, entries);
+    }
+
+    private static bool IsPortableRelativeLocation(string value) =>
+        !string.IsNullOrWhiteSpace(value) && !Path.IsPathRooted(value)
+        && !value.Contains(':') && !value.Contains('\\') && !value.Any(char.IsControl);
+
+    private static void RequireUnique(EntityId id, int occurrences, string kind)
+    {
+        if (occurrences != 1)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.StageContractViolation,
+                Scope = id.ToString(),
+                Message = $"Selected relocation {kind} identity is ambiguous. No relocation was saved.",
+                Details = new Dictionary<string, string> { ["reason"] = "ambiguous-relocation-target" },
+            });
     }
 
     private static string ExpectedDigest(NativeCapture capture, string source, out string verification)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
 
@@ -59,6 +60,51 @@ public class AltoXmlTests
                 WidthPx = 200,
                 HeightPx = 60,
             });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Page_and_alto_coordinates_roundtrip_in_decimal_comma_culture(bool altoFormat)
+    {
+        var (surface, capture) = Sample();
+        var region = Assert.Single(surface.Regions) with
+        {
+            Polygon = [new(1.125, 2.25), new(20.375, 2.25), new(20.375, 18.125)],
+        };
+        var line = Assert.Single(surface.Lines) with
+        {
+            Polygon = [new(2.125, 3.26), new(16.375, 3.26), new(16.375, 9.625)],
+            Baseline = [new(2.125, 8.625), new(16.375, 8.625)],
+        };
+        surface = surface with { Regions = [region], Lines = [line] };
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            Assert.Equal(",", CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);
+            if (!altoFormat)
+            {
+                var pageXml = PageXml.Export(surface, capture, surface.Revisions);
+                var page = PageXml.Import(pageXml, capture.Id, SampleProject.Sum);
+                Assert.Equal(region.Polygon.ToArray(), Assert.Single(page.Regions).Polygon.ToArray());
+                var pageLine = Assert.Single(page.Lines);
+                Assert.Equal(line.Polygon.ToArray(), pageLine.Polygon.ToArray());
+                Assert.Equal(line.Baseline.ToArray(), pageLine.Baseline.ToArray());
+                return;
+            }
+
+            var altoXml = AltoXml.Export(surface, capture, surface.Revisions);
+            var alto = AltoXml.Import(altoXml, capture.Id, SampleProject.Sum);
+            Assert.Equal(region.Polygon.ToArray(), Assert.Single(alto.Regions).Polygon.ToArray());
+            var altoLine = Assert.Single(alto.Lines);
+            Assert.Equal(line.Polygon.ToArray(), altoLine.Polygon.ToArray());
+            Assert.Equal(line.Baseline.ToArray(), altoLine.Baseline.ToArray());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
@@ -253,6 +299,70 @@ public class AltoXmlTests
         Assert.False(imported.ReadingOrders.Single(g => g.Id == "ro_a").IsTotal);
         Assert.Equal(["l1"], imported.ReadingOrders.Single(g => g.Id == "ro_a").RegionRefs);
     }
+
+    [Fact]
+    public void Explicit_block_geometry_roundtrips_without_changing_line_geometry_or_text()
+    {
+        var imported = ImportBlockGeometry("""
+            <TextBlock ID="polygon" HPOS="90" VPOS="90" WIDTH="4" HEIGHT="4" BASEDIRECTION="rtl">
+              <Shape><Polygon POINTS="-0.125,1.25 8.123456789,2 6,9"/></Shape>
+              <TextLine ID="line" BASELINE="2 7 6 7">
+                <Shape><Polygon POINTS="2,3 6,3 6,8 2,8"/></Shape><String CONTENT="αβ"/>
+              </TextLine>
+            </TextBlock>
+            <TextBlock ID="rect"><Shape><Rect HPOS="10" VPOS="12" WIDTH="5" HEIGHT="6"/></Shape></TextBlock>
+            <TextBlock ID="bbox" HPOS="20" VPOS="22" WIDTH="5" HEIGHT="6"/>
+            <TextBlock ID="absent"/>
+            """);
+        Assert.Empty(imported.Unsupported);
+        Assert.Equal([new PointD(-0.125, 1.25), new PointD(8.123456789, 2), new PointD(6, 9)], imported.Regions[0].Polygon);
+        Assert.Equal([new PointD(10, 12), new PointD(15, 12), new PointD(15, 18), new PointD(10, 18)], imported.Regions[1].Polygon);
+        Assert.Equal([new PointD(20, 22), new PointD(25, 22), new PointD(25, 28), new PointD(20, 28)], imported.Regions[2].Polygon);
+        Assert.Empty(imported.Regions[3].Polygon);
+        Assert.Equal(TextDirection.Rtl, imported.Regions[0].Direction);
+        var line = Assert.Single(imported.Lines);
+        Assert.Equal([new PointD(2, 3), new PointD(6, 3), new PointD(6, 8), new PointD(2, 8)], line.Polygon);
+        Assert.Equal([new PointD(2, 7), new PointD(6, 7)], line.Baseline);
+        Assert.Equal("αβ", Assert.Single(imported.Revisions).Text);
+
+        var (sample, capture) = Sample();
+        var surface = sample with { Regions = imported.Regions, Lines = imported.Lines, Revisions = imported.Revisions };
+        var roundtrip = AltoXml.Import(AltoXml.Export(surface, capture, surface.Revisions), capture.Id, SampleProject.Sum);
+        Assert.Empty(roundtrip.Unsupported);
+        Assert.Equal(imported.Regions.Count, roundtrip.Regions.Count);
+        for (int i = 0; i < imported.Regions.Count; i++)
+            Assert.Equal(imported.Regions[i].Polygon.ToArray(), roundtrip.Regions[i].Polygon.ToArray());
+        Assert.Equal(imported.Regions[0].Direction, roundtrip.Regions[0].Direction);
+        Assert.Equal(line.Polygon.ToArray(), Assert.Single(roundtrip.Lines).Polygon.ToArray());
+        Assert.Equal(line.Baseline.ToArray(), Assert.Single(roundtrip.Lines).Baseline.ToArray());
+        Assert.Equal("αβ", Assert.Single(roundtrip.Revisions).Text);
+    }
+
+    [Fact]
+    public void Malformed_declared_block_geometry_reports_loss_without_substitution()
+    {
+        var imported = ImportBlockGeometry("""
+            <TextBlock ID="polygon" HPOS="10" VPOS="10" WIDTH="20" HEIGHT="20">
+              <Shape><Polygon POINTS="0,0 5,0 5,5 invalid"/></Shape>
+            </TextBlock>
+            <TextBlock ID="nonfinite"><Shape><Rect HPOS="NaN" VPOS="0" WIDTH="1" HEIGHT="1"/></Shape></TextBlock>
+            <TextBlock ID="overflow" HPOS="1e308" VPOS="0" WIDTH="1e308" HEIGHT="1"/>
+            <TextBlock ID="zero" HPOS="0" VPOS="0" WIDTH="0" HEIGHT="1"/>
+            <TextBlock ID="incomplete" HPOS="0"/>
+            <TextBlock ID="absent"/>
+            """);
+        Assert.All(imported.Regions, region => Assert.Empty(region.Polygon));
+        Assert.Equal(new[] { "polygon", "nonfinite", "overflow", "zero", "incomplete" }
+            .Select(id => new PageXml.ImportIssue("TextBlock-geometry",
+                $"Malformed or unsupported geometry on TextBlock '{id}' was omitted.")), imported.Unsupported);
+    }
+
+    private static AltoXml.AltoImportResult ImportBlockGeometry(string blocks) =>
+        AltoXml.Import($$"""
+            <alto xmlns="http://www.loc.gov/standards/alto/ns-v4#">
+              <Layout><Page WIDTH="100" HEIGHT="100"><PrintSpace>{{blocks}}</PrintSpace></Page></Layout>
+            </alto>
+            """, new EntityId(EntityKind.Capture, "cap1"), SampleProject.Sum);
 
     [Fact]
     public void Rect_and_line_level_geometry_are_used_when_polygons_are_absent()

@@ -21,13 +21,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
     public Outcome Detect(NativeProject project, EntityId surfaceId, long maxPixels = 12_000_000,
         PatchLayoutModel? model = null, bool detectColumns = false, bool rtlColumns = false)
     {
-        var surface = project.Objects.SelectMany(o => o.Surfaces).FirstOrDefault(s => s.Id == surfaceId)
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = surfaceId.ToString(),
-                Message = "No such surface in the project.",
-            });
+        var surface = NativeImageTarget.Surface(project, surfaceId);
 
         if (surface.Regions.Count > 0)
             throw new LeviathanException(new LeviathanError
@@ -38,16 +32,14 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
                 Message = "Surface already has layout; automatic detection never overwrites manual work.",
             });
 
-        var capture = surface.Captures.FirstOrDefault()
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = surfaceId.ToString(),
-                Message = "Surface has no capture to detect layout against.",
-            });
+        var capture = NativeImageTarget.Capture(project, surface, "Surface has no capture to detect layout against.");
 
         // Remote captures (e.g. IIIF imports) are fetched once into the checksummed cache.
-        if (!File.Exists(capture.ImageLocation) && imageResolver is not null)
+        if (File.Exists(capture.ImageLocation))
+        {
+            ImageResolver.VerifyLocalChecksum(capture);
+        }
+        else if (imageResolver is not null)
         {
             var resolved = imageResolver.EnsureLocal(project, surfaceId);
             project = resolved.Project;
@@ -67,6 +59,8 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         // coordinates are mapped back to the original frame. Recognition still requires
         // full-resolution pixels for crops (tiled region decode is a known open item).
         using var decoded = ImageDecoder.DecodeBounded(capture.ImageLocation, maxPixels);
+        CaptureDisplayService.ValidateObservedFrameDimensions(project, capture.Frame.ImageRef,
+            decoded.OriginalWidth, decoded.OriginalHeight);
         // Learned models are opt-in per material; they were trained on a page-level split and
         // are not a general layout claim (see docs/evaluation/layout-patch-learning.md).
         var result = model is null
@@ -83,7 +77,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         var region = new NativeRegion
         {
             Id = new EntityId(EntityKind.Region, Guid.NewGuid().ToString("N")[..12]),
-            FrameRef = capture.Id,
+            FrameRef = capture.Frame.ImageRef,
             Polygon =
             [
                 new PointD(0, 0),
@@ -99,7 +93,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         {
             Id = new EntityId(EntityKind.Line, Guid.NewGuid().ToString("N")[..12]),
             RegionId = region.Id,
-            FrameRef = capture.Id,
+            FrameRef = capture.Frame.ImageRef,
             Polygon =
             [
                 new PointD(detected.Left / scaleX, detected.Top / scaleY),

@@ -257,7 +257,7 @@ describe('workspace independent actual cached-ack composition', () => {
     const component = fixture.componentInstance as unknown as { onEdit(event: Event): void; save(): void; text(): string };
     const input = document.createElement('input'); input.value = 'ACKNOWLEDGED SUBMISSION';
     component.onEdit({ target: input } as unknown as Event); component.save();
-    backend.expectOne(`/api/v1/lines/${lineId}/revisions`).flush({ revisionId: 'generated-real-ack' });
+    backend.expectOne(`/api/v1/lines/${lineId}/revisions`).flush({ revisionId: 'rev-generated-real-ack', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L1Diplomatic', merged: false });
     backend.expectOne(`/api/v1/lines/${lineId}`).error(new ProgressEvent('generated-refresh-network-loss'));
     flushMicrotasks(); fixture.detectChanges();
     // A buggy cached refresh may issue annotations after adopting OLD BASE.
@@ -295,7 +295,7 @@ describe('workspace independent acknowledged pending ancestor', () => {
   beforeEach(() => localStorage.clear()); afterEach(() => localStorage.clear());
   it('retains the actual loaded base while a merged acknowledgement awaits its fresh text', () => {
     const lineId = 'generated-merged-ack-base';
-    const acknowledgement = new Subject<{ revisionId: string; merged: boolean }>();
+    const acknowledgement = new Subject<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }>();
     const fresh = new Subject<{ line: string; diplomatic: string; history: never[] }>();
     const api = { line: () => of({ line: lineId, diplomatic: 'ACTUAL LOADED BASE', history: [
       { id: 'generated-loaded-parent', text: 'ACTUAL LOADED BASE', author: 'generated', at: '' },
@@ -313,7 +313,7 @@ describe('workspace independent acknowledged pending ancestor', () => {
     const before = readOwnedDraft(lineId)!;
     const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
       .find(item => item.textContent?.trim() === 'Save revision')!;
-    button.click(); acknowledgement.next({ revisionId: 'generated-merged-server-revision', merged: true }); fixture.detectChanges();
+    button.click(); acknowledgement.next({ revisionId: 'rev-generated-merged-server-revision', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L1Diplomatic', merged: true }); fixture.detectChanges();
     const waiting = readOwnedDraft(lineId)!;
     expect(waiting.base).toEqual(before.base);
     expect(waiting.draftText).toBe('CLIENT SUBMITTED VALUE');

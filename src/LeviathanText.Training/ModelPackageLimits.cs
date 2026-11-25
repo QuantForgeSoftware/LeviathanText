@@ -21,6 +21,25 @@ public static class ModelPackageLimits
                 throw new InvalidDataException($"Model package contains an executable payload: {Path.GetFileName(file)}.");
     }
 
+    internal static bool IsPackageLocalName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name is not ("." or "..")
+        && !name.EndsWith('.') && !name.EndsWith(' ')
+        && name.All(character => !char.IsControl(character) && character is not
+            ('/' or '\\' or ':' or '"' or '<' or '>' or '|' or '?' or '*'));
+
+    internal static void EnsurePackageDirectory(string directory)
+    {
+        var info = new DirectoryInfo(Path.TrimEndingDirectorySeparator(directory));
+        if (info.LinkTarget is not null || (info.Exists && (info.Attributes & FileAttributes.ReparsePoint) != 0))
+            throw new InvalidDataException("Model package directory cannot be a symbolic link.");
+    }
+
+    internal static void EnsurePackageFile(string path, long limit, string label)
+    {
+        EnsureNotSymbolicLink(path, label);
+        EnsureFileSize(path, limit, label);
+    }
+
     public static void EnsureFileSize(string path, long limit, string label)
     {
         if (!File.Exists(path)) return;

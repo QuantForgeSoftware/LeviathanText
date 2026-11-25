@@ -6,12 +6,14 @@
  */
 import { Component, computed, input, output, signal, SimpleChanges, Inject, Optional, effect, inject, ElementRef } from '@angular/core';
 import { catchError, EMPTY, filter, MonoTypeOperatorFunction, Subject, Subscription, take, takeUntil, throwError } from 'rxjs';
-import { ApiClient, AnnotationView, LinePayload } from './api-client';
+import { ApiClient, AnnotationView, LinePayload, currentDiplomaticReading } from './api-client';
 import { applyScalarEdit, confidenceSegments, markSegments, scalarCount, scalarOffsetFromUtf16 } from './text-utils';
-import { ProposalPanel, ProposalSavedEvent } from './proposal-panel';
+import { ProposalPanel, ProposalSavedEvent, type AdvisorySaveEvidence, type AdvisorySaveIntent } from './proposal-panel';
 import { mergeText } from './text-merge';
-import { WORKSPACE_ACCESS, WorkspaceAccess, WorkspaceAccessState, WorkspaceDraftHandle, WorkspaceDraftScope, WorkspaceOpaqueRecord, WorkspaceJson } from './workspace-access-types';
-import { WorkspaceDraftStore } from './workspace-draft-store';
+import { WORKSPACE_ACCESS, WorkspaceAccess, WorkspaceAccessState, WorkspaceDraftHandle, WorkspaceDraftScope, WorkspaceDraftSnapshot, WorkspaceOpaqueRecord, WorkspaceJson } from './workspace-access-types';
+import { WorkspaceDraftLimits, WorkspaceDraftStore, type WorkspaceDraftWitness } from './workspace-draft-store';
+import { WorkspaceRecoveryDownload } from './workspace-recovery-download';
+import { emptyAnnotationForm, formInteger, MountedAnnotationForm, MountedOrientationForm, readableRevisionInventory, sameAnnotationForm, sameOrientationForm } from './mounted-editor-form';
 
 interface ManualWorkflow {
   token: number;
@@ -38,18 +40,50 @@ interface UndoStack {
 @Component({
   selector: 'app-line-editor',
   standalone: true,
-  imports: [ProposalPanel],
+  imports: [ProposalPanel, WorkspaceRecoveryDownload],
   template: `
     @if (!workspaceAvailable()) { <p role="status">Editor suspended. Your mounted work is retained.</p> }
+    @if (retainedMountedDraft(); as draft) {
+      <details data-retained-mounted-draft>
+        <summary>{{ draft.submission ? 'Retained L1 submission' : 'Retained local text' }}</summary>
+        @if (draft.text !== null) {
+          @if (draft.submission) { <p>Current mounted text</p> }
+          <pre data-retained-mounted-text>{{ draft.text }}</pre>
+        }
+        @if (draft.submission; as submission) {
+          <p data-retained-submitted-status>{{ submission.acknowledged
+            ? 'Save acknowledged. The current line has not been confirmed.' : 'Save outcome unconfirmed.' }}</p>
+          <p>Submitted parent <code data-retained-submitted-parent>{{ submission.parentRevisionId ?? 'no saved parent' }}</code></p>
+          <p>Submitted text</p>
+          <pre data-retained-submitted-text>{{ submission.text }}</pre>
+        }
+      </details>
+    }
     <div data-workspace-line-editor [hidden]="!workspaceAvailable()" [attr.inert]="workspaceAvailable() ? null : ''">
-    @if (!workspaceWritable()) { <p role="status">Read-only access. Your mounted draft is retained.</p> }
+    @if (!workspaceWritable() && !recoveryAdjudicationRequired()) { <p role="status">Read-only access. Your mounted draft is retained.</p> }
+    @if (recoveryAdjudicationRequired()) {
+      <p role="alert">Local recovery records need review. Their bytes are preserved and new writes are blocked on this line.</p>
+    }
     @if (draftPersistenceStatus()) { <p role="status">{{ draftPersistenceStatus() }}</p> }
+    @if (draftRecordCount() !== null) {
+      <p class="hint">Local recovery last verified {{ draftRecordCount() }} of {{ draftRecordLimit }} records.
+        Byte limits and browser quota can prevent saving sooner.</p>
+    }
     @if (manualNotice()) {
       <p role="alert">{{ manualNotice() }}
         @if (editorialHistoryUnavailable()) { <button type="button" (click)="reloadEditorialHistory()" [disabled]="!mutationAllowed()">Reload current layers</button> }
       </p>
     }
     @if (unconfirmedWrite()) { <p role="alert">A submitted write has not been confirmed. Your draft and its base are retained; new writes remain blocked pending authoritative reconciliation.</p> }
+    @if (unconfirmedAdvisoryIntent(); as intent) {
+      <details data-unconfirmed-advisory>
+        <summary>Unconfirmed advisory request</summary>
+        <p>Proposal <code>{{ intent.proposalId }}</code>, revision <code>{{ intent.body.anchoredRevisionId }}</code>,
+          positions {{ intent.body.range.start }}–{{ intent.body.range.end }}</p>
+        <p>Submitted {{ intent.body.kind }} text</p>
+        <pre data-submitted-advisory>{{ intent.body.alternativeText }}</pre>
+      </details>
+    }
     @if (loadFailed()) {
       <p role="alert">Could not load this line. <button type="button" (click)="retryLoad()">Retry loading</button></p>
     }
@@ -68,7 +102,8 @@ interface UndoStack {
 
         <label>Diplomatic (L1)
           <input [readOnly]="!workspaceWritable()" class="greek" [attr.dir]="direction() === 'rtl' ? 'rtl' : null"
-                 [value]="text()" (input)="onEdit($event)" (keydown)="onKeydown($event)" spellcheck="false" />
+                 [value]="text()" (input)="onEdit($event)" (keydown)="onKeydown($event)"
+                 (click)="onCaret($event)" (keyup)="onCaret($event)" (select)="onCaret($event)" spellcheck="false" />
         </label>
         @if (draftRestored()) {
           <p class="hint">Unsaved draft restored after reload (⌘/Ctrl+S saves, ⌘/Ctrl+Z undoes).</p>
@@ -97,8 +132,9 @@ interface UndoStack {
           }
         </p>
 
+        <p class="hint">To mark a letter, first save the text, then place the cursor immediately before it and choose <strong>Mark unclear (at caret)</strong>. Gap and word-boundary shortcuts use the same cursor position.</p>
         <div class="tools">
-          <button type="button" (click)="markUnclear()" [disabled]="!mutationAllowed() || (conflict() || dirty() || savingRevision() || text().length === 0)">Mark unclear (at caret)</button>
+          <button type="button" (click)="markUnclear()" [disabled]="!mutationAllowed() || (conflict() || dirty() || savingRevision() || text().length === 0 || caret() >= scalarTotal())">Mark unclear (at caret)</button>
           <button type="button" (click)="markLost()" [disabled]="!mutationAllowed() || (conflict() || dirty() || savingRevision())">Insert lost gap (position)</button>
           <button type="button" (click)="markWordBoundary()" [disabled]="!mutationAllowed() || (conflict() || dirty() || savingRevision())">Insert word boundary (L2 proposal)</button>
           <span class="hint" role="status">position {{ caret() }} (scalars: {{ scalarTotal() }})</span>
@@ -109,7 +145,11 @@ interface UndoStack {
           <button type="button" (click)="undo()" [disabled]="!workspaceWritable() || (!canUndo())">Undo</button>
           <button type="button" (click)="save()" [disabled]="!mutationAllowed() || (!dirty() || savingRevision() || conflict() || unconfirmedWrite())">Save revision</button>
           <button type="button" (click)="useLatestSavedText()" [disabled]="!mutationAllowed() || (!dirty() || savingRevision() || latestUnavailable())">Discard text draft</button>
-          @if (dirty()) {<span>unsaved</span>}
+          @if (savingRevision()) { <span role="status">Saving; wait for confirmation.</span> }
+          @else if (dirty()) { <span role="status">unsaved</span> }
+          @else if (!unconfirmedWrite() && !manualWorkflow() && !conflict() && !latestUnavailable()) {
+            <span role="status">Text matches the loaded revision.</span>
+          }
         </div>
 
         <fieldset class="orientation">
@@ -130,13 +170,14 @@ interface UndoStack {
 
         <fieldset class="annotation-form">
           <legend>Add annotation</legend>
+          <p class="hint">For a span, enter Start and End positions: Start includes the character, End stops before the next character. Positions count Unicode characters (scalars), starting at 0; combining marks count separately. For example, Start 0 and End 1 covers the first character. Add a note, then choose <strong>Add</strong>. Save text changes first.</p>
           <label>Kind
             <select [value]="formKind()" (change)="onKind($event)">
               @for (kind of annotationKinds; track kind) { <option [value]="kind">{{ kind }}</option> }
             </select>
           </label>
-          <label>Start <input [readOnly]="!workspaceWritable()" type="number" min="0" [value]="formStart()" (input)="onStart($event)" /></label>
-          <label>End <input [readOnly]="!workspaceWritable()" type="number" min="0" [value]="formEnd()" (input)="onEnd($event)" /></label>
+          <label>Start <input [readOnly]="!workspaceWritable()" type="text" inputmode="numeric" [value]="formStartToken()" (input)="onStart($event)" /></label>
+          <label>End <input [readOnly]="!workspaceWritable()" type="text" inputmode="numeric" [value]="formEndToken()" (input)="onEnd($event)" /></label>
           @if (formKind() === 'Lost') {
             <label>Extent
               <select [value]="formGapExtent()" (change)="onGapExtent($event)">
@@ -147,7 +188,7 @@ interface UndoStack {
             </label>
             @if (formGapExtent() === 'Estimated') {
               <label>Estimated scalars
-                <input [readOnly]="!workspaceWritable()" type="number" min="1" [value]="formEstimatedCount()" (input)="onEstimatedCount($event)" />
+                <input [readOnly]="!workspaceWritable()" type="text" inputmode="numeric" [value]="formEstimatedCountToken()" (input)="onEstimatedCount($event)" />
               </label>
             }
           }
@@ -168,7 +209,7 @@ interface UndoStack {
               <input [readOnly]="!workspaceWritable()" [value]="formSequenceId()" (input)="onSequenceId($event)" placeholder="e.g. main" />
             </label>
             <label>Sequence index
-              <input [readOnly]="!workspaceWritable()" type="number" min="0" [value]="formSequenceIndex() ?? ''" (input)="onSequenceIndex($event)" />
+              <input [readOnly]="!workspaceWritable()" type="text" inputmode="numeric" [value]="formSequenceIndexToken()" (input)="onSequenceIndex($event)" />
             </label>
             <label>Order basis
               <select [value]="formOrderBasis()" (change)="onOrderBasis($event)">
@@ -181,6 +222,20 @@ interface UndoStack {
           <label>Note <input [readOnly]="!workspaceWritable()" [value]="formDescription()" (input)="onDescription($event)" /></label>
           <button type="button" (click)="addAnnotation()" [disabled]="!mutationAllowed() || (!canAnnotate())">Add</button>
         </fieldset>
+        @if (hasUnsubmittedFormWork()) {
+          <p class="hint" role="status">Form changes are retained only in this open editor. Only unsent edits can be added, applied or discarded; pending results remain unresolved.</p>
+          <button type="button" (click)="discardUnsubmittedForms()" [disabled]="!canDiscardUnsubmittedForms()">Discard unsubmitted form edits</button>
+        }
+        @if (annotationSourceChanged()) {
+          @if (knownEmptyAnnotationSource()) {
+            <p role="status">This line has no saved Diplomatic (L1) reading. Save a reading before adding an annotation, or discard only the unsent form edits to leave. Form changes remain only in this open editor.</p>
+          } @else {
+            <p role="status">The annotation form belongs to an older or unknown saved reading. Its fields remain only in this open editor; discard and re-enter them against the current reading before adding.</p>
+          }
+        }
+        @if (!annotationNumbersValid()) {
+          <p role="status">Annotation positions and counts need whole numbers in their allowed ranges. Entries are retained only in this open editor.</p>
+        }
 
         <details>
           <summary>History ({{ history().length }})</summary>
@@ -255,6 +310,7 @@ interface UndoStack {
               <li>No reviews yet (double review: one accept/dispute per reviewer).</li>
             }
           </ul>
+          @if (!workspaceCanReview()) { <p class="hint">Review decisions require a reviewer account. You can continue reading or ask your project owner for a review.</p> }
           <div class="tools">
             <button type="button" (click)="recordReview('accept')" [disabled]="!workspaceCanReview() || !mutationAllowed() || (!currentRevision() || dirty() || savingRevision() || conflict())">Accept</button>
             <button type="button" (click)="recordReview('dispute')" [disabled]="!workspaceCanReview() || !mutationAllowed() || (!currentRevision() || dirty() || savingRevision() || conflict())">Dispute</button>
@@ -263,19 +319,23 @@ interface UndoStack {
           </div>
         </details>
 
-        @if (currentRevision(); as revision) {
+        @if (proposalRevision(); as revision) {
           <app-proposal-panel
             [writeBlocked]="proposalWriteBlocked"
-            [lineId]="lineId()"
+            [savePreflight]="proposalSavePreflight"
+            [scopeFenced]="scopeQuarantined()"
+            [lineId]="data.line"
             [revisionId]="revision.id"
             [rangeStart]="0"
             [rangeEnd]="scalarCountOf(revision.text)"
+            (advisorySaveEvidence)="onAdvisorySaveEvidence($event)"
             (saved)="onProposalSaved($event)" (mutationPending)="proposalMutationPending.set($event)" />
         }
       </section>
     } @else {
       <p>Editor offline.</p>
     }
+    <app-workspace-recovery-download [lineId]="lineId()" [surfaceId]="surfaceId()" />
     </div>
   `,
   styles: [`
@@ -304,7 +364,7 @@ export class LineEditor {
   lineId = input.required<string>();
   surfaceId = input<string>('');
   readonly navigationBlocked = output<boolean>();
-  hasNavigationWork(): boolean { return this.dirty() || this.savingRevision() || this.pendingWrite !== null || this.unconfirmedWrite() || this.proposalMutationPending() || this.manualWorkflow() !== null; }
+  hasNavigationWork(): boolean { return this.dirty() || this.savingRevision() || this.pendingWrite !== null || this.unconfirmedWrite() || this.proposalMutationPending() || this.manualWorkflow() !== null || this.hasUnsubmittedFormWork(); }
   authorId = input.required<string>();
   imageUrl = input<string>('');
   previewLink = input<string | undefined>(undefined);
@@ -325,9 +385,16 @@ export class LineEditor {
   protected readonly conflict = signal(false);
   protected readonly savingRevision = signal(false);
   protected readonly latestUnavailable = signal(false);
+  private readonly diplomaticUnavailable = signal(false);
   protected readonly loadFailed = signal(false);
   private readonly undoStack = signal<UndoStack[]>([]);
   protected readonly proposalMutationPending = signal(false);
+  private readonly mountedAdvisorySave = signal<Readonly<{
+    scope: Readonly<WorkspaceDraftScope>;
+    intent: AdvisorySaveIntent;
+    phase: AdvisorySaveEvidence['phase'];
+    annotationId: string | null;
+  }> | null>(null);
   private readonly lineChanged = new Subject<void>();
   private lineVersion = 0;
   private refreshVersion = 0;
@@ -337,21 +404,87 @@ export class LineEditor {
   private draftBaseText: string | null = null;
   private draftBaseRevisionId: string | null = null;
   private draftHandle: WorkspaceDraftHandle | undefined;
+  private draftWitness: WorkspaceDraftWitness | undefined;
+  private draftWitnessChanged = false;
   private readonly draftStore = new WorkspaceDraftStore();
   protected readonly draftPersistenceStatus = signal('');
+  protected readonly draftRecordCount = signal<number | null>(null);
+  protected readonly draftRecordLimit = WorkspaceDraftLimits.recordsPerScope;
+  protected readonly recoveryAdjudicationRequired = signal(false);
+  private observedRecoveryScope: WorkspaceDraftScope | null = null;
+  private readonly onRecoveryStorage = (event: StorageEvent): void => {
+    const scope = this.observedRecoveryScope;
+    if (!scope || this.recoveryAdjudicationRequired()
+      || !this.draftStore.observesStorageChange(scope, event.storageArea, event.key)) return;
+    this.fenceObservedRecovery();
+  };
+  private fenceObservedRecovery(): void {
+    this.recoveryAdjudicationRequired.set(true);
+    this.draftRecordCount.set(null);
+    this.draftPersistenceStatus.set('');
+    this.retainManualOnBoundary();
+    if (this.pendingWrite !== null) {
+      // Unsubscribing stops stale continuations, not the dispatched server write.
+      this.unconfirmedWrite.set(!this.pendingAcknowledged);
+      this.latestUnavailable.set(true);
+    }
+    this.lineVersion++; this.refreshVersion++; this.annotationVersion++;
+    this.lineChanged.next();
+  }
   protected readonly unconfirmedWrite = signal(false);
-  private readonly scopeQuarantined = signal(false);
+  protected readonly scopeQuarantined = signal(false);
   protected readonly manualNotice = signal('');
   protected readonly editorialHistoryUnavailable = signal(false);
-  private readonly manualWorkflow = signal<ManualWorkflow | null>(null);
+  protected readonly manualWorkflow = signal<ManualWorkflow | null>(null);
   private manualVersion = 0;
   private manualRecovery: { scope: WorkspaceDraftScope; base: { text: string; revisionId: string | null } } | null = null;
 
   protected readonly proposalWriteBlocked = (): boolean => {
-    return this.savingRevision() || this.pendingWrite !== null || this.unconfirmedWrite() || this.manualWorkflow() !== null;
+    return this.scopeQuarantined() || this.recoveryAdjudicationRequired() || this.diplomaticUnavailable() || this.hasUnsettledWrite();
   };
+  private hasUnsettledWrite(): boolean {
+    return this.savingRevision() || this.pendingWrite !== null || this.unconfirmedWrite() || this.manualWorkflow() !== null;
+  }
+  protected readonly proposalSavePreflight = (): boolean => this.draftWritePreflight();
+
+  private draftWritePreflight(): boolean {
+    if (!this.observedDraftChange()) return true;
+    this.fenceObservedRecovery();
+    return false;
+  }
   protected mutationAllowed(): boolean {
     return this.workspaceWritable() && !this.proposalWriteBlocked() && !this.proposalMutationPending();
+  }
+
+  private draftPersistenceUnverified(): boolean {
+    return this.draftWitnessChanged || this.draftPersistenceStatus() !== '';
+  }
+
+  protected retainedMountedDraft(): {
+    text: string | null;
+    submission: { text: string; parentRevisionId: string | null; acknowledged: boolean } | null;
+  } | null {
+    const original = this.observedRecoveryScope;
+    const dirty = this.dirty();
+    const submission = this.pendingWrite === null ? null : this.pendingSubmission;
+    if (!this.scopeQuarantined() || !original || (!dirty && !submission) || !this.draftPersistenceUnverified() ||
+      this.payload()?.line !== original.lineId || this.access?.isActive() !== true) {
+      this.presentRetainedDraft(false);
+      return null;
+    }
+    const current = this.draftScope(), intent = this.access.capture();
+    const allowed = !!current && intent?.projectId === original.projectId && intent.current() &&
+      this.sameDraftScope(current, original);
+    this.presentRetainedDraft(allowed);
+    return allowed ? {
+      text: dirty ? this.text() : null,
+      submission: submission ? { ...submission, acknowledged: this.pendingAcknowledged } : null,
+    } : null;
+  }
+
+  private presentRetainedDraft(visible: boolean): void {
+    const node = this.element.nativeElement.querySelector<HTMLElement>('[data-retained-mounted-draft]');
+    if (node) { node.hidden = !visible; node.inert = !visible; }
   }
 
   protected workspaceAvailable(): boolean {
@@ -390,9 +523,12 @@ export class LineEditor {
       error: () => { if (current()) this.cropStatus.set('Line source is unavailable.'); },
     });
   }
-  protected workspaceWritable(): boolean {
+  private workspaceCanEdit(): boolean {
     return this.workspaceAvailable()
       && ['admin', 'annotator', 'reviewer'].includes(this.access?.state().principal?.role.toLowerCase() ?? '');
+  }
+  protected workspaceWritable(): boolean {
+    return this.workspaceCanEdit() && !this.recoveryAdjudicationRequired() && !this.diplomaticUnavailable();
   }
   protected workspaceCanReview(): boolean {
     return this.workspaceAvailable()
@@ -409,6 +545,7 @@ export class LineEditor {
     this.api = api;
     effect(() => this.navigationBlocked.emit(this.hasNavigationWork()));
     this.unsubscribeAccess = access?.subscribe(state => this.onWorkspaceAccess(state)) ?? null;
+    globalThis.addEventListener('storage', this.onRecoveryStorage);
   }
 
   private requestApi(): ApiClient | null {
@@ -417,9 +554,12 @@ export class LineEditor {
   }
 
   private onWorkspaceAccess(state: WorkspaceAccessState): void {
+    this.presentRetainedDraft(false);
     const active = state.status === 'active' && this.workspaceAvailable();
     if (!active) {
-      this.presentEditor(false); this.clearCrop();
+      this.retainUnresolvedAdvisorySave();
+      this.draftRecordCount.set(null);
+      this.presentEditor(false); this.clearCrop(); this.knownEmptySource.set(false);
       this.lineVersion++; this.refreshVersion++; this.annotationVersion++;
       this.retainManualOnBoundary();
       this.lineChanged.next();
@@ -436,22 +576,24 @@ export class LineEditor {
   }
 
   private resumeLine(): void {
+    if (this.recoveryAdjudicationRequired()) return;
     const request = ++this.refreshVersion;
     this.requestApi()?.lineFresh(this.lineId()).pipe(this.forCurrentLine()).subscribe({
       next: data => {
-        if (data.line !== this.lineId() || request !== this.refreshVersion) return;
+        if (data.line !== this.lineId() || request !== this.refreshVersion || !this.verifyDiplomaticReading(data)) return;
+        if (!this.draftWritePreflight()) return;
         if (this.manualWorkflow()) {
           const workflow = this.manualWorkflow()!;
           if (workflow.phase === 'acknowledged' && this.hasAcknowledgedEditorial(data, workflow)) {
             this.reconcile(data, this.draftBaseText); this.finishManual(workflow.token); this.loadAnnotations();
           } else {
-            this.payload.set(data); this.history.set([...data.history]); this.writeDraft(this.text());
+            this.admitFreshPayload(data); this.writeDraft(this.text());
           }
           this.refreshCrop(); return;
         }
         if (this.unconfirmedWrite() || (this.pendingWrite !== null && !this.pendingAcknowledged)) {
           // A fresh read cannot prove an in-flight write rolled back or did not commit.
-          this.payload.set(data); this.history.set([...data.history]);
+          this.admitFreshPayload(data);
           this.latestUnavailable.set(false); this.unconfirmedWrite.set(true);
           this.writeDraft(this.text()); this.refreshCrop(); return;
         }
@@ -468,10 +610,16 @@ export class LineEditor {
       if (changes['imageUrl']) this.refreshCrop();
       return;
     }
-    if (this.scopeQuarantined() || (this.initialized && (this.manualWorkflow() !== null || this.recoveredUnconfirmedWrites.some(record => record.kind === 'line-editor-manual-workflow'))) || (this.initialized && changes['surfaceId'] && !changes['lineId'])) {
+    this.presentRetainedDraft(false);
+    if (this.scopeQuarantined() || (this.initialized && (this.manualWorkflow() !== null || this.hasUnsubmittedFormWork()
+      || this.proposalMutationPending() || this.recoveredUnconfirmedWrites.some(record => record.kind === 'line-editor-manual-workflow')
+      || (this.dirty() || this.pendingWrite !== null) && this.draftPersistenceUnverified()
+      || this.recoveryAdjudicationRequired() && this.hasNavigationWork()))
+      || (this.initialized && changes['surfaceId'] && !changes['lineId'])) {
       // A surface-only change cannot reassign this loaded line or its draft.
       // Keep the old mounted copy and fence ABA completions, including a pending initial read.
-      this.scopeQuarantined.set(true); this.presentEditor(false); this.clearCrop();
+      this.scopeQuarantined.set(true); this.retainUnresolvedAdvisorySave();
+      this.draftRecordCount.set(null); this.presentEditor(false); this.clearCrop();
       this.lineVersion++; this.refreshVersion++; this.annotationVersion++;
       this.retainManualOnBoundary();
       this.lineChanged.next();
@@ -483,6 +631,12 @@ export class LineEditor {
     if (!changes['lineId']) return;
     this.initialized = true; this.clearCrop();
     this.draftHandle = undefined;
+    this.mountedAdvisorySave.set(null);
+    this.setDraftWitness(undefined);
+    this.draftWitnessChanged = false;
+    this.observedRecoveryScope = null;
+    this.recoveryAdjudicationRequired.set(false);
+    this.draftPersistenceStatus.set('');
     this.recoveredUnconfirmedWrites = [];
     this.lineVersion++;
     this.refreshVersion++;
@@ -495,6 +649,7 @@ export class LineEditor {
     this.lineChanged.next();
     this.savingRevision.set(false);
     this.latestUnavailable.set(false);
+    this.diplomaticUnavailable.set(false);
     this.payload.set(null);
     this.history.set([]);
     this.annotations.set([]);
@@ -506,19 +661,11 @@ export class LineEditor {
     this.conflict.set(false);
     this.undoStack.set([]);
     this.draftRestored.set(false);
-    this.formKind.set('Unclear');
-    this.formStart.set(0);
-    this.formEnd.set(0);
-    this.formDescription.set('');
-    this.formAlternative.set('');
-    this.formHandLabel.set('');
-    this.formExpansion.set('');
-    this.formSequenceId.set('');
-    this.formSequenceIndex.set(null);
-    this.formOrderBasis.set('Unknown');
+    this.restoreAnnotationForm(emptyAnnotationForm);
+    this.annotationBaseline.set({ ...emptyAnnotationForm });
+    this.orientationBaseline.set({ direction: null, script: '' });
+    this.annotationSourceRevision.set(null); this.annotationSourceFenced.set(false); this.knownEmptySource.set(false);
     this.selectedCorrection.set(0);
-    this.formGapExtent.set('Unknown');
-    this.formEstimatedCount.set(1);
     this.loadLine();
   }
 
@@ -531,17 +678,18 @@ export class LineEditor {
     this.loadFailed.set(false);
     this.requestApi()?.lineFresh(this.lineId()).pipe(this.forCurrentLine()).subscribe({
       next: (data) => {
-        if (data.line !== this.lineId()) return;
-        this.payload.set(data);
-        this.history.set([...data.history]);
+        if (data.line !== this.lineId() || !this.verifyDiplomaticReading(data)) return;
+        this.admitFreshPayload(data);
         this.direction.set(data.direction ?? null);
         this.script.set(data.script ?? '');
+        this.orientationBaseline.set(this.orientationSnapshot());
+        this.annotationSourceRevision.set(this.currentRevisionId());
 
         // A recovery record carries its ancestor atomically; legacy text needs comparison.
         const draft = this.readDraft();
         const serverText = data.diplomatic ?? '';
         this.draftBaseText = draft === null ? serverText : draft.base;
-        this.draftBaseRevisionId = draft === null ? data.history.at(-1)?.id ?? null : draft.baseRevisionId;
+        this.draftBaseRevisionId = draft === null ? this.currentRevisionId() : draft.baseRevisionId;
         this.text.set(draft?.text ?? serverText);
         this.refreshCrop();
         if (this.unconfirmedWrite()) {
@@ -560,6 +708,7 @@ export class LineEditor {
   }
 
   ngOnDestroy(): void {
+    globalThis.removeEventListener('storage', this.onRecoveryStorage);
     this.retainManualOnBoundary();
     this.clearCrop();
     this.unsubscribeAccess?.(); this.unsubscribeAccess = null;
@@ -592,22 +741,117 @@ export class LineEditor {
     'Erased', 'Added', 'Overwritten', 'DifferentHand', 'CorrectionSequence',
     'GlyphForm', 'Sign', 'UnidentifiedMark', 'UnannotatedRegion', 'Abbreviation', 'WordBoundary',
   ];
+  private readonly rawStart = signal('0');
+  private readonly rawEnd = signal('0');
+  private readonly rawSequenceIndex = signal('');
+  private readonly rawEstimatedCount = signal('1');
   protected readonly formKind = signal('Unclear');
-  protected readonly formStart = signal(0);
-  protected readonly formEnd = signal(0);
+  protected readonly formStart = computed(() => formInteger(this.rawStart()) ?? Number.NaN);
+  protected readonly formEnd = computed(() => formInteger(this.rawEnd()) ?? Number.NaN);
   protected readonly formDescription = signal('');
   protected readonly formAlternative = signal('');
   protected readonly formHandLabel = signal('');
   protected readonly formExpansion = signal('');
   protected readonly formSequenceId = signal('');
-  protected readonly formSequenceIndex = signal<number | null>(null);
+  protected readonly formSequenceIndex = computed(() => this.rawSequenceIndex() === '' ? null : formInteger(this.rawSequenceIndex()));
   protected readonly formOrderBasis = signal('Unknown');
   protected readonly selectedCorrection = signal(0);
   protected readonly formGapExtent = signal('Unknown');
-  protected readonly formEstimatedCount = signal(1);
+  protected readonly formEstimatedCount = computed(() => formInteger(this.rawEstimatedCount(), 1) ?? Number.NaN);
 
+  private readonly annotationBaseline = signal<MountedAnnotationForm>({ ...emptyAnnotationForm });
+  private readonly orientationBaseline = signal<MountedOrientationForm>({ direction: null, script: '' });
+  private readonly annotationSourceRevision = signal<string | null>(null);
+  private readonly annotationSourceFenced = signal(false);
+  private readonly knownEmptySource = signal(false);
+  protected readonly readableRevisions = computed(() => readableRevisionInventory(this.payload()?.revisions));
+
+  protected formStartToken(): string { return this.rawStart(); }
+  protected formEndToken(): string { return this.rawEnd(); }
+  protected formSequenceIndexToken(): string { return this.rawSequenceIndex(); }
+  protected formEstimatedCountToken(): string { return this.rawEstimatedCount(); }
+  private annotationSnapshot(): MountedAnnotationForm {
+    return { kind: this.formKind(), start: this.formStartToken(), end: this.formEndToken(), description: this.formDescription(),
+      alternative: this.formAlternative(), expansion: this.formExpansion(), handLabel: this.formHandLabel(), sequenceId: this.formSequenceId(),
+      sequenceIndex: this.formSequenceIndexToken(), orderBasis: this.formOrderBasis(), gapExtent: this.formGapExtent(), estimatedCount: this.formEstimatedCountToken() };
+  }
+  private orientationSnapshot(): MountedOrientationForm { return { direction: this.direction(), script: this.script() }; }
+  private annotationFormDirty(): boolean { return !sameAnnotationForm(this.annotationSnapshot(), this.annotationBaseline()); }
+  protected hasUnsubmittedFormWork(): boolean {
+    return this.annotationFormDirty() || this.annotationSourceFenced() || !sameOrientationForm(this.orientationSnapshot(), this.orientationBaseline());
+  }
+  private beforeAnnotationEdit(): void {
+    if (!this.annotationFormDirty() && !this.annotationSourceFenced()) this.annotationSourceRevision.set(this.currentRevisionId());
+  }
+  protected annotationSourceChanged(): boolean {
+    return this.annotationSourceFenced() || this.annotationFormDirty() && (this.annotationSourceRevision() === null || this.annotationSourceRevision() !== this.currentRevisionId());
+  }
+  protected annotationNumbersValid(): boolean {
+    const start = formInteger(this.formStartToken()), end = formInteger(this.formEndToken());
+    return start !== null && end !== null && start <= end && end <= this.scalarTotal()
+      && (this.formKind() !== 'CorrectionSequence' || this.formSequenceIndexToken() === '' || formInteger(this.formSequenceIndexToken()) !== null)
+      && (this.formKind() !== 'Lost' || this.formGapExtent() !== 'Estimated' || formInteger(this.formEstimatedCountToken(), 1) !== null);
+  }
+  private restoreAnnotationForm(form: Readonly<MountedAnnotationForm>): void {
+    this.formKind.set(form.kind); this.formDescription.set(form.description); this.formAlternative.set(form.alternative);
+    this.formExpansion.set(form.expansion); this.formHandLabel.set(form.handLabel); this.formSequenceId.set(form.sequenceId);
+    this.formOrderBasis.set(form.orderBasis); this.formGapExtent.set(form.gapExtent);
+    this.rawStart.set(form.start);
+    this.rawEnd.set(form.end);
+    this.rawSequenceIndex.set(form.sequenceIndex);
+    this.rawEstimatedCount.set(form.estimatedCount);
+  }
+  protected knownEmptyAnnotationSource(): boolean { return this.knownEmptySource() && this.currentRevisionId() === null; }
+  private verifyDiplomaticReading(data: LinePayload): boolean {
+    if (currentDiplomaticReading(data) !== undefined) return true;
+    this.diplomaticUnavailable.set(true);
+    this.latestUnavailable.set(true);
+    if (this.payload() === null) this.loadFailed.set(true);
+    else this.conflict.set(true);
+    return false;
+  }
+
+  /** Every caller admits a fresh, current-intent response. Remember observed
+   * source changes synchronously, including unsettled resume branches. */
+  private admitFreshPayload(data: LinePayload): void {
+    const previousRevision = this.currentRevisionId(), preserveForm = this.annotationFormDirty() || this.annotationSourceFenced();
+    this.diplomaticUnavailable.set(false);
+    this.payload.set(data); this.history.set([...data.history]);
+    const inventory = this.readableRevisions();
+    this.knownEmptySource.set((data.diplomatic === null || data.diplomatic === '') && Array.isArray(data.history) && data.history.length === 0
+      && inventory !== null && !inventory.some(revision => revision.layer === 'L1Diplomatic' || revision.layer === 'l1Diplomatic'));
+    if (preserveForm && (this.annotationSourceRevision() === null || this.annotationSourceRevision() !== this.currentRevisionId())) this.annotationSourceFenced.set(true);
+    if (!preserveForm && previousRevision !== this.currentRevisionId()) this.resetOffsets();
+  }
+  protected canDiscardUnsubmittedForms(): boolean {
+    return this.isLoadedLine() && this.workspaceCanEdit() && !this.hasUnsettledWrite()
+      && !this.proposalMutationPending() && this.recoveredUnconfirmedWrites.length === 0
+      && ((!this.annotationFormDirty() && !this.annotationSourceFenced()) || this.currentRevisionId() !== null || this.knownEmptyAnnotationSource());
+  }
+  protected discardUnsubmittedForms(): void {
+    if (!this.canDiscardUnsubmittedForms()) return;
+    const baseline = this.annotationSourceChanged() || this.knownEmptyAnnotationSource() ? { ...emptyAnnotationForm } : this.annotationBaseline();
+    this.restoreAnnotationForm(baseline); this.annotationBaseline.set({ ...baseline });
+    this.annotationSourceRevision.set(this.currentRevisionId()); this.annotationSourceFenced.set(false);
+    const orientation = this.orientationBaseline(); this.direction.set(orientation.direction); this.script.set(orientation.script);
+  }
+  private acknowledgeAnnotationForm(submitted: MountedAnnotationForm, fields: readonly (keyof MountedAnnotationForm)[]): void {
+    const baseline = { ...this.annotationBaseline() }, current = this.annotationSnapshot();
+    for (const field of fields) baseline[field] = submitted[field];
+    for (const field of ['description', 'alternative', 'expansion'] as const) {
+      if (!fields.includes(field)) continue;
+      baseline[field] = '';
+      if (current[field] === submitted[field]) {
+        if (field === 'description') this.formDescription.set('');
+        else if (field === 'alternative') this.formAlternative.set('');
+        else this.formExpansion.set('');
+      }
+    }
+    this.annotationBaseline.set(baseline);
+  }
   protected readonly canAnnotate = computed(() =>
-    !this.conflict() && !this.dirty() && !this.savingRevision() && this.manualWorkflow() === null && !this.proposalMutationPending() && this.formStart() >= 0 && this.formEnd() >= this.formStart() && this.formEnd() <= this.scalarTotal());
+    !this.conflict() && !this.dirty() && !this.savingRevision() && this.manualWorkflow() === null && !this.proposalMutationPending()
+      && this.currentRevisionId() !== null && !this.annotationSourceChanged() && this.annotationNumbersValid());
 
   protected readonly correctionEvents = computed(() => {
     const events = this.annotations()
@@ -665,16 +909,24 @@ export class LineEditor {
   protected applyOrientation(): void {
     if (!this.mutationAllowed()) return;
     if (!this.isLoadedLine()) return;
+    const lineId = this.lineId();
     const submittedDirection = this.direction(), submittedScript = this.script();
     const body = { direction: submittedDirection, script: submittedScript.trim() || null };
     const mutation = this.startManual('orientation', 'L1Diplomatic', body);
     if (!mutation) return;
-    mutation.api.setLineOrientation(this.lineId(), body.direction, body.script).pipe(this.forManual(mutation.token)).subscribe({
+    mutation.api.setLineOrientation(lineId, body.direction, body.script).pipe(this.forManual(mutation.token)).subscribe({
       next: (result) => {
+        if (result?.lineId !== lineId || result.direction !== body.direction || result.script !== body.script) {
+          this.failManual(mutation.token, { status: 0 });
+          this.orientationStatus.set('orientation save not confirmed');
+          return;
+        }
         const sameDirection = this.direction() === submittedDirection, sameScript = this.script() === submittedScript;
         if (sameDirection) this.direction.set(result.direction ?? null);
         if (sameScript) this.script.set(result.script ?? '');
-        this.orientationStatus.set(sameDirection && sameScript ? 'orientation saved' : 'submitted orientation saved; newer field edits remain unsaved');
+        this.orientationBaseline.set({ direction: result.direction ?? null, script: result.script ?? '' });
+        this.orientationStatus.set(sameOrientationForm(this.orientationSnapshot(), this.orientationBaseline())
+          ? 'orientation saved' : 'submitted orientation saved; newer field edits remain unsaved');
         this.finishManual(mutation.token);
       },
       error: error => { this.failManual(mutation.token, error); this.orientationStatus.set('orientation save not confirmed'); },
@@ -686,23 +938,26 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formKind();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formKind.set((event.target as HTMLSelectElement).value);
   }
 
   protected onStart(event: Event): void {
     if (!this.workspaceWritable()) {
-      if (event.target) (event.target as HTMLInputElement).value = String(this.formStart());
+      if (event.target) (event.target as HTMLInputElement).value = this.formStartToken();
       return;
     }
-    this.formStart.set(Number((event.target as HTMLInputElement).value));
+    this.beforeAnnotationEdit();
+    const raw = (event.target as HTMLInputElement).value; this.rawStart.set(raw);
   }
 
   protected onEnd(event: Event): void {
     if (!this.workspaceWritable()) {
-      if (event.target) (event.target as HTMLInputElement).value = String(this.formEnd());
+      if (event.target) (event.target as HTMLInputElement).value = this.formEndToken();
       return;
     }
-    this.formEnd.set(Number((event.target as HTMLInputElement).value));
+    this.beforeAnnotationEdit();
+    const raw = (event.target as HTMLInputElement).value; this.rawEnd.set(raw);
   }
 
   protected onDescription(event: Event): void {
@@ -710,6 +965,7 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formDescription();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formDescription.set((event.target as HTMLInputElement).value);
   }
 
@@ -718,6 +974,7 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formAlternative();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formAlternative.set((event.target as HTMLInputElement).value);
   }
 
@@ -726,6 +983,7 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formHandLabel();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formHandLabel.set((event.target as HTMLInputElement).value);
   }
 
@@ -734,6 +992,7 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formExpansion();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formExpansion.set((event.target as HTMLInputElement).value);
   }
 
@@ -742,16 +1001,18 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formSequenceId();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formSequenceId.set((event.target as HTMLInputElement).value);
   }
 
   protected onSequenceIndex(event: Event): void {
     if (!this.workspaceWritable()) {
-      if (event.target) (event.target as HTMLInputElement).value = this.formSequenceIndex() === null ? '' : String(this.formSequenceIndex());
+      if (event.target) (event.target as HTMLInputElement).value = this.formSequenceIndexToken();
       return;
     }
+    this.beforeAnnotationEdit();
     const value = (event.target as HTMLInputElement).value;
-    this.formSequenceIndex.set(value === '' ? null : Math.max(0, Number(value) || 0));
+    this.rawSequenceIndex.set(value);
   }
 
   protected onOrderBasis(event: Event): void {
@@ -759,6 +1020,7 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formOrderBasis();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formOrderBasis.set((event.target as HTMLSelectElement).value);
   }
 
@@ -767,24 +1029,36 @@ export class LineEditor {
       if (event.target) (event.target as HTMLInputElement).value = this.formGapExtent();
       return;
     }
+    this.beforeAnnotationEdit();
     this.formGapExtent.set((event.target as HTMLSelectElement).value);
   }
 
   protected onEstimatedCount(event: Event): void {
     if (!this.workspaceWritable()) {
-      if (event.target) (event.target as HTMLInputElement).value = String(this.formEstimatedCount());
+      if (event.target) (event.target as HTMLInputElement).value = this.formEstimatedCountToken();
       return;
     }
-    this.formEstimatedCount.set(Math.max(1, Number((event.target as HTMLInputElement).value) || 1));
+    this.beforeAnnotationEdit();
+    const raw = (event.target as HTMLInputElement).value; this.rawEstimatedCount.set(raw);
   }
 
   protected retractAnnotation(annotation: AnnotationView): void {
     if (!this.mutationAllowed()) return;
     if (!this.isLoadedLine()) return;
-    const mutation = this.startManual('annotation-retraction', 'L1Diplomatic', { annotationId: annotation.id, reviewer: this.authorId() });
+    const annotationId = annotation.id;
+    const reviewer = this.authorId();
+    const mutation = this.startManual('annotation-retraction', 'L1Diplomatic', { annotationId, reviewer });
     if (!mutation) return;
-    mutation.api.retractAnnotation(annotation.id, this.authorId()).pipe(this.forManual(mutation.token)).subscribe({
-      next: () => { this.finishManual(mutation.token); this.loadAnnotations(); },
+    mutation.api.retractAnnotation(annotationId, reviewer).pipe(this.forManual(mutation.token)).subscribe({
+      next: result => {
+        if (result?.annotationId !== annotationId || typeof result.retractionId !== 'string'
+          || !/^ar-[a-f0-9]{12}$/u.test(result.retractionId)) {
+          this.failManual(mutation.token, { status: 0 });
+          return;
+        }
+        this.finishManual(mutation.token);
+        this.loadAnnotations();
+      },
       error: error => this.failManual(mutation.token, error),
     });
   }
@@ -808,7 +1082,7 @@ export class LineEditor {
     const alternative = annotation.alternativeText;
     if (!alternative || !this.editorialShortcutAllowed()) return;
     // Editorial revisions have their own chain; an L1 parent is invalid for this write.
-    const parent = [...(this.payload()?.revisions ?? [])].reverse()
+    const parent = [...(this.readableRevisions() ?? [])].reverse()
       .find(revision => revision.layer === 'L2Editorial' || revision.layer === 'l2Editorial')?.id;
     const composed = applyScalarEdit(this.text(), annotation.range.start, annotation.range.end, alternative);
     // merge=true with a null parent is the server's atomic expected-empty guard.
@@ -819,7 +1093,10 @@ export class LineEditor {
     if (!mutation) return;
     mutation.api.appendRevision(this.lineId(), 'L2Editorial', composed, this.authorId(), parent, expectEmpty)
       .pipe(this.forManual(mutation.token)).subscribe({
-        next: result => this.acknowledgeEditorial(mutation.token, result.revisionId),
+        next: result => {
+          const revisionId = this.confirmEditorialRevision(mutation.token, result);
+          if (revisionId !== null) this.acknowledgeEditorial(mutation.token, revisionId);
+        },
         error: error => this.failManual(mutation.token, error),
       });
   }
@@ -832,7 +1109,12 @@ export class LineEditor {
       this.addExpansion();
       return;
     }
-    const submittedForm = { description: this.formDescription(), alternative: this.formAlternative(), expansion: this.formExpansion() };
+    const submittedForm = this.annotationSnapshot();
+    const submittedFields: (keyof MountedAnnotationForm)[] = ['kind', 'start', 'end', 'description'];
+    if (kind === 'AlternativeReading') submittedFields.push('alternative');
+    if (kind === 'DifferentHand' || kind === 'CorrectionSequence') submittedFields.push('handLabel');
+    if (kind === 'CorrectionSequence') submittedFields.push('sequenceId', 'sequenceIndex', 'orderBasis');
+    if (kind === 'Lost') { submittedFields.push('gapExtent'); if (this.formGapExtent() === 'Estimated') submittedFields.push('estimatedCount'); }
     const body = {
       kind,
       anchoredRevisionId: this.currentRevisionId(),
@@ -849,11 +1131,13 @@ export class LineEditor {
     const mutation = this.startManual('annotation-add', 'L1Diplomatic', body);
     if (!mutation) return;
     mutation.api.addAnnotation(this.lineId(), body).pipe(this.forManual(mutation.token)).subscribe({
-      next: () => {
+      next: result => {
+        if (this.annotationAcknowledgementId(result, body.anchoredRevisionId) === null) {
+          this.failManual(mutation.token, { status: 0 });
+          return;
+        }
         this.finishManual(mutation.token);
-        if (this.formDescription() === submittedForm.description) this.formDescription.set('');
-        if (this.formAlternative() === submittedForm.alternative) this.formAlternative.set('');
-        if (this.formExpansion() === submittedForm.expansion) this.formExpansion.set('');
+        this.acknowledgeAnnotationForm(submittedForm, submittedFields);
         this.loadAnnotations();
       },
       error: error => this.failManual(mutation.token, error),
@@ -862,6 +1146,7 @@ export class LineEditor {
 
   /** Create an L2 expansion revision first, then a reversible L1→L2 annotation link. */
   private addExpansion(): void {
+    const submittedForm = this.annotationSnapshot();
     const expansionInput = this.formExpansion();
     const expansion = expansionInput.trim();
     const start = this.formStart(), end = this.formEnd();
@@ -874,7 +1159,7 @@ export class LineEditor {
     const followup = { kind: 'Abbreviation', anchoredRevisionId: sourceRevision, range: { start, end },
       expansionText: expansion, expansionRevisionId: null,
       expansionRange: { start, end: start + scalarCount(expansion) }, description };
-    const parent = [...(this.payload()?.revisions ?? [])].reverse()
+    const parent = [...(this.readableRevisions() ?? [])].reverse()
       .find(revision => revision.layer === 'L2Editorial' || revision.layer === 'l2Editorial')?.id;
     const expectEmpty = parent === undefined;
     const mutation = this.startManual('abbreviation-expansion', 'L2Editorial',
@@ -882,18 +1167,41 @@ export class LineEditor {
     if (!mutation) return;
     mutation.api.appendRevision(this.lineId(), 'L2Editorial', composed, this.authorId(), parent, expectEmpty)
       .pipe(this.forManual(mutation.token)).subscribe({
-        next: ({ revisionId }) => {
-          if (typeof revisionId !== 'string' || !revisionId) { this.failManual(mutation.token, { status: 0 }); return; }
+        next: result => {
+          const revisionId = this.confirmEditorialRevision(mutation.token, result);
+          if (revisionId === null) return;
           const body = { ...followup, expansionRevisionId: revisionId };
           this.updateManual(mutation.token, { phase: 'partial', knownRevisionId: revisionId, followup: this.jsonSnapshot(body) });
           if (!mutation.current()) { this.retainManualOnBoundary(); return; }
+          if (this.observedDraftChange()) {
+            this.fenceObservedRecovery();
+            return;
+          }
           this.updateManual(mutation.token, { phase: 'link-pending', linkAttempted: true });
+          if (!mutation.current()) {
+            // Preparation can invalidate the captured request before it is sent.
+            // Keep the known revision and correct only the mounted link state.
+            const workflow = this.manualWorkflow();
+            if (workflow?.token === mutation.token)
+              this.manualWorkflow.set({ ...workflow, phase: 'partial', linkAttempted: false });
+            return;
+          }
+          if (this.observedDraftChange()) {
+            // The revision is acknowledged and the link has not been sent.
+            // Any preparatory journal append remains available for recovery.
+            this.updateManual(mutation.token, { phase: 'partial', linkAttempted: false });
+            this.fenceObservedRecovery();
+            return;
+          }
           mutation.api.addAnnotation(this.lineId(), body).pipe(this.forManual(mutation.token)).subscribe({
             next: result => {
-              const resultId = result?.annotationId;
-              this.updateManual(mutation.token, { knownResultId: typeof resultId === 'string' ? resultId : null, linkAcknowledged: true });
-              if (this.formExpansion() === expansionInput) this.formExpansion.set('');
-              if (this.formDescription() === descriptionInput) this.formDescription.set('');
+              const resultId = this.annotationAcknowledgementId(result, body.anchoredRevisionId);
+              if (resultId === null) {
+                this.failManual(mutation.token, { status: 0 });
+                return;
+              }
+              this.updateManual(mutation.token, { knownResultId: resultId, linkAcknowledged: true });
+              this.acknowledgeAnnotationForm(submittedForm, ['kind', 'start', 'end', 'description', 'expansion']);
               this.acknowledgeEditorial(mutation.token, revisionId);
             },
             error: error => this.failManual(mutation.token, error),
@@ -910,22 +1218,33 @@ export class LineEditor {
     if (!this.isLoadedLine() || !this.currentRevision() || this.savingRevision() || this.conflict()
       || (outcome !== 'correct' && this.dirty())) return;
     const submitted = this.text();
-    const write = outcome === 'correct' ? this.beginWrite() : undefined;
-    if (write !== undefined) {
-      this.pendingSubmission = { text: submitted, parentRevisionId: this.currentRevisionId() };
-      this.writeDraft(this.text());
-    }
     const body = {
       reviewer: this.authorId(),
       outcome,
       correctionText: outcome === 'correct' ? submitted : null,
-      revisionId: this.currentRevision()?.id ?? null,
+      revisionId: this.currentRevisionId(),
     };
-    const manual = write === undefined ? this.startManual('review-' + outcome, 'L1Diplomatic', body) : null;
-    if (write === undefined && !manual) return;
-    (manual?.api ?? this.requestApi())?.recordReview(this.lineId(), body).pipe(this.forCurrentLine(),
+    const prepared = outcome === 'correct' ? this.prepareDiplomaticWrite(submitted, body.revisionId) : undefined;
+    if (prepared === null) return;
+    const write = prepared?.write;
+    const manual = prepared ? null : this.startManual('review-' + outcome, 'L1Diplomatic', body);
+    (prepared?.api ?? manual?.api)?.recordReview(this.lineId(), body).pipe(this.forCurrentLine(),
       filter(() => !manual || this.manualWorkflow()?.token === manual.token), take(1)).subscribe({
-      next: () => { if (manual) this.finishManual(manual.token); this.refresh(write === undefined ? undefined : { write, submitted }); },
+      next: result => {
+        const expectedOutcome = { accept: 'Accept', dispute: 'Dispute', correct: 'Correct' }[outcome];
+        const corrected = result?.correctedRevisionId;
+        const correctionMatches = outcome === 'correct'
+          ? typeof corrected === 'string' && /^rev-[A-Za-z0-9_.:-]{1,63}$/u.test(corrected) && corrected !== body.revisionId
+          : corrected === null;
+        if (typeof result?.reviewId !== 'string' || !/^rv-[a-f0-9]{12}$/u.test(result.reviewId)
+          || result.outcome !== expectedOutcome || result.revisionId !== body.revisionId || !correctionMatches) {
+          if (write !== undefined) this.failWrite(write, { status: 0 });
+          else if (manual) this.failManual(manual.token, { status: 0 });
+          return;
+        }
+        if (manual) this.finishManual(manual.token);
+        this.refresh(write === undefined ? undefined : { write, submitted });
+      },
       error: (error: { status?: number }) => {
         if (write !== undefined) this.failWrite(write, error);
         else if (manual) this.failManual(manual.token, error);
@@ -934,7 +1253,8 @@ export class LineEditor {
   }
 
   protected readonly latestL0 = computed(() => {
-    const revisions = this.payload()?.revisions ?? [];
+    const revisions = this.readableRevisions();
+    if (revisions === null) return null;
     return [...revisions].reverse().find(r => (r.layer === 'L0RawRecognition' || r.layer === 'l0RawRecognition')) ?? null;
   });
 
@@ -963,11 +1283,18 @@ export class LineEditor {
     markSegments(this.text(), this.annotations().filter(a => this.isCurrentAnnotation(a))
       .map(a => ({ start: a.range.start, end: a.range.end, kind: a.kind }))));
 
-  protected readonly currentRevision = computed(() => {
-    if (this.payload()?.line !== this.lineId()) return null;
-    const history = this.history();
-    return history.length > 0 ? history[history.length - 1] : null;
+  private readonly admittedDiplomatic = computed(() => {
+    const payload = this.payload();
+    return payload === null ? null : currentDiplomaticReading(payload) ?? null;
   });
+
+  protected readonly currentRevision = computed(() =>
+    this.payload()?.line === this.lineId() && !this.diplomaticUnavailable() ? this.admittedDiplomatic() : null);
+
+  protected proposalRevision() {
+    return this.currentRevision() ?? (this.proposalMutationPending() && (this.scopeQuarantined() || this.diplomaticUnavailable())
+      ? this.admittedDiplomatic() : null);
+  }
 
   protected scalarCountOf(text: string): number { return scalarCount(text); }
 
@@ -991,7 +1318,21 @@ export class LineEditor {
     this.writeDraft(input.value);
   }
 
+  protected onCaret(event: Event): void {
+    // Native selection movement is navigation, never a text edit or journal append.
+    if (!this.isLoadedLine() || (!this.workspaceWritable()
+      && !(this.recoveryAdjudicationRequired() && this.workspaceAvailable()))) return;
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.value !== this.text()) return;
+    this.caret.set(scalarOffsetFromUtf16(input.value, input.selectionStart ?? 0));
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.recoveryAdjudicationRequired() && this.workspaceAvailable()) {
+      // Keep native selection, copy and tab navigation in the read-only field.
+      if ((event.metaKey || event.ctrlKey) && ['s', 'z'].includes(event.key.toLowerCase())) event.preventDefault();
+      return;
+    }
     if (!this.workspaceWritable()) { event.preventDefault(); return; }
     const modifier = event.metaKey || event.ctrlKey;
     if (!modifier) return;
@@ -1022,12 +1363,7 @@ export class LineEditor {
       anchoredRevisionId: this.currentRevisionId(), // binds server-side to the current revision
       range: { start, end },
     };
-    const mutation = this.startManual('annotation-shortcut', 'L1Diplomatic', body);
-    if (!mutation) return;
-    mutation.api.addAnnotation(this.lineId(), body).pipe(this.forManual(mutation.token)).subscribe({
-      next: () => { this.finishManual(mutation.token); this.refresh(); },
-      error: error => this.failManual(mutation.token, error),
-    });
+    this.submitAnnotationShortcut('annotation-shortcut', body);
   }
 
   protected markWordBoundary(): void {
@@ -1040,12 +1376,7 @@ export class LineEditor {
       range: { start: position, end: position },
       description: 'L2 word-division proposal',
     };
-    const mutation = this.startManual('annotation-shortcut', 'L1Diplomatic', body);
-    if (!mutation) return;
-    mutation.api.addAnnotation(this.lineId(), body).pipe(this.forManual(mutation.token)).subscribe({
-      next: () => { this.finishManual(mutation.token); this.refresh(); },
-      error: error => this.failManual(mutation.token, error),
-    });
+    this.submitAnnotationShortcut('annotation-shortcut', body);
   }
 
   protected markLost(): void {
@@ -1057,10 +1388,23 @@ export class LineEditor {
       range: { start: this.caret(), end: this.caret() },
       gapExtent: 'Unknown',
     };
-    const mutation = this.startManual('annotation-lost', 'L1Diplomatic', body);
+    this.submitAnnotationShortcut('annotation-lost', body);
+  }
+
+  private submitAnnotationShortcut(operation: 'annotation-shortcut' | 'annotation-lost',
+    body: { anchoredRevisionId: string | null }): void {
+    const mutation = this.startManual(operation, 'L1Diplomatic', body);
     if (!mutation) return;
     mutation.api.addAnnotation(this.lineId(), body).pipe(this.forManual(mutation.token)).subscribe({
-      next: () => { this.finishManual(mutation.token); this.refresh(); }, error: error => this.failManual(mutation.token, error),
+      next: result => {
+        if (this.annotationAcknowledgementId(result, body.anchoredRevisionId) === null) {
+          this.failManual(mutation.token, { status: 0 });
+          return;
+        }
+        this.finishManual(mutation.token);
+        this.refresh();
+      },
+      error: error => this.failManual(mutation.token, error),
     });
   }
 
@@ -1078,13 +1422,21 @@ export class LineEditor {
     if (!this.mutationAllowed()) return;
     if (!this.isLoadedLine() || !this.dirty() || this.savingRevision() || this.conflict()) return;
     const parent = this.currentRevisionId();
+    const surface = this.surfaceId();
     const submitted = this.text();
-    const write = this.beginWrite();
-    this.pendingSubmission = { text: submitted, parentRevisionId: parent };
-    this.writeDraft(this.text());
-    this.requestApi()?.appendRevision(this.lineId(), 'L1Diplomatic', submitted, this.authorId(), parent ?? undefined, true)
+    const prepared = this.prepareDiplomaticWrite(submitted, parent);
+    if (prepared === null) return;
+    const { write, api } = prepared;
+    api.appendRevision(this.lineId(), 'L1Diplomatic', submitted, this.authorId(), parent ?? undefined, true)
       .pipe(this.forCurrentLine()).subscribe({
-        next: () => {
+        next: result => {
+          const revisionId = result?.revisionId;
+          if (typeof revisionId !== 'string' || !/^rev-[A-Za-z0-9_.:-]{1,63}$/u.test(revisionId)
+            || revisionId === parent || result.surfaceId !== surface || result.layer !== 'L1Diplomatic'
+            || typeof result.merged !== 'boolean' || (parent === null && result.merged)) {
+            this.failWrite(write, { status: 0 });
+            return;
+          }
           this.refresh({ write, submitted });
         },
         error: (error: { status?: number }) => this.failWrite(write, error),
@@ -1094,12 +1446,15 @@ export class LineEditor {
   /** A new parent is usable only after the existing draft is safely reconciled. */
   protected reloadAfterConflict(): void {
     if (!this.workspaceAvailable()) return;
-    if (!this.savingRevision()) this.refresh();
+    if (this.diplomaticUnavailable() && (this.pendingAcknowledged || this.manualWorkflow()?.phase === 'acknowledged')) {
+      this.resumeLine();
+    } else if (!this.savingRevision()) this.refresh();
   }
 
   protected keepDraftAfterCompare(): void {
     if (!this.mutationAllowed()) return;
     if (!this.isLoadedLine() || this.savingRevision() || this.latestUnavailable()) return;
+    if (!this.draftWritePreflight()) return;
     this.draftBaseText = this.payload()?.diplomatic ?? '';
     this.draftBaseRevisionId = this.currentRevisionId();
     this.conflict.set(false);
@@ -1110,6 +1465,7 @@ export class LineEditor {
   protected useLatestSavedText(): void {
     if (!this.mutationAllowed()) return;
     if (!this.isLoadedLine() || this.savingRevision() || this.latestUnavailable()) return;
+    if (!this.draftWritePreflight()) return;
     this.draftBaseText = this.payload()?.diplomatic ?? '';
     this.draftBaseRevisionId = this.currentRevisionId();
     this.text.set(this.draftBaseText);
@@ -1123,8 +1479,51 @@ export class LineEditor {
     return this.currentRevision()?.id ?? null;
   }
 
+  protected onAdvisorySaveEvidence(evidence: AdvisorySaveEvidence): void {
+    if (evidence.phase === 'unsent') {
+      // The child proves this exact token never reached dispatch. Retraction
+      // of that private marker is safe even if the scope is now suspended.
+      const mounted = this.mountedAdvisorySave();
+      if (mounted?.intent.token === evidence.token && (mounted.phase === 'pending' || mounted.phase === 'unknown'))
+        this.mountedAdvisorySave.set(null);
+      return;
+    }
+    const scope = this.draftScope();
+    if (!scope || !this.workspaceAvailable() || !this.isLoadedLine()) return;
+    if (evidence.phase === 'pending') {
+      if (evidence.intent.lineId !== scope.lineId || evidence.intent.body.anchoredRevisionId !== this.currentRevisionId()) return;
+      this.mountedAdvisorySave.set(Object.freeze({
+        scope: Object.freeze(scope), intent: evidence.intent, phase: 'pending', annotationId: null,
+      }));
+      return;
+    }
+    const mounted = this.mountedAdvisorySave();
+    if (!mounted || mounted.phase !== 'pending' || mounted.intent.token !== evidence.token ||
+      !this.sameDraftScope(scope, mounted.scope)) return;
+    this.mountedAdvisorySave.set(Object.freeze({
+      ...mounted, phase: evidence.phase, annotationId: evidence.phase === 'acknowledged' ? evidence.annotationId : null,
+    }));
+  }
+
+  protected unconfirmedAdvisoryIntent(): AdvisorySaveIntent | null {
+    const mounted = this.mountedAdvisorySave();
+    if (mounted?.phase !== 'unknown' || !this.workspaceAvailable() || !this.isLoadedLine()) return null;
+    const scope = this.draftScope();
+    return scope && this.sameDraftScope(scope, mounted.scope) ? mounted.intent : null;
+  }
+
+  private sameDraftScope(a: WorkspaceDraftScope, b: Readonly<WorkspaceDraftScope>): boolean {
+    return a.workspaceNamespace === b.workspaceNamespace && a.accountId === b.accountId &&
+      a.projectId === b.projectId && a.surfaceId === b.surfaceId && a.lineId === b.lineId && a.layer === b.layer;
+  }
+
+  private retainUnresolvedAdvisorySave(): void {
+    const mounted = this.mountedAdvisorySave();
+    if (mounted?.phase === 'pending') this.mountedAdvisorySave.set(Object.freeze({ ...mounted, phase: 'unknown' }));
+  }
+
   protected onProposalSaved(saved: ProposalSavedEvent): void {
-    if (!this.workspaceAvailable()) return;
+    if (!this.workspaceAvailable() || this.recoveryAdjudicationRequired()) return;
     if (!this.isLoadedLine() || saved.lineId !== this.lineId() || saved.sourceRevisionId !== this.currentRevisionId()) return;
     // Existing reconciliation preserves dirty L1 text and refuses to acknowledge an
     // unrelated pending L1 write. The sibling pane can still reload persisted readings.
@@ -1146,7 +1545,9 @@ export class LineEditor {
       this.draftPersistenceStatus.set('Owner-scoped recovery is unavailable. Keep this editor open until your work is saved. Existing ownerless recovery bytes are preserved.');
       return null;
     }
-    const result = this.draftStore.load(scope);
+    this.observedRecoveryScope = { ...scope };
+    const { result, witness } = this.draftStore.loadWithWitness(scope);
+    this.setDraftWitness(witness);
     if (result.status === 'found') {
       this.draftHandle = result.handle;
       const undo = result.snapshot.undo;
@@ -1167,19 +1568,59 @@ export class LineEditor {
       return { text: result.snapshot.draftText, base: result.snapshot.base.text,
         baseRevisionId: result.snapshot.base.revisionId };
     }
-    if (result.status !== 'missing')
+    if (result.status === 'ambiguous' || result.status === 'invalid') {
+      // Do not choose a tip or infer that every retained record is settled.
+      // Navigation remains available because no mounted edit was adopted.
+      this.recoveryAdjudicationRequired.set(true);
+      this.draftPersistenceStatus.set('');
+    } else if (result.status !== 'missing')
       this.draftPersistenceStatus.set('Recovery records need explicit adjudication. Their bytes are preserved; this editor has not adopted them.');
     return null;
   }
 
+  private setDraftWitness(witness: WorkspaceDraftWitness | undefined): void {
+    this.draftWitness = witness;
+    this.draftRecordCount.set(witness ? this.draftStore.witnessRecordCount(witness) : null);
+  }
+
+  private observedDraftChange(): boolean {
+    if (this.draftWitnessChanged) return true;
+    if (this.draftWitness) {
+      const observation = this.draftStore.recheckWitness(this.draftWitness);
+      this.draftWitnessChanged = observation === 'changed';
+      this.draftRecordCount.set(observation === 'same' ? this.draftStore.witnessRecordCount(this.draftWitness) : null);
+    } else {
+      const scope = this.observedRecoveryScope;
+      const current = this.draftScope();
+      if (scope && current && (Object.keys(scope) as (keyof WorkspaceDraftScope)[])
+        .every(key => scope[key] === current[key])) {
+        const { result, witness } = this.draftStore.loadWithWitness(scope);
+        if (result.status === 'missing') this.setDraftWitness(witness);
+        else if (result.status !== 'unavailable') this.draftWitnessChanged = true;
+      }
+    }
+    return this.draftWitnessChanged;
+  }
+
   private writeDraft(text: string): void {
+    if (this.recoveryAdjudicationRequired() || this.draftWitnessChanged) return;
     const scope = this.manualRecovery?.scope ?? this.draftScope();
     const base = this.manualRecovery?.base ?? (this.draftBaseText === null ? null : { text: this.draftBaseText, revisionId: this.draftBaseRevisionId });
     if (!scope || base === null) {
       this.draftPersistenceStatus.set('Recovery could not be persisted with a verified owner and base. Your mounted draft is retained; keep this editor open.');
       return;
     }
-    const result = this.draftStore.save({ schemaVersion: 1, scope,
+    if (!this.draftWitness && this.observedRecoveryScope) {
+      if (this.observedDraftChange()) {
+        if (this.pendingWrite === null && this.manualWorkflow() === null) this.fenceObservedRecovery();
+        return;
+      }
+      if (!this.draftWitness) {
+        this.draftPersistenceStatus.set('Recovery persistence is unavailable. Your mounted draft is retained; keep this editor open until your work is safely saved.');
+        return;
+      }
+    }
+    const snapshot: WorkspaceDraftSnapshot = { schemaVersion: 1, scope,
       base, draftText: text,
       frame: null, undo: { version: 1, kind: 'line-editor-undo', data: this.undoStack().map(entry => ({ ...entry })) },
       geometry: null, readingOrder: null,
@@ -1189,9 +1630,24 @@ export class LineEditor {
           data: { submitted: this.pendingSubmission?.text ?? null,
             parentRevisionId: this.pendingSubmission?.parentRevisionId ?? null, acknowledged: this.pendingAcknowledged } }] : []),
       ],
-    }, this.draftHandle);
+    };
+    const witnessed = this.draftWitness
+      ? this.draftStore.saveWithWitness(snapshot, this.draftWitness, this.draftHandle)
+      : null;
+    const result = witnessed?.result ?? this.draftStore.save(snapshot, this.draftHandle);
+    if (witnessed?.witness) this.setDraftWitness(witnessed.witness);
+    if (witnessed && !result.ok) {
+      if (result.reason === 'journal-witness-changed') {
+        this.draftWitnessChanged = true;
+        this.draftRecordCount.set(null);
+      }
+      else this.observedDraftChange();
+    }
     if (result.ok) { this.draftHandle = result.handle; this.draftPersistenceStatus.set(''); }
-    else this.draftPersistenceStatus.set('Recovery persistence failed. Your mounted draft is retained; any unresolved operation is retained only in this editor. Keep it open until your work is safely saved.');
+    else if (result.reason === 'journal-full' || result.reason === 'record-too-large') {
+      const reason = result.reason === 'journal-full' ? 'Local recovery reached its record or byte limit.' : 'This local recovery record exceeds the byte limit.';
+      this.draftPersistenceStatus.set(reason + ' Your latest draft is retained in this editor. Keep it open until your work is safely saved.');
+    } else this.draftPersistenceStatus.set('Recovery persistence failed. Your mounted draft is retained; any unresolved operation is retained only in this editor. Keep it open until your work is safely saved.');
   }
 
   private clearDraft(): void {
@@ -1202,8 +1658,8 @@ export class LineEditor {
   }
 
   private editorialShortcutAllowed(): boolean {
-    const revisions = this.payload()?.revisions;
-    if (!Array.isArray(revisions)) {
+    const revisions = this.readableRevisions();
+    if (revisions === null) {
       this.editorialHistoryUnavailable.set(true);
       this.manualNotice.set('Editorial history is unavailable. Reload current layers before using this shortcut; no replacement was submitted.');
       return false;
@@ -1231,19 +1687,37 @@ export class LineEditor {
     if (!this.mutationAllowed() || !this.isLoadedLine()) return null;
     const intent = this.access?.capture();
     if (!intent) return null;
+    const lineVersion = this.lineVersion;
+    if (this.observedDraftChange()) {
+      this.fenceObservedRecovery();
+      return null;
+    }
     const scope = this.draftScope();
     if (scope && this.draftBaseText !== null)
       this.manualRecovery = { scope: { ...scope }, base: { text: this.draftBaseText, revisionId: this.draftBaseRevisionId } };
-    const editorial = [...(this.payload()?.revisions ?? [])].reverse().find(revision =>
+    const inventory = this.readableRevisions();
+    const editorial = [...(inventory ?? [])].reverse().find(revision =>
       revision.layer === 'L2Editorial' || revision.layer === 'l2Editorial');
     const token = ++this.manualVersion;
     this.manualWorkflow.set({ token, operation, phase: 'pending', lineId: this.lineId(), surfaceId: this.surfaceId(),
       targetLayer, sourceRevisionId: this.currentRevisionId(), request: this.jsonSnapshot(request), followup: this.jsonSnapshot(followup),
       editorialBase: editorial ? { state: 'known', revisionId: editorial.id, text: editorial.text }
-        : this.payload()?.revisions === undefined ? { state: 'unknown' } : { state: 'known-empty' },
+        : inventory === null ? { state: 'unknown' } : { state: 'known-empty' },
       knownRevisionId: null, knownResultId: null, linkAttempted: false, linkAcknowledged: false });
     this.manualNotice.set('Manual request pending. Its original payload is retained; other writes and navigation are blocked.');
     this.writeDraft(this.text());
+    const journalChanged = this.observedDraftChange();
+    if (journalChanged || !intent.current() || lineVersion !== this.lineVersion) {
+      // The caller has not dispatched. Keep the form and any journal bytes
+      // already appended, but discard the unsent in-memory operation.
+      if (this.manualWorkflow()?.token === token) {
+        this.manualWorkflow.set(null);
+        this.manualRecovery = null;
+        this.manualNotice.set('');
+      }
+      if (journalChanged) this.fenceObservedRecovery();
+      return null;
+    }
     return { token, api: this.api.forWorkspaceRequest(intent), current: intent.current };
   }
 
@@ -1279,8 +1753,30 @@ export class LineEditor {
     if (this.manualWorkflow()?.token !== token) return;
     this.manualWorkflow.set(null); this.manualRecovery = null; this.manualNotice.set(''); this.writeDraft(this.text());
   }
+  private annotationAcknowledgementId(result: unknown, anchor: string | null): string | null {
+    const reply = result as { annotationId?: unknown; anchoredRevisionId?: unknown } | null;
+    const id = reply?.annotationId;
+    const returnedAnchor = reply?.anchoredRevisionId;
+    const anchorMatches = anchor === null
+      ? typeof returnedAnchor === 'string' && /^rev-[A-Za-z0-9_.:-]{1,63}$/u.test(returnedAnchor)
+      : returnedAnchor === anchor;
+    return typeof id === 'string' && /^ann-[A-Za-z0-9_.:-]{1,63}$/u.test(id)
+      && anchorMatches ? id : null;
+  }
+  private confirmEditorialRevision(token: number, result: unknown): string | null {
+    const workflow = this.manualWorkflow();
+    if (!workflow || workflow.token !== token) return null;
+    const reply = result as { revisionId?: unknown; surfaceId?: unknown; layer?: unknown; merged?: unknown } | null;
+    const id = reply?.revisionId;
+    if (typeof id !== 'string' || !/^rev-[A-Za-z0-9_.:-]{1,63}$/u.test(id)
+      || reply?.surfaceId !== workflow.surfaceId || reply.layer !== 'L2Editorial' || reply.merged !== false) {
+      this.failManual(token, { status: 0 });
+      return null;
+    }
+    return id;
+  }
   private hasAcknowledgedEditorial(data: LinePayload, workflow: ManualWorkflow): boolean {
-    return data.line === workflow.lineId && !!workflow.knownRevisionId && (data.revisions ?? []).some(revision =>
+    return data.line === workflow.lineId && !!workflow.knownRevisionId && (readableRevisionInventory(data.revisions) ?? []).some(revision =>
       revision.id === workflow.knownRevisionId && (revision.layer === 'L2Editorial' || revision.layer === 'l2Editorial'));
   }
   private acknowledgeEditorial(token: number, revisionId: string): void {
@@ -1288,14 +1784,45 @@ export class LineEditor {
     if (typeof revisionId !== 'string' || !revisionId) { this.failManual(token, { status: 0 }); return; }
     this.updateManual(token, { phase: 'acknowledged', knownRevisionId: revisionId });
     this.manualNotice.set(`L2 ${revisionId} was acknowledged. Waiting for its current saved parent; do not submit again.`);
+    if (!this.draftWritePreflight()) return;
     this.requestApi()?.lineFresh(this.lineId()).pipe(this.forManual(token)).subscribe({
       next: data => {
         const workflow = this.manualWorkflow();
-        if (!workflow || workflow.token !== token || !this.hasAcknowledgedEditorial(data, workflow)) return;
+        if (!workflow || workflow.token !== token || data.line !== this.lineId()
+          || !this.verifyDiplomaticReading(data) || !this.hasAcknowledgedEditorial(data, workflow)) return;
+        if (!this.draftWritePreflight()) return;
         this.reconcile(data, this.draftBaseText); this.finishManual(token); this.loadAnnotations();
       },
       error: () => { /* An acknowledged write is not undone by a metadata-read failure. */ },
     });
+  }
+
+  private prepareDiplomaticWrite(submitted: string, parent: string | null) {
+    const intent = this.access?.capture();
+    if (!intent) return null;
+    const lineVersion = this.lineVersion;
+    if (this.observedDraftChange()) {
+      this.fenceObservedRecovery();
+      return null;
+    }
+    const write = this.beginWrite();
+    this.pendingSubmission = { text: submitted, parentRevisionId: parent };
+    this.writeDraft(this.text());
+    const journalChanged = this.observedDraftChange();
+    if (journalChanged || !intent.current() || lineVersion !== this.lineVersion) {
+      // This intent is still local. Discard only its pending marker and keep
+      // the mounted submission text for adjudication.
+      if (this.pendingWrite === write) {
+        this.pendingWrite = null;
+        this.pendingSubmission = null;
+        this.pendingAcknowledged = false;
+        this.unconfirmedWrite.set(false);
+        this.savingRevision.set(false);
+      }
+      if (journalChanged) this.fenceObservedRecovery();
+      return null;
+    }
+    return { write, api: this.api.forWorkspaceRequest(intent) };
   }
 
   private beginWrite(): number {
@@ -1333,8 +1860,11 @@ export class LineEditor {
 
   private resetOffsets(): void {
     this.caret.set(0);
-    this.formStart.set(0);
-    this.formEnd.set(0);
+    if (!this.annotationFormDirty() && !this.annotationSourceFenced()) {
+      this.rawStart.set('0'); this.rawEnd.set('0');
+      this.annotationBaseline.update(baseline => ({ ...baseline, start: '0', end: '0' }));
+      this.annotationSourceRevision.set(this.currentRevisionId());
+    }
   }
 
   private reconcile(data: LinePayload, base: string | null, mergePivot?: string): void {
@@ -1345,13 +1875,12 @@ export class LineEditor {
     const result = pivot === null && previousText !== remote
       ? { success: false, text: previousText }
       : mergeText(pivot ?? remote, previousText, remote);
-    this.payload.set(data);
-    this.history.set([...data.history]);
+    this.admitFreshPayload(data);
     this.latestUnavailable.set(false);
     this.conflict.set(!result.success);
     if (result.success) {
       this.draftBaseText = remote;
-      this.draftBaseRevisionId = data.history.at(-1)?.id ?? null;
+      this.draftBaseRevisionId = this.currentRevisionId();
       this.text.set(result.text);
       if (previousSaved !== remote || previousText !== result.text) {
         this.undoStack.set([]);
@@ -1367,20 +1896,22 @@ export class LineEditor {
   }
 
   private refresh(acknowledgement?: { write: number; submitted: string }): void {
-    if (this.manualWorkflow() !== null || this.recoveredUnconfirmedWrites.length > 0) return;
+    if (this.recoveryAdjudicationRequired() || this.manualWorkflow() !== null || this.recoveredUnconfirmedWrites.length > 0) return;
     if (acknowledgement) {
       if (this.pendingWrite !== acknowledgement.write) return;
       this.pendingAcknowledged = true;
       // The submitted value is a transient merge pivot, not an actual loaded
       // ancestor. Keep the recorded base text and revision paired until fresh data.
       this.writeDraft(this.text());
+      if (!this.draftWritePreflight()) return;
     } else if (this.pendingWrite !== null) return;
     const request = ++this.refreshVersion;
     this.requestApi()?.lineFresh(this.lineId()).pipe(this.forCurrentLine()).subscribe({
       next: data => {
-        if (data.line !== this.lineId() || request !== this.refreshVersion) return;
+        if (data.line !== this.lineId() || request !== this.refreshVersion || !this.verifyDiplomaticReading(data)) return;
+        if (!this.draftWritePreflight()) return;
         this.reconcile(data, this.draftBaseText, acknowledgement?.submitted);
-        if (this.editorialHistoryUnavailable() && Array.isArray(data.revisions)) {
+        if (this.editorialHistoryUnavailable() && readableRevisionInventory(data.revisions) !== null) {
           this.editorialHistoryUnavailable.set(false); this.manualNotice.set('');
         }
         if (acknowledgement) this.endWrite(acknowledgement.write);
@@ -1389,6 +1920,7 @@ export class LineEditor {
       error: () => {
         if (request !== this.refreshVersion) return;
         if (acknowledgement) {
+          if (!this.draftWritePreflight()) return;
           this.endWrite(acknowledgement.write);
           this.conflict.set(true);
           this.latestUnavailable.set(true);

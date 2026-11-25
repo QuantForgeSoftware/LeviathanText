@@ -18,7 +18,7 @@ public sealed class TranscriptionService(IProjectStore store)
     {
         var (foundProject, surface, line) = FindLine(project, lineId);
 
-        var current = CurrentRevision(surface, lineId, layer, line);
+        var current = CurrentRevision(foundProject, surface, lineId, layer, line);
         if (parentRevisionId is { } requested && (current is null || requested != current.Id))
             throw new LeviathanException(new LeviathanError
             {
@@ -72,7 +72,7 @@ public sealed class TranscriptionService(IProjectStore store)
         {
             var stored = store.LoadProject(project.Id) ?? project;
             var (foundProject, surface, line) = FindLine(stored, lineId);
-            var current = CurrentRevision(surface, lineId, layer, line);
+            var current = CurrentRevision(foundProject, surface, lineId, layer, line);
             var effectiveText = text;
             var effectiveParent = current?.Id;
             bool merged = false;
@@ -80,7 +80,7 @@ public sealed class TranscriptionService(IProjectStore store)
             TextRevision? baseRevision = null;
             if (parentRevisionId is { } requested)
             {
-                baseRevision = FindMergeBase(surface, current, lineId, layer, requested);
+                baseRevision = FindMergeBase(foundProject, surface, current, lineId, layer, requested);
                 if (baseRevision is null)
                     throw Conflict(lineId, requested, current?.Id, "The base revision is not in this line's history.");
             }
@@ -160,19 +160,26 @@ public sealed class TranscriptionService(IProjectStore store)
 
     private static string Clip(string text) => text.Length <= 200 ? text : text[..200];
 
-    private static TextRevision? FindMergeBase(NativeSurface surface, TextRevision? current,
+    private static TextRevision? FindMergeBase(NativeProject project, NativeSurface surface, TextRevision? current,
         EntityId lineId, TextLayer layer, EntityId requested)
     {
         if (current is null || current.ScopeId != lineId || current.Layer != layer)
             return null;
         if (current.Id == requested) return current;
 
-        var revisions = surface.Revisions.ToDictionary(r => r.Id);
+        var revisions = surface.Revisions.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.ToArray());
+        var counts = project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions)
+            .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Count());
+        if (counts.TryGetValue(requested, out var requestedCount) && requestedCount > 1)
+            throw InvalidTarget(requested, "The requested revision identity is ambiguous; no transcription was saved.");
         var visited = new HashSet<EntityId> { current.Id };
         while (current.ParentRevisionId is { } parent && visited.Add(parent)
-            && revisions.TryGetValue(parent, out var ancestor)
-            && ancestor.ScopeId == lineId && ancestor.Layer == layer)
+            && revisions.TryGetValue(parent, out var matches))
         {
+            if (matches.Length != 1 || counts[parent] != 1)
+                throw InvalidTarget(parent, "Revision ancestry contains an ambiguous identity; no transcription was saved.");
+            var ancestor = matches[0];
+            if (ancestor.ScopeId != lineId || ancestor.Layer != layer) break;
             if (ancestor.Id == requested) return ancestor;
             current = ancestor;
         }
@@ -193,12 +200,54 @@ public sealed class TranscriptionService(IProjectStore store)
             Message = message,
         });
 
-    public IReadOnlyList<TextRevision> RevisionHistory(NativeProject project, EntityId lineId, TextLayer layer) =>
-        project.Objects.SelectMany(o => o.Surfaces)
-            .SelectMany(s => s.Revisions)
-            .Where(r => r.ScopeId == lineId && r.Layer == layer)
-            .OrderBy(r => r.CreatedAt)
-            .ToList();
+    public (NativeSurface Surface, NativeLine Line, TextRevision? Diplomatic, IReadOnlyList<TextRevision> Revisions)
+        ReadLine(NativeProject project, EntityId lineId)
+    {
+        var (_, surface, line) = FindLine(project, lineId);
+        var current = CurrentRevision(project, surface, lineId, TextLayer.L1Diplomatic, line);
+        var revisions = surface.Revisions.Where(revision => revision.ScopeId == lineId)
+            .OrderBy(revision => revision.CreatedAt).ToList();
+        return (surface, line, current, revisions);
+    }
+
+    internal void RequireCsvDiplomaticSource(
+        NativeProject project, EntityId lineId, EntityId? expected, string? suppliedSurface)
+    {
+        var (_, surface, line) = FindLine(project, lineId);
+        var current = CurrentRevision(project, surface, lineId, TextLayer.L1Diplomatic, line);
+        if (current?.Id != expected || expected is null && surface.Revisions.Any(revision =>
+                revision.ScopeId == lineId && revision.Layer == TextLayer.L1Diplomatic))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.RevisionConflict,
+                Scope = lineId.ToString(),
+                RemedyHint = RemedyHint.RebaseRevision,
+                Message = "The CSV source revision does not match the line's current diplomatic state.",
+            });
+        if (expected is not null && !string.IsNullOrWhiteSpace(suppliedSurface))
+            RequireCsvSurface(surface.Id, suppliedSurface);
+    }
+
+    internal static void RequireCsvSurface(NativeProject project, EntityId lineId, string? suppliedSurface)
+    {
+        if (!string.IsNullOrWhiteSpace(suppliedSurface))
+            RequireCsvSurface(FindLine(project, lineId).Surface.Id, suppliedSurface);
+    }
+
+    private static void RequireCsvSurface(EntityId actual, string supplied)
+    {
+        if (!EntityId.TryParse(supplied.Trim(), EntityKind.Surface, out var expected))
+            throw new FormatException("invalid surface_id");
+        if (actual != expected)
+            throw new FormatException("CSV surface_id does not match the line's surface.");
+    }
+
+    public IReadOnlyList<TextRevision> RevisionHistory(NativeProject project, EntityId lineId, TextLayer layer)
+    {
+        var (_, surface, _) = FindLine(project, lineId);
+        return surface.Revisions.Where(revision => revision.ScopeId == lineId && revision.Layer == layer)
+            .OrderBy(revision => revision.CreatedAt).ToList();
+    }
 
     /// <summary>Every revision of a line across layers, oldest first (audit/display).</summary>
     public IReadOnlyList<TextRevision> AllRevisions(NativeProject project, EntityId lineId)
@@ -227,6 +276,10 @@ public sealed class TranscriptionService(IProjectStore store)
                 Scope = annotationId.ToString(),
                 Message = "A reviewer identity is required.",
             });
+
+        if (project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Annotations)
+            .Count(annotation => annotation.Id == annotationId) > 1)
+            throw InvalidTarget(annotationId, "The annotation identity is ambiguous; no retraction was recorded.");
 
         foreach (var obj in project.Objects)
             foreach (var surface in obj.Surfaces)
@@ -269,11 +322,15 @@ public sealed class TranscriptionService(IProjectStore store)
     {
         var (foundProject, surface, line) = FindLine(project, lineId);
 
+        if (project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Annotations)
+            .Any(existing => existing.Id == annotation.Id))
+            throw InvalidTarget(annotation.Id, "The annotation identity is already retained; no annotation was added.");
+
         // Bind empty anchors to the current revision; reject stale anchors loudly.
         var anchor = annotation.AnchoredRevisionId;
         if (anchor == default)
         {
-            var current = CurrentRevision(surface, lineId, TextLayer.L1Diplomatic, line)
+            var current = CurrentRevision(foundProject, surface, lineId, TextLayer.L1Diplomatic, line)
                 ?? throw new LeviathanException(new LeviathanError
                 {
                     Code = ErrorCode.StaleAnnotationAnchor,
@@ -284,7 +341,7 @@ public sealed class TranscriptionService(IProjectStore store)
         }
         else
         {
-            var current = CurrentRevision(surface, lineId, TextLayer.L1Diplomatic, line);
+            var current = CurrentRevision(foundProject, surface, lineId, TextLayer.L1Diplomatic, line);
             if (current is null || anchor != current.Id)
                 throw new LeviathanException(new LeviathanError
                 {
@@ -359,6 +416,9 @@ public sealed class TranscriptionService(IProjectStore store)
                     Scope = annotation.Id.ToString(),
                     Message = "An abbreviation must link both ExpansionRevisionId and ExpansionRange.",
                 });
+            if (project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions)
+                .Count(revision => revision.Id == expansionRevisionId) > 1)
+                throw InvalidTarget(expansionRevisionId, "The expansion revision identity is ambiguous; no annotation was added.");
             var expansionRevision = surface.Revisions.FirstOrDefault(r =>
                 r.Id == expansionRevisionId && r.ScopeId == lineId && r.Layer == TextLayer.L2Editorial);
             if (expansionRevision is null)
@@ -423,25 +483,38 @@ public sealed class TranscriptionService(IProjectStore store)
         return (foundProject, surface, annotation);
     }
 
-    private static TextRevision? CurrentRevision(NativeSurface surface, EntityId lineId, TextLayer layer, NativeLine line) =>
-        layer switch
+    private static TextRevision? CurrentRevision(NativeProject project, NativeSurface surface,
+        EntityId lineId, TextLayer layer, NativeLine line)
+    {
+        TextRevision? current;
+        if (layer == TextLayer.L1Diplomatic)
         {
-            TextLayer.L1Diplomatic => line.DiplomaticRevisionId is { } id
-                ? surface.Revisions.FirstOrDefault(r => r.Id == id)
-                : null,
-            _ => surface.Revisions
-                .Where(r => r.ScopeId == lineId && r.Layer == layer)
-                .OrderBy(r => r.CreatedAt)
-                .LastOrDefault(),
-        };
+            if (line.DiplomaticRevisionId is not { } id) return null;
+            current = surface.Revisions.FirstOrDefault(revision => revision.Id == id);
+            if (current is null)
+                throw InvalidTarget(id, "The named diplomatic revision is missing; no transcription was saved.");
+        }
+        else current = surface.Revisions.Where(revision => revision.ScopeId == lineId && revision.Layer == layer)
+            .OrderBy(revision => revision.CreatedAt).LastOrDefault();
+        if (current is not null && (current.ScopeId != lineId || current.Layer != layer
+            || project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions)
+                .Count(revision => revision.Id == current.Id) != 1))
+            throw InvalidTarget(current.Id, "The current revision is ambiguous or belongs to another line/layer; no transcription was saved.");
+        return current;
+    }
 
     private static (NativeProject Project, NativeSurface Surface, NativeLine Line) FindLine(NativeProject project, EntityId lineId)
     {
-        foreach (var obj in project.Objects)
-            foreach (var surface in obj.Surfaces)
-                foreach (var line in surface.Lines)
-                    if (line.Id == lineId)
-                        return (project, surface, line);
+        var matches = project.Objects.SelectMany(obj => obj.Surfaces)
+            .SelectMany(surface => surface.Lines.Where(line => line.Id == lineId).Select(line => (Surface: surface, Line: line)))
+            .Take(2).ToArray();
+        if (matches.Length > 1)
+            throw InvalidTarget(lineId, "The line identity is ambiguous; no transcription was saved.");
+        if (matches.Length == 1)
+        {
+            RequireUniqueSurface(project, matches[0].Surface.Id);
+            return (project, matches[0].Surface, matches[0].Line);
+        }
 
         throw new LeviathanException(new LeviathanError
         {
@@ -451,11 +524,26 @@ public sealed class TranscriptionService(IProjectStore store)
         });
     }
 
-    private static NativeProject WithSurface(NativeProject project, NativeSurface surface) =>
-        project with
+    private static void RequireUniqueSurface(NativeProject project, EntityId surfaceId)
+    {
+        if (project.Objects.SelectMany(obj => obj.Surfaces).Count(surface => surface.Id == surfaceId) != 1)
+            throw InvalidTarget(surfaceId, "The surface identity is missing or ambiguous; no native evidence was changed.");
+    }
+
+    private static LeviathanException InvalidTarget(EntityId id, string message) => new(new LeviathanError
+    {
+        Code = ErrorCode.StageContractViolation, Scope = id.ToString(), Message = message,
+        Details = new Dictionary<string, string> { ["reason"] = "ambiguous-transcription-target" },
+    });
+
+    private static NativeProject WithSurface(NativeProject project, NativeSurface surface)
+    {
+        RequireUniqueSurface(project, surface.Id);
+        return project with
         {
             Objects = [.. project.Objects.Select(o => o.Surfaces.Any(s => s.Id == surface.Id)
                 ? o with { Surfaces = [.. o.Surfaces.Select(s => s.Id == surface.Id ? surface : s)] }
                 : o)],
         };
+    }
 }

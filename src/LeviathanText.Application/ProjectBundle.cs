@@ -18,6 +18,9 @@ public static class ProjectBundle
 {
     public sealed record Result(string Path, int FileCount, long SizeBytes);
 
+    private sealed record PositionedOmission(string Format, string Member, ErrorCode Code,
+        IReadOnlyList<EntityId> LineIds, IReadOnlyList<EntityId> RegionIds);
+
     public static Result Export(NativeProject project, string targetZipPath, bool includeImages = false)
     {
         ArgumentNullException.ThrowIfNull(project);
@@ -32,7 +35,8 @@ public static class ProjectBundle
         if (File.Exists(destination))
         {
             var canonicalDestination = CanonicalPath(destination);
-            if (project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(surface => surface.Captures)
+            if (NativeTraversalInventory.Read(project.Objects).SelectMany(obj => NativeTraversalInventory.Read(obj.Surfaces))
+                .SelectMany(surface => NativeTraversalInventory.Read(surface.Captures))
                 .Any(capture => File.Exists(capture.ImageLocation)
                     && string.Equals(CanonicalPath(capture.ImageLocation), canonicalDestination, pathComparison)))
                 throw new IOException("Bundle destination is a source capture; choose a different path.");
@@ -69,7 +73,21 @@ public static class ProjectBundle
         using var stream = File.Create(targetZipPath);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
         var files = new List<string>();
-        var surfaces = project.Objects.SelectMany(o => o.Surfaces).ToList();
+        var objects = NativeTraversalInventory.Read(project.Objects);
+        var surfaces = objects.SelectMany(obj => NativeTraversalInventory.Read(obj.Surfaces)).ToList();
+        var objectAndSurfaceInventoriesComplete = NativeTraversalInventory.Complete(project.Objects)
+            && objects.All(obj => NativeTraversalInventory.Complete(obj.Surfaces));
+        var traversalComplete = objectAndSurfaceInventoriesComplete
+            && surfaces.All(surface => NativeTraversalInventory.Complete(surface.Captures)
+                && NativeTraversalInventory.Complete(surface.Regions) && NativeTraversalInventory.Complete(surface.Lines));
+        var integrity = ProjectIntegrity.Audit(project);
+        string[] fieldCodes = ["invalid-region-geometry-container", "invalid-region-language-container", "invalid-region-tag-container",
+            "invalid-line-geometry-container", "invalid-line-language-container", "invalid-line-tag-container"];
+        string[] rescueCodes = ["invalid-object-container", "invalid-surface-container", "invalid-capture-container",
+            "invalid-region-container", "invalid-line-container", "invalid-fragment-container",
+            "invalid-attachment-container", "invalid-fragment-surface-container", "invalid-fragment-fields",
+            ProjectIntegrity.InvalidCaptureFrame, ProjectIntegrity.InvalidCaptureChecksum,
+            ProjectIntegrity.InvalidRevisionText, ProjectIntegrity.InvalidRevisionAuthor];
 
         void Add(string name, string content)
         {
@@ -87,25 +105,65 @@ public static class ProjectBundle
             files.Add(name);
         }
 
-        // Persisted legacy identity ambiguity must not select a first image/surface
-        // or create duplicate ZIP paths. Keep native recovery possible without
-        // invoking any convenience exporter or opening image payloads.
-        var ambiguities = surfaces.GroupBy(surface => surface.Id).Where(group => group.Count() > 1)
+        // Keep native recovery available when persisted identity ambiguity or
+        // malformed revision, annotation or review history makes convenience exports unsafe.
+        var reasons = surfaces.GroupBy(surface => surface.Id).Where(group => group.Count() > 1)
             .Select(group => new { kind = "surface-id", id = group.Key.ToString(), count = group.Count() })
-            .Concat(surfaces.SelectMany(surface => surface.Captures).GroupBy(capture => capture.Id)
+            .Concat(surfaces.SelectMany(surface => NativeTraversalInventory.Read(surface.Captures)).GroupBy(capture => capture.Id)
                 .Where(group => group.Count() > 1)
                 .Select(group => new { kind = "capture-id", id = group.Key.ToString(), count = group.Count() }))
+            .Concat(surfaces.SelectMany(surface => NativeTraversalInventory.Read(surface.Revisions)
+                .GroupBy(revision => revision.Id)
+                .Where(group => group.Count() > 1)
+                .Select(group => new { kind = "revision-id", id = group.Key.ToString(), count = group.Count() })))
+            .Concat(surfaces.SelectMany(surface => NativeTraversalInventory.Read(surface.Lines)
+                .GroupBy(line => line.Id)
+                .Where(group => group.Count() > 1)
+                .Select(group => new { kind = "line-id", id = group.Key.ToString(), count = group.Count() })))
+            .Concat(surfaces.Select(surface => new
+            {
+                kind = "invalid-annotation-container",
+                id = surface.Id.ToString(),
+                count = surface.Annotations?.Count(annotation => annotation is null) ?? 1,
+            }).Where(reason => reason.count > 0))
+            .Concat(surfaces.Select(surface => new
+            {
+                kind = ProjectIntegrity.InvalidRetractionContainer,
+                id = surface.Id.ToString(),
+                count = surface.AnnotationRetractions?.Count(retraction => retraction is null) ?? 1,
+            }).Where(reason => reason.count > 0))
+            .Concat(surfaces.Select(surface => new
+            {
+                kind = ProjectIntegrity.InvalidReviewContainer,
+                id = surface.Id.ToString(),
+                count = surface.ReviewDecisions?.Count(review => review is null) ?? 1,
+            }).Where(reason => reason.count > 0))
+            .Concat(surfaces.Select(surface => new
+            {
+                kind = ProjectIntegrity.InvalidRevisionContainer,
+                id = surface.Id.ToString(),
+                count = surface.Revisions?.Count(revision => revision is null) ?? 1,
+            }).Where(reason => reason.count > 0))
+            .Concat(integrity.Where(issue => rescueCodes.Contains(issue.Code) || fieldCodes.Contains(issue.Code))
+                .Select(issue => new { kind = issue.Code, id = issue.Scope, count = 1 }))
             .OrderBy(reason => reason.kind, StringComparer.Ordinal).ThenBy(reason => reason.id, StringComparer.Ordinal)
             .ToArray();
-        if (ambiguities.Length > 0)
+        if (reasons.Length > 0)
         {
+            var invalidNativeValues = reasons.Any(reason => reason.kind is "invalid-annotation-container"
+                or ProjectIntegrity.InvalidRetractionContainer or ProjectIntegrity.InvalidReviewContainer
+                or ProjectIntegrity.InvalidRevisionContainer || rescueCodes.Contains(reason.kind) || fieldCodes.Contains(reason.kind));
             Add("project.json", NativeJson.Save(project));
-            Add("integrity.json", ProjectIntegrity.ToJson(ProjectIntegrity.Audit(project)));
+            Add("integrity.json", ProjectIntegrity.ToJson(integrity));
             Add("exports-omitted.json", JsonSerializer.Serialize(new
             {
-                schema = "leviathan.bundle-omissions.v1", reasons = ambiguities,
-                omitted = "All convenience exports and image payloads are omitted because surface/capture identity is ambiguous.",
-                native = "project.json retains the complete supplied native project; resolve ambiguity explicitly on a copy.",
+                schema = "leviathan.bundle-omissions.v1", reasons,
+                omitted = invalidNativeValues
+                    ? "All convenience exports and image payloads are omitted. See the recorded reasons for this native rescue export."
+                    : "All convenience exports and image payloads are omitted because surface, capture, line, or revision identity is ambiguous.",
+                native = invalidNativeValues
+                    ? "project.json retains the complete supplied native project for review on a copy."
+                    : "project.json retains the complete supplied native project; resolve ambiguity explicitly on a copy.",
             }, new JsonSerializerOptions { WriteIndented = true }));
             Add("manifest.json", JsonSerializer.Serialize(new
             {
@@ -114,9 +172,11 @@ public static class ProjectBundle
                 project = new { id = project.Id.ToString(), name = project.Name },
                 surfaces = surfaces.Select(surface => new
                 {
-                    id = surface.Id.ToString(), kind = surface.Kind, captures = surface.Captures.Count,
-                    regions = surface.Regions.Count, lines = surface.Lines.Count,
-                    revisions = surface.Revisions.Count, annotations = surface.Annotations.Count,
+                    id = surface.Id.ToString(), kind = surface.Kind,
+                    captures = NativeTraversalInventory.Complete(surface.Captures) ? surface.Captures.Count : (int?)null,
+                    regions = NativeTraversalInventory.Complete(surface.Regions) ? surface.Regions.Count : (int?)null,
+                    lines = NativeTraversalInventory.Complete(surface.Lines) ? surface.Lines.Count : (int?)null,
+                    revisions = surface.Revisions?.Count, annotations = surface.Annotations?.Count,
                 }),
                 files, imageFilesRequested = includeImages, imageFilesIncluded = 0,
                 transcriptionProfile = new { id = Core.Unicode.GreekTextProfile.ProfileId, version = Core.Unicode.GreekTextProfile.Version },
@@ -125,13 +185,35 @@ public static class ProjectBundle
                     l0 = "raw model output; never an edition", l1 = "diplomatic transcription (visible text)",
                     l2 = "editorial reading/accepted proposals",
                 },
-                exportMode = "native-rescue", exportReasons = ambiguities,
-                note = "Only native project, integrity and omission records are included. No image payloads were opened; " +
-                    "derived exports require explicit identity repair on a copy. This ZIP is not a SQLite restore snapshot.",
+                archivalInventoryComplete = NativeTraversalInventory.Complete(project.Objects) && objects.All(obj => NativeTraversalInventory.Complete(obj.Fragments)
+                    && NativeTraversalInventory.Complete(obj.Attachments)
+                    && NativeTraversalInventory.Read(obj.Fragments).All(fragment =>
+                        fragment.SurfaceIds is not null && fragment.ExternalRefs is not null && fragment.Metadata is not null)),
+                objectInventories = objects.Select(obj => new
+                {
+                    id = obj.Id.ToString(),
+                    fragments = NativeTraversalInventory.Complete(obj.Fragments) ? obj.Fragments.Count : (int?)null,
+                    attachments = NativeTraversalInventory.Complete(obj.Attachments) ? obj.Attachments.Count : (int?)null,
+                    fragmentSurfaceReferences = NativeTraversalInventory.Read(obj.Fragments).Select(fragment => new
+                    {
+                        id = fragment.Id.ToString(), count = fragment.SurfaceIds?.Count,
+                    }),
+                }),
+                fieldContainersComplete = objectAndSurfaceInventoriesComplete
+                    && surfaces.All(surface => NativeTraversalInventory.Complete(surface.Regions)
+                        && NativeTraversalInventory.Complete(surface.Lines))
+                    && !integrity.Any(issue => fieldCodes.Contains(issue.Code)),
+                traversalComplete,
+                exportMode = "native-rescue", exportReasons = reasons,
+                note = invalidNativeValues
+                    ? "Only native project, integrity and omission records are included. This ZIP is not a SQLite restore snapshot."
+                    : "Only native project, integrity and omission records are included. No image payloads were opened; " +
+                        "derived exports require explicit identity repair on a copy. This ZIP is not a SQLite restore snapshot.",
             }, new JsonSerializerOptions { WriteIndented = true }));
             return files.Count;
         }
 
+        var declaredFrames = PositionedExportFrames.Declared(project);
         var renderedPdfs = new HashSet<EntityId>();
         void AddPdf(NativeSurface surface, byte[]? imageBytes)
         {
@@ -139,7 +221,7 @@ public static class ProjectBundle
             try
             {
                 rendered = interchange.ExportSearchablePdf(project, surface.Id,
-                    includeCaptureImage: imageBytes is not null, captureBytes: imageBytes);
+                    includeCaptureImage: imageBytes is not null, captureBytes: imageBytes, declaredFrames: declaredFrames);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -205,7 +287,7 @@ public static class ProjectBundle
         Add("crosswalk.csv", ProvenanceCrosswalk.ToCsv(ProvenanceCrosswalk.Build(project)));
         Add("line-crosswalk.csv", ProvenanceCrosswalk.ToLineCsv(ProvenanceCrosswalk.BuildLines(project)));
         Add("fragment-crosswalk.csv", ProvenanceCrosswalk.ToFragmentCsv(ProvenanceCrosswalk.BuildFragments(project)));
-        Add("integrity.json", ProjectIntegrity.ToJson(ProjectIntegrity.Audit(project)));
+        Add("integrity.json", ProjectIntegrity.ToJson(integrity));
         Add("overlap.json", CorpusOverlap.ToJson(CorpusOverlap.Audit(project)));
         var projectEdition = EditionHtml.ExportProject(project, project.Name, surface =>
         {
@@ -234,9 +316,32 @@ public static class ProjectBundle
             Add($"{prefix}/edition-loss.txt", edition.Report.ToString());
             if (surface.Captures.Count > 0)
             {
-                Add($"{prefix}/alto.xml", AltoXml.Export(surface, surface.Captures[0], surface.Revisions));
-                Add($"{prefix}/hocr.html", HocrFormat.Export(surface, surface.Captures[0], surface.Revisions));
-                Add($"{prefix}/abbyy.xml", AbbyyXml.Export(surface, surface.Captures[0], surface.Revisions));
+                var capture = surface.Captures[0];
+                var omissions = new List<PositionedOmission>();
+                AddPositioned(PositionedMarkupFormat.Alto, "alto.xml", AltoXml.Export);
+                AddPositioned(PositionedMarkupFormat.Hocr, "hocr.html", HocrFormat.Export);
+                AddPositioned(PositionedMarkupFormat.Abbyy, "abbyy.xml", AbbyyXml.Export);
+                if (omissions.Count > 0)
+                    Add($"{prefix}/positioned-exports-omitted.json", ContractJson.ToJson(new
+                    {
+                        schema = "leviathan.bundle-positioned-omissions.v1",
+                        surfaceId = surface.Id,
+                        captureId = capture.Id,
+                        sourceFrameRef = capture.Frame.ImageRef,
+                        omissions,
+                    }));
+
+                void AddPositioned(PositionedMarkupFormat format, string filename,
+                    Func<NativeSurface, NativeCapture, IReadOnlyList<TextRevision>, string> serialize)
+                {
+                    var member = $"{prefix}/{filename}";
+                    var incompatible = PositionedExportFrames.Inspect(surface, capture, format, declaredFrames);
+                    if (incompatible.HasAny)
+                        omissions.Add(new PositionedOmission(PositionedExportFrames.FormatName(format), member,
+                            ErrorCode.FrameUnregistered, incompatible.LineIds, incompatible.RegionIds));
+                    else
+                        Add(member, serialize(surface, capture, surface.Revisions));
+                }
             }
         }
 

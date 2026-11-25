@@ -51,11 +51,11 @@ public static class MigrationImport
                     }
                     case "tei-epidoc":
                     {
-                        var image = ResolveImage(path);
+                        var (image, skipNote) = ResolveImage(path);
                         if (image is null)
                         {
                             rows.Add(new Row(document.RelativePath, document.Kind, "skipped", null, null,
-                                "no local image with the record stem"));
+                                skipNote));
                             break;
                         }
                         var (imported, notes, _) = interchange.ImportTei(project, path, image);
@@ -69,11 +69,11 @@ public static class MigrationImport
                     case "hocr":
                     case "abbyy-xml":
                     {
-                        var image = ResolveImage(path);
+                        var (image, skipNote) = ResolveImage(path);
                         if (image is null)
                         {
                             rows.Add(new Row(document.RelativePath, document.Kind, "skipped", null, null,
-                                "no local image with the record stem"));
+                                skipNote));
                             break;
                         }
                         var (imported, unsupported) = interchange.ImportLegacyLayout(project, path, image,
@@ -118,7 +118,7 @@ public static class MigrationImport
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => $"{group.Key}={group.Count()}"));
 
-    private static string? ResolveImage(string documentPath)
+    private static (string? Path, string SkipNote) ResolveImage(string documentPath)
     {
         var directory = Path.GetDirectoryName(documentPath)!;
         var stem = Path.GetFileNameWithoutExtension(documentPath);
@@ -129,7 +129,15 @@ public static class MigrationImport
             candidates.Add(Path.Combine(directory, "images", stem + extension));
             candidates.Add(Path.Combine(Path.GetDirectoryName(directory)!, "images", stem + extension));
         }
-        return candidates.FirstOrDefault(File.Exists);
+        string? match = null;
+        foreach (var candidate in candidates.Where(File.Exists))
+        {
+            var fullPath = Path.GetFullPath(candidate);
+            if (match is not null && !string.Equals(fullPath, match, StringComparison.Ordinal))
+                return (null, "multiple local images with the record stem");
+            match = fullPath;
+        }
+        return match is null ? (null, "no local image with the record stem") : (match, "");
     }
 
     private static string Quote(string value) =>

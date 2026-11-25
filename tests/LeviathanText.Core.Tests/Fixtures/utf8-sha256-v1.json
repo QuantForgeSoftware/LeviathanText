@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "encoding": "Default UTF8 replacement: one U+FFFD for each unpaired UTF16 surrogate; adjacent valid pair combines; no normalization",
+  "vectors": [
+    {
+      "name": "empty",
+      "patternUnits": [],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 0,
+      "utf8Bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "largeWorkload": false,
+      "expectedUtf8Hex": ""
+    },
+    {
+      "name": "ascii",
+      "patternUnits": [
+        103,
+        101,
+        110,
+        101,
+        114,
+        97,
+        116,
+        101,
+        100,
+        32,
+        116,
+        101,
+        120,
+        116
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 14,
+      "utf8Bytes": 14,
+      "sha256": "22c01a0519b8c601541da354edcba99fd8527a689fb0335065c4cc55e5b54a79",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "67656e6572617465642074657874"
+    },
+    {
+      "name": "greek-nfc",
+      "patternUnits": [
+        7940,
+        957,
+        952,
+        961,
+        969,
+        960,
+        959,
+        962,
+        32,
+        955,
+        972,
+        947,
+        959,
+        962
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 14,
+      "utf8Bytes": 28,
+      "sha256": "3b1482f0840f1b56ea66185576665d115955daf348c80febf6b9ac05e38b80f6",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "e1bc84cebdceb8cf81cf89cf80cebfcf8220cebbcf8cceb3cebfcf82"
+    },
+    {
+      "name": "greek-nfd",
+      "patternUnits": [
+        945,
+        787,
+        769,
+        957,
+        952,
+        961,
+        969,
+        960,
+        959,
+        962,
+        32,
+        955,
+        959,
+        769,
+        947,
+        959,
+        962
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 17,
+      "utf8Bytes": 33,
+      "sha256": "8834e39fc5018e11db25102945e7bfae247d7e7ff15c680c95029f3ad301f6ac",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "ceb1cc93cc81cebdceb8cf81cf89cf80cebfcf8220cebbcebfcc81ceb3cebfcf82"
+    },
+    {
+      "name": "astral",
+      "patternUnits": [
+        945,
+        55357,
+        56832,
+        969
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 4,
+      "utf8Bytes": 8,
+      "sha256": "dd8c18b6189638b79e1103bf2cee7e32ecc4bca4f4fedb24233ca7d594b7c598",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "ceb1f09f9880cf89"
+    },
+    {
+      "name": "controls",
+      "patternUnits": [
+        0,
+        13,
+        10,
+        9,
+        32,
+        945,
+        32
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 7,
+      "utf8Bytes": 8,
+      "sha256": "465e24852b2d9263ac7dfaacd7e0fdba234f20e4a3daa3e9a9c4ac492897a93f",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "000d0a0920ceb120"
+    },
+    {
+      "name": "ascii-1023",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [],
+      "utf16Units": 1023,
+      "utf8Bytes": 1023,
+      "sha256": "bc21b2851f3c650542fbce4c20c876064383e1c8ea1a5a385cea362df74e7f40",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-1023",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 1023,
+      "suffixUnits": [],
+      "utf16Units": 1023,
+      "utf8Bytes": 2046,
+      "sha256": "da10f89ce834116b6a98b269013c99c58525e0399c589e54497ad00c2ee670a8",
+      "largeWorkload": false
+    },
+    {
+      "name": "ascii-1024",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [],
+      "utf16Units": 1024,
+      "utf8Bytes": 1024,
+      "sha256": "2edc986847e209b4016e141a6dc8716d3207350f416969382d431539bf292e4a",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-1024",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 1024,
+      "suffixUnits": [],
+      "utf16Units": 1024,
+      "utf8Bytes": 2048,
+      "sha256": "01d1f9204317373259196c82fce57c27f57abf64da2472be878ba5a7a20c8c9c",
+      "largeWorkload": false
+    },
+    {
+      "name": "ascii-1025",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [],
+      "utf16Units": 1025,
+      "utf8Bytes": 1025,
+      "sha256": "4a82297889eb505cf6b5cbdf69977afab4632d6557539782f657bd7dc78091a5",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-1025",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 1025,
+      "suffixUnits": [],
+      "utf16Units": 1025,
+      "utf8Bytes": 2050,
+      "sha256": "0f32c9553ebcbbb1314bb7693aae2aba053883a74e4dd8b3fecc38db248a8d1e",
+      "largeWorkload": false
+    },
+    {
+      "name": "ascii-2047",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 2047,
+      "suffixUnits": [],
+      "utf16Units": 2047,
+      "utf8Bytes": 2047,
+      "sha256": "5d8098602265204dabadbc3cc14431446432926ca242f6f5699b106c51c40725",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-2047",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 2047,
+      "suffixUnits": [],
+      "utf16Units": 2047,
+      "utf8Bytes": 4094,
+      "sha256": "eaac0a5d2a4a9249d4274ed8e0ac1b0a057cd53c8329b89863274bbdf6bd01a8",
+      "largeWorkload": false
+    },
+    {
+      "name": "ascii-2048",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 2048,
+      "suffixUnits": [],
+      "utf16Units": 2048,
+      "utf8Bytes": 2048,
+      "sha256": "b2a3a502fdfc34f4e3edfa94b7f3109cd972d87a4fec63ab21a6673379ccf7ad",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-2048",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 2048,
+      "suffixUnits": [],
+      "utf16Units": 2048,
+      "utf8Bytes": 4096,
+      "sha256": "a6cab6bd0d3cfcb1eb3e33093c3f3c47ebaade5b7ff5782d5389be1988ebda2f",
+      "largeWorkload": false
+    },
+    {
+      "name": "ascii-2049",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 2049,
+      "suffixUnits": [],
+      "utf16Units": 2049,
+      "utf8Bytes": 2049,
+      "sha256": "ba7bea600e8f3dfd3385b6bd01756500fc11dfff0a54b6b68af8cc4733b959e8",
+      "largeWorkload": false
+    },
+    {
+      "name": "greek-2049",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 2049,
+      "suffixUnits": [],
+      "utf16Units": 2049,
+      "utf8Bytes": 4098,
+      "sha256": "4ecbda756c64c135561acf58aaa07c9252567c8212b32d206a30d31b25034009",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1023-high",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [
+        55296
+      ],
+      "utf16Units": 1024,
+      "utf8Bytes": 1026,
+      "sha256": "f31dfaa3a8654e19bf31149cbbbd965140861b0d273073ae504a9228979ad678",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1023-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [
+        56320
+      ],
+      "utf16Units": 1024,
+      "utf8Bytes": 1026,
+      "sha256": "f31dfaa3a8654e19bf31149cbbbd965140861b0d273073ae504a9228979ad678",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1023-pair",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [
+        55357,
+        56832
+      ],
+      "utf16Units": 1025,
+      "utf8Bytes": 1027,
+      "sha256": "89e5c936145508dae5702610297e5de79634b44601580fc6997ca7941244fda0",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1023-high-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [
+        55296,
+        55357,
+        56832
+      ],
+      "utf16Units": 1026,
+      "utf8Bytes": 1030,
+      "sha256": "601a804642531708b756d5d569b01279f2b2900bffc9dd447516248f0f490f35",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1023-low-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1023,
+      "suffixUnits": [
+        56320,
+        55357,
+        56832
+      ],
+      "utf16Units": 1026,
+      "utf8Bytes": 1030,
+      "sha256": "601a804642531708b756d5d569b01279f2b2900bffc9dd447516248f0f490f35",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1024-high",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [
+        55296
+      ],
+      "utf16Units": 1025,
+      "utf8Bytes": 1027,
+      "sha256": "e0f47355f4f981138cd09dc1fda9e4fbad1c809be378be56249b70bdee5d7676",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1024-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [
+        56320
+      ],
+      "utf16Units": 1025,
+      "utf8Bytes": 1027,
+      "sha256": "e0f47355f4f981138cd09dc1fda9e4fbad1c809be378be56249b70bdee5d7676",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1024-pair",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [
+        55357,
+        56832
+      ],
+      "utf16Units": 1026,
+      "utf8Bytes": 1028,
+      "sha256": "b9425cb25323428a02671b5f1fec478a78d8dc8763b9fa00f986454d363cf361",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1024-high-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [
+        55296,
+        55357,
+        56832
+      ],
+      "utf16Units": 1027,
+      "utf8Bytes": 1031,
+      "sha256": "6c0b9fab9f9c1c79f59b421d0d82c132f308f40f53a7bb3aa659d1f1f4e479d4",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1024-low-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1024,
+      "suffixUnits": [
+        56320,
+        55357,
+        56832
+      ],
+      "utf16Units": 1027,
+      "utf8Bytes": 1031,
+      "sha256": "6c0b9fab9f9c1c79f59b421d0d82c132f308f40f53a7bb3aa659d1f1f4e479d4",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1025-high",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [
+        55296
+      ],
+      "utf16Units": 1026,
+      "utf8Bytes": 1028,
+      "sha256": "bdc9be54af4b31c9d39b1292f9d4b169f31362e9f1f282ee4911605a28145681",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1025-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [
+        56320
+      ],
+      "utf16Units": 1026,
+      "utf8Bytes": 1028,
+      "sha256": "bdc9be54af4b31c9d39b1292f9d4b169f31362e9f1f282ee4911605a28145681",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1025-pair",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [
+        55357,
+        56832
+      ],
+      "utf16Units": 1027,
+      "utf8Bytes": 1029,
+      "sha256": "8abfa6628eff1c6823720201c6e28becd0fccb12218c5e566cfcc30fa9703617",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1025-high-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [
+        55296,
+        55357,
+        56832
+      ],
+      "utf16Units": 1028,
+      "utf8Bytes": 1032,
+      "sha256": "907c6148034a1a481dbcbf5ba370c48acefa9385e9835b2cd62811a98f8c16d1",
+      "largeWorkload": false
+    },
+    {
+      "name": "boundary-1025-low-high-low",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 1025,
+      "suffixUnits": [
+        56320,
+        55357,
+        56832
+      ],
+      "utf16Units": 1028,
+      "utf8Bytes": 1032,
+      "sha256": "907c6148034a1a481dbcbf5ba370c48acefa9385e9835b2cd62811a98f8c16d1",
+      "largeWorkload": false
+    },
+    {
+      "name": "high",
+      "patternUnits": [
+        55296
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 1,
+      "utf8Bytes": 3,
+      "sha256": "83d544ccc223c057d2bf80d3f2a32982c32c3c0db8e2674820da5064783fb097",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "efbfbd"
+    },
+    {
+      "name": "low",
+      "patternUnits": [
+        56320
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 1,
+      "utf8Bytes": 3,
+      "sha256": "83d544ccc223c057d2bf80d3f2a32982c32c3c0db8e2674820da5064783fb097",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "efbfbd"
+    },
+    {
+      "name": "two-high",
+      "patternUnits": [
+        55296,
+        55296
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 2,
+      "utf8Bytes": 6,
+      "sha256": "52793f8dc1d85e409f8c88be99d8b31d58f676246340150f406289e04a11151e",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "efbfbdefbfbd"
+    },
+    {
+      "name": "two-low",
+      "patternUnits": [
+        56320,
+        56320
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 2,
+      "utf8Bytes": 6,
+      "sha256": "52793f8dc1d85e409f8c88be99d8b31d58f676246340150f406289e04a11151e",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "efbfbdefbfbd"
+    },
+    {
+      "name": "high-low",
+      "patternUnits": [
+        55357,
+        56832
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 2,
+      "utf8Bytes": 4,
+      "sha256": "f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "f09f9880"
+    },
+    {
+      "name": "high-ascii-low",
+      "patternUnits": [
+        55296,
+        97,
+        56320
+      ],
+      "repeats": 1,
+      "suffixUnits": [],
+      "utf16Units": 3,
+      "utf8Bytes": 7,
+      "sha256": "1f326611e579d24a891502a44c09af9f5dcdf3655e357c3cfdbe158b4496e617",
+      "largeWorkload": false,
+      "expectedUtf8Hex": "efbfbd61efbfbd"
+    },
+    {
+      "name": "large-ascii",
+      "patternUnits": [
+        97
+      ],
+      "repeats": 524288,
+      "suffixUnits": [],
+      "utf16Units": 524288,
+      "utf8Bytes": 524288,
+      "sha256": "85a84a75886e8a526dbec4e16e3375faa307b4aead79c9ed3264c0477a6f6eba",
+      "largeWorkload": true
+    },
+    {
+      "name": "large-greek",
+      "patternUnits": [
+        945
+      ],
+      "repeats": 524288,
+      "suffixUnits": [],
+      "utf16Units": 524288,
+      "utf8Bytes": 1048576,
+      "sha256": "6e578d7c4e327402b11e541f7a6b41e915523d8bce6e078fa19678ead42c83e7",
+      "largeWorkload": true
+    },
+    {
+      "name": "large-astral",
+      "patternUnits": [
+        55357,
+        56832
+      ],
+      "repeats": 262144,
+      "suffixUnits": [],
+      "utf16Units": 524288,
+      "utf8Bytes": 1048576,
+      "sha256": "84ec34b605d28aeb6752c0f3753cefad3378cd459b6e6a060f04d93df8a52019",
+      "largeWorkload": true
+    }
+  ]
+}

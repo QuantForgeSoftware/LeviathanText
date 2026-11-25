@@ -11,6 +11,32 @@ public sealed class TeiImportTests : IDisposable
 
     public TeiImportTests() => Directory.CreateDirectory(_dir);
 
+    [Theory]
+    [InlineData("unrelated-attachment", false)]
+    [InlineData("legacy-metadata-only", true)]
+    [InlineData("explicit-tei-attachment", true)]
+    public void Duplicate_detection_requires_tei_provenance_or_legacy_source_metadata(string mode, bool expected)
+    {
+        const string source = "<TEI>Generated</TEI>";
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(source)));
+        using var store = new LeviathanText.Infrastructure.LocalStore(Path.Combine(_dir, "store.db"));
+        var projects = new ProjectService(store);
+        var obj = new NativeObject
+        {
+            Id = new(EntityKind.PhysicalObject, "generated"),
+            Surfaces = [],
+            Attachments = mode == "legacy-metadata-only" ? [] : [new NativeAttachment
+            {
+                Id = "generated", Name = "generated.xml", MediaType = "application/xml",
+                Content = source, Sha256 = hash, Role = mode == "explicit-tei-attachment" ? "original-tei-markup" : "unrelated",
+            }],
+            Metadata = mode == "legacy-metadata-only" ? new Dictionary<string, string> { ["tei:sourceSha256"] = hash } : new Dictionary<string, string>(),
+        };
+        var project = projects.Create("Generated repeat-import evidence") with { Objects = [obj] };
+        Assert.Equal(expected ? obj.Id : (EntityId?)null, new InterchangeService(projects).FindTeiDuplicate(project, source)?.Id);
+    }
+
     private (string Xml, string Image, string Content) Fixture()
     {
         var content = """
@@ -144,6 +170,33 @@ public sealed class TeiImportTests : IDisposable
             interchange.ExportTeiWithReport(projects.Load(project.Id), imported.Surfaces[0].Id, "selected folio").Xml);
     }
 
+    [Fact]
+    public void Explicit_folio_label_cannot_combine_distinct_populated_page_sections()
+    {
+        var (_, image, _) = Fixture();
+        const string content = """
+            <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
+              <pb n="1" facs="#first"/><ab><lb/>FIRST</ab>
+              <pb n="1" facs="#second"/><ab><lb/>SECOND</ab>
+            </div></body></text></TEI>
+            """;
+        var xml = Path.Combine(_dir, "repeated-folio.xml");
+        File.WriteAllText(xml, content);
+        var store = new InMemoryStore();
+        var projects = new ProjectService(store);
+        var project = projects.Create("ambiguous TEI folio");
+        var interchange = new InterchangeService(projects);
+
+        var error = Assert.Throws<LeviathanException>(() => interchange.ImportTei(project, xml, image, pageNumber: "1"));
+
+        Assert.Equal(ErrorCode.StageContractViolation, error.Error.Code);
+        Assert.Contains("multiple populated page sections", error.Error.Message);
+        var retained = projects.Load(project.Id);
+        Assert.Equal(1L, retained.Version);
+        Assert.Empty(retained.Objects);
+        Assert.Equal(content, File.ReadAllText(xml));
+    }
+
     [Theory]
     [InlineData("<licence target=\"https://creativecommons.org/licenses/by/4.0/\">Source credit</licence>")]
     [InlineData("<p>Source credit</p><p><![CDATA[This work is licensed under <a rel=\"license\" href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0<br/></a>.]]></p>")]
@@ -175,6 +228,67 @@ public sealed class TeiImportTests : IDisposable
         Assert.Contains(licence, old);
         Assert.Contains(folio, old);
         Assert.Equal(source, Assert.Single(imported.Attachments).Content);
+
+        var licenceOnly = imported.Metadata.Where(pair => pair.Key != "tei:folioBreak")
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        licenceOnly["tei:licenceTarget"] = "https://creativecommons.org/licenses/by/3.0/";
+        var folioOnly = imported.Metadata.Where(pair => pair.Key != "tei:licenceTarget")
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        folioOnly["tei:folioBreak"] = "yes";
+        var partialFolio = loaded with { Objects = [imported with { Metadata = licenceOnly }] };
+        var partialLicence = loaded with { Objects = [imported with { Metadata = folioOnly }] };
+        var beforeFolio = NativeJson.Save(partialFolio);
+        var beforeLicence = NativeJson.Save(partialLicence);
+        var recoveredFolio = interchange.ExportTeiWithReport(partialFolio, surfaceId, "source").Xml;
+        var recoveredLicence = interchange.ExportTeiWithReport(partialLicence, surfaceId, "source").Xml;
+        Assert.Equal((true, true), (recoveredFolio.Contains(folio, StringComparison.Ordinal),
+            recoveredLicence.Contains(licence, StringComparison.Ordinal)));
+        Assert.Contains("https://creativecommons.org/licenses/by/3.0/", recoveredFolio);
+        Assert.Contains("<pb n=\"001r\" type=\"folio\" break=\"yes\" />", recoveredLicence);
+        Assert.Equal(beforeFolio, NativeJson.Save(partialFolio));
+        Assert.Equal(beforeLicence, NativeJson.Save(partialLicence));
+        Assert.Equal(source, File.ReadAllText(xml));
+    }
+
+    [Fact]
+    public void Export_retains_additional_distinct_source_graphic_views()
+    {
+        var (xml, image, fixture) = Fixture();
+        var source = fixture.Replace("</surface></facsimile>", """
+            <graphic n="detail" url="detail.jpg" width="120" height="90"/>
+            <graphic n="reverse" url="reverse.jpg"/>
+            </surface></facsimile>
+            """, StringComparison.Ordinal);
+        File.WriteAllText(xml, source);
+        var imageBytes = File.ReadAllBytes(image);
+        using var store = new LeviathanText.Infrastructure.LocalStore(Path.Combine(_dir, "graphic-store.db"));
+        var projects = new ProjectService(store);
+        var interchange = new InterchangeService(projects);
+        var project = projects.Create("Generated graphic views");
+        var (imported, _, _) = interchange.ImportTei(project, xml, image);
+        Assert.Equal("detail.jpg", imported.ExternalRefs["tei:graphic:detail"]);
+        Assert.Equal("reverse.jpg", imported.ExternalRefs["tei:graphic:reverse"]);
+        var loaded = projects.Load(project.Id);
+        var surface = Assert.Single(Assert.Single(loaded.Objects).Surfaces);
+        var capture = Assert.Single(surface.Captures);
+        var before = NativeJson.Save(loaded);
+        var exported = interchange.ExportTeiWithReport(loaded, surface.Id, "graphic views");
+        var parsed = TeiXml.Import(exported.Xml).Document!;
+        Assert.Equal(new[] { "source.jpg", "detail.jpg", "reverse.jpg" }, parsed.Graphics.Select(graphic => graphic.Url));
+        Assert.Equal(new[] { capture.Id.Suffix, "detail", "reverse" }, parsed.Graphics.Select(graphic => graphic.N));
+        Assert.Equal((capture.WidthPx, capture.HeightPx), (parsed.Graphics[0].Width, parsed.Graphics[0].Height));
+        Assert.Null(parsed.Graphics[1].Width);
+        Assert.Null(parsed.Graphics[1].Height);
+        var multiSurface = loaded with { Objects = [imported with
+        {
+            Surfaces = [surface, surface with { Id = new EntityId(EntityKind.Surface, "generated-other") }],
+        }] };
+        var multiExport = interchange.ExportTeiWithReport(multiSurface, surface.Id, "graphic views");
+        Assert.Equal("source.jpg", Assert.Single(TeiXml.Import(multiExport.Xml).Document!.Graphics).Url);
+        Assert.Equal(source, Assert.Single(imported.Attachments).Content);
+        Assert.Equal(source, File.ReadAllText(xml));
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+        Assert.Equal(before, NativeJson.Save(projects.Load(project.Id)));
     }
 
     [Fact]

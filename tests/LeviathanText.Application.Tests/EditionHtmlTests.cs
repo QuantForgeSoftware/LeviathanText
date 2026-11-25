@@ -291,4 +291,75 @@ public sealed class EditionHtmlTests : IDisposable
         Assert.Contains(l1.Text, projectEdition.Html);
         Assert.Contains(projectEdition.Report.Entries, entry => entry.Category == "presentation-only");
     }
+
+    [Theory]
+    [InlineData("absent", 0)]
+    [InlineData("dangling", 1)]
+    [InlineData("wrong-line", 1)]
+    [InlineData("wrong-layer", 1)]
+    [InlineData("duplicate", 1)]
+    public void Edition_html_uses_exact_current_l1_and_reports_unresolved_lines(
+        string binding, int invalidCount)
+    {
+        var project = SampleProjectBuilder.Build();
+        var obj = project.Objects[0];
+        var surface = obj.Surfaces[0];
+        var line = surface.Lines[0];
+        var current = surface.Revisions.Single(r => r.Id == line.DiplomaticRevisionId) with
+        {
+            Text = "admitted diplomatic text",
+        };
+        var other = line with { Id = new EntityId(EntityKind.Line, "line-other-edition") };
+        TextRevision Revision(string id, EntityId scope, TextLayer layer, string text) => current with
+        {
+            Id = new EntityId(EntityKind.TranscriptionRevision, id),
+            ScopeId = scope,
+            Layer = layer,
+            CreatedAt = current.CreatedAt.AddMinutes(1),
+            Text = text,
+        };
+        var later = Revision("rev-later-edition", line.Id, TextLayer.L1Diplomatic, "later diplomatic branch");
+        var editorial = Revision("rev-editorial-edition", line.Id, TextLayer.L2Editorial, "admitted editorial text");
+        var otherHistory = Revision("rev-other-edition", other.Id, TextLayer.L1Diplomatic, "unplaced diplomatic text");
+        var otherEditorial = Revision("rev-other-editorial-edition", other.Id, TextLayer.L2Editorial,
+            "unplaced editorial text");
+        other = other with
+        {
+            DiplomaticRevisionId = binding switch
+            {
+                "absent" => null,
+                "dangling" => new EntityId(EntityKind.TranscriptionRevision, "rev-missing-edition"),
+                "wrong-line" => current.Id,
+                "wrong-layer" => otherEditorial.Id,
+                "duplicate" => otherHistory.Id,
+                _ => throw new ArgumentOutOfRangeException(nameof(binding)),
+            },
+        };
+        List<TextRevision> revisions = [current, later, editorial, otherHistory, otherEditorial];
+        if (binding == "duplicate")
+            revisions.Add(otherHistory with { Text = "second ambiguous revision" });
+        var generated = project with
+        {
+            Objects = [obj with { Surfaces = [surface with { Lines = [line, other], Revisions = revisions }] }],
+        };
+        var before = NativeJson.Save(generated);
+
+        var result = EditionHtml.Export(generated, surface.Id, "Current revision", imageSource: "");
+        var projectResult = EditionHtml.ExportProject(generated, "Current revision", _ => "");
+
+        foreach (var edition in new[] { result, projectResult })
+        {
+            Assert.Single(Regex.Matches(edition.Html, "<li class=\"line\">").Cast<Match>());
+            Assert.Contains("admitted diplomatic text", edition.Html);
+            Assert.Contains("admitted editorial text", edition.Html);
+            Assert.DoesNotContain("later diplomatic branch", edition.Html);
+            Assert.DoesNotContain("unplaced diplomatic text", edition.Html);
+            Assert.DoesNotContain("unplaced editorial text", edition.Html);
+            Assert.DoesNotContain("second ambiguous revision", edition.Html);
+            Assert.Equal(1, Assert.Single(edition.Report.Entries, e => e.Category == "unplaced-lines").Count);
+            Assert.Equal(invalidCount,
+                edition.Report.Entries.Where(e => e.Category == "invalid-current-l1-binding").Sum(e => e.Count));
+        }
+        Assert.Equal(before, NativeJson.Save(generated));
+    }
 }

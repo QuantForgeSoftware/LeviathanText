@@ -24,13 +24,13 @@ public static class AbbyyXml
 
     public static string Export(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions)
     {
-        var revisionById = revisions.ToDictionary(r => r.Id);
+        var diplomatic = new PositionedDiplomaticText(revisions);
         var blocks = surface.Regions.OrderBy(r => r.ReadingOrderIndex).Select((region, index) =>
         {
             var lines = surface.Lines.Where(l => l.RegionId == region.Id).Select(line =>
             {
                 var bounds = Bounds(line.Polygon.Count > 0 ? line.Polygon : line.Baseline);
-                var text = line.DiplomaticRevisionId is { } rid && revisionById.TryGetValue(rid, out var revision)
+                var text = diplomatic.Resolve(line) is { } revision
                     ? revision.Text
                     : "";
                 var baseline = line.Baseline.Count > 0 ? (int)Math.Round(line.Baseline.Min(p => p.Y)) : bounds.Bottom;
@@ -62,15 +62,14 @@ public static class AbbyyXml
             new XAttribute("version", "1.0"),
             new XAttribute("producer", "LeviathanText"),
             page);
+        diplomatic.AddLoss(document);
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), document).ToString();
     }
 
     public static ImportResult Import(string xml, EntityId frameEntity, Checksum frameChecksum)
     {
         // A standalone space charParams is recognized content, not XML indentation.
-        var doc = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in ABBYY imports.");
+        var doc = XmlImportDocument.Parse(xml, LoadOptions.PreserveWhitespace);
         var root = doc.Root ?? throw new InvalidDataException("Missing ABBYY document root.");
         if (root.Name.LocalName != "document" || root.Name.NamespaceName != Ns.NamespaceName)
             throw new InvalidDataException("Expected a FineReader 10 ABBYY document.");

@@ -91,7 +91,10 @@ public static class TeiXml
         TextRevision? L1,
         TextRevision? L2,
         IReadOnlyList<Annotation> Annotations,
-        TeiLineInfo? Info = null);
+        TeiLineInfo? Info = null)
+    {
+        public bool InvalidDiplomaticBinding { get; init; }
+    }
 
     public sealed record TeiExportResult(string Xml, LossReport Report);
 
@@ -132,6 +135,9 @@ public static class TeiXml
         var editionLines = new List<XElement>();
         foreach (var line in lines)
         {
+            if (line.InvalidDiplomaticBinding)
+                losses.Add(new LossEntry("invalid-current-l1-binding", 1,
+                    "invalid current diplomatic revision bindings were omitted from the TEI diplomatic layer"));
             var annotationLosses = new List<LossEntry>();
             editionLines.Add(ExportLine(line, context, annotationLosses));
             losses.AddRange(annotationLosses);
@@ -662,9 +668,7 @@ public static class TeiXml
     public static TeiImportResult Import(string xml)
     {
         // Preserve whitespace: word spaces between <w>/<hi> children are content.
-        var doc = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in TEI imports.");
+        var doc = XmlImportDocument.Parse(xml, LoadOptions.PreserveWhitespace);
 
         var body = doc.Descendants(Tei + "body").FirstOrDefault()
             ?? throw new InvalidDataException("Missing TEI body.");

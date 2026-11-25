@@ -1,0 +1,9 @@
+# Isolated TIFF fork high-bit dictionary correction
+
+The existing fork6 functional study preserves a valid dictionary whose Adler32 is `0xe7315ba9`; DICT4 shifts/masks through a signed32-bit value before assigning to a64-bit `long`, so its high byte is sign-extended. Both historical fork5 and fork6 reject the valid provided dictionary. This defect is separate from the fresh-workspace allocation change and production ImageSharp.
+
+Prepare a new isolated successor under `.artifacts/experiments/sec01-high-bit-dictionary-2026-11-10/`, copying all existing fork6 source/notice files byte-for-byte except one DICT4 arithmetic correction and explicitly versioned owned build metadata. Preserve the old source, binaries, original failed288-row campaign and accepted12-visit resource study. Do not alter production dependencies or compose OJPEG/refusal experiments.
+
+Before managed execution, freeze exact input/source/probe/build hashes and review the semantic delta. Use Python zlib as an independent generated-input/output oracle, with dictionary checksum high/low boundaries, correct/wrong/missing dictionaries, three fixed input/output chunk modes, public fresh and TIFF fresh-workspace modes, and the existing frozen non-dictionary regression vectors. Require exact old data/step traces outside explicitly registered affected dictionary controls; affected controls must match the independent expected checksum/output/refusal semantics, not merely the old fork. Preserve complete failures without retry or post-result threshold changes.
+
+Any actual helper run needs its own finite owned-process wall/CPU/RSS/output/cleanup budget and exact loaded-assembly attribution, reviewed before admission. Source/build preparation is permitted; no actual decode/probe execution is admitted by this plan. No performance/security/RID/legal/whole-TIFF adoption follows from a dictionary conformance result. Final source/notice archive must preserve original notices and the exact delta.

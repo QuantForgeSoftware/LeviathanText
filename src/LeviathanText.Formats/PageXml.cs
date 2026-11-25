@@ -51,7 +51,8 @@ public static class PageXml
 
     public static PageImportResult Import(string xml, EntityId frameEntity, Checksum frameChecksum)
     {
-        var doc = XDocument.Parse(xml, LoadOptions.None);
+        // A whitespace-only Unicode element can be an explicit reading.
+        var doc = XmlImportDocument.Parse(xml, LoadOptions.PreserveWhitespace);
         var unsupported = new List<ImportIssue>();
 
         var pcGts = doc.Root ?? throw new InvalidDataException("Missing root element.");
@@ -59,7 +60,6 @@ public static class PageXml
         if (!AcceptedNamespaces.Contains(pcGts.Name.Namespace.NamespaceName))
             throw new InvalidDataException($"PAGE namespace {pcGts.Name.Namespace} is not in the accepted, pinned set.");
         var Pc = pcGts.Name.Namespace;
-        RejectExternalEntities(doc);
 
         var page = pcGts.Element(Pc + "Page") ?? throw new InvalidDataException("Missing Page element.");
 
@@ -80,7 +80,8 @@ public static class PageXml
 
         foreach (var region in page.Elements(Pc + "TextRegion"))
         {
-            var regionId = UniqueId(seenIds, ExternalIds.Sanitize(RequireId(region, "TextRegion")), "TextRegion");
+            var sourceRegionId = RequireId(region, "TextRegion");
+            var regionId = UniqueId(seenIds, ExternalIds.Sanitize(sourceRegionId), "TextRegion");
             var customIndex = TryParseCustomIndex(region);
             var regionMetadata = pageMetadata.Merge(MetadataOf(region));
             var poly = ParsePoints(region.Element(Pc + "Coords")?.Attribute("points")?.Value);
@@ -90,8 +91,8 @@ public static class PageXml
                 FrameRef = frameEntity,
                 Polygon = poly,
                 LayoutSource = LayoutSource.Imported,
-                ReadingOrderIndex = declaredOrder.GetValueOrDefault(regionId) ?? customIndex ?? regionOrder,
-                Direction = ParseDirection((string?)region.Attribute("readingDirection")),
+                ReadingOrderIndex = declaredOrder.GetValueOrDefault(sourceRegionId) ?? customIndex ?? regionOrder,
+                Direction = ReadDirection(region, regionId, unsupported),
                 Script = CleanScript((string?)region.Attribute("primaryScript")),
                 Languages = regionMetadata.Languages,
                 Tags = regionMetadata.Tags,
@@ -159,7 +160,7 @@ public static class PageXml
                     Baseline = baseline,
                     Polygon = linePolygon,
                     DiplomaticRevisionId = revision?.Id,
-                    Direction = ParseDirection((string?)line.Attribute("readingDirection")),
+                    Direction = ReadDirection(line, lineId, unsupported),
                     Script = CleanScript((string?)line.Attribute("primaryScript")),
                     Languages = lineMetadata.Languages,
                     Tags = lineMetadata.Tags,
@@ -190,13 +191,13 @@ public static class PageXml
     public static string Export(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions)
     {
         var Pc = XNamespace.Get("http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15");
-        var revisionById = revisions.ToDictionary(r => r.Id);
+        var diplomatic = new PositionedDiplomaticText(revisions);
 
         IEnumerable<XElement> LinesOf(NativeRegion region) =>
             surface.Lines.Where(l => l.RegionId == region.Id).Select(line =>
             {
                 XElement? textEquiv = null;
-                if (line.DiplomaticRevisionId is { } rid && revisionById.TryGetValue(rid, out var revision))
+                if (diplomatic.Resolve(line) is { } revision)
                     textEquiv = new XElement(Pc + "TextEquiv", new XElement(Pc + "Unicode", revision.Text));
 
                 var lineAttributes = new List<XAttribute> { new("id", line.Id.Suffix) };
@@ -242,6 +243,7 @@ public static class PageXml
             new XAttribute(XNamespace.Xmlns + "xsi", Xsi),
             page);
 
+        diplomatic.AddLoss(pcGts);
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), pcGts).ToString();
     }
 
@@ -294,7 +296,17 @@ public static class PageXml
     }
 
     private static string Points(IReadOnlyList<PointD> points) =>
-        string.Join(" ", points.Select(p => $"{p.X:0.###},{p.Y:0.###}"));
+        string.Join(" ", points.Select(p => FormattableString.Invariant($"{p.X:0.###},{p.Y:0.###}")));
+
+    private static TextDirection? ReadDirection(XElement element, string id, List<ImportIssue> unsupported)
+    {
+        var declared = element.Attribute("readingDirection");
+        var direction = ParseDirection(declared?.Value);
+        if (declared is not null && direction is null)
+            unsupported.Add(new ImportIssue("readingDirection",
+                $"Unsupported readingDirection on {element.Name.LocalName} '{id}' was omitted."));
+        return direction;
+    }
 
     private static TextDirection? ParseDirection(string? value) => value?.Trim().ToLowerInvariant() switch
     {
@@ -342,13 +354,6 @@ public static class PageXml
         foreach (var child in element.Elements())
             if (!supported.Contains(child.Name.LocalName))
                 yield return new ImportIssue(child.Name.LocalName, $"child of {element.Name.LocalName} is outside the supported PAGE subset");
-    }
-
-    private static void RejectExternalEntities(XDocument doc)
-    {
-        // DTD/external entities are disabled by refusing DOCTYPE outright (project-plan §7 security).
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in PAGE imports.");
     }
 
     private static string RequireId(XElement element, string kind)

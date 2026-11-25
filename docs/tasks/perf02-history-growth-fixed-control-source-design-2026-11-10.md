@@ -1,0 +1,22 @@
+# PERF-02 history checkpoints with a fixed-size control
+
+The first feasible comparison is a snapshot study of durable history size. Use the same pinned API runtime, generated source line, endpoint, acceptance body and already-accepted response at four fresh visits. The word growing describes the checkpoint trajectory. The checkpoints are independent sealed stores. They do not represent continuous growth inside a measured process.
+
+| Slot | Arm | Checkpoint | Sealed project state | Issued / receipts | Revisions / annotations |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | Growing | Early | F1 | 1 / 1 | 2 / 1 |
+| 2 | Fixed | Early | F1 | 1 / 1 | 2 / 1 |
+| 3 | Fixed | Late | F1 | 1 / 1 | 2 / 1 |
+| 4 | Growing | Late | F1000 | 1,000 / 1,000 | 1,001 / 1,000 |
+
+The generated F1 and F1000 artifacts both contain one identical capture, line and source revision. Removing only the registered issue/receipt attachments, editorial revisions and annotations leaves the same exact non-history native graph. The F1 history is an exact prefix of F1000 in every one of those collections. The fixed arm uses the same F1 seed at both checkpoints and must preserve the raw project row, version and all history counts during replay. Constant source text or one capture alone cannot establish fixed size. Even revision growth without more receipts refuses the fixed claim.
+
+The source packet binds both exported native JSON files and both sealed SQLite databases, including their separately hashed raw project rows and outer version 2. The independent seed exports and SQLite rows have different serialization digests. Neither version 2 nor the exact prefix alone proves that 999 operations took place in one API process. The probe remains the historical proposal 0 acceptance, with the exact 523-byte request and the same 1,492-byte already-accepted response. The validator checks its issue and receipt links against both checkpoints. The original .NET integrity verifier would still be required before and after every future actual visit. It would establish the full native contract, beyond the pure prefix and attachment-link checks in this packet.
+
+A future bounded registration can reuse the accepted fixed replay receipt shape and one-second start pacing. This proposal fixes 25 serial requests per visit, including five warmups, for 100 requests and 80 timed observations. Readiness would come from owned logs, and all four visits would use the same managed observer settings and resource boundaries, including the unchanged 1 GiB sampled RSS abort. Keep the hook, sampler, body, provider-denial policy and root ownership identical. The F1000 observer gate is already qualified for its pinned configuration. The F1 verifier deadline, actual F1 response, and the observer's impact on the faster F1 workload need their own review before a measurement. No cap or dispatch policy is changed here.
+
+The early cells show the launch-to-launch difference with identical inputs. The late cells compare F1000 with the same small fixed control. Report both contrasts and each raw visit. Any difference of contrasts is descriptive with one visit per cell. Do not pool the request samples as independent process replicates. The result would address durable history-size sensitivity for the same replay operation. It would not measure memory accumulation during append, distinguish native allocations from managed live bytes, or repair the prior index cap failure. Allocation and GC deltas must be labeled sampled process intervals, while RSS remains sampled rather than a true peak.
+
+A continuous append study is a separate experiment. It needs an independently reviewed generated issuance path and per-operation checkpoints proving new revisions, annotations and receipts were appended without replacing earlier history. The fixed control must keep its history cardinalities and bytes unchanged. The current qualified API fixture only replays existing proposals with zero provider connections. A new proposal must not assume that replay creates history or that stock issuance can proceed with zero provider calls. If no suitable generated issuance path is qualified, keep the inference to the snapshot study.
+
+The packet at `.artifacts/experiments/perf02-history-checkpoint-design-source-2026-11-10/` contains read-only fixture extraction, a pure validator and eight generated controls. It includes no managed build, runtime invocation, provider access or executable dispatch. The generated 100 records are evidence-shape examples without timing data.

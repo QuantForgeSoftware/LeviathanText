@@ -6,8 +6,13 @@ import { ApiClient, RunRecord } from './api-client';
   selector: 'app-runs-panel',
   standalone: true,
   template: `
-    <section>
+    <section id="experiment-runs">
       <h2>Experiment runs</h2>
+      <p class="help">Recorded results from training and evaluation appear here, including settings,
+        accuracy metrics and report locations. Choose a kind to filter the list, then click
+        <strong>Details</strong> to inspect a recorded run.</p>
+      <p class="help">This panel does not start experiments. You do not need to train a model to edit,
+        annotate or export text. A noop job checks the queue and does not create an experiment run.</p>
       <div class="tools">
         <select [value]="kind()" (change)="onKind($event)">
           <option value="">all kinds</option>
@@ -31,7 +36,7 @@ import { ApiClient, RunRecord } from './api-client';
               <td><button type="button" (click)="show(run.id)">Details</button></td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="hint">No runs recorded yet (train via the CLI).</td></tr>
+            <tr><td colspan="5" class="hint">No experiment results are recorded in this workspace yet. You can continue with collections and transcription.</td></tr>
           }
         </tbody>
       </table>
@@ -63,6 +68,7 @@ import { ApiClient, RunRecord } from './api-client';
     th, td { border-bottom: 1px solid #dde; padding: 0.2rem 0.5rem; text-align: left; font-size: 0.9rem; }
     .tools { display: flex; gap: 0.5rem; align-items: center; }
     .hint { color: #667; font-size: 0.85rem; }
+    .help { max-width: 70ch; line-height: 1.5; }
     .spark { width: 220px; height: 70px; display: block; margin: 0.4rem 0; }
     .spark polyline { fill: none; stroke: #2878dc; stroke-width: 1.5; }
   `],

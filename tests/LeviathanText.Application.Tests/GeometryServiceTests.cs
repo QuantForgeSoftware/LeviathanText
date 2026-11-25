@@ -365,6 +365,31 @@ public sealed class ImportImageTests : IDisposable
     public ImportImageTests() => File.WriteAllBytes(_image, [0x89, 0x50, 0x4E, 0x47]);
 
     [Fact]
+    public void Valid_image_records_digest_and_dimensions_from_the_bounded_snapshot()
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(7, 3);
+        bitmap.Erase(SkiaSharp.SKColors.Red);
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var png = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var bytes = png.ToArray();
+        File.WriteAllBytes(_image, bytes);
+        var store = new InMemoryStore();
+        var projects = new ProjectService(store);
+        var project = projects.Create("generated image");
+
+        var imported = new InterchangeService(projects).ImportImage(project, _image);
+        var capture = Assert.Single(Assert.Single(imported.Surfaces).Captures);
+        Assert.Equal(7, capture.WidthPx);
+        Assert.Equal(3, capture.HeightPx);
+        Assert.Equal(new Checksum
+        {
+            Algorithm = "sha256",
+            Digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)),
+        }, capture.Frame.ImageChecksum);
+        Assert.Equal(bytes, File.ReadAllBytes(_image));
+    }
+
+    [Fact]
     public void Image_import_creates_a_capture_only_surface()
     {
         var store = new InMemoryStore();
@@ -380,6 +405,27 @@ public sealed class ImportImageTests : IDisposable
         Assert.Equal("inscription-face", surface.Kind);
         Assert.Equal(Path.GetFullPath(_image), surface.Captures[0].ImageLocation);
         Assert.True(store.LoadProject(project.Id)!.Objects.Count == 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Malformed_or_oversized_image_keeps_legacy_unknown_identity(bool oversized)
+    {
+        if (oversized)
+        {
+            using var file = File.Open(_image, FileMode.Open, FileAccess.Write);
+            file.SetLength(ImageResolver.MaxBytes + 1);
+        }
+        var store = new InMemoryStore();
+        var projects = new ProjectService(store);
+        var project = projects.Create("legacy image");
+        var imported = new InterchangeService(projects).ImportImage(project, _image);
+        var capture = Assert.Single(Assert.Single(imported.Surfaces).Captures);
+        Assert.Equal(new Checksum { Algorithm = "unavailable", Digest = "pending" }, capture.Frame.ImageChecksum);
+        Assert.Null(capture.WidthPx);
+        Assert.Null(capture.HeightPx);
+        Assert.Single(store.LoadProject(project.Id)!.Objects);
     }
 
     [Fact]

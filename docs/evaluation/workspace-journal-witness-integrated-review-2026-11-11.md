@@ -1,0 +1,13 @@
+# Workspace journal witness integrated review
+
+The initial frontend gate passed 854 tests and the production build. The transient-outage successor passed 857 tests and a new production build. This review traced source and retained the gate result without launching a browser.
+
+L1 save and review correction check the journal before preparing their shared write state and again before dispatch. Manual operations perform the same two checks for the first request. Proposal acceptance and advisory save check after validating the proposal and before setting pending state. Expansion first retains the acknowledged L2 revision and exact follow-up body, then checks before and after preparing the link. A refused link leaves the mounted workflow partial with its known L2 ID and an unattempted link. Preparatory journal bytes remain available and may conservatively describe a pending attempt.
+
+The witness is scoped by namespace, account, project, surface, line, and layer. A verified own append advances it only after matching the complete prior raw inventory plus the new record. The editor drops the witness on an admitted line change. Forced navigation preserves fenced work in quarantine, and the production access anchor quarantines changed owner continuity. Same-scope refresh leaves the fence in place. Already-dispatched work remains subject to its existing acknowledgement or unknown-outcome handling. Journal observations provide no server commit receipt.
+
+The initial review found one fallback gap. If the initial journal read is unavailable, the mounted editor has no witness. When storage recovers, ordinary writes can succeed through the legacy save path without establishing a witness. That mount still relies on delivered events, so a raw change before an event can escape synchronous dispatch checks. A focused successor was needed to establish the first witness without adopting records that were unread at mount.
+
+Native storage events are asynchronous, and the raw recheck observes a bounded instant. An unseen change that reverts before a scan, or a concurrent write after the last observation, remains possible. The integrated gate covers the editor behavior under generated storage and API fixtures.
+
+The successor retries witness acquisition during recovery persistence or dispatch preflight when the mounted scope matches exactly. A stable empty inventory can receive a witness and admit the first own append. Found, malformed, and unstable histories fence without adoption or publication. A genuinely unavailable scan retains mounted-only behavior, with no unwitnessed append for that observed scope. Byte-identical same-key changes that revert between observations remain undetectable without a delivered event.

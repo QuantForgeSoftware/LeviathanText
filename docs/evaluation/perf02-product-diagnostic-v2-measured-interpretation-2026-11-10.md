@@ -1,0 +1,20 @@
+# PERF-02 paired product diagnostic measured interpretation
+
+The fixed F1000 replay used 500 requests across four fresh API visits. Each visit contributed 25 warmups and 100 timed requests. The observer hook ran in all visits after passing its separate overhead gate. The table uses the sealed `productReport` in `.artifacts/experiments/perf02-product-diagnostic-executable-source-2026-11-10-v2/root-observation-v2/root-observation.json`. It describes the four visits as observed.
+
+| Slot | Arm | Timed median ms | Timed p95 ms | Timed max ms | Managed allocation GB | Gen 0/1/2 collections | GC pause ms | Sampled RSS max MiB |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | Baseline | 46.154 | 57.562 | 73.504 | 10.065 | 51 / 31 / 12 | 143.800 | 804.203 |
+| 2 | Shared digest | 46.991 | 58.319 | 72.109 | 9.684 | 48 / 28 / 11 | 130.565 | 818.281 |
+| 3 | Shared digest | 41.834 | 60.310 | 74.662 | 9.667 | 51 / 31 / 14 | 157.119 | 814.734 |
+| 4 | Baseline | 46.946 | 55.509 | 70.976 | 10.031 | 50 / 30 / 11 | 132.142 | 819.141 |
+
+The median of the two timed visit medians moved from 46.550 to 44.413 ms, a 4.59% lower descriptive center. The order-reversed adjacent contrasts disagreed. Shared digest was 1.81% slower at the median in slots 1–2 and 10.89% faster in slots 3–4. Its p95 was higher in both adjacent comparisons, by 1.32% and 8.65%. The four visit medians summarize four independent launches in one ordered campaign. The 400 timed requests do not supply 400 independent arm comparisons. The original registration gives this diagnostic no automatic latency, tail, or adoption threshold.
+
+Managed cumulative allocation was lower in both adjacent contrasts, by 3.79% and 3.64%. The median of the two visit allocation deltas was 10.048 GB for baseline and 9.675 GB for shared digest, a reduction of 3.71%. These are process-wide managed counters across approximately 125-second sampled intervals. They include activity around warmups, startup, idle periods and the hook, and cannot be assigned to individual requests or to the digest in isolation. The separately measured digest microbenchmark used a different denominator.
+
+GC pause time and process CPU showed mixed adjacent directions. CPU moved from 11.869 to 11.706 seconds in the first comparison and from 11.693 to 11.877 seconds in the reverse-order comparison. Gen 2 collections moved from 12 to 11 and from 11 to 14. The maximum current-heap estimate was higher in each shared-digest visit, at 601.273 and 603.927 MiB versus 581.786 and 579.789 MiB in the paired baseline visits. Last-GC committed and last-GC heap maxima moved in different directions across the pairs. The current-heap estimate does not establish verified live bytes, and the last-GC values describe a prior collection. These metrics do not establish a managed/native memory split.
+
+Sampled RSS also had mixed pair directions. Shared digest increased from 804.203 to 818.281 MiB in the first comparison and decreased from 819.141 to 814.734 MiB in the reverse-order comparison. The largest recorded sample was 819.141 MiB, below the unchanged 1,024 MiB abort threshold. This is a fixed-history, serial replay with sampled maxima. The registered cap remained in force, while instantaneous peaks, growing-history behavior, and the prior index campaign failure remain unresolved. The strongest repeatable directional finding in these four visits is the lower sampled-interval managed allocation. Latency, GC and RSS do not support a uniform improvement claim.
+
+The next bounded evidence task is a source-only operator handoff for the already verified opt-in worker heartbeat. Reuse the default 10-second renewal and 30-second lease evidence to specify a single-process canary admission, review the existing CLI preflight and controlled drain/rollback behavior, and define exact claim, renewal, output and final SQLite evidence for a future representative run. Keep ordinary startup disabled and mixed-version rollout out of the canary until separately qualified. This closes an operator evidence gap while a new PERF comparison would first need a prospectively registered growing-history workload and controls.

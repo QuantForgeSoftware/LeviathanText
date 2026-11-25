@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using LeviathanText.AI;
@@ -406,7 +405,7 @@ public sealed class NativeAiProposalService(IProjectStore store)
         return new() { Id = id, Name = id + ".json", Role = role, MediaType = "application/json", Content = content, Sha256 = Digest(content) };
     }
     private static bool Same<T>(T left, T right) => ContractJson.ToJson(left) == ContractJson.ToJson(right);
-    private static string Digest(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    private static string Digest(string text) => Utf8Sha256.ComputeLowerHex(text);
     private static void RequireVersioned(NativeProject project)
     {
         if (project.Version <= 0) throw Invalid(project.Id, "Native AI persistence requires a versioned project snapshot.");

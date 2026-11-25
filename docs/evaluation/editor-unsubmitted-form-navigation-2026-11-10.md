@@ -1,0 +1,33 @@
+> Historical first candidate: root review identified additional known-empty/source-resume seams. The corrected integrated result is recorded in [the v2 report](editor-unsubmitted-form-navigation-v2-2026-11-10.md); this first-candidate evidence remains unchanged in scope.
+
+# Mounted unsubmitted form navigation preservation
+
+**Isolated candidate; main integration awaits root source review.** The current-source candidate passes **808 frontend tests** and production build, with **471,936 initial asset bytes** below the unchanged 500,000-byte warning threshold. Main web source hashes remain unchanged. Evidence is under `.artifacts/experiments/editor-unsubmitted-forms-2026-11-10/`; `candidate-freeze.json` binds exact sources, before-proof, test and build receipts.
+
+## Reproduced loss and bounded policy
+
+Against the unchanged component, 16 native DOM controls produce **15 failures/one pass**. Editing each of 12 annotation controls or either orientation control leaves clean L1 navigation unblocked; forcing a line input change loses an unsent note. Caret-only movement correctly remains clean. Conditional-control proofs return preparatory Kind/Extent choices to defaults so each hidden retained field is checked independently. The first and strengthened before-proof receipts remain preserved.
+
+The candidate tracks fixed raw annotation and orientation baselines in the mounted component. Every explicit annotation control participates: kind, start/end, note, alternative, expansion, hand label, sequence ID/index, order basis, gap extent and estimated count; direction/script complete the 14 fields. Equality compares those fields directly, without serialization, normalization, truncation or extra encoded copies. Hidden values remain preservation work. Caret/history/correction selection alone does not create form work; explicit returns to an unchanged source's baseline remove only the form guard.
+
+Numeric controls use text inputs with numeric inputmode so browser-exposed empty/invalid tokens survive ordinary DOM events. Complete ASCII nonnegative Int32/safe-integer parsing and applicable scalar/count/order checks refuse dispatch without coercion or clamping. Numeric models derive from those raw tokens, avoiding a second divergent numeric state. No claim is made about browser-internal number-input lexemes that JavaScript cannot observe.
+
+`hasNavigationWork` and its existing reactive output now include form work. Existing synchronous parent checks therefore cover line/surface/collection/capture navigation. Forced component scope changes with retained form work quarantine the existing mounted copy rather than resetting it. Existing owner-boundary suspension conceals and retains fields and refuses local discard.
+
+## Acknowledgements, source fence and local discard
+
+A successful annotation acknowledgement checkpoints only fields present in its captured request. Existing conditional clearing of submitted note/alternative/expansion values is retained only when the current value exactly matches that submitted value and that field was actually sent. A generic annotation no longer clears hidden unsent expansion/alternative values. Newer kind/range/hand/order/count/text fields remain mounted and keep navigation blocked. Orientation acknowledgement advances its known baseline to the actual response, updates only unchanged submitted raw fields, and keeps newer values; a newer raw value already equal to the acknowledged result is correctly considered saved.
+
+A conservative actual-L1-revision fence preserves unsent raw positions through reconciliation. An observed revision ID change, even with identical text, refuses Add until explicit discard/reentry. Once observed, that fence persists through a return to the old acknowledged form baseline or revision-ID ABA. Discard after a changed source resets old positional fields to defaults against the actual currently loaded revision. An unknown actual source identity cannot authorize the reset. This is refusal and preservation, not range mapping, source retargeting or an invented ancestor.
+
+**Discard unsubmitted form edits** restores only provably unsubmitted form values. It makes no API request and does not change L1 text, undo, journal bytes, manual evidence or any mutation lock. Pending annotation/orientation/L1/proposal work, both expansion legs, unknown outcomes, partial commits, acknowledged-but-unreconciled L2 and recovered journal uncertainty refuse the action. A documented single-leg refusal may release its mutation lock while the retained form still blocks navigation; explicit local discard then clears only that unsubmitted work.
+
+These forms remain mounted-only. They are not added to durable journals or the recovery-history download, and closing/reloading/destroying the editor can lose them. The UI states that they exist only in the open editor. Broader source/range adjudication, persistence/export, authoritative mutation receipt resolution and general recovery gates remain open.
+
+## Verification and intentional test updates
+
+The 61 new controls combine the strengthened before-proof, direct fixed-field helper checks, real native input/change events, raw invalid/empty numbers, baseline returns, all applicable/hidden acknowledgement races, exact orientation equality, changed/identical-text source IDs, sticky ABA fences, forced scope quarantine, owner suspension and discard refusal/preservation. Existing L1/undo/manual outcome/recovery-download controls remain in the full 808-case run. All operations use generated API doubles; no browser walkthrough, real server/provider/model or training ran.
+
+The initial isolated 763-case run had six old-contract failures: prior tests expected unsent/refused/newer forms to permit navigation or input changes to reset them. Those expectations were updated to distinguish a released mutation lock from retained form navigation work. Two tests previously required discarding annotation ranges after L1 reconciliation; their strengthened contract now requires retained raw positions and source-fence refusal. The ordinary clean-form navigation test still exercises loading another line's owned L1 draft and resetting its undo. Numeric selectors in existing tests were adapted to inputmode; one direct numeric-signal fixture now uses the actual DOM controls. These are deliberate preservation-policy changes, not weakened uncertainty or mutation assertions.
+
+Historical intermediate test/build receipts remain. Final sources and the seven-file proposed integration are frozen; root must review before adoption and repeat the full frontend suite/build against main after integration.

@@ -4,11 +4,24 @@
  * in the image's natural coordinate frame; drags translate the selected line; region
  * order is editable with up/down; saves go through the geometry API.
  */
-import { Component, computed, DestroyRef, effect, inject, input, OnChanges, output, signal, SimpleChanges } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, OnChanges, output, signal, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WorkspaceComponentScope } from './workspace-component-scope';
-import type { WorkspaceAccessState } from './workspace-access-types';
+import type { WorkspaceAccessState, WorkspaceOwner } from './workspace-access-types';
 import { ApiClient, CaptureDisplayDescriptor, GeometryLine, GeometryPoint, GeometryRegion, ProjectPayload } from './api-client';
+import type { GeometryOrderRecoveryObservation, GeometryOrderRecoveryStore } from './geometry-order-recovery';
+import type { GeometryRegionOrderRecoveryObservation, GeometryRegionOrderRecoveryStore } from './region-order-recovery';
+import type { LineGeometryRecoveryObservation, LineGeometryRecoveryStore } from './line-geometry-recovery';
+import type { LineCreationRecoveryObservation, LineCreationRecoveryStore } from './line-creation-recovery';
+import type { LineRestructureRecoveryObservation, LineRestructureRecoveryStore, LineRestructureRecoverySubmission } from './line-restructure-recovery';
+
+const RECOVERY_STORAGE_PREFIXES = [
+  'leviathan:line-geometry-recovery:v1:',
+  'leviathan:line-creation-recovery:v1:',
+  'leviathan:line-restructure-recovery:v1:',
+  'leviathan:geometry-order-recovery:v1:',
+  'leviathan:geometry-region-order-recovery:v1:',
+] as const;
 
 interface DragState {
   lineId: string;
@@ -28,11 +41,37 @@ interface NewLineDraft {
   regionId?: string;
 }
 
+interface OrderRequest {
+  readonly owner: Readonly<WorkspaceOwner> | null;
+  readonly display: Readonly<CaptureDisplayDescriptor>;
+  readonly submitted: readonly string[];
+  readonly expected: readonly string[];
+}
+
+interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
+
 @Component({
   selector: 'app-geometry-editor',
   standalone: true,
   template: `
     @if (inputQuarantined()) { <p role="status">Geometry work is retained for its original surface. Restore that workspace before continuing.</p> }
+    @if (regionOrderEvidence(); as receipt) {
+      <details data-region-order-evidence>
+        <summary>Unconfirmed reading order request</summary>
+        <p>Capture <code>{{ receipt.display.captureId }}</code>, source frame <code>{{ receipt.display.sourceFrameRef }}</code></p>
+        <p><strong>Submitted order</strong> <code data-submitted-order>{{ receipt.submitted.join(', ') }}</code></p>
+        <p><strong>Expected surface order</strong> <code data-expected-order>{{ receipt.expected.join(', ') }}</code></p>
+      </details>
+    }
+    @if (lineOrderEvidence(); as receipt) {
+      <details data-line-order-evidence>
+        <summary>Unconfirmed line order request</summary>
+        <p>Capture <code>{{ receipt.display.captureId }}</code>, source frame <code>{{ receipt.display.sourceFrameRef }}</code>,
+          region <code data-line-order-region>{{ receipt.regionId }}</code></p>
+        <p><strong>Submitted line order</strong> <code data-submitted-line-order>{{ receipt.submitted.join(', ') }}</code></p>
+        <p><strong>Expected region line order</strong> <code data-expected-line-order>{{ receipt.expected.join(', ') }}</code></p>
+      </details>
+    }
     <section data-workspace-protected [hidden]="!workspaceAvailable()" [attr.inert]="!workspaceAvailable() ? '' : null">
       <h3>Geometry <small>(source frame: {{ width() }}×{{ height() }})</small></h3>
       @if (unknownOutcome()) { <p role="alert">A write outcome is unconfirmed. Your original-frame work is retained; saving, retrying and discarding remain blocked pending authoritative reconciliation.</p> }
@@ -87,7 +126,7 @@ interface NewLineDraft {
               @if (line.baseline.length > 1) {
                 <polyline [attr.points]="baselinePoints(line)" class="baseline" />
               }
-              @if (line.id === selectedId() && !locked()) {
+              @if (line.id === selectedId() && !locked() && line.polygon.length > 0) {
                 @for (corner of bboxCorners(line); track $index) {
                   <circle
                     [attr.cx]="corner.x"
@@ -127,6 +166,101 @@ interface NewLineDraft {
         <span class="hint" role="status">{{ dirty() ? 'unsaved geometry' : 'saved' }} {{ actionStatus() }}</span>
       </div>
       }
+      @if (recoveryStorageChanged()) {
+        <div class="tools">
+          <button type="button" data-refresh-recovery-evidence (click)="refreshRecoveryAfterStorageChange()"
+            [disabled]="!canRefreshRecoveryEvidence()">Refresh recovery evidence</button>
+          <span class="hint">Another tab changed local recovery evidence. Writes stay blocked until a bounded re-inspection succeeds; this is not atomic cross-tab serialization.</span>
+        </div>
+      }
+      @if (recoveryStorageStatus()) { <p class="hint" role="status" data-recovery-storage-status>{{ recoveryStorageStatus() }}</p> }
+      @if (canDownloadFullRecoveryEvidence()) {
+        <div class="tools">
+          <button type="button" data-download-full-recovery-evidence (click)="downloadFullRecoveryEvidence()"
+            [disabled]="recoveryCopyBusy()">Download all recovery evidence for this frame</button>
+          <span class="hint">Copies every stored record for this exact owner/project/surface/frame, including unselected or deleted targets. Bounded, credential-free and non-replayable.</span>
+        </div>
+      }
+      @if (recoveredLineGeometry().length > 0) {
+        <details data-recovered-line-geometry-evidence>
+          <summary>Recovered line geometry evidence (read-only)</summary>
+          <p class="hint">Line <code>{{ recoveredLineGeometry()[0].scope.lineId }}</code>. Prepared evidence does not prove dispatch or commit. These records provide no replay authority and do not replace a fresh authorized read.</p>
+          @for (record of recoveredLineGeometry(); track record.operationId) {
+            <details [attr.data-line-geometry-recovery-state]="record.state">
+              <summary>{{ record.state }} · line <code>{{ record.scope.lineId }}</code></summary>
+              <p>Capture <code>{{ record.scope.captureId }}</code>, source frame <code>{{ record.scope.frameRef }}</code>,
+                region <code>{{ record.scope.regionId ?? 'unplaced' }}</code></p>
+              <p><strong>Submitted polygon</strong> <code data-recovered-submitted-polygon>{{ geometryPoints(record.submitted.polygon) }}</code></p>
+              <p><strong>Submitted baseline</strong> <code data-recovered-submitted-baseline>{{ geometryPoints(record.submitted.baseline) }}</code></p>
+              <p><strong>Expected polygon</strong> <code data-recovered-expected-polygon>{{ geometryPoints(record.expected.polygon) }}</code></p>
+              <p><strong>Expected baseline</strong> <code data-recovered-expected-baseline>{{ geometryPoints(record.expected.baseline) }}</code></p>
+            </details>
+          }
+        </details>
+      }
+      @if (lineGeometryRecoveryStatus()) { <p class="hint" role="status">{{ lineGeometryRecoveryStatus() }}</p> }
+      @if (recoveredLineCreations().length > 0) {
+        <details data-recovered-line-creation-evidence>
+          <summary>Recovered new-line evidence (read-only)</summary>
+          <p class="hint">Prepared evidence does not prove dispatch or commit. These records provide no replay authority and do not replace a fresh authorized read.</p>
+          @for (record of recoveredLineCreations(); track record.operationId) {
+            <details [attr.data-line-creation-recovery-state]="record.state">
+              <summary>{{ record.state }} · source frame <code>{{ record.scope.frameRef }}</code></summary>
+              <p>Capture <code>{{ record.scope.captureId }}</code>, original region <code>{{ record.scope.regionId ?? 'unassociated' }}</code></p>
+              <p><strong>Submitted polygon</strong> <code data-recovered-creation-polygon>{{ geometryPoints(record.submitted.polygon) }}</code></p>
+              <p><strong>Submitted baseline</strong> <code data-recovered-creation-baseline>{{ geometryPoints(record.submitted.baseline) }}</code></p>
+              <p><strong>Expected lines</strong> <code data-recovered-creation-expected-lines>{{ record.expected.lineIds.join(', ') }}</code></p>
+              <p><strong>Expected regions</strong> <code data-recovered-creation-expected-regions>{{ record.expected.regionIds.join(', ') }}</code></p>
+              @if (record.response) {
+                <p><strong>Recorded line</strong> <code data-recovered-creation-line>{{ record.response.lineId }}</code>,
+                  region <code data-recovered-creation-region>{{ record.response.regionId ?? 'unassociated' }}</code></p>
+              }
+            </details>
+          }
+        </details>
+      }
+      @if (lineCreationRecoveryStatus()) { <p class="hint" role="status">{{ lineCreationRecoveryStatus() }}</p> }
+      @if (recoveredLineRestructures().length > 0) {
+        <details data-recovered-line-restructure-evidence>
+          <summary>Recovered split/merge evidence (read-only)</summary>
+          <p class="hint">Prepared evidence does not prove dispatch or commit. These records provide no replay authority and do not replace a fresh authorized read.</p>
+          @for (record of recoveredLineRestructures(); track record.operationId) {
+            <details [attr.data-line-restructure-recovery-state]="record.state">
+              <summary>{{ record.state }} · {{ record.submitted.kind }}</summary>
+              <p>Capture <code>{{ record.scope.captureId }}</code>, source frame <code>{{ record.scope.frameRef }}</code></p>
+              @if (record.submitted.kind === 'split') {
+                <p>Line <code data-recovered-restructure-line>{{ record.submitted.lineId }}</code>,
+                  split Y <code data-recovered-restructure-split-y>{{ record.submitted.splitY }}</code></p>
+                <p><strong>Submitted polygon</strong> <code data-recovered-restructure-polygon>{{ geometryPoints(record.submitted.geometry.polygon) }}</code></p>
+                <p><strong>Submitted baseline</strong> <code data-recovered-restructure-baseline>{{ geometryPoints(record.submitted.geometry.baseline) }}</code></p>
+              } @else {
+                <p>Lines <code data-recovered-restructure-first>{{ record.submitted.firstLineId }}</code> +
+                  <code data-recovered-restructure-second>{{ record.submitted.secondLineId }}</code></p>
+                <p><strong>First polygon</strong> <code data-recovered-restructure-first-polygon>{{ geometryPoints(record.submitted.firstGeometry.polygon) }}</code></p>
+                <p><strong>Second polygon</strong> <code data-recovered-restructure-second-polygon>{{ geometryPoints(record.submitted.secondGeometry.polygon) }}</code></p>
+              }
+              <p><strong>Expected lines</strong> <code data-recovered-restructure-expected-lines>{{ record.expectedLineIds.join(', ') }}</code></p>
+              @if (record.response; as response) {
+                @if (response.kind === 'split') {
+                  <p><strong>Recorded replacements</strong> <code data-recovered-restructure-top>{{ response.topLineId }}</code> +
+                    <code data-recovered-restructure-bottom>{{ response.bottomLineId }}</code></p>
+                } @else {
+                  <p><strong>Recorded line</strong> <code data-recovered-restructure-merged>{{ response.lineId }}</code></p>
+                }
+              }
+            </details>
+          }
+        </details>
+      }
+      @if (lineRestructureRecoveryStatus()) { <p class="hint" role="status">{{ lineRestructureRecoveryStatus() }}</p> }
+      @if (hasRecoveredEvidence()) {
+        <div class="tools">
+          <button type="button" data-download-recovery-evidence (click)="downloadRecoveredEvidence()"
+            [disabled]="recoveryCopyBusy() || !canDownloadRecoveredEvidence()">Download visible recovery evidence</button>
+          <span class="hint">Copies only the read-only records currently visible for this owner and source frame. Pending writes remain unresolved.</span>
+        </div>
+      }
+      @if (recoveryCopyStatus()) { <p class="hint" role="status" data-recovery-copy-status>{{ recoveryCopyStatus() }}</p> }
 
       @if (!locked() && !canCreateNewLine()) {
         <p class="hint">New lines require a current verified capture preview.</p>
@@ -160,6 +294,27 @@ interface NewLineDraft {
         }
       </ol>
       <button type="button" (click)="saveOrder()" [disabled]="unknownOutcome() || !orderDirty() || savingOrder() || changingStructure()">Save reading order</button>
+      @if (canDownloadRegionOrderDraft()) {
+        <button type="button" (click)="downloadRegionOrderDraft()">Download region order draft</button>
+      }
+      @if (regionDraftCopyStatus()) { <p role="status">{{ regionDraftCopyStatus() }}</p> }
+      @if (recoveredRegionOrders().length > 0) {
+        <details data-recovered-region-order-evidence>
+          <summary>Recovered region order evidence (read-only)</summary>
+          <p class="hint">These records preserve the original submitted and expected surface orders. Prepared evidence does not prove dispatch or commit. They provide no replay authority and do not replace a fresh authorized read.</p>
+          @for (record of recoveredRegionOrders(); track record.operationId) {
+            <details [attr.data-region-order-recovery-state]="record.state">
+              <summary>{{ record.state }} · surface <code>{{ record.scope.surfaceId }}</code></summary>
+              <p>Capture <code>{{ record.scope.captureId }}</code>, source frame <code>{{ record.scope.frameRef }}</code></p>
+              <p><strong>Submitted order</strong> <code data-recovered-region-submitted-order>{{ record.submitted.join(', ') }}</code></p>
+              <p><strong>Expected full order</strong> <code data-recovered-region-expected-order>{{ record.expected.join(', ') }}</code></p>
+              <p><strong>Recorded result</strong> <code data-recovered-region-result-order>{{ record.resultFull.join(', ') }}</code></p>
+            </details>
+          }
+        </details>
+      }
+      @if (regionOrderRecoveryStatus()) { <p class="hint" role="status">{{ regionOrderRecoveryStatus() }}</p> }
+
 
       <h4>Line order <small>(region {{ activeRegionId() }})</small></h4>
       <label>Region
@@ -180,6 +335,22 @@ interface NewLineDraft {
         }
       </ol>
       <button type="button" (click)="saveLineOrder()" [disabled]="unknownOutcome() || !lineOrderDirty() || savingLineOrder() || changingStructure()">Save line order</button>
+      @if (recoveredLineOrders().length > 0) {
+        <details data-recovered-line-order-evidence>
+          <summary>Recovered line order evidence (read-only)</summary>
+          <p class="hint">These records preserve the original submitted and expected orders. Prepared evidence does not prove dispatch or commit. They provide no replay authority and do not replace a fresh authorized read.</p>
+          @for (record of recoveredLineOrders(); track record.operationId) {
+            <details [attr.data-line-order-recovery-state]="record.state">
+              <summary>{{ record.state }} · region <code>{{ record.scope.regionId }}</code></summary>
+              <p>Capture <code>{{ record.scope.captureId }}</code>, source frame <code>{{ record.scope.frameRef }}</code></p>
+              <p><strong>Submitted order</strong> <code data-recovered-submitted-order>{{ record.submitted.join(', ') }}</code></p>
+              <p><strong>Expected full order</strong> <code data-recovered-expected-order>{{ record.expected.join(', ') }}</code></p>
+              <p><strong>Recorded result</strong> <code data-recovered-result-order>{{ record.resultFull.join(', ') }}</code></p>
+            </details>
+          }
+        </details>
+      }
+      @if (lineOrderRecoveryStatus()) { <p class="hint" role="status">{{ lineOrderRecoveryStatus() }}</p> }
 
       <details>
         <summary>Edit history ({{ historyEdits().length }})</summary>
@@ -227,6 +398,7 @@ export class GeometryEditor implements OnChanges {
   private loadedSurfaceLineIds: string[] = [];
   private loadedSurfaceRegionIds: string[] = [];
   private loadedSurfaceRegionOrder: string[] = [];
+  private mountedFrameOwner: WorkspaceOwner | null = null;
   private loadedRegionLineIds = new Map<string, string[]>();
   protected readonly frameVerified = computed(() => {
     const display = this.display();
@@ -273,6 +445,24 @@ export class GeometryEditor implements OnChanges {
   protected readonly mode = signal<'move' | 'draw'>('move');
   protected readonly drawRect = signal<{ x: number; y: number; width: number; height: number } | null>(null);
   protected readonly actionStatus = signal('');
+  protected readonly regionDraftCopyStatus = signal('');
+  protected readonly regionOrderRecoveryStatus = signal('');
+  protected readonly recoveredRegionOrders = signal<readonly GeometryRegionOrderRecoveryObservation[]>([]);
+  protected readonly lineGeometryRecoveryStatus = signal('');
+  protected readonly recoveredLineGeometry = signal<readonly LineGeometryRecoveryObservation[]>([]);
+  protected readonly lineCreationRecoveryStatus = signal('');
+  protected readonly recoveredLineCreations = signal<readonly LineCreationRecoveryObservation[]>([]);
+  protected readonly lineRestructureRecoveryStatus = signal('');
+  protected readonly recoveredLineRestructures = signal<readonly LineRestructureRecoveryObservation[]>([]);
+  protected readonly lineOrderRecoveryStatus = signal('');
+  protected readonly recoveredLineOrders = signal<readonly GeometryOrderRecoveryObservation[]>([]);
+  protected readonly recoveryCopyBusy = signal(false);
+  protected readonly recoveryCopyStatus = signal('');
+  protected readonly recoveryStorageChanged = signal(false);
+  protected readonly recoveryStorageStatus = signal('');
+  protected readonly hasRecoveredEvidence = computed(() => this.recoveredRegionOrders().length > 0
+    || this.recoveredLineGeometry().length > 0 || this.recoveredLineCreations().length > 0
+    || this.recoveredLineRestructures().length > 0 || this.recoveredLineOrders().length > 0);
   protected readonly zoom = signal(1);
   protected readonly unplaced = signal<{ lineId: string; order: number; referenceText: string }[]>([]);
   protected readonly placingLineId = signal<string | null>(null);
@@ -289,11 +479,31 @@ export class GeometryEditor implements OnChanges {
   private readonly originalLineOrder = signal<string[]>([]);
   private drag: DragState | null = null;
   private loadGeneration = 0;
+  private recoveryStorageGeneration = 0;
+  private recoveryCopyAttempt = 0;
+  private loadedProjectGeneration = -1;
+  private freshLoadPending = false;
+  private geometrySaveAttempt = 0;
+  private lineCreationAttempt = 0;
+  private lineRestructureAttempt = 0;
+  private regionOrderAttempt = 0;
+  private lineOrderAttempt = 0;
   private historyGeneration = 0;
   private discardGeneration = 0;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly baseApi: ApiClient;
+  private lineOrderRecovery: GeometryOrderRecoveryStore | null = null;
+  private lineOrderRecoveryLoad: Promise<GeometryOrderRecoveryStore> | null = null;
+  private regionOrderRecovery: GeometryRegionOrderRecoveryStore | null = null;
+  private regionOrderRecoveryLoad: Promise<GeometryRegionOrderRecoveryStore> | null = null;
+  private lineGeometryRecovery: LineGeometryRecoveryStore | null = null;
+  private lineGeometryRecoveryLoad: Promise<LineGeometryRecoveryStore> | null = null;
+  private lineCreationRecovery: LineCreationRecoveryStore | null = null;
+  private lineCreationRecoveryLoad: Promise<LineCreationRecoveryStore> | null = null;
+  private lineRestructureRecovery: LineRestructureRecoveryStore | null = null;
+  private lineRestructureRecoveryLoad: Promise<LineRestructureRecoveryStore> | null = null;
   private readonly scope: WorkspaceComponentScope;
   private initialized = false;
   private scopeVersion = 0;
@@ -304,37 +514,50 @@ export class GeometryEditor implements OnChanges {
   protected readonly uncertainStructure = signal(false);
   private pendingGeometryWrite: { line: GeometryLine; expected: { polygon: GeometryPoint[]; baseline: GeometryPoint[] }; display: CaptureDisplayDescriptor } | null = null;
   private pendingStructureWrite: unknown = null;
-  private pendingOrderWrite: unknown = null;
-  private pendingLineOrderWrite: unknown = null;
+  private pendingOrderWrite: OrderRequest | null = null;
+  private readonly unknownRegionOrder = signal<OrderRequest | null>(null);
+  private pendingLineOrderWrite: LineOrderRequest | null = null;
+  private readonly unknownLineOrder = signal<LineOrderRequest | null>(null);
   private readonly unresolvedWrites: unknown[] = [];
   protected workspaceAvailable(): boolean {
     const active = this.scope.active();
     if (this.inputQuarantined()) this.scope.concealNow();
     return active && !this.inputQuarantined();
   }
-  protected workspaceCanEdit(): boolean { return this.workspaceAvailable() && this.scope.mayEdit(); }
+  protected workspaceCanEdit(): boolean { return this.workspaceAvailable() && !this.readOnly() && this.scope.mayEdit() && !this.recoveryStorageChanged(); }
+  private sameOwner(a: WorkspaceOwner | null | undefined, b: WorkspaceOwner | null | undefined): boolean {
+    return !!a && !!b && a.workspaceNamespace === b.workspaceNamespace && a.accountId === b.accountId;
+  }
+  private recoveredContextCurrent(generation: number, display: CaptureDisplayDescriptor, owner: WorkspaceOwner): boolean {
+    return generation === this.loadGeneration && !this.freshLoadPending && this.loadedProjectGeneration === generation
+      && this.workspaceAvailable() && this.frameVerified() && this.rasterLoaded()
+      && this.sameDisplayEvidence(display, this.display()) && this.sameOwner(owner, this.scope.access?.owner())
+      && this.sameOwner(owner, this.mountedFrameOwner);
+  }
+  private concealRecoveredEvidence(): void {
+    this.recoveryCopyAttempt++;
+    this.recoveredRegionOrders.set([]); this.recoveredLineGeometry.set([]); this.recoveredLineCreations.set([]);
+    this.recoveredLineRestructures.set([]); this.recoveredLineOrders.set([]);
+    this.recoveryCopyBusy.set(false); this.recoveryCopyStatus.set('');
+  }
+  private clearRecoveredEvidence(preserveStatus = false): void {
+    this.concealRecoveredEvidence();
+    this.recoveryStorageChanged.set(false); this.recoveryStorageStatus.set('');
+    if (!preserveStatus) {
+      this.regionOrderRecoveryStatus.set(''); this.lineGeometryRecoveryStatus.set('');
+      this.lineCreationRecoveryStatus.set(''); this.lineRestructureRecoveryStatus.set(''); this.lineOrderRecoveryStatus.set('');
+    }
+    this.mountedFrameOwner = null; this.loadedProjectGeneration = -1; this.freshLoadPending = false;
+  }
   private get api(): ApiClient {
     const project = this.projectId(), surface = this.surfaceId(), version = this.scopeVersion;
     if (!this.workspaceAvailable()) return this.baseApi.forWorkspaceRequest({ credential: '', current: () => false });
     return this.scope.request(this.baseApi, project, () => this.projectId() === project && this.surfaceId() === surface && this.scopeVersion === version && !this.inputQuarantined());
   }
   private onWorkspaceState(state: WorkspaceAccessState): void {
+    this.presentOrderEvidence(false);
     if (state.status !== 'active') {
-      this.closeGestureForRefresh();
-      if (this.pendingGeometryWrite || this.pendingOrderWrite || this.pendingLineOrderWrite || this.pendingStructureWrite) this.unknownOutcome.set(true);
-      if (this.pendingGeometryWrite) {
-        this.unresolvedWrites.push(this.pendingGeometryWrite);
-        const id = this.pendingGeometryWrite.line.id;
-        this.unconfirmedGeometry.update(ids => new Set(ids).add(id));
-      }
-      if (this.savingOrder()) { this.uncertainOrder.set(true); this.unresolvedWrites.push(this.pendingOrderWrite); }
-      if (this.savingLineOrder()) { this.uncertainLineOrder.set(true); this.unresolvedWrites.push(this.pendingLineOrderWrite); }
-      if (this.changingStructure()) { this.uncertainStructure.set(true); this.unresolvedWrites.push(this.pendingStructureWrite); }
-      this.pendingStructureWrite = null;
-      this.pendingGeometryWrite = null; this.pendingOrderWrite = null; this.pendingLineOrderWrite = null;
-      this.loadGeneration++; this.historyGeneration++; this.discardGeneration++;
-      this.savingGeometry.set(false); this.savingOrder.set(false); this.savingLineOrder.set(false);
-      this.changingStructure.set(false); this.discarding.set(false); this.rasterLoaded.set(false);
+      this.retainPendingOnBoundary();
       return;
     }
     if (!this.initialized || !this.workspaceAvailable()) return;
@@ -345,23 +568,64 @@ export class GeometryEditor implements OnChanges {
     } else this.actionStatus.set('Access restored. Your original-frame drafts and unconfirmed writes are retained.');
   }
 
+  private retainPendingOnBoundary(): void {
+    this.clearRecoveredEvidence();
+    this.regionDraftCopyStatus.set('');
+    this.closeGestureForRefresh();
+    if (this.pendingGeometryWrite || this.pendingOrderWrite || this.pendingLineOrderWrite || this.pendingStructureWrite) this.unknownOutcome.set(true);
+    if (this.pendingGeometryWrite) {
+      this.unresolvedWrites.push(this.pendingGeometryWrite);
+      const id = this.pendingGeometryWrite.line.id;
+      this.unconfirmedGeometry.update(ids => new Set(ids).add(id));
+    }
+    if (this.savingOrder()) { this.uncertainOrder.set(true); this.retainRegionOrder(true); }
+    if (this.savingLineOrder()) { this.uncertainLineOrder.set(true); this.retainLineOrder(true); }
+    if (this.pendingStructureWrite) { this.uncertainStructure.set(true); this.unresolvedWrites.push(this.pendingStructureWrite); }
+    this.pendingStructureWrite = null;
+    this.pendingGeometryWrite = null; this.pendingOrderWrite = null; this.pendingLineOrderWrite = null;
+    this.geometrySaveAttempt++; this.lineCreationAttempt++; this.lineRestructureAttempt++; this.regionOrderAttempt++; this.lineOrderAttempt++;
+    this.loadGeneration++; this.historyGeneration++; this.discardGeneration++;
+    this.savingGeometry.set(false); this.savingOrder.set(false); this.savingLineOrder.set(false);
+    this.changingStructure.set(false); this.discarding.set(false); this.rasterLoaded.set(false);
+  }
+
   constructor(api: ApiClient) {
     this.baseApi = api;
     this.scope = new WorkspaceComponentScope(state => this.onWorkspaceState(state));
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.onRecoveryStorage);
+      this.destroyRef.onDestroy(() => window.removeEventListener('storage', this.onRecoveryStorage));
+    }
     effect(() => this.captureSwitchBlocked.emit(this.dirty() || this.orderDirty() || this.lineOrderDirty()
       || this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.discarding() || this.drawRect() !== null || this.unknownOutcome() || this.uncertainOrder() || this.uncertainLineOrder() || this.uncertainStructure()));
   }
 
+  private readonly onRecoveryStorage = (event: StorageEvent): void => {
+    if (event.storageArea !== localStorage) return;
+    if (event.key !== null && !RECOVERY_STORAGE_PREFIXES.some(prefix => event.key!.startsWith(prefix))) return;
+    this.recoveryStorageGeneration++;
+    this.concealRecoveredEvidence();
+    this.regionOrderRecoveryStatus.set(''); this.lineGeometryRecoveryStatus.set('');
+    this.lineCreationRecoveryStatus.set(''); this.lineRestructureRecoveryStatus.set(''); this.lineOrderRecoveryStatus.set('');
+    this.recoveryStorageChanged.set(true);
+    this.recoveryStorageStatus.set('Local recovery evidence changed in another tab. Refresh it before editing or downloading.');
+  };
+
   ngOnChanges(changes: SimpleChanges): void {
-    const scopeChangedWithWork = this.initialized && (!!changes['projectId'] || !!changes['surfaceId']) && this.frameHasWork();
+    const scopeChanged = !!changes['projectId'] || !!changes['surfaceId'];
+    if (scopeChanged || changes['display']) this.presentOrderEvidence(false);
+    const scopeChangedWithWork = this.initialized && scopeChanged && this.frameHasWork();
     if (changes['projectId'] || changes['surfaceId']) this.scopeVersion++;
     this.initialized = true;
-    if (scopeChangedWithWork) { this.inputQuarantined.set(true); this.scope.concealNow(); return; }
+    if (scopeChangedWithWork) {
+      this.inputQuarantined.set(true); this.scope.concealNow();
+      if (this.pendingOrderWrite || this.pendingLineOrderWrite) this.retainPendingOnBoundary();
+      return;
+    }
     if (!this.workspaceAvailable()) return;
     if (changes['imageUrl']) this.rasterLoaded.set(false);
     const display = this.display();
     const valid = this.validDisplay(display);
-    const scopeChanged = !!changes['projectId'] || !!changes['surfaceId'];
     if (!scopeChanged && (changes['imageUrl'] || !valid || !this.sameDisplay(this.workingDisplay(), display)))
       this.closeGestureForRefresh();
     if (!scopeChanged && valid && !this.sameDisplay(this.workingDisplay(), display) && (this.frameHasWork() || this.drag !== null)) {
@@ -395,6 +659,15 @@ export class GeometryEditor implements OnChanges {
       && a.derivativeId === b.derivativeId;
   }
 
+  private sameDisplayEvidence(a: CaptureDisplayDescriptor | null, b: CaptureDisplayDescriptor | null): boolean {
+    return this.sameDisplay(a, b) && !!a && !!b
+      && a.recordedSourceChecksum.algorithm === b.recordedSourceChecksum.algorithm
+      && a.recordedSourceChecksum.digest === b.recordedSourceChecksum.digest
+      && a.observedSourceChecksum.algorithm === b.observedSourceChecksum.algorithm
+      && a.observedSourceChecksum.digest === b.observedSourceChecksum.digest
+      && a.displayChecksum.algorithm === b.displayChecksum.algorithm
+      && a.displayChecksum.digest === b.displayChecksum.digest;
+  }
   private adoptDisplay(display: CaptureDisplayDescriptor | null): void {
     this.workingDisplay.set(display ? { ...display, recordedSourceChecksum: { ...display.recordedSourceChecksum },
       observedSourceChecksum: { ...display.observedSourceChecksum }, displayChecksum: { ...display.displayChecksum } } : null);
@@ -418,6 +691,21 @@ export class GeometryEditor implements OnChanges {
   }
 
   private clearFrameView(): void {
+    this.clearRecoveredEvidence();
+    this.mountedFrameOwner = null;
+    this.regionDraftCopyStatus.set('');
+    this.regionOrderRecoveryStatus.set('');
+    this.recoveredRegionOrders.set([]);
+    this.lineGeometryRecoveryStatus.set('');
+    this.recoveredLineGeometry.set([]);
+    this.lineCreationRecoveryStatus.set('');
+    this.recoveredLineCreations.set([]);
+    this.lineRestructureRecoveryStatus.set('');
+    this.recoveredLineRestructures.set([]);
+    this.lineOrderRecoveryStatus.set('');
+    this.recoveredLineOrders.set([]);
+    this.unknownRegionOrder.set(null);
+    this.unknownLineOrder.set(null);
     this.newLineDraft.set(null);
     this.unconfirmedGeometry.set(new Set());
     this.uncertainOrder.set(false); this.uncertainLineOrder.set(false); this.uncertainStructure.set(false); this.pendingStructureWrite = null; this.unresolvedWrites.length = 0;
@@ -459,6 +747,9 @@ export class GeometryEditor implements OnChanges {
     if (!this.workspaceAvailable()) return;
     if (this.discarding()) return;
     this.placingLineId.set(lineId);
+    this.selectedId.set(lineId);
+    this.lineGeometryRecoveryStatus.set('');
+    this.refreshRecoveredLineGeometry(lineId);
     this.actionStatus.set('draw a box for the selected text line');
     this.setMode('draw');
   }
@@ -466,7 +757,8 @@ export class GeometryEditor implements OnChanges {
   private loadFrom(payload: ProjectPayload): void {
     const surface = payload.objects.flatMap(o => o.surfaces).find(s => s.id === this.surfaceId());
     if (!surface) {
-      this.changingStructure.set(false);
+      this.freshLoadPending = false; this.loadedProjectGeneration = -1; this.clearRecoveredEvidence();
+      if (!this.pendingStructureWrite) this.changingStructure.set(false);
       this.actionStatus.set('surface geometry is unavailable');
       return;
     }
@@ -476,7 +768,15 @@ export class GeometryEditor implements OnChanges {
       .sort((a, b) => a.rank === null ? (b.rank === null ? 0 : -1) : b.rank === null ? 1 : a.rank - b.rank).map(region => region.id);
     this.loadedRegionLineIds = new Map(surface.regions.map(region => [region.id,
       surface.lines.filter(line => line.regionId === region.id).map(line => line.id)]));
-    if (!this.activeFrame()) return;
+    if (!this.activeFrame()) {
+      this.freshLoadPending = false; this.loadedProjectGeneration = -1; this.clearRecoveredEvidence();
+      return;
+    }
+    const owner = this.scope.access?.projectId() === payload.id && payload.id === this.projectId()
+      ? this.scope.access.owner() : null;
+    this.mountedFrameOwner = owner ? { workspaceNamespace: owner.workspaceNamespace, accountId: owner.accountId } : null;
+    this.freshLoadPending = false;
+    this.loadedProjectGeneration = owner ? this.loadGeneration : -1;
     this.mixedFrames.set(surface.lines.some(line => line.frameRef !== this.activeFrame())
       || surface.regions.some(region => region.frameRef !== this.activeFrame()));
     const lines = surface.lines.filter(line => line.frameRef === this.activeFrame()).map(l => ({
@@ -502,9 +802,12 @@ export class GeometryEditor implements OnChanges {
     this.lineOrder.set(lines.filter(l => l.regionId === firstRegion).map(l => l.id));
     this.originalLineOrder.set([...this.lineOrder()]);
     this.history.set([]);
-    this.changingStructure.set(false);
     if (this.adoptCurrentDisplayIfIdle()) return;
     this.loadHistory();
+    this.refreshRecoveredRegionOrders(false);
+    this.refreshRecoveredLineOrders(false);
+    this.refreshRecoveredLineCreations(false);
+    this.refreshRecoveredLineRestructures(false);
   }
 
   protected onImage(event: Event): void {
@@ -517,12 +820,20 @@ export class GeometryEditor implements OnChanges {
       this.rasterLoaded.set(false); this.imageFailed.emit(); return;
     }
     this.rasterLoaded.set(true);
+    this.refreshRecoveredRegionOrders(false);
+    this.refreshRecoveredLineOrders(false);
+    this.refreshRecoveredLineCreations(false);
+    this.refreshRecoveredLineRestructures(false);
   }
 
   protected onImageError(event: Event): void {
     if (!this.workspaceAvailable()) return;
     if ((event.target as HTMLImageElement).getAttribute('src') !== this.imageUrl()) return;
     this.rasterLoaded.set(false); this.imageFailed.emit();
+  }
+
+  protected geometryPoints(points: readonly GeometryPoint[]): string {
+    return points.map(point => `${point.x},${point.y}`).join('; ');
   }
 
   protected polygonPoints(line: { polygon: GeometryPoint[] }): string {
@@ -567,11 +878,13 @@ export class GeometryEditor implements OnChanges {
     if (this.changingStructure()) return;
     if (this.newLineDraft()) {
       this.selectedId.set(line.id); // Resolve other retained geometry without discarding the unsent box.
+      this.refreshRecoveredLineGeometry(line.id);
       if (this.locked()) this.lineSelected.emit(line.id);
       return;
     }
     if (this.mode() === 'draw') return;
     this.selectedId.set(line.id);
+    this.refreshRecoveredLineGeometry(line.id);
     if (this.locked()) {
       this.lineSelected.emit(line.id);
       return;
@@ -588,6 +901,7 @@ export class GeometryEditor implements OnChanges {
     event.stopPropagation();
     (event.target as Element).setPointerCapture?.(event.pointerId);
     this.selectedId.set(line.id);
+    this.refreshRecoveredLineGeometry(line.id);
     this.pendingSnapshot = this.snapshot();
     const point = this.dragFor(event); if (!point) return;
     this.drag = { ...point, lineId: line.id, original: this.clone(line), mode: 'resize', corner };
@@ -712,7 +1026,7 @@ export class GeometryEditor implements OnChanges {
     this.drag = null;
   }
 
-  private createLine(rect: { x: number; y: number; width: number; height: number }, retainOnly = false): void {
+  private async createLine(rect: { x: number; y: number; width: number; height: number }, retainOnly = false): Promise<void> {
     if (!retainOnly && !this.workspaceCanEdit()) return;
     if (this.newLineDraft() || !retainOnly && (this.locked() || this.changingStructure() || this.discarding())) return;
     const right = rect.x + rect.width;
@@ -731,7 +1045,7 @@ export class GeometryEditor implements OnChanges {
       this.lines.update(lines => lines.map(candidate => candidate.id === placing ? draft : candidate));
       this.selectedId.set(placing);
       if (retainOnly) this.actionStatus.set('The preview refreshed while drawing. Your placement box is retained in its original source frame and has not been submitted.');
-      else this.submitGeometry(draft);
+      else await this.submitGeometry(draft);
       return;
     }
 
@@ -743,16 +1057,16 @@ export class GeometryEditor implements OnChanges {
       expectedRegionIds: [...this.loadedSurfaceRegionIds], regionId };
     this.newLineDraft.set(draft);
     if (retainOnly) this.actionStatus.set('The preview refreshed while drawing. Your new line box is retained in its original source frame and has not been submitted.');
-    else this.submitNewLine(draft);
+    else await this.submitNewLine(draft);
   }
 
-  protected retryNewLine(): void {
+  protected async retryNewLine(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     if (this.unknownOutcome()) { this.actionStatus.set('A previous write is unconfirmed. Its submitted request and draft are retained pending authoritative reconciliation.'); return; }
     if (this.uncertainStructure()) { this.actionStatus.set('The refused structural request is retained. Load current geometry before discarding or retrying.'); return; }
     if (!this.canRetryNewLine() || this.structureBlocked()) return;
     this.changingStructure.set(true);
-    this.submitNewLine(this.newLineDraft()!);
+    await this.submitNewLine(this.newLineDraft()!);
   }
 
   protected discardNewLine(): void {
@@ -763,70 +1077,274 @@ export class GeometryEditor implements OnChanges {
     this.adoptCurrentDisplayIfIdle();
   }
 
-  private submitNewLine(draft: NewLineDraft): void {
+  private async submitNewLine(draft: NewLineDraft): Promise<void> {
     if (!this.workspaceCanEdit() || this.unknownOutcome()) return;
+    const attempt = ++this.lineCreationAttempt;
     const generation = this.loadGeneration;
-    this.pendingStructureWrite = { kind: 'addCaptureLine', draft: JSON.parse(JSON.stringify(draft)) };
-    this.api.addCaptureLine(draft.display, draft.polygon, draft.baseline, draft.expectedLineIds, draft.expectedRegionIds, draft.regionId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          if (generation !== this.loadGeneration) return;
-          this.pendingStructureWrite = null; this.uncertainStructure.set(false);
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const current = () => attempt === this.lineCreationAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadLineCreationRecovery();
+      const liveOwner = this.scope.access?.owner();
+      if (!current() || !this.workspaceCanEdit() || this.unknownOutcome() || !this.changingStructure()
+        || this.newLineDraft() !== draft || !this.sameDisplayEvidence(draft.display, this.display())
+        || !this.sameDisplay(draft.display, this.workingDisplay()) || this.structureBlocked()
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || !this.matchesOrder(draft.expectedLineIds, this.loadedSurfaceLineIds)
+        || !this.matchesOrder(draft.expectedRegionIds, this.loadedSurfaceRegionIds)) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineCreationRecoveryStatus.set('New line changed while preparing recovery; the request was not sent.');
+        }
+        return;
+      }
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, draft.display, draft.regionId ?? null) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope,
+        { polygon: draft.polygon, baseline: draft.baseline },
+        { lineIds: draft.expectedLineIds, regionIds: draft.expectedRegionIds }) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineCreationRecoveryStatus.set('New line was not sent because its recovery evidence could not be preserved.');
+        }
+        return;
+      }
+      this.lineCreationRecoveryStatus.set('New line intent preserved before dispatch.');
+      this.refreshRecoveredLineCreations(false);
+      this.pendingStructureWrite = { kind: 'addCaptureLine', draft: JSON.parse(JSON.stringify(draft)) };
+      dispatched = true;
+      this.api.addCaptureLine(draft.display, draft.polygon, draft.baseline, draft.expectedLineIds, draft.expectedRegionIds, draft.regionId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+        next: value => {
+          if (!current()) return;
+          const reply = value as {
+            lineId?: unknown; regionId?: unknown; frameRef?: unknown; polygon?: unknown; baseline?: unknown;
+          } | null;
+          if (!reply || !this.isNewLineId(reply.lineId, draft.expectedLineIds)
+            || (draft.regionId === undefined
+              ? typeof reply.regionId !== 'string' || !/^reg-[A-Za-z0-9_.:-]{1,63}(?![\s\S])/.test(reply.regionId)
+                || draft.expectedRegionIds.includes(reply.regionId)
+              : reply.regionId !== draft.regionId)
+            || reply.frameRef !== draft.display.sourceFrameRef
+            || !this.matchesGeometryPoints(reply.polygon, draft.polygon)
+            || !this.matchesGeometryPoints(reply.baseline, draft.baseline)) {
+            this.unconfirmedStructureReply(generation);
+            return;
+          }
+          const acknowledged = recovery.acknowledge(prepared.operationId, { lineId: reply.lineId,
+            regionId: typeof reply.regionId === 'string' ? reply.regionId : null, frameRef: draft.display.sourceFrameRef,
+            polygon: draft.polygon, baseline: draft.baseline });
+          this.lineCreationRecoveryStatus.set(acknowledged.ok
+            ? 'New line acknowledgement preserved.' : 'New line was added, but its acknowledgement could not be preserved.');
+          this.refreshRecoveredLineCreations(false);
+          this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
           this.newLineDraft.set(null);
           this.actionStatus.set('line added');
-          this.reload();
+          this.reload(true);
         },
-        error: error => this.structureError(generation, 'Could not confirm the new line. Your box is retained; check the current surface before retrying.', error),
+        error: error => {
+          if (!current()) return;
+          this.structureError(generation, 'Could not confirm the new line. Your box is retained; check the current surface before retrying.', error);
+          this.refreshRecoveredLineCreations(false);
+        },
+        complete: () => {
+          if (current() && this.pendingStructureWrite)
+            this.structureError(generation, 'The new line outcome is unconfirmed. Your box is retained pending authoritative reconciliation.', { status: 0 });
+        },
       });
+    } catch {
+      if (current() && this.workspaceAvailable()) {
+        this.changingStructure.set(false);
+        this.lineCreationRecoveryStatus.set('New line was not sent because its recovery evidence could not be loaded.');
+      }
+    } finally {
+      if (!dispatched && current()) this.changingStructure.set(false);
+    }
   }
 
-  protected splitSelected(): void {
+  protected async splitSelected(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     const line = this.lines().find(l => l.id === this.selectedId());
     if (!line || line.polygon.length === 0) return;
     const ys = line.polygon.map(p => p.y);
     const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
     if (!this.beginStructureChange()) return;
-    const generation = this.loadGeneration;
-    this.pendingStructureWrite = { kind: 'splitLine', line: this.clone(line), middle, projectId: this.projectId(), surfaceId: this.surfaceId() };
-    this.api.splitLine(line.id, middle).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.pendingStructureWrite = null; this.uncertainStructure.set(false);
-          this.actionStatus.set('line split');
-        this.selectedId.set(null);
-        this.reload();
-      },
-      error: error => this.structureError(generation, 'split refused (line has transcribed text)', error),
-    });
+    await this.submitSplit(line, middle);
   }
 
-  protected mergeSelectedWithNext(): void {
+  private async submitSplit(line: GeometryLine, middle: number): Promise<void> {
+    const display = this.workingDisplay();
+    if (!display) { this.changingStructure.set(false); return; }
+    const attempt = ++this.lineRestructureAttempt;
+    const generation = this.loadGeneration;
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const expectedLineIds = [...this.loadedSurfaceLineIds];
+    const submitted: LineRestructureRecoverySubmission = { kind: 'split', lineId: line.id,
+      geometry: { polygon: line.polygon, baseline: line.baseline }, splitY: middle };
+    const current = () => attempt === this.lineRestructureAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadLineRestructureRecovery();
+      const liveOwner = this.scope.access?.owner(), currentLine = this.lines().find(candidate => candidate.id === line.id);
+      if (!current() || !this.workspaceCanEdit() || this.structureBlocked() || this.selectedId() !== line.id
+        || !this.rasterLoaded() || !this.frameVerified() || !this.sameDisplayEvidence(display, this.display()) || !this.sameDisplay(display, this.workingDisplay())
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || !currentLine || !this.matchesGeometryPoints(currentLine.polygon, line.polygon)
+        || !this.matchesGeometryPoints(currentLine.baseline, line.baseline)
+        || !this.matchesOrder(this.loadedSurfaceLineIds, expectedLineIds)) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineRestructureRecoveryStatus.set('Split changed while preparing recovery; the request was not sent.');
+        }
+        return;
+      }
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, display) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope, submitted, expectedLineIds) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineRestructureRecoveryStatus.set('Split was not sent because its recovery evidence could not be preserved.');
+        }
+        return;
+      }
+      this.lineRestructureRecoveryStatus.set('Split intent preserved before dispatch.');
+      this.refreshRecoveredLineRestructures(false);
+      this.pendingStructureWrite = { kind: 'splitLine', line: this.clone(line), middle, projectId: this.projectId(), surfaceId: this.surfaceId() };
+      dispatched = true;
+      this.api.splitLine(line.id, middle).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: reply => {
+          if (!current()) return;
+          if (!this.isNewLineId(reply?.topLineId, expectedLineIds)
+            || !this.isNewLineId(reply?.bottomLineId, expectedLineIds) || reply.topLineId === reply.bottomLineId) {
+            this.unconfirmedStructureReply(generation); this.refreshRecoveredLineRestructures(false); return;
+          }
+          const acknowledged = recovery.acknowledge(prepared.operationId, { kind: 'split',
+            topLineId: reply.topLineId, bottomLineId: reply.bottomLineId });
+          this.lineRestructureRecoveryStatus.set(acknowledged.ok
+            ? 'Split acknowledgement preserved.' : 'Line was split, but its acknowledgement could not be preserved.');
+          this.refreshRecoveredLineRestructures(false);
+          this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
+          this.actionStatus.set('line split'); this.selectedId.set(null); this.reload(true);
+        },
+        error: error => {
+          if (!current()) return;
+          this.structureError(generation, 'split refused (line has transcribed text)', error);
+          this.refreshRecoveredLineRestructures(false);
+        },
+        complete: () => {
+          if (current() && this.pendingStructureWrite) {
+            this.unconfirmedStructureReply(generation); this.refreshRecoveredLineRestructures(false);
+          }
+        },
+      });
+    } catch {
+      if (current() && this.workspaceAvailable()) {
+        this.changingStructure.set(false);
+        this.lineRestructureRecoveryStatus.set('Split was not sent because its recovery evidence could not be loaded.');
+      }
+    } finally {
+      if (!dispatched && current()) this.changingStructure.set(false);
+    }
+  }
+
+  protected async mergeSelectedWithNext(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     const selected = this.selectedId();
     if (!selected) return;
     const list = this.lines();
     const index = list.findIndex(l => l.id === selected);
     if (index < 0) return;
-    const next = list.slice(index + 1).find(l => l.regionId === list[index].regionId);
+    const first = list[index];
+    const next = list.slice(index + 1).find(l => l.regionId === first.regionId);
     if (!next) {
       this.actionStatus.set('no following line in this region to merge');
       return;
     }
     if (!this.beginStructureChange()) return;
+    await this.submitMerge(first, next);
+  }
+
+  private async submitMerge(first: GeometryLine, second: GeometryLine): Promise<void> {
+    const display = this.workingDisplay();
+    if (!display) { this.changingStructure.set(false); return; }
+    const attempt = ++this.lineRestructureAttempt;
     const generation = this.loadGeneration;
-    this.pendingStructureWrite = { kind: 'mergeLines', first: selected, second: next.id, projectId: this.projectId(), surfaceId: this.surfaceId() };
-    this.api.mergeLines(selected, next.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.pendingStructureWrite = null; this.uncertainStructure.set(false);
-          this.actionStatus.set('lines merged');
-        this.selectedId.set(null);
-        this.reload();
-      },
-      error: error => this.structureError(generation, 'merge refused (transcribed text or different region)', error),
-    });
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const expectedLineIds = [...this.loadedSurfaceLineIds];
+    const submitted: LineRestructureRecoverySubmission = { kind: 'merge', firstLineId: first.id, secondLineId: second.id,
+      firstGeometry: { polygon: first.polygon, baseline: first.baseline },
+      secondGeometry: { polygon: second.polygon, baseline: second.baseline } };
+    const current = () => attempt === this.lineRestructureAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadLineRestructureRecovery();
+      const liveOwner = this.scope.access?.owner();
+      const currentFirst = this.lines().find(candidate => candidate.id === first.id);
+      const currentSecond = this.lines().find(candidate => candidate.id === second.id);
+      if (!current() || !this.workspaceCanEdit() || this.structureBlocked() || this.selectedId() !== first.id
+        || !this.rasterLoaded() || !this.frameVerified() || !this.sameDisplayEvidence(display, this.display()) || !this.sameDisplay(display, this.workingDisplay())
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || !currentFirst || !currentSecond || !this.matchesGeometryPoints(currentFirst.polygon, first.polygon)
+        || !this.matchesGeometryPoints(currentFirst.baseline, first.baseline)
+        || !this.matchesGeometryPoints(currentSecond.polygon, second.polygon)
+        || !this.matchesGeometryPoints(currentSecond.baseline, second.baseline)
+        || !this.matchesOrder(this.loadedSurfaceLineIds, expectedLineIds)) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineRestructureRecoveryStatus.set('Merge changed while preparing recovery; the request was not sent.');
+        }
+        return;
+      }
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, display) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope, submitted, expectedLineIds) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) {
+          this.changingStructure.set(false);
+          this.lineRestructureRecoveryStatus.set('Merge was not sent because its recovery evidence could not be preserved.');
+        }
+        return;
+      }
+      this.lineRestructureRecoveryStatus.set('Merge intent preserved before dispatch.');
+      this.refreshRecoveredLineRestructures(false);
+      this.pendingStructureWrite = { kind: 'mergeLines', first: first.id, second: second.id, projectId: this.projectId(), surfaceId: this.surfaceId() };
+      dispatched = true;
+      this.api.mergeLines(first.id, second.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: reply => {
+          if (!current()) return;
+          if (reply?.lineId !== first.id) {
+            this.unconfirmedStructureReply(generation); this.refreshRecoveredLineRestructures(false); return;
+          }
+          const acknowledged = recovery.acknowledge(prepared.operationId, { kind: 'merge', lineId: first.id });
+          this.lineRestructureRecoveryStatus.set(acknowledged.ok
+            ? 'Merge acknowledgement preserved.' : 'Lines were merged, but the acknowledgement could not be preserved.');
+          this.refreshRecoveredLineRestructures(false);
+          this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
+          this.actionStatus.set('lines merged'); this.selectedId.set(null); this.reload(true);
+        },
+        error: error => {
+          if (!current()) return;
+          this.structureError(generation, 'merge refused (transcribed text or different region)', error);
+          this.refreshRecoveredLineRestructures(false);
+        },
+        complete: () => {
+          if (current() && this.pendingStructureWrite) {
+            this.unconfirmedStructureReply(generation); this.refreshRecoveredLineRestructures(false);
+          }
+        },
+      });
+    } catch {
+      if (current() && this.workspaceAvailable()) {
+        this.changingStructure.set(false);
+        this.lineRestructureRecoveryStatus.set('Merge was not sent because its recovery evidence could not be loaded.');
+      }
+    } finally {
+      if (!dispatched && current()) this.changingStructure.set(false);
+    }
   }
 
   protected deleteSelected(): void {
@@ -835,32 +1353,46 @@ export class GeometryEditor implements OnChanges {
     if (!id) return;
     if (!this.beginStructureChange()) return;
     const generation = this.loadGeneration;
+    const scopeVersion = this.scopeVersion;
+    const current = () => generation === this.loadGeneration && scopeVersion === this.scopeVersion;
     this.pendingStructureWrite = { kind: 'deleteLine', lineId: id, projectId: this.projectId(), surfaceId: this.surfaceId() };
     this.api.deleteLine(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.pendingStructureWrite = null; this.uncertainStructure.set(false);
-          this.actionStatus.set('line deleted');
+        if (!current()) return;
+        this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
+        this.actionStatus.set('line deleted');
         this.selectedId.set(null);
-        this.reload();
+        this.reload(true);
       },
-      error: error => this.structureError(generation, 'deletion refused (line has transcribed text)', error),
+      error: error => { if (current()) this.structureError(generation, 'deletion refused (line has transcribed text)', error); },
+      complete: () => {
+        if (current() && this.pendingStructureWrite) this.unconfirmedStructureReply(generation);
+      },
     });
   }
 
-  private reload(): void {
+  private reload(preserveRecoveryStatus = false): void {
     const generation = ++this.loadGeneration;
+    this.clearRecoveredEvidence(preserveRecoveryStatus);
+    this.freshLoadPending = true;
     this.savingGeometry.set(false);
     this.savingOrder.set(false);
     this.savingLineOrder.set(false);
     this.api.loadProjectFresh(this.projectId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: payload => { if (generation === this.loadGeneration) this.loadFrom(payload); },
-      error: () => this.structureError(generation, 'could not reload geometry'),
+      error: () => {
+        if (generation !== this.loadGeneration) return;
+        this.freshLoadPending = false; this.loadedProjectGeneration = -1; this.clearRecoveredEvidence();
+        if (!this.pendingStructureWrite) this.changingStructure.set(false);
+        this.actionStatus.set('could not reload geometry');
+      },
     });
   }
 
   private beginStructureChange(): boolean {
-    if (!this.workspaceCanEdit() || this.unknownOutcome() || this.structureBlocked() || this.uncertainStructure() || this.locked() || this.changingStructure()) return false;
+    if (!this.workspaceCanEdit() || this.unknownOutcome() || this.structureBlocked() || this.uncertainStructure() || this.locked() || this.changingStructure()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner
+      || this.pendingStructureWrite !== null) return false;
     if (this.dirty() || this.drawStart !== null || this.savingGeometry() || this.orderDirty() || this.lineOrderDirty()
       || this.savingOrder() || this.savingLineOrder()) {
       this.actionStatus.set('Save geometry and order drafts before adding, splitting, merging, or deleting a line.');
@@ -877,6 +1409,15 @@ export class GeometryEditor implements OnChanges {
     // Only documented precommit route refusals prove non-publication. Reads,
     // cancellation, timeouts, parse failures and server errors cannot do so.
     if (![400, 409, 412, 422].includes(typeof status === 'number' ? status : 0)) this.unknownOutcome.set(true);
+  }
+
+  private isNewLineId(value: unknown, loadedLineIds: string[]): value is string {
+    return typeof value === 'string' && /^ln-[A-Za-z0-9_.:-]{1,63}(?![\s\S])/.test(value)
+      && !loadedLineIds.includes(value);
+  }
+
+  private unconfirmedStructureReply(generation: number): void {
+    this.structureError(generation, 'The structural change is unconfirmed. Your submitted request is retained; await authoritative reconciliation before retrying or discarding.');
   }
 
   private structureError(generation: number, message: string, error?: unknown): void {
@@ -899,54 +1440,107 @@ export class GeometryEditor implements OnChanges {
     return this.lines().map(l => this.clone(l));
   }
 
-  protected saveGeometry(): void {
+  protected async saveGeometry(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
-    const line = this.lines().find(l => l.id === this.selectedId());
-    if (line) this.submitGeometry(line);
+    const line = this.lines().find(candidate => candidate.id === this.selectedId());
+    if (line) await this.submitGeometry(line);
   }
 
-  private submitGeometry(line: GeometryLine): void {
+  private async submitGeometry(line: GeometryLine): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     const display = this.workingDisplay();
     if (!display || this.unknownOutcome() || this.locked() || this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure()
-      || !this.isChanged(line) && !this.unconfirmedGeometry().has(line.id)) return;
+      || !this.isChanged(line)) return;
     const original = this.original().get(line.id);
     if (!original) return;
     const submitted = this.clone(line);
-    const { polygon, baseline } = this.clone(original);
-    const expectedGeometry = { polygon, baseline };
+    const expectedSource = this.clone(original);
+    const expectedGeometry = { polygon: expectedSource.polygon, baseline: expectedSource.baseline };
+    const regionId = original.regionId || null;
+    const wasUnplaced = expectedGeometry.polygon.length === 0 && expectedGeometry.baseline.length === 0;
+    const attempt = ++this.geometrySaveAttempt;
     const generation = this.loadGeneration;
-    const wasUnplaced = original.polygon.length === 0 && original.baseline.length === 0;
-    this.pendingGeometryWrite = { line: this.clone(submitted), expected: { polygon, baseline }, display: { ...display } };
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const current = () => attempt === this.geometrySaveAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
     this.savingGeometry.set(true);
     this.actionStatus.set('');
-    this.api.updateCaptureLineGeometry(display, line.id, submitted.polygon, submitted.baseline, expectedGeometry)
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.savingGeometry.set(false); this.pendingGeometryWrite = null;
-        this.original.update(lines => new Map(lines).set(submitted.id, submitted));
-        this.unconfirmedGeometry.update(lines => { const next = new Set(lines); next.delete(submitted.id); return next; });
-        if (wasUnplaced) {
-          if (this.placingLineId() === submitted.id) this.placingLineId.set(null);
-          this.actionStatus.set('text line placed');
-          this.loadHistory();
-        }
-        this.adoptCurrentDisplayIfIdle();
-      },
-      error: error => {
-        if (generation !== this.loadGeneration) return;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadLineGeometryRecovery();
+      const liveOwner = this.scope.access?.owner();
+      const currentLine = this.lines().find(candidate => candidate.id === line.id);
+      const currentOriginal = this.original().get(line.id);
+      if (!current() || !this.workspaceCanEdit() || this.selectedId() !== line.id
+        || !this.rasterLoaded() || !this.frameVerified() || !this.sameDisplayEvidence(display, this.display()) || !this.sameDisplay(display, this.workingDisplay())
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || !currentLine || !this.matchesGeometryPoints(currentLine.polygon, submitted.polygon)
+        || !this.matchesGeometryPoints(currentLine.baseline, submitted.baseline)
+        || !currentOriginal || (currentOriginal.regionId || null) !== regionId
+        || !this.matchesGeometryPoints(currentOriginal.polygon, expectedGeometry.polygon)
+        || !this.matchesGeometryPoints(currentOriginal.baseline, expectedGeometry.baseline)) {
+        if (current()) this.lineGeometryRecoveryStatus.set('Line geometry changed while preparing recovery; the save was not sent.');
+        return;
+      }
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, display, line.id, regionId) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope,
+        { polygon: submitted.polygon, baseline: submitted.baseline }, expectedGeometry) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) this.lineGeometryRecoveryStatus.set('Line geometry was not sent because its recovery evidence could not be preserved.');
+        return;
+      }
+      this.lineGeometryRecoveryStatus.set('Line geometry intent preserved before dispatch.');
+      this.refreshRecoveredLineGeometry(line.id, false);
+      this.pendingGeometryWrite = { line: this.clone(submitted), expected: { polygon: expectedGeometry.polygon, baseline: expectedGeometry.baseline }, display: { ...display } };
+      dispatched = true;
+      const onError = (error: { status?: number }) => {
+        if (!current()) return;
         this.retainUnknownOutcome(error);
         if (this.pendingGeometryWrite) this.unresolvedWrites.push(this.pendingGeometryWrite);
         this.pendingGeometryWrite = null; this.savingGeometry.set(false);
         this.unconfirmedGeometry.update(lines => new Set(lines).add(submitted.id));
+        this.refreshRecoveredLineGeometry(submitted.id, false);
         this.actionStatus.set(error?.status === 409
           ? 'Line geometry changed on the server. Your draft is still here.'
           : error?.status === 412 ? 'The source image changed. Your draft remains in its original frame; refresh the preview and explicitly discard or reconcile it.'
           : error?.status === 422 ? 'The image assignment or source bounds need correction. Your draft is retained; check the registered line and region before saving.'
           : 'The geometry save is unconfirmed. Your draft is retained; await authoritative reconciliation before retrying or discarding.');
-      },
-    });
+      };
+      this.api.updateCaptureLineGeometry(display, line.id, submitted.polygon, submitted.baseline, expectedGeometry)
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: value => {
+          if (!current()) return;
+          const reply = value as { lineId?: unknown; frameRef?: unknown; polygon?: unknown; baseline?: unknown } | null;
+          if (reply?.lineId !== submitted.id || reply?.frameRef !== display.sourceFrameRef
+            || !this.matchesGeometryPoints(reply.polygon, submitted.polygon)
+            || !this.matchesGeometryPoints(reply.baseline, submitted.baseline)) {
+            onError({ status: 0 });
+            return;
+          }
+          this.savingGeometry.set(false); this.pendingGeometryWrite = null;
+          const acknowledged = recovery.acknowledge(prepared.operationId, { lineId: submitted.id,
+            frameRef: display.sourceFrameRef, polygon: submitted.polygon, baseline: submitted.baseline });
+          this.lineGeometryRecoveryStatus.set(acknowledged.ok
+            ? 'Line geometry acknowledgement preserved.' : 'Line geometry saved, but its acknowledgement could not be preserved.');
+          this.refreshRecoveredLineGeometry(submitted.id, false);
+          this.original.update(lines => new Map(lines).set(submitted.id, submitted));
+          this.unconfirmedGeometry.update(lines => { const next = new Set(lines); next.delete(submitted.id); return next; });
+          if (wasUnplaced) {
+            if (this.placingLineId() === submitted.id) this.placingLineId.set(null);
+            this.actionStatus.set('text line placed');
+            this.loadHistory();
+          }
+          this.adoptCurrentDisplayIfIdle();
+        },
+        error: onError,
+        complete: () => { if (current() && this.pendingGeometryWrite) onError({ status: 0 }); },
+      });
+    } catch {
+      if (current() && this.workspaceAvailable())
+        this.lineGeometryRecoveryStatus.set('Line geometry was not sent because its recovery evidence could not be loaded.');
+    } finally {
+      if (!dispatched && current()) this.savingGeometry.set(false);
+    }
   }
 
   protected reset(): void {
@@ -1014,37 +1608,570 @@ export class GeometryEditor implements OnChanges {
     this.regions.set(list);
   }
 
-  protected saveOrder(): void {
+  private regionDraftOwner(): WorkspaceOwner | null {
+    if (this.locked() || !this.orderDirty() || this.unknownOutcome() || this.uncertainOrder() ||
+      this.uncertainLineOrder() || this.uncertainStructure() || this.unconfirmedGeometry().size > 0 ||
+      this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure() ||
+      this.discarding() || this.drag || this.drawRect() || this.newLineDraft()) return null;
+    const access = this.scope.access;
+    if (access?.projectId() !== this.projectId()) return null;
+    const owner = access?.owner();
+    const mounted = this.mountedFrameOwner;
+    return owner && mounted && owner.workspaceNamespace === mounted.workspaceNamespace &&
+      owner.accountId === mounted.accountId && owner.accountId !== 'usr-local' && owner.accountId !== 'usr-bootstrap'
+      ? mounted : null;
+  }
+
+  protected canDownloadRegionOrderDraft(): boolean { return this.regionDraftOwner() !== null; }
+
+  protected downloadRegionOrderDraft(): void {
+    const owner = this.regionDraftOwner();
+    const source = this.display(), mounted = this.workingDisplay();
+    if (!owner || !source || !mounted || source.observedSourceChecksum?.algorithm !== 'sha256' ||
+      source.displayChecksum?.algorithm !== 'sha256' ||
+      source.observedSourceChecksum.algorithm !== mounted.observedSourceChecksum.algorithm ||
+      source.observedSourceChecksum.digest !== mounted.observedSourceChecksum.digest ||
+      source.displayChecksum.algorithm !== mounted.displayChecksum.algorithm ||
+      source.displayChecksum.digest !== mounted.displayChecksum.digest) return;
+    const display = {
+      ...source,
+      observedSourceChecksum: { ...source.observedSourceChecksum },
+      displayChecksum: { ...source.displayChecksum },
+    };
+    const current = () => {
+      const live = this.regionDraftOwner(), frame = this.display();
+      return live?.accountId === owner.accountId && live.workspaceNamespace === owner.workspaceNamespace &&
+        this.sameDisplay(display, frame) && frame?.observedSourceChecksum?.algorithm === display.observedSourceChecksum.algorithm &&
+        frame.observedSourceChecksum.digest === display.observedSourceChecksum.digest &&
+        frame.displayChecksum?.algorithm === display.displayChecksum.algorithm && frame.displayChecksum.digest === display.displayChecksum.digest;
+    };
+    const intent = this.scope.capture(display.projectId, current);
+    if (!intent?.current()) return;
+    const draftOrder = this.regions().map(region => region.id);
+    const expectedSurfaceOrder = [...this.loadedSurfaceRegionOrder];
+    const validOrder = (order: readonly string[]) => order.length <= 2048 &&
+      order.every(id => typeof id === 'string' && id.length > 0 && id.length <= 512) &&
+      new Set(order).size === order.length;
+    let url: string | null = null;
+    try {
+      const origin = globalThis.location.origin;
+      const checksums = [display.observedSourceChecksum, display.displayChecksum];
+      if (!/^https?:\/\//.test(origin) || !validOrder(draftOrder) || !validOrder(expectedSurfaceOrder) ||
+        !checksums.every(checksum => checksum.algorithm === 'sha256' && /^[a-f0-9]{64}$/.test(checksum.digest)))
+        throw new Error('region draft scope, frame or order');
+      const expectedIds = new Set(expectedSurfaceOrder);
+      if (!draftOrder.every(id => expectedIds.has(id))) throw new Error('region draft membership');
+      const bytes = JSON.stringify({
+        format: 'leviathan.region-order-draft', version: 1,
+        scope: { origin, workspaceNamespace: owner.workspaceNamespace, accountId: owner.accountId,
+          projectId: display.projectId, surfaceId: display.surfaceId },
+        frame: { captureId: display.captureId, sourceFrameRef: display.sourceFrameRef, derivativeId: display.derivativeId,
+          sourceWidth: display.sourceWidth, sourceHeight: display.sourceHeight,
+          observedSourceChecksum: { algorithm: display.observedSourceChecksum.algorithm, digest: display.observedSourceChecksum.digest },
+          displayChecksum: { algorithm: display.displayChecksum.algorithm, digest: display.displayChecksum.digest } },
+        draftOrder, expectedSurfaceOrder,
+      });
+      const blob = new Blob([bytes], { type: 'application/json;charset=utf-8' });
+      if (blob.size > 64 * 1024) throw new Error('region draft size');
+      if (!intent.current()) return;
+      url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'leviathan-region-order-draft.json';
+      if (!intent.current()) return;
+      anchor.click();
+      if (intent.current()) this.regionDraftCopyStatus.set('Region order comparison copy prepared.');
+    } catch {
+      if (intent.current()) this.regionDraftCopyStatus.set('Region order draft could not be copied.');
+    } finally {
+      if (url !== null) URL.revokeObjectURL(url);
+    }
+  }
+
+  protected canRefreshRecoveryEvidence(): boolean {
+    const display = this.display(), owner = this.scope.access?.owner();
+    return this.recoveryStorageChanged() && !!display && !!owner
+      && this.recoveredContextCurrent(this.loadGeneration, display, owner);
+  }
+
+  protected async refreshRecoveryAfterStorageChange(): Promise<void> {
+    if (!this.canRefreshRecoveryEvidence()) return;
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner) return;
+    this.recoveryStorageStatus.set('Re-inspecting local recovery evidence…');
+    const selected = this.selectedId();
+    const results = await Promise.all([
+      this.refreshRecoveredRegionOrders(false),
+      this.refreshRecoveredLineOrders(false),
+      this.refreshRecoveredLineCreations(false),
+      this.refreshRecoveredLineRestructures(false),
+      selected ? this.refreshRecoveredLineGeometry(selected, false) : Promise.resolve(true),
+    ]);
+    if (!this.recoveredContextCurrent(generation, display, owner)
+      || storageGeneration !== this.recoveryStorageGeneration) return;
+    if (results.every(Boolean)) {
+      this.recoveryStorageChanged.set(false);
+      this.recoveryStorageStatus.set('Local recovery evidence re-inspected. Records remain read-only and do not authorize replay.');
+    } else {
+      this.recoveryStorageStatus.set('Local recovery evidence could not be re-inspected. Writes remain blocked and stored records are retained.');
+    }
+  }
+
+  protected canDownloadRecoveredEvidence(): boolean {
+    const display = this.display(), owner = this.scope.access?.owner();
+    return this.hasRecoveredEvidence() && !this.recoveryStorageChanged() && !!display && !!owner
+      && this.recoveredContextCurrent(this.loadGeneration, display, owner);
+  }
+
+  protected async downloadRecoveredEvidence(): Promise<void> {
+    if (this.recoveryCopyBusy() || !this.canDownloadRecoveredEvidence()) return;
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    const attempt = ++this.recoveryCopyAttempt;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner) return;
+    const evidence = {
+      lineGeometry: [...this.recoveredLineGeometry()], lineCreations: [...this.recoveredLineCreations()],
+      lineRestructures: [...this.recoveredLineRestructures()], regionOrders: [...this.recoveredRegionOrders()],
+      lineOrders: [...this.recoveredLineOrders()],
+    };
+    const current = () => attempt === this.recoveryCopyAttempt
+      && storageGeneration === this.recoveryStorageGeneration && !this.recoveryStorageChanged()
+      && this.recoveredContextCurrent(generation, display, owner);
+    let outcomeRecorded = false;
+    this.recoveryCopyBusy.set(true); this.recoveryCopyStatus.set('Preparing read-only recovery evidence…');
+    try {
+      const { serializeGeometryRecoveryEvidence } = await import('./geometry-recovery-export');
+      if (!current()) return;
+      const packet = serializeGeometryRecoveryEvidence(evidence);
+      let url: string | null = null;
+      try {
+        const blob = new Blob([packet.json], { type: 'application/json;charset=utf-8' });
+        if (!current()) return;
+        url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'leviathan-visible-recovery-evidence.json';
+        if (!current()) return;
+        anchor.click();
+        if (current()) {
+          this.recoveryCopyStatus.set(`Recovery copy prepared with ${packet.recordCount} read-only records. Pending writes remain unresolved.`);
+          outcomeRecorded = true;
+        }
+      } catch {
+        if (current()) {
+          this.recoveryCopyStatus.set('Visible recovery evidence could not be copied. Local records are retained.');
+          outcomeRecorded = true;
+        }
+      } finally {
+        if (url !== null) URL.revokeObjectURL(url);
+      }
+    } catch {
+      if (current()) {
+        this.recoveryCopyStatus.set('Visible recovery evidence could not be prepared. Local records are retained.');
+        outcomeRecorded = true;
+      }
+    } finally {
+      if (attempt === this.recoveryCopyAttempt && generation === this.loadGeneration) {
+        this.recoveryCopyBusy.set(false);
+        if (!outcomeRecorded) this.recoveryCopyStatus.set('Recovery evidence context changed before the copy was prepared. Local records are retained.');
+      }
+    }
+  }
+
+  protected canDownloadFullRecoveryEvidence(): boolean {
+    const display = this.display(), owner = this.scope.access?.owner();
+    return !this.recoveryStorageChanged() && !!display && !!owner
+      && this.recoveredContextCurrent(this.loadGeneration, display, owner);
+  }
+
+  protected async downloadFullRecoveryEvidence(): Promise<void> {
+    if (this.recoveryCopyBusy() || !this.canDownloadFullRecoveryEvidence()) return;
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    const attempt = ++this.recoveryCopyAttempt;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner) return;
+    const current = () => attempt === this.recoveryCopyAttempt
+      && storageGeneration === this.recoveryStorageGeneration && !this.recoveryStorageChanged()
+      && this.recoveredContextCurrent(generation, display, owner);
+    let outcomeRecorded = false;
+    this.recoveryCopyBusy.set(true); this.recoveryCopyStatus.set('Collecting all recovery evidence for this frame…');
+    try {
+      const [{ collectFullGeometryRecoveryEvidence }, { serializeGeometryRecoveryEvidence }] = await Promise.all([
+        import('./geometry-recovery-full-export'), import('./geometry-recovery-export'),
+      ]);
+      if (!current()) return;
+      const collected = collectFullGeometryRecoveryEvidence(localStorage, owner, display, globalThis.location.origin);
+      if (!current()) return;
+      if (collected.status !== 'ok') {
+        this.recoveryCopyStatus.set('Full recovery evidence could not be verified. Local records are retained and nothing was downloaded.');
+        outcomeRecorded = true;
+        return;
+      }
+      const packet = serializeGeometryRecoveryEvidence(collected.evidence, new Date().toISOString(), 'full');
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(packet.json));
+      if (!current()) return;
+      const sha256 = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+      let url: string | null = null;
+      try {
+        const blob = new Blob([packet.json], { type: 'application/json;charset=utf-8' });
+        if (!current()) return;
+        url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'leviathan-full-recovery-evidence.json';
+        if (!current()) return;
+        anchor.click();
+        if (current()) {
+          this.recoveryCopyStatus.set(`Full recovery copy prepared with ${packet.recordCount} records across ${collected.scopeCount} target scopes. SHA-256 ${sha256}. Pending writes remain unresolved.`);
+          outcomeRecorded = true;
+        }
+      } catch {
+        if (current()) {
+          this.recoveryCopyStatus.set('Full recovery evidence could not be copied. Local records are retained.');
+          outcomeRecorded = true;
+        }
+      } finally {
+        if (url !== null) URL.revokeObjectURL(url);
+      }
+    } catch {
+      if (current()) {
+        this.recoveryCopyStatus.set('Full recovery evidence could not be prepared. Local records are retained.');
+        outcomeRecorded = true;
+      }
+    } finally {
+      if (attempt === this.recoveryCopyAttempt && generation === this.loadGeneration) {
+        this.recoveryCopyBusy.set(false);
+        if (!outcomeRecorded) this.recoveryCopyStatus.set('Recovery evidence context changed before the full copy was prepared. Local records are retained.');
+      }
+    }
+  }
+
+  protected regionOrderEvidence(): OrderRequest | null {
+    const evidence = this.unknownRegionOrder();
+    const allowed = this.canPresentOrderEvidence(evidence);
+    this.presentOrderEvidence(allowed, 'region');
+    return allowed ? evidence : null;
+  }
+
+  protected lineOrderEvidence(): LineOrderRequest | null {
+    const evidence = this.unknownLineOrder();
+    const allowed = this.canPresentOrderEvidence(evidence);
+    this.presentOrderEvidence(allowed, 'line');
+    return allowed ? evidence : null;
+  }
+
+  private canPresentOrderEvidence(evidence: OrderRequest | null): boolean {
+    if (!evidence?.owner || !this.sameDisplay(evidence.display, this.display()) ||
+      evidence.display.projectId !== this.projectId() || evidence.display.surfaceId !== this.surfaceId() ||
+      this.scope.access?.projectId() !== evidence.display.projectId) return false;
+    const intent = this.scope.capture(evidence.display.projectId);
+    const owner = this.scope.access.owner();
+    return owner?.workspaceNamespace === evidence.owner.workspaceNamespace && owner.accountId === evidence.owner.accountId
+      && intent?.current() === true;
+  }
+
+  private presentOrderEvidence(visible: boolean, kind?: 'region' | 'line'): void {
+    const selector = kind ? `[data-${kind}-order-evidence]` : '[data-region-order-evidence], [data-line-order-evidence]';
+    for (const node of this.element.nativeElement.querySelectorAll<HTMLElement>(selector)) {
+      node.hidden = !visible; node.inert = !visible;
+    }
+  }
+
+  private retainRegionOrder(unknown: boolean): void {
+    const request = this.pendingOrderWrite;
+    if (!request) return;
+    this.unresolvedWrites.push(request);
+    if (unknown && request.owner) this.unknownRegionOrder.set(request);
+  }
+
+  private retainLineOrder(unknown: boolean): void {
+    const request = this.pendingLineOrderWrite;
+    if (!request) return;
+    this.unresolvedWrites.push(request);
+    if (unknown && request.owner) this.unknownLineOrder.set(request);
+  }
+
+  private captureOrderRequest(display: CaptureDisplayDescriptor, submitted: string[], expected: string[]): OrderRequest {
+    const owner = this.scope.access?.owner();
+    return Object.freeze({
+      owner: owner ? Object.freeze({ ...owner }) : null,
+      display: Object.freeze({
+        ...display,
+        recordedSourceChecksum: Object.freeze({ ...display.recordedSourceChecksum }),
+        observedSourceChecksum: Object.freeze({ ...display.observedSourceChecksum }),
+        displayChecksum: Object.freeze({ ...display.displayChecksum }),
+      }),
+      submitted: Object.freeze([...submitted]),
+      expected: Object.freeze([...expected]),
+    });
+  }
+
+  protected async saveOrder(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     const display = this.display();
     if (!display || this.unknownOutcome() || this.locked() || this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.newLineDraft() || !this.orderDirty() && !this.uncertainOrder()) return;
     const submitted = this.regions().map(region => region.id);
     const expected = [...this.originalOrder()];
     const expectedFull = [...this.loadedSurfaceRegionOrder];
+    const full = this.replaceSlots(expectedFull, expected, submitted);
+    const attempt = ++this.regionOrderAttempt;
     const generation = this.loadGeneration;
-    this.pendingOrderWrite = { display: { ...display }, submitted: [...submitted], expected: [...expectedFull] };
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const current = () => attempt === this.regionOrderAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
     this.savingOrder.set(true);
-    this.api.updateCaptureReadingOrder(display, submitted, expectedFull).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.savingOrder.set(false); this.pendingOrderWrite = null; this.uncertainOrder.set(false);
-        this.originalOrder.set(submitted);
-        this.loadedSurfaceRegionOrder = this.replaceSlots(expectedFull, expected, submitted);
-        this.actionStatus.set('reading order saved');
-      },
-      error: (error: { status?: number }) => {
-        if (generation !== this.loadGeneration) return;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadRegionOrderRecovery();
+      const liveOwner = this.scope.access?.owner();
+      if (!current() || !this.workspaceCanEdit() || !this.rasterLoaded() || !this.frameVerified() || !this.sameDisplayEvidence(display, this.display())
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || !this.matchesOrder(this.regions().map(region => region.id), submitted)
+        || !this.matchesOrder(this.originalOrder(), expected)
+        || !this.matchesOrder(this.loadedSurfaceRegionOrder, expectedFull)) return;
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, display) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope, submitted, expectedFull, full) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) this.regionOrderRecoveryStatus.set('Region order was not sent because its recovery evidence could not be preserved.');
+        return;
+      }
+      this.regionOrderRecoveryStatus.set('Region order intent preserved before dispatch.');
+      this.refreshRecoveredRegionOrders(false);
+      this.pendingOrderWrite = this.captureOrderRequest(display, submitted, expectedFull);
+      dispatched = true;
+      const onError = (error: { status?: number }) => {
+        if (!current()) return;
         this.retainUnknownOutcome(error);
-        if (this.pendingOrderWrite) this.unresolvedWrites.push(this.pendingOrderWrite);
+        this.retainRegionOrder(this.unknownOutcome());
         this.pendingOrderWrite = null; this.savingOrder.set(false); this.uncertainOrder.set(true);
-        this.actionStatus.set(error?.status === 409
-          ? 'Reading order changed elsewhere. Your draft is retained; reload and reconcile before saving.' : 'Reading order save failed; your draft is retained.');
-      },
-    });
+        this.refreshRecoveredRegionOrders(false);
+        this.actionStatus.set(this.unknownOutcome()
+          ? 'Reading order save is unconfirmed. Keep this editor open and ask your project owner to check the request.'
+          : error?.status === 409
+            ? 'Reading order changed elsewhere. Your draft is retained; reload and reconcile before saving.'
+            : 'Reading order save was refused. Your draft is retained.');
+      };
+      this.api.updateCaptureReadingOrder(display, submitted, expectedFull).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: value => {
+          if (!current()) return;
+          const reply = value as { surfaceId?: unknown; regionIds?: unknown } | null;
+          if (reply?.surfaceId !== display.surfaceId || !this.matchesOrder(reply.regionIds, full)) {
+            onError({ status: 0 });
+            return;
+          }
+          this.savingOrder.set(false); this.pendingOrderWrite = null; this.uncertainOrder.set(false);
+          const acknowledged = recovery.acknowledge(prepared.operationId, { surfaceId: display.surfaceId, regionIds: full });
+          this.regionOrderRecoveryStatus.set(acknowledged.ok
+            ? 'Region order acknowledgement preserved.' : 'Region order saved, but its acknowledgement could not be preserved.');
+          this.refreshRecoveredRegionOrders(false);
+          this.originalOrder.set(submitted);
+          this.loadedSurfaceRegionOrder = full;
+          this.actionStatus.set('reading order saved');
+        },
+        error: onError,
+        complete: () => { if (current() && this.pendingOrderWrite) onError({ status: 0 }); },
+      });
+    } catch {
+      if (current() && this.workspaceAvailable())
+        this.regionOrderRecoveryStatus.set('Region order was not sent because its recovery evidence could not be loaded.');
+    } finally {
+      if (!dispatched && current()) this.savingOrder.set(false);
+    }
   }
 
   protected activeRegionId(): string {
     return this.lineOrderRegionId();
+  }
+
+  private loadLineGeometryRecovery(): Promise<LineGeometryRecoveryStore> {
+    return this.lineGeometryRecoveryLoad ??= import('./line-geometry-recovery')
+      .then(module => this.lineGeometryRecovery = new module.LineGeometryRecoveryStore())
+      .catch(error => { this.lineGeometryRecoveryLoad = null; throw error; });
+  }
+
+  private async refreshRecoveredLineGeometry(lineId = this.selectedId(), clearStatus = true): Promise<boolean> {
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    this.recoveredLineGeometry.set([]);
+    if (clearStatus) this.lineGeometryRecoveryStatus.set('');
+    if (!lineId || !this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner) return false;
+    const line = this.lines().find(candidate => candidate.id === lineId);
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!line || !display || !owner || this.scope.access?.projectId() !== this.projectId()) return false;
+    const regionId = line.regionId || null;
+    try {
+      const recovery = await this.loadLineGeometryRecovery();
+      const current = this.lines().find(candidate => candidate.id === lineId);
+      if (!this.recoveredContextCurrent(generation, display, owner)
+        || storageGeneration !== this.recoveryStorageGeneration
+        || this.selectedId() !== lineId
+        || !current || (current.regionId || null) !== regionId) return false;
+      const scope = recovery.scope(owner, display, lineId, regionId);
+      if (!scope) { if (clearStatus) this.lineGeometryRecoveryStatus.set('Line geometry recovery scope is unavailable.'); return false; }
+      const inspected = recovery.inspect(scope);
+      if (inspected.status !== 'ok') {
+        if (clearStatus) this.lineGeometryRecoveryStatus.set('Stored line geometry evidence could not be verified and was not loaded.');
+        return false;
+      }
+      this.recoveredLineGeometry.set(inspected.records);
+      return true;
+    } catch {
+      if (clearStatus && generation === this.loadGeneration) this.lineGeometryRecoveryStatus.set('Stored line geometry evidence could not be loaded.');
+      return false;
+    }
+  }
+
+  private loadLineCreationRecovery(): Promise<LineCreationRecoveryStore> {
+    return this.lineCreationRecoveryLoad ??= import('./line-creation-recovery')
+      .then(module => this.lineCreationRecovery = new module.LineCreationRecoveryStore())
+      .catch(error => { this.lineCreationRecoveryLoad = null; throw error; });
+  }
+
+  private async refreshRecoveredLineCreations(clearStatus = true): Promise<boolean> {
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    const regionId = this.activeRegionId();
+    this.recoveredLineCreations.set([]);
+    if (clearStatus) this.lineCreationRecoveryStatus.set('');
+    if (!this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner) return false;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner || this.scope.access?.projectId() !== this.projectId()) return false;
+    try {
+      const recovery = await this.loadLineCreationRecovery();
+      if (!this.recoveredContextCurrent(generation, display, owner)
+        || storageGeneration !== this.recoveryStorageGeneration || regionId !== this.activeRegionId()) return false;
+      const records: LineCreationRecoveryObservation[] = [];
+      const scopes = new Set<string | null>([null]);
+      if (this.regions().some(region => region.id === regionId)) scopes.add(regionId);
+      for (const originalRegion of scopes) {
+        const scope = recovery.scope(owner, display, originalRegion);
+        if (!scope) { if (clearStatus) this.lineCreationRecoveryStatus.set('New line recovery scope is unavailable.'); return false; }
+        const inspected = recovery.inspect(scope);
+        if (inspected.status !== 'ok') {
+          if (clearStatus) this.lineCreationRecoveryStatus.set('Stored new-line evidence could not be verified and was not loaded.');
+          return false;
+        }
+        records.push(...inspected.records);
+      }
+      records.sort((a, b) => a.operationId.localeCompare(b.operationId));
+      this.recoveredLineCreations.set(records);
+      return true;
+    } catch {
+      if (clearStatus && generation === this.loadGeneration) this.lineCreationRecoveryStatus.set('Stored new-line evidence could not be loaded.');
+      return false;
+    }
+  }
+
+  private loadLineRestructureRecovery(): Promise<LineRestructureRecoveryStore> {
+    return this.lineRestructureRecoveryLoad ??= import('./line-restructure-recovery')
+      .then(module => this.lineRestructureRecovery = new module.LineRestructureRecoveryStore())
+      .catch(error => { this.lineRestructureRecoveryLoad = null; throw error; });
+  }
+
+  private async refreshRecoveredLineRestructures(clearStatus = true): Promise<boolean> {
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    this.recoveredLineRestructures.set([]);
+    if (clearStatus) this.lineRestructureRecoveryStatus.set('');
+    if (!this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner) return false;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner || this.scope.access?.projectId() !== this.projectId()) return false;
+    try {
+      const recovery = await this.loadLineRestructureRecovery();
+      if (!this.recoveredContextCurrent(generation, display, owner)
+        || storageGeneration !== this.recoveryStorageGeneration) return false;
+      const scope = recovery.scope(owner, display);
+      if (!scope) { if (clearStatus) this.lineRestructureRecoveryStatus.set('Split/merge recovery scope is unavailable.'); return false; }
+      const inspected = recovery.inspect(scope);
+      if (inspected.status !== 'ok') {
+        if (clearStatus) this.lineRestructureRecoveryStatus.set('Stored split/merge evidence could not be verified and was not loaded.');
+        return false;
+      }
+      this.recoveredLineRestructures.set(inspected.records);
+      return true;
+    } catch {
+      if (clearStatus && generation === this.loadGeneration) this.lineRestructureRecoveryStatus.set('Stored split/merge evidence could not be loaded.');
+      return false;
+    }
+  }
+
+  private loadRegionOrderRecovery(): Promise<GeometryRegionOrderRecoveryStore> {
+    return this.regionOrderRecoveryLoad ??= import('./region-order-recovery')
+      .then(module => this.regionOrderRecovery = new module.GeometryRegionOrderRecoveryStore())
+      .catch(error => { this.regionOrderRecoveryLoad = null; throw error; });
+  }
+
+  private async refreshRecoveredRegionOrders(clearStatus = true): Promise<boolean> {
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    this.recoveredRegionOrders.set([]);
+    if (clearStatus) this.regionOrderRecoveryStatus.set('');
+    if (!this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner) return false;
+    const display = this.display(), owner = this.scope.access?.owner();
+    if (!display || !owner || this.scope.access?.projectId() !== this.projectId()) return false;
+    try {
+      const recovery = await this.loadRegionOrderRecovery();
+      if (!this.recoveredContextCurrent(generation, display, owner)
+        || storageGeneration !== this.recoveryStorageGeneration) return false;
+      const scope = recovery.scope(owner, display);
+      if (!scope) { if (clearStatus) this.regionOrderRecoveryStatus.set('Region order recovery scope is unavailable.'); return false; }
+      const inspected = recovery.inspect(scope);
+      if (inspected.status !== 'ok') {
+        if (clearStatus) this.regionOrderRecoveryStatus.set('Stored region order evidence could not be verified and was not loaded.');
+        return false;
+      }
+      const currentRegionIds = new Set(this.regions().map(region => region.id));
+      const records = inspected.records.filter(record => record.submitted.every(id => currentRegionIds.has(id)));
+      this.recoveredRegionOrders.set(records);
+      return true;
+    } catch {
+      if (clearStatus && generation === this.loadGeneration) this.regionOrderRecoveryStatus.set('Stored region order evidence could not be loaded.');
+      return false;
+    }
+  }
+
+  private loadLineOrderRecovery(): Promise<GeometryOrderRecoveryStore> {
+    return this.lineOrderRecoveryLoad ??= import('./geometry-order-recovery')
+      .then(module => this.lineOrderRecovery = new module.GeometryOrderRecoveryStore())
+      .catch(error => { this.lineOrderRecoveryLoad = null; throw error; });
+  }
+
+  private async refreshRecoveredLineOrders(clearStatus = true): Promise<boolean> {
+    const generation = this.loadGeneration;
+    const storageGeneration = this.recoveryStorageGeneration;
+    this.recoveredLineOrders.set([]);
+    if (clearStatus) this.lineOrderRecoveryStatus.set('');
+    if (!this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+      || this.freshLoadPending || this.loadedProjectGeneration !== this.loadGeneration || !this.mountedFrameOwner) return false;
+    const display = this.display(), owner = this.scope.access?.owner(), regionId = this.activeRegionId();
+    if (!display || !owner || this.scope.access?.projectId() !== this.projectId()) return false;
+    if (!this.regions().some(region => region.id === regionId)) return true;
+    try {
+      const recovery = await this.loadLineOrderRecovery();
+      if (!this.recoveredContextCurrent(generation, display, owner)
+        || storageGeneration !== this.recoveryStorageGeneration || regionId !== this.activeRegionId()) return false;
+      const scope = recovery.scope(owner, display, regionId);
+      if (!scope) { if (clearStatus) this.lineOrderRecoveryStatus.set('Line order recovery scope is unavailable.'); return false; }
+      const inspected = recovery.inspect(scope);
+      if (inspected.status !== 'ok') {
+        if (clearStatus) this.lineOrderRecoveryStatus.set('Stored line order evidence could not be verified and was not loaded.');
+        return false;
+      }
+      const currentLineIds = new Set(this.lines().map(line => line.id));
+      const records = inspected.records.filter(record => record.scope.regionId === regionId
+        && record.submitted.every(id => currentLineIds.has(id)));
+      this.recoveredLineOrders.set(records);
+      return true;
+    } catch {
+      if (clearStatus && generation === this.loadGeneration) this.lineOrderRecoveryStatus.set('Stored line order evidence could not be loaded.');
+      return false;
+    }
   }
 
   protected selectOrderRegion(regionId: string): void {
@@ -1052,8 +2179,23 @@ export class GeometryEditor implements OnChanges {
     if (this.unknownOutcome() || this.discarding() || this.lineOrderDirty() || this.savingLineOrder() || this.changingStructure()
       || !this.regions().some(region => region.id === regionId)) return;
     this.lineOrderRegionId.set(regionId);
+    this.lineOrderRecoveryStatus.set('');
+    this.lineCreationRecoveryStatus.set('');
     const lines = this.lines().filter(line => line.regionId === regionId).map(line => line.id);
     this.lineOrder.set(lines); this.originalLineOrder.set([...lines]);
+    this.refreshRecoveredRegionOrders();
+    this.refreshRecoveredLineOrders();
+    this.refreshRecoveredLineCreations();
+  }
+
+  private matchesGeometryPoints(value: unknown, expected: GeometryPoint[]): boolean {
+    return Array.isArray(value) && value.length === expected.length
+      && expected.every(({ x, y }, i) => value[i]?.x === x && value[i]?.y === y);
+  }
+
+  private matchesOrder(value: unknown, expected: string[]): boolean {
+    return Array.isArray(value) && value.length === expected.length
+      && expected.every((id, i) => value[i] === id);
   }
 
   private replaceSlots(full: string[], selected: string[], replacement: string[]): string[] {
@@ -1078,7 +2220,7 @@ export class GeometryEditor implements OnChanges {
     this.lineOrder.set(list);
   }
 
-  protected saveLineOrder(): void {
+  protected async saveLineOrder(): Promise<void> {
     if (!this.workspaceCanEdit()) return;
     const display = this.display();
     if (!display || this.unknownOutcome() || this.locked() || this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.newLineDraft() || !this.lineOrderDirty() && !this.uncertainLineOrder()) return;
@@ -1086,32 +2228,72 @@ export class GeometryEditor implements OnChanges {
     const expected = [...this.originalLineOrder()];
     const regionId = this.activeRegionId();
     const expectedFull = [...(this.loadedRegionLineIds.get(regionId) ?? [])];
+    const full = this.replaceSlots(expectedFull, expected, submitted);
+    const attempt = ++this.lineOrderAttempt;
     const generation = this.loadGeneration;
-    this.pendingLineOrderWrite = { display: { ...display }, regionId, submitted: [...submitted], expected: [...expectedFull] };
+    const scopeVersion = this.scopeVersion;
+    const owner = this.scope.access?.owner();
+    const current = () => attempt === this.lineOrderAttempt && generation === this.loadGeneration && scopeVersion === this.scopeVersion;
     this.savingLineOrder.set(true);
-    this.api.updateCaptureLineOrder(display, regionId, submitted, expectedFull).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        if (generation !== this.loadGeneration) return;
-        this.savingLineOrder.set(false); this.pendingLineOrderWrite = null; this.uncertainLineOrder.set(false);
-        this.originalLineOrder.set(submitted);
-        const full = this.replaceSlots(expectedFull, expected, submitted);
-        this.loadedRegionLineIds.set(regionId, full);
-        this.loadedSurfaceLineIds = this.replaceSlots(this.loadedSurfaceLineIds, expectedFull, full);
-        this.lines.update(lines => {
-          const byId = new Map(lines.map(line => [line.id, line]));
-          const ids = this.replaceSlots(lines.map(line => line.id), expected, submitted);
-          return ids.map(id => byId.get(id)!);
-        });
-        this.actionStatus.set('line order saved');
-      },
-      error: (error: { status?: number }) => {
-        if (generation !== this.loadGeneration) return;
+    let dispatched = false;
+    try {
+      const recovery = await this.loadLineOrderRecovery();
+      const liveOwner = this.scope.access?.owner();
+      if (!current() || !this.workspaceCanEdit() || !this.rasterLoaded() || !this.frameVerified() || !this.sameDisplayEvidence(display, this.display())
+        || owner?.workspaceNamespace !== liveOwner?.workspaceNamespace || owner?.accountId !== liveOwner?.accountId
+        || regionId !== this.activeRegionId()
+        || !this.matchesOrder(this.lineOrder(), submitted) || !this.matchesOrder(this.originalLineOrder(), expected)
+        || !this.matchesOrder(this.loadedRegionLineIds.get(regionId) ?? [], expectedFull)) return;
+      const recoveryScope = liveOwner ? recovery.scope(liveOwner, display, regionId) : null;
+      const prepared = recoveryScope ? recovery.prepare(recoveryScope, submitted, expectedFull, full) : null;
+      if (!current() || !recoveryScope || !prepared?.ok) {
+        if (current()) this.lineOrderRecoveryStatus.set('Line order was not sent because its recovery evidence could not be preserved.');
+        return;
+      }
+      this.lineOrderRecoveryStatus.set('Line order intent preserved before dispatch.');
+      this.refreshRecoveredLineOrders(false);
+      this.pendingLineOrderWrite = Object.freeze({ ...this.captureOrderRequest(display, submitted, expectedFull), regionId });
+      dispatched = true;
+      const onError = (error: { status?: number }) => {
+        if (!current()) return;
         this.retainUnknownOutcome(error);
-        if (this.pendingLineOrderWrite) this.unresolvedWrites.push(this.pendingLineOrderWrite);
+        this.retainLineOrder(this.unknownOutcome());
         this.pendingLineOrderWrite = null; this.savingLineOrder.set(false); this.uncertainLineOrder.set(true);
+        this.refreshRecoveredLineOrders(false);
         this.actionStatus.set(error?.status === 409
           ? 'Line order changed elsewhere. Your draft is retained; reload and reconcile before saving.' : 'Line order save failed; your draft is retained.');
-      },
-    });
+      };
+      this.api.updateCaptureLineOrder(display, regionId, submitted, expectedFull).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: value => {
+          if (!current()) return;
+          const reply = value as { regionId?: unknown; lineIds?: unknown } | null;
+          if (reply?.regionId !== regionId || !this.matchesOrder(reply.lineIds, full)) {
+            onError({ status: 0 });
+            return;
+          }
+          this.savingLineOrder.set(false); this.pendingLineOrderWrite = null; this.uncertainLineOrder.set(false);
+          const acknowledged = recovery.acknowledge(prepared.operationId, { regionId, lineIds: full });
+          this.lineOrderRecoveryStatus.set(acknowledged.ok
+            ? 'Line order acknowledgement preserved.' : 'Line order saved, but its acknowledgement could not be preserved.');
+          this.refreshRecoveredLineOrders(false);
+          this.originalLineOrder.set(submitted);
+          this.loadedRegionLineIds.set(regionId, full);
+          this.loadedSurfaceLineIds = this.replaceSlots(this.loadedSurfaceLineIds, expectedFull, full);
+          this.lines.update(lines => {
+            const byId = new Map(lines.map(line => [line.id, line]));
+            const ids = this.replaceSlots(lines.map(line => line.id), expected, submitted);
+            return ids.map(id => byId.get(id)!);
+          });
+          this.actionStatus.set('line order saved');
+        },
+        error: onError,
+        complete: () => { if (current() && this.pendingLineOrderWrite) onError({ status: 0 }); },
+      });
+    } catch {
+      if (current() && this.workspaceAvailable())
+        this.lineOrderRecoveryStatus.set('Line order was not sent because its recovery evidence could not be loaded.');
+    } finally {
+      if (!dispatched && current()) this.savingLineOrder.set(false);
+    }
   }
 }

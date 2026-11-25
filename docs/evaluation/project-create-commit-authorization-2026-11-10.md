@@ -1,0 +1,11 @@
+# Project creation authorization and creator membership
+
+The API project-creation route now refreshes the admitted credential and live write policy before its project save. The SQLite write transaction rechecks the enabled Annotator, Reviewer, or Admin account and admitted key. It also checks that local mode still has no accounts. Bootstrap authorization and deployment policy remain configuration checks outside the transaction.
+
+The transaction inserts a fresh project at version 1 and inserts its creator membership when the request has an admitted account. Both become durable together. Bootstrap retains its existing synthetic creator membership and local mode creates no membership. Account creators continue to receive membership when membership enforcement is off. The successful HTTP 201 response, Location, and empty native graph remain the same. The established CLI and raw store save behavior is unchanged.
+
+The generated TestServer decorator changed authorization immediately before persistence. Six baseline requests still returned HTTP 201 after key rotation, account disable, downgrade to Reader, bootstrap key replacement, enabling read-only policy, or adding an account during local admission. The generated SQLite member-insert fault returned HTTP 500 and left one project with no membership on the baseline. Six ordinary controls passed. In the candidate, all six stale requests returned HTTP 403 with no new project or member and with the decoy project row exact. The same generated member-insert fault returned HTTP 500 with no project or member. The six ordinary controls passed.
+
+The direct SQLite check used a fixed existing project ID. The create-only insert refused the collision with a revision conflict, retained the exact existing row, and added no membership. The API maps that error to HTTP 409. The direct check also refused a rotated-away key before creating either row, then succeeded with the current key. IDs referenced only by orphan dependent rows have no separate reservation policy in this slice.
+
+All 219 focused API tests passed. Baseline sources and logs are under `.artifacts/project-create-commit-auth-2026-11-10/`. An initial baseline run expected the generated SQLite fault to escape TestServer as an exception. The corrected run observed the actual HTTP 500 and verified row counts.

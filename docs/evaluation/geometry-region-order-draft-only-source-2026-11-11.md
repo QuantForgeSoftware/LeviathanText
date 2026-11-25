@@ -1,0 +1,7 @@
+# Generated draft-only region order format study
+
+This standalone prototype explores an alternative encoding for the [draft-only geometry evidence gate](../tasks/geometry-draft-only-evidence-gate-2026-11-11.md). It copies one settled region order into a distinct, bounded UTF-8 record for inspection. It retains the exact proposed capture subset, the full original order and the exact owner and source-frame descriptor. The expected off-frame slot stays unchanged in the comparison.
+
+Capture refuses during a gesture, discard, scope transition, pending or unknown write, or unresolved precondition refusal. A caller must supply a verified frame and current authority. Inspection refuses to show the order when the authority, owner, project, surface, origin, capture descriptor or full baseline changed. It never infers whether a request was sent. The record has no operation, receipt, or dispatch marker and cannot be parsed as the existing request evidence format.
+
+Twenty-five generated Node controls passed, with no API or browser storage connection. The codec, tests, predecessor pins, logs and source freeze are under `.artifacts/experiments/geometry-region-order-draft-only-source-2026-11-11/`. The editor already ships a [comparison copy](region-order-draft-comparison-copy-2026-11-11.md) with a different versioned record shape. Keep that format; the prototype is not an alternate reader for product files. Durable persistence, authoritative reconciliation and replay remain open.

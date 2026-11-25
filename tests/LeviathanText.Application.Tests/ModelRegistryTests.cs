@@ -209,7 +209,9 @@ public sealed class ModelRegistryTests
             using var client = new HttpClient(new BytesHandler(bytes));
             var result = await ModelRegistryDownload.DownloadAsync(client, entry, root);
             Assert.Equal("p01", result.Id);
-            Assert.True(File.Exists(Path.Combine(result.Directory, "run-manifest.json")));
+            Assert.Equal(entry.Sha256, result.Sha256);
+            Assert.Equal(bytes.Length, result.EncodedBytes);
+            Assert.Equal("{}", await File.ReadAllTextAsync(Path.Combine(result.Directory, "run-manifest.json")));
         }
         finally
         {

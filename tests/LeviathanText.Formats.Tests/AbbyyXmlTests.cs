@@ -1,3 +1,6 @@
+using System.Xml;
+using System.Xml.Linq;
+using System.Xml.Schema;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
 using Xunit;
@@ -52,6 +55,73 @@ public class AbbyyXmlTests
         Assert.Equal(new PointD(10, 10), line.Polygon[0]);
         Assert.Equal(new PointD(190, 40), line.Polygon[2]);
         Assert.Equal(new PointD(10, 38), line.Baseline[0]);
+    }
+
+    [Fact]
+    public void Export_conforms_to_local_profile_for_empty_and_populated_surfaces()
+    {
+        var (surface, capture) = Sample();
+        var emptyCapture = capture with { WidthPx = null, HeightPx = null };
+        var emptySurface = surface with { Regions = [], Lines = [], Revisions = [] };
+        Assert.Empty(ValidateLocalOutputProfile(AbbyyXml.Export(emptySurface, emptyCapture, [])));
+
+        var populatedRegion = Assert.Single(surface.Regions);
+        var emptyRegion = populatedRegion with
+        {
+            Id = new EntityId(EntityKind.Region, "empty-region"), ReadingOrderIndex = 1,
+        };
+        var textLine = Assert.Single(surface.Lines);
+        var textlessLine = textLine with
+        {
+            Id = new EntityId(EntityKind.Line, "textless-line"), Polygon = [], Baseline = [],
+            DiplomaticRevisionId = null,
+        };
+        const string diplomatic = " α < β & γ > ";
+        var revision = Assert.Single(surface.Revisions) with { Text = diplomatic };
+        var populated = surface with { Regions = [populatedRegion, emptyRegion], Lines = [textLine, textlessLine] };
+        var output = AbbyyXml.Export(populated, capture, [revision]);
+        Assert.Empty(ValidateLocalOutputProfile(output));
+        var imported = AbbyyXml.Import(output, capture.Id, SampleProject.Sum);
+        Assert.Equal(diplomatic, Assert.Single(imported.Revisions).Text);
+        Assert.Equal(2, imported.Regions.Count);
+        Assert.Equal(2, imported.Lines.Count);
+        Assert.Contains(imported.Unsupported, issue => issue.Element == "character-metadata");
+    }
+
+    [Fact]
+    public void Local_profile_rejects_generated_output_with_a_second_page()
+    {
+        var (surface, capture) = Sample();
+        var output = XDocument.Parse(AbbyyXml.Export(surface, capture, surface.Revisions));
+        var root = output.Root!;
+        root.Add(new XElement(Assert.Single(root.Elements())));
+        Assert.NotEmpty(ValidateLocalOutputProfile(output.ToString()));
+    }
+
+    // Independent local output contract. Import intentionally retains its broader loss-reporting behavior.
+    private static IReadOnlyList<string> ValidateLocalOutputProfile(string xml)
+    {
+        var schemas = new XmlSchemaSet { XmlResolver = null };
+        var schemaPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "abbyy-output-profile.xsd");
+        using (var schemaReader = XmlReader.Create(schemaPath, new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+        }))
+            schemas.Add(null, schemaReader);
+        schemas.Compile();
+
+        var errors = new List<string>();
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+            ValidationType = ValidationType.Schema, Schemas = schemas,
+            ValidationFlags = XmlSchemaValidationFlags.ReportValidationWarnings,
+        };
+        settings.ValidationEventHandler += (_, error) => errors.Add(error.Message);
+        using var text = new StringReader(xml);
+        using var reader = XmlReader.Create(text, settings);
+        while (reader.Read()) { }
+        return errors;
     }
 
     [Fact]

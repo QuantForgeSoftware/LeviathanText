@@ -407,7 +407,11 @@ public sealed class ApiMembershipTests
         Assert.Equal(JobStatus.Pending, store.LoadJob(legacyJob.Id)!.Status);
 
         using var adminRead = await admin.GetAsync($"/api/v1/lines/{lineId}");
-        Assert.Equal(HttpStatusCode.OK, adminRead.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, adminRead.StatusCode);
+        using var adminOriginal = await admin.GetAsync($"/api/v1/projects/{originalId}");
+        using var adminDecoy = await admin.GetAsync($"/api/v1/projects/{decoyId}");
+        Assert.Equal(HttpStatusCode.OK, adminOriginal.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, adminDecoy.StatusCode);
         using var removed = await admin.DeleteAsync($"/api/v1/projects/{decoyId}");
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         using var unique = await member.GetAsync($"/api/v1/lines/{lineId}");

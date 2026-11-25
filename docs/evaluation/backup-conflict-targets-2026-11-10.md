@@ -1,0 +1,7 @@
+# SQLite conflict-key checks before backup restore
+
+Read-only table projections can succeed even when a required upsert cannot prepare. The restore verifier now compiles fixed SQLite `EXPLAIN INSERT … ON CONFLICT … DO NOTHING` statements for the exact conflict targets used by project, job, run, membership and presence writes. SQLite prepares but does not execute these statements. Missing legacy tables the migrator creates still qualify. Compatible unique indexes remain eligible regardless of their names.
+
+Two generated checksum-valid backups, one legacy and one current, previously replaced healthy stores even though the existing jobs table had no usable idempotency-key constraint. Six infrastructure cases with complete readable columns also passed the former verifier despite missing single/composite targets or a partial index. The repaired verifier refuses all eight. One positive case verifies a compatible composite unique index with columns in a different order. The CLI and infrastructure tests preserve exact source, manifest and target bytes.
+
+The audited integration gate passed 2,699 checks with 18 intentionally not executed and zero warnings/errors. Pre-fix evidence is under `.artifacts/experiments/backup-conflict-targets-2026-11-10/before/`; repaired outcomes are in `.artifacts/engineering-2026-11-10-backup-conflict-and-audit-ledgers/`. This is a fixed conflict-target check, not general validation of arbitrary triggers, data constraints, collations, or subsequent runtime writes.

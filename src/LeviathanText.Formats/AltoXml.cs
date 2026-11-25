@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using LeviathanText.Contracts;
 
@@ -38,12 +39,12 @@ public static class AltoXml
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(capture);
 
-        var revisionById = revisions.ToDictionary(r => r.Id);
+        var diplomatic = new PositionedDiplomaticText(revisions);
 
         XElement LineElement(NativeLine line)
         {
             XElement? text = null;
-            if (line.DiplomaticRevisionId is { } rid && revisionById.TryGetValue(rid, out var revision))
+            if (diplomatic.Resolve(line) is { } revision)
             {
                 var first = line.Baseline.Count > 0 ? line.Baseline[0] : new PointD(0, 0);
                 text = new XElement(Alto + "String",
@@ -54,13 +55,13 @@ public static class AltoXml
             }
 
             var polygon = new XElement(Alto + "Polygon",
-                new XAttribute("POINTS", string.Join(" ", line.Polygon.Select(p => $"{p.X:0.#},{p.Y:0.#}"))));
+                new XAttribute("POINTS", string.Join(" ", line.Polygon.Select(p => FormattableString.Invariant($"{p.X:R},{p.Y:R}")))));
 
             var attributes = new List<XAttribute> { new("ID", line.Id.Suffix) };
             if (line.Languages.Count > 0) attributes.Add(new XAttribute("LANG", string.Join(' ', line.Languages)));
             if (DirectionAttribute(line.Direction) is { } lineDirection) attributes.Add(lineDirection);
             if (line.Baseline.Count >= 2)
-                attributes.Add(new XAttribute("BASELINE", string.Join(' ', line.Baseline.Select(p => $"{p.X:0.#} {p.Y:0.#}"))));
+                attributes.Add(new XAttribute("BASELINE", string.Join(' ', line.Baseline.Select(p => FormattableString.Invariant($"{p.X:R} {p.Y:R}")))));
             return new XElement(Alto + "TextLine", attributes,
                 new XElement(Alto + "Shape", polygon),
                 text);
@@ -71,7 +72,10 @@ public static class AltoXml
             var attributes = new List<XAttribute> { new("ID", region.Id.Suffix) };
             if (region.Languages.Count > 0) attributes.Add(new XAttribute("LANG", string.Join(' ', region.Languages)));
             if (DirectionAttribute(region.Direction) is { } regionDirection) attributes.Add(regionDirection);
-            return new XElement(Alto + "TextBlock", attributes,
+            var shape = region.Polygon.Count == 0 ? null : new XElement(Alto + "Shape",
+                new XElement(Alto + "Polygon", new XAttribute("POINTS",
+                    string.Join(' ', region.Polygon.Select(point => FormattableString.Invariant($"{point.X:R},{point.Y:R}"))))));
+            return new XElement(Alto + "TextBlock", attributes, shape,
                 surface.Lines.Where(l => l.RegionId == region.Id).Select(LineElement));
         });
 
@@ -87,14 +91,13 @@ public static class AltoXml
                 new XElement(Alto + "MeasurementUnit", "pixel")),
             new XElement(Alto + "Layout", page));
 
+        diplomatic.AddLoss(alto);
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), alto).ToString();
     }
 
     public static AltoImportResult Import(string xml, EntityId frameEntity, Checksum frameChecksum)
     {
-        var doc = XDocument.Parse(xml, LoadOptions.None);
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in ALTO imports.");
+        var doc = XmlImportDocument.Parse(xml, LoadOptions.None);
 
         var root = doc.Root ?? throw new InvalidDataException("Missing ALTO root.");
         if (root.Name.LocalName != "alto")
@@ -115,13 +118,26 @@ public static class AltoXml
         var regions = new List<NativeRegion>();
         var lines = new List<NativeLine>();
         var revisions = new List<TextRevision>();
-        var tagMap = root.Descendants(Alto + "OtherTag")
-            .Where(e => (string?)e.Attribute("ID") is not null)
-            .ToDictionary(e => (string)e.Attribute("ID")!, e => (
-                Type: (string?)e.Attribute("TYPE"),
-                Label: (string?)e.Attribute("LABEL")));
-        var page = root.Descendants(Alto + "Page").FirstOrDefault();
+        var tagMap = new Dictionary<string, (string? Type, string? Label)>(StringComparer.Ordinal);
+        var tagGroups = root.Descendants(Alto + "OtherTag")
+            .Where(tag => tag.Attribute("ID") is not null)
+            .GroupBy(tag => (string)tag.Attribute("ID")!, StringComparer.Ordinal);
+        foreach (var group in tagGroups)
+        {
+            var definitions = group.Select(tag => (Type: (string?)tag.Attribute("TYPE"),
+                Label: (string?)tag.Attribute("LABEL"))).Distinct().Take(2).ToArray();
+            if (definitions.Length == 1)
+                tagMap.Add(group.Key, definitions[0]);
+            else
+                unsupported.Add(new PageXml.ImportIssue("OtherTag",
+                    $"Conflicting optional tag definitions for ID '{group.Key}' were omitted."));
+        }
+        var pages = root.Descendants(Alto + "Page").Take(2).ToArray();
+        if (pages.Length > 1)
+            throw new InvalidDataException("ALTO import takes one page and one capture; supply a single-page ALTO document with its matching image.");
+        var page = pages.FirstOrDefault();
         var pageMetadata = MetadataOf(page ?? root, tagMap);
+        if (page is not null) ReportUnsupportedDirection(page, (string?)page.Attribute("ID") ?? "page", unsupported);
         var readingOrders = ParseReadingOrders(root);
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
         int regionOrder = 0;
@@ -131,10 +147,12 @@ public static class AltoXml
             var blockId = UniqueId(seenIds,
                 ExternalIds.Sanitize((string?)block.Attribute("ID") ?? $"altoregion{regionOrder}"), "TextBlock");
             var blockMetadata = pageMetadata.Merge(MetadataOf(block, tagMap));
+            ReportUnsupportedDirection(block, blockId, unsupported);
             regions.Add(new NativeRegion
             {
                 Id = new EntityId(EntityKind.Region, blockId),
                 FrameRef = frameEntity,
+                Polygon = ReadRegionGeometry(block, blockId, unsupported),
                 LayoutSource = LayoutSource.Imported,
                 ReadingOrderIndex = regionOrder,
                 Languages = blockMetadata.Languages,
@@ -149,9 +167,11 @@ public static class AltoXml
                 var lineId = UniqueId(seenIds,
                     ExternalIds.Sanitize((string?)line.Attribute("ID") ?? $"altoline{lines.Count}"), "TextLine");
                 var lineMetadata = blockMetadata.Merge(MetadataOf(line, tagMap));
+                ReportUnsupportedDirection(line, lineId, unsupported);
                 var polygon = ParseGeometry(line);
-                var text = string.Concat(line.Elements(Alto + "String")
-                    .Select(s => (string?)s.Attribute("CONTENT") ?? ""));
+                var text = string.Concat(line.Elements()
+                    .Where(element => element.Name == Alto + "String" || element.Name == Alto + "SP")
+                    .Select(element => element.Name == Alto + "SP" ? " " : (string?)element.Attribute("CONTENT") ?? ""));
 
                 var lineEntityId = new EntityId(EntityKind.Line, lineId);
                 TextRevision? revision = null;
@@ -186,7 +206,10 @@ public static class AltoXml
                 });
 
                 foreach (var child in line.Elements())
-                    if (child.Name != Alto + "Shape" && child.Name != Alto + "String")
+                    if (child.Name == Alto + "SP")
+                        unsupported.Add(new PageXml.ImportIssue("SP",
+                            "Explicit SP was mapped to one U+0020 space; its geometry and attributes were omitted."));
+                    else if (child.Name != Alto + "Shape" && child.Name != Alto + "String")
                         unsupported.Add(new PageXml.ImportIssue(child.Name.LocalName,
                             "ALTO element outside the bounded subset (word/hyphenation/attributes not mapped)"));
             }
@@ -275,6 +298,13 @@ public static class AltoXml
         }
     }
 
+    private static void ReportUnsupportedDirection(XElement element, string id, List<PageXml.ImportIssue> unsupported)
+    {
+        if (element.Attribute("BASEDIRECTION") is { } direction && ParseDirection(direction.Value) is null)
+            unsupported.Add(new PageXml.ImportIssue("BASEDIRECTION",
+                $"Unsupported BASEDIRECTION on {element.Name.LocalName} '{id}' was omitted."));
+    }
+
     private static TextDirection? ParseDirection(string? value) => value?.Trim().ToLowerInvariant() switch
     {
         "ltr" => TextDirection.Ltr,
@@ -313,6 +343,66 @@ public static class AltoXml
                 result.Add(new PointD(x, y));
         return result;
     }
+
+    private static PointD[] ReadRegionGeometry(XElement block, string id, List<PageXml.ImportIssue> unsupported)
+    {
+        var shapes = block.Elements(Alto + "Shape").ToArray();
+        if (shapes.Length == 0 && !RegionRectangleAttributes.Any(name => block.Attribute(name) is not null))
+            return [];
+
+        PointD[]? points = null;
+        if (shapes.Length == 0)
+            points = ReadRegionRectangle(block);
+        else if (shapes.Length == 1 && shapes[0].Elements().Take(2).ToArray() is [var geometry])
+        {
+            if (geometry.Name == Alto + "Polygon")
+                points = ReadRegionPolygon((string?)geometry.Attribute("POINTS"));
+            else if (geometry.Name == Alto + "Rect")
+                points = ReadRegionRectangle(geometry);
+        }
+
+        if (points is not null) return points;
+        unsupported.Add(new PageXml.ImportIssue("TextBlock-geometry",
+            $"Malformed or unsupported geometry on TextBlock '{id}' was omitted."));
+        return [];
+    }
+
+    private static readonly string[] RegionRectangleAttributes = ["HPOS", "VPOS", "WIDTH", "HEIGHT"];
+
+    private static PointD[]? ReadRegionRectangle(XElement element)
+    {
+        if (!TryFinite((string?)element.Attribute("HPOS"), out var left)
+            || !TryFinite((string?)element.Attribute("VPOS"), out var top)
+            || !TryFinite((string?)element.Attribute("WIDTH"), out var width)
+            || !TryFinite((string?)element.Attribute("HEIGHT"), out var height)
+            || width <= 0 || height <= 0)
+            return null;
+
+        var right = left + width;
+        var bottom = top + height;
+        if (!double.IsFinite(right) || !double.IsFinite(bottom) || right <= left || bottom <= top)
+            return null;
+        return [new(left, top), new(right, top), new(right, bottom), new(left, bottom)];
+    }
+
+    private static PointD[]? ReadRegionPolygon(string? value)
+    {
+        if (value is null) return null;
+        var tokens = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length < 3) return null;
+        var points = new PointD[tokens.Length];
+        for (int i = 0; i < tokens.Length; i++)
+        {
+            var pair = tokens[i].Split(',');
+            if (pair.Length != 2 || !TryFinite(pair[0], out var x) || !TryFinite(pair[1], out var y))
+                return null;
+            points[i] = new PointD(x, y);
+        }
+        return points;
+    }
+
+    private static bool TryFinite(string? value, out double number) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && double.IsFinite(number);
 
     private static List<PointD> ParseGeometry(XElement line)
     {

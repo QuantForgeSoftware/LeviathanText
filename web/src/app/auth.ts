@@ -1,8 +1,7 @@
 /**
  * Shared-deployment API key for the workspace. The key is kept in localStorage and attached
  * by an interceptor. Job streams use a captured X-Api-Key fetch header, never a
- * credential URL. The legacy URL helper remains for compatibility with its other
- * callers. Nothing is sent when no key is configured (local-only mode).
+ * credential URL. Nothing is sent when no key is configured (local-only mode).
  */
 import { signal } from '@angular/core';
 import { EMPTY } from 'rxjs';
@@ -71,10 +70,3 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     ? next(request.clone({ setHeaders: { 'X-Api-Key': key } }))
     : next(request);
 };
-
-export function eventsUrlWithKey(url: string): string {
-  const key = apiKey();
-  if (!key) return url;
-  const separator = url.includes('?') ? '&' : '?';
-  return `${url}${separator}api_key=${encodeURIComponent(key)}`;
-}

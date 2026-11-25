@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace LeviathanText.Cli.Tests;
 
@@ -112,6 +113,74 @@ public sealed class BackupCommandTests : IDisposable
 
         Assert.Equal(1, Program.Main(["--store", destination, "restore", backup, "--force"]));
         Assert.Equal(before, File.ReadAllBytes(destination));
+    }
+
+    [Theory]
+    [InlineData(0, "-1")]
+    [InlineData(1, "3.5")]
+    [InlineData(7, "'unknown'")]
+    [InlineData(8, "X'ABCD'")]
+    public void Forced_restore_preserves_healthy_database_and_cache_when_legacy_version_is_invalid(int schema, string version)
+    {
+        var backup = CreateBackupWithImage();
+        var source = Path.Combine(backup, "store.db");
+        using (var con = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Pooling = false }.ToString()))
+        {
+            con.Open();
+            using var sql = con.CreateCommand();
+            sql.CommandText = $"PRAGMA user_version={schema}; UPDATE projects SET version={version}";
+            sql.ExecuteNonQuery();
+        }
+        var manifest = Path.Combine(backup, "backup-manifest.json");
+        var sourceImage = Path.Combine(backup, "images", "test.png");
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new
+        {
+            storeChecksum = Hash(source),
+            images = new[] { new { name = "test.png", sha256 = Hash(sourceImage), size = new FileInfo(sourceImage).Length } },
+        }));
+        var destination = Path.Combine(_root, "selected", "store.db");
+        Assert.Equal(0, Program.Main(["--store", destination, "project", "new", "preserve this project"]));
+        var cache = Path.Combine(_root, "selected", "images");
+        Directory.CreateDirectory(cache);
+        var targetImage = Path.Combine(cache, "test.png");
+        File.WriteAllText(targetImage, "preserve this cache");
+        var paths = new[] { source, manifest, sourceImage, destination, targetImage };
+        var before = paths.Select(Hash).ToArray();
+
+        var exit = Program.Main(["--store", destination, "restore", backup, "--force"]);
+
+        Assert.Equal((1, string.Join(",", before)), (exit, string.Join(",", paths.Select(Hash))));
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void Forced_restore_keeps_healthy_store_when_existing_jobs_lack_required_idempotency_key(int schema)
+    {
+        var backup = CreateBackup();
+        var source = Path.Combine(backup, "store.db");
+        using (var con = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Pooling = false }.ToString()))
+        {
+            con.Open();
+            using var sql = con.CreateCommand();
+            sql.CommandText = $"""
+                DROP TABLE jobs;
+                CREATE TABLE jobs(id TEXT PRIMARY KEY,type TEXT NOT NULL,status TEXT NOT NULL,idempotency_key TEXT,
+                    retries INTEGER NOT NULL DEFAULT 0,json TEXT NOT NULL);
+                PRAGMA user_version={schema};
+                """;
+            sql.ExecuteNonQuery();
+        }
+        var manifest = Path.Combine(backup, "backup-manifest.json");
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new { storeChecksum = Hash(source), images = Array.Empty<object>() }));
+        var destination = Path.Combine(_root, "selected", "store.db");
+        Assert.Equal(0, Program.Main(["--store", destination, "project", "new", "preserve this project"]));
+        var paths = new[] { source, manifest, destination };
+        var before = string.Join(",", paths.Select(Hash));
+
+        var exit = Program.Main(["--store", destination, "restore", backup, "--force"]);
+
+        Assert.Equal((1, before), (exit, string.Join(",", paths.Select(Hash))));
     }
 
     private string CreateBackupWithImage()

@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { capturedApiKeyContext, eventsUrlWithKey } from './auth';
+import { capturedApiKeyContext } from './auth';
 import { cachedRequest, clearCache } from './offline-cache';
 import { Observable, EMPTY, catchError, defer, filter, throwError } from 'rxjs';
 import type { PrincipalProfile } from './principal-profile';
@@ -79,12 +79,25 @@ export interface ReviewPayload {
 export interface LinePayload {
   line: string;
   diplomatic: string | null;
+  /** Omitted by legacy servers. Explicit null means there is no current L1 revision. */
+  currentDiplomaticRevisionId?: string | null;
   direction?: string | null;
   script?: string | null;
   /** The line endpoint returns L1 history without a layer property. */
   history: Omit<RevisionPayload, 'layer'>[];
   revisions?: RevisionPayload[];
   reviews?: ReviewPayload[];
+}
+
+/** Undefined means contradictory explicit evidence; null means no current reading. */
+export function currentDiplomaticReading(line: LinePayload): LinePayload['history'][number] | null | undefined {
+  if (!Object.hasOwn(line, 'currentDiplomaticRevisionId')) return line.history.at(-1) ?? null;
+  const id = line.currentDiplomaticRevisionId;
+  if (!Array.isArray(line.history)) return undefined;
+  if (id === null) return line.diplomatic === null ? null : undefined;
+  if (typeof id !== 'string' || id.length === 0 || typeof line.diplomatic !== 'string') return undefined;
+  const matches = line.history.filter(revision => revision?.id === id);
+  return matches.length === 1 && matches[0].text === line.diplomatic ? matches[0] : undefined;
 }
 
 export interface AuthAuditEntry {
@@ -244,6 +257,17 @@ export interface AnnotationView {
   orderBasis?: string;
 }
 
+export type LineTextImportResult = {
+  applied: number;
+  skipped: number;
+  rows: { lineId: string; applied: boolean; reason?: string }[];
+} & ({ stopped?: never } | {
+  stopped: true;
+  stopReason: 'write_access_lost';
+  stoppedAtRow: number;
+  unattempted: number;
+});
+
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private workspaceCurrent: (() => boolean) | undefined;
@@ -343,10 +367,6 @@ export class ApiClient {
     return this.http.get(`/api/v1/lines/${encodeURIComponent(lineId)}/crop`, { responseType: 'blob' });
   }
 
-  lineCropUrl(lineId: string): string {
-    return eventsUrlWithKey(`/api/v1/lines/${lineId}/crop`);
-  }
-
   lineLayerHistory(lineId: string, layer: string): Observable<RevisionPayload[]> {
     return this.http.get<RevisionPayload[]>(`/api/v1/lines/${lineId}/revisions?layer=${layer}`);
   }
@@ -386,12 +406,8 @@ export class ApiClient {
       expectedRegionIds === undefined ? { regionIds } : { regionIds, expectedRegionIds });
   }
 
-  importLineText(projectId: string, csvText: string, layer: 'L1Diplomatic' | 'L2Editorial', credential?: string): Observable<{
-    applied: number; skipped: number; rows: { lineId: string; applied: boolean; reason?: string }[];
-  }> {
-    return this.http.post<{
-      applied: number; skipped: number; rows: { lineId: string; applied: boolean; reason?: string }[];
-    }>(`/api/v1/projects/${projectId}/import-line-text`, { csvText, layer },
+  importLineText(projectId: string, csvText: string, layer: 'L1Diplomatic' | 'L2Editorial', credential?: string): Observable<LineTextImportResult> {
+    return this.http.post<LineTextImportResult>(`/api/v1/projects/${projectId}/import-line-text`, { csvText, layer },
       credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
   }
 
@@ -460,8 +476,8 @@ export class ApiClient {
   }
 
   appendRevision(lineId: string, layer: string, text: string, authorId: string,
-    parentRevisionId?: string, merge = false): Observable<{ revisionId: string; merged?: boolean }> {
-    return this.http.post<{ revisionId: string; merged?: boolean }>(`/api/v1/lines/${lineId}/revisions`,
+    parentRevisionId?: string, merge = false): Observable<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }> {
+    return this.http.post<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }>(`/api/v1/lines/${lineId}/revisions`,
       { layer, text, authorId, parentRevisionId: parentRevisionId ?? null, merge });
   }
 
@@ -475,8 +491,8 @@ export class ApiClient {
     note?: string | null;
     correctionText?: string | null;
     revisionId?: string | null;
-  }): Observable<{ reviewId: string; outcome: string; correctedRevisionId?: string }> {
-    return this.http.post<{ reviewId: string; outcome: string; correctedRevisionId?: string }>(
+  }): Observable<{ reviewId: string; outcome: string; revisionId: string; correctedRevisionId: string | null }> {
+    return this.http.post<{ reviewId: string; outcome: string; revisionId: string; correctedRevisionId: string | null }>(
       `/api/v1/lines/${lineId}/review`, body);
   }
 

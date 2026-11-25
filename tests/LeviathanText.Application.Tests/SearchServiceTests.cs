@@ -79,4 +79,49 @@ public sealed class SearchServiceTests
         var ex = Assert.Throws<LeviathanException>(() => SearchService.Search(project, "a", "regex"));
         Assert.Equal(ErrorCode.StageContractViolation, ex.Error.Code);
     }
+
+    [Theory]
+    [InlineData("\u0301", "αβγ")]
+    [InlineData("\u0301", "\u0300")]
+    [InlineData("\u0301", "")]
+    [InlineData("\u0301", null)]
+    [InlineData(" \u20dd ", "α β")]
+    public void Base_search_refuses_queries_without_folded_characters(string query, string? stored)
+    {
+        var project = stored is null ? ProjectWith() : ProjectWith(("generated", stored));
+        var native = NativeJson.Save(project);
+
+        var error = Assert.Throws<LeviathanException>(() => SearchService.Search(project, query, "base"));
+
+        Assert.Equal(ErrorCode.StageContractViolation, error.Error.Code);
+        Assert.Equal("search", error.Error.Scope);
+        Assert.Equal(native, NativeJson.Save(project));
+    }
+
+    [Fact]
+    public void Literal_search_keeps_marks_as_exact_scalar_queries()
+    {
+        var project = ProjectWith(("generated", "α\u0301β"));
+
+        var hit = Assert.Single(SearchService.Search(project, "\u0301", "literal").Hits);
+
+        Assert.Equal(new ScalarRange(1, 2), hit.Match);
+        Assert.Equal(3, hit.ScalarLength);
+    }
+
+    [Theory]
+    [InlineData("α\u0301ς", "ΆΣ")]
+    [InlineData("α\u0301σ", "ΆΣ")]
+    [InlineData("\U00010428\u0301β", "\U00010400Β")]
+    public void Base_search_ignores_simple_case_and_preserves_scalar_range(string stored, string query)
+    {
+        var project = ProjectWith(("generated", stored));
+        var native = NativeJson.Save(project);
+        var hit = Assert.Single(SearchService.Search(project, query, "base").Hits);
+
+        Assert.Equal(new ScalarRange(0, 3), hit.Match);
+        Assert.Equal(3, hit.ScalarLength);
+        Assert.Empty(SearchService.Search(project, query, "literal").Hits);
+        Assert.Equal(native, NativeJson.Save(project));
+    }
 }

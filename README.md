@@ -147,6 +147,8 @@ The workspace includes the line editor (polytonic input, revisions, uncertainty/
 - [docs/operations.md](docs/operations.md) — run/backup/restore/batch/auth operations, review and inscription imports.
 - [docs/release/parity.md](docs/release/parity.md) — honest reference-capability matrix (not a parity claim).
 - [docs/release/security.md](docs/release/security.md) — trust model, controls and known security gaps.
+- [docs/handbook/tester-preparation-checklist.md](docs/handbook/tester-preparation-checklist.md) — maintainer setup and readiness checks before inviting a tester.
+- [docs/handbook/user-tester-manual.md](docs/handbook/user-tester-manual.md) — step-by-step user checks, specialist review and human-help checklist.
 - [docs/handbook/transcription-guide.md](docs/handbook/transcription-guide.md) — annotator workflow.
 
 ## Measured pilot baselines (honest status)

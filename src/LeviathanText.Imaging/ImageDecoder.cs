@@ -86,21 +86,40 @@ public static class ImageDecoder
                         Details = new Dictionary<string, string> { ["reason"] = "unsupported-image-format" },
                         Message = "Image format is not supported by the current imaging backend.",
                     });
-                long fallbackPixels = (long)fallback.Width * fallback.Height;
-                int originalWidth = fallback.Width, originalHeight = fallback.Height;
-                if (fallbackPixels <= maxPixels) return new ScaledImage(fallback, originalWidth, originalHeight, checksum);
-                float factor = (float)Math.Sqrt((double)maxPixels / fallbackPixels);
-                int targetW = Math.Max(1, (int)Math.Round(fallback.Width * factor));
-                int targetH = Math.Max(1, (int)Math.Round(fallback.Height * factor));
-                if ((long)targetW * targetH > maxPixels)
-                    (targetW, targetH) = IntegerFit(originalWidth, originalHeight, maxPixels);
+                bool fallbackTransferred = false;
                 try
                 {
+                    probe?.Invoke(BitmapConstructionStage.DestinationAllocated, fallback, null);
+                    probe?.Invoke(BitmapConstructionStage.NativeInitialized, fallback, null);
+                    long fallbackPixels = (long)fallback.Width * fallback.Height;
+                    int originalWidth = fallback.Width, originalHeight = fallback.Height;
+                    if (fallbackPixels <= maxPixels)
+                    {
+                        var fallbackResult = new ScaledImage(fallback, originalWidth, originalHeight, checksum);
+                        probe?.Invoke(BitmapConstructionStage.BeforePublish, fallback, null);
+                        fallbackTransferred = true;
+                        return fallbackResult;
+                    }
+                    float factor = (float)Math.Sqrt((double)maxPixels / fallbackPixels);
+                    int targetW = Math.Max(1, (int)Math.Round(fallback.Width * factor));
+                    int targetH = Math.Max(1, (int)Math.Round(fallback.Height * factor));
+                    if ((long)targetW * targetH > maxPixels)
+                        (targetW, targetH) = IntegerFit(originalWidth, originalHeight, maxPixels);
                     var scaledFallback = fallback.Resize(new SKImageInfo(targetW, targetH), new SKSamplingOptions(SKFilterMode.Linear))
                         ?? throw new InvalidDataException("Fallback image could not be resampled.");
-                    return new ScaledImage(scaledFallback, originalWidth, originalHeight, checksum);
+                    bool scaledFallbackTransferred = false;
+                    try
+                    {
+                        probe?.Invoke(BitmapConstructionStage.DestinationAllocated, scaledFallback, null);
+                        probe?.Invoke(BitmapConstructionStage.NativeInitialized, scaledFallback, null);
+                        var fallbackResult = new ScaledImage(scaledFallback, originalWidth, originalHeight, checksum);
+                        probe?.Invoke(BitmapConstructionStage.BeforePublish, scaledFallback, null);
+                        scaledFallbackTransferred = true;
+                        return fallbackResult;
+                    }
+                    finally { if (!scaledFallbackTransferred) scaledFallback.Dispose(); }
                 }
-                finally { fallback.Dispose(); }
+                finally { if (!fallbackTransferred) fallback.Dispose(); }
             }
 
             var info = codec.Info;
@@ -124,7 +143,17 @@ public static class ImageDecoder
                         Scope = path,
                         Message = "Image could not be decoded.",
                     });
-                return new ScaledImage(full, info.Width, info.Height, checksum);
+                bool fullTransferred = false;
+                try
+                {
+                    probe?.Invoke(BitmapConstructionStage.DestinationAllocated, full, null);
+                    probe?.Invoke(BitmapConstructionStage.NativeInitialized, full, null);
+                    var fullResult = new ScaledImage(full, info.Width, info.Height, checksum);
+                    probe?.Invoke(BitmapConstructionStage.BeforePublish, full, null);
+                    fullTransferred = true;
+                    return fullResult;
+                }
+                finally { if (!fullTransferred) full.Dispose(); }
             }
 
             var desired = (float)Math.Sqrt((double)maxPixels / pixels);
@@ -250,7 +279,9 @@ public static class ImageDecoder
         return (fitWidth, fitHeight);
     }
 
-    public static DecodedImage Decode(string path)
+    public static DecodedImage Decode(string path) => DecodeCore(path, null);
+
+    internal static DecodedImage DecodeCore(string path, BitmapConstructionProbe? probe)
     {
         var file = new FileInfo(path);
         if (!file.Exists)
@@ -310,20 +341,29 @@ public static class ImageDecoder
                 Details = new Dictionary<string, string> { ["reason"] = "unsupported-image-format" },
                 Message = "Image format is not supported by the current imaging backend.",
             });
-        if (bitmap.Width > MaxDimension || bitmap.Height > MaxDimension)
+        bool bitmapTransferred = false;
+        try
         {
-            int width = bitmap.Width, height = bitmap.Height;
-            bitmap.Dispose();
-            throw new LeviathanException(new LeviathanError
+            probe?.Invoke(BitmapConstructionStage.DestinationAllocated, bitmap, null);
+            probe?.Invoke(BitmapConstructionStage.NativeInitialized, bitmap, null);
+            if (bitmap.Width > MaxDimension || bitmap.Height > MaxDimension)
             {
-                Code = ErrorCode.RejectedArchive,
-                Scope = path,
-                Details = new Dictionary<string, string> { ["width"] = width.ToString(), ["height"] = height.ToString() },
-                Message = "Image dimensions exceed the configured limit.",
-            });
-        }
+                int width = bitmap.Width, height = bitmap.Height;
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.RejectedArchive,
+                    Scope = path,
+                    Details = new Dictionary<string, string> { ["width"] = width.ToString(), ["height"] = height.ToString() },
+                    Message = "Image dimensions exceed the configured limit.",
+                });
+            }
 
-        return new DecodedImage(bitmap, checksum, bytes.Length);
+            var decodedResult = new DecodedImage(bitmap, checksum, bytes.Length);
+            probe?.Invoke(BitmapConstructionStage.BeforePublish, bitmap, null);
+            bitmapTransferred = true;
+            return decodedResult;
+        }
+        finally { if (!bitmapTransferred) bitmap.Dispose(); }
     }
 
     /// <summary>
@@ -408,7 +448,10 @@ public static class ImageDecoder
         if (codec is not null) return (codec.Info.Width, codec.Info.Height);
         try
         {
-            var info = Image.Identify(path);
+            var info = Image.Identify(new SixLabors.ImageSharp.Formats.DecoderOptions
+            {
+                MaxFrames = 1, SkipMetadata = true,
+            }, path);
             if (info is not null) return (info.Width, info.Height);
         }
         catch (Exception) { /* fall through to the contract error */ }
@@ -441,7 +484,7 @@ public static class ImageDecoder
             // frames into memory before copying the first frame into that bitmap.
             using var image = Image.Load<Rgba32>(new SixLabors.ImageSharp.Formats.DecoderOptions
             {
-                MaxFrames = 1,
+                MaxFrames = 1, SkipMetadata = true,
             }, bytes);
             var bitmap = new SKBitmap(image.Width, image.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
             try

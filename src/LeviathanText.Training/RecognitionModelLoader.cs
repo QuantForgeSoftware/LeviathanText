@@ -61,10 +61,11 @@ public static class RecognitionModelLoader
         IReadOnlyCollection<string>? tasks = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(packageDirectory);
-        if (!Directory.Exists(packageDirectory))
-            throw Incompatible(packageDirectory, "package directory does not exist");
         try
         {
+            ModelPackageLimits.EnsurePackageDirectory(packageDirectory);
+            if (!Directory.Exists(packageDirectory))
+                throw Incompatible(packageDirectory, "package directory does not exist");
             ModelPackageLimits.EnsureNoExecutablePayloads(packageDirectory);
         }
         catch (InvalidDataException ex)
@@ -76,7 +77,7 @@ public static class RecognitionModelLoader
         try
         {
             var manifestPath = Path.Combine(packageDirectory, ManifestFileName);
-            ModelPackageLimits.EnsureFileSize(manifestPath, ModelPackageLimits.MaxManifestBytes, "run manifest");
+            ModelPackageLimits.EnsurePackageFile(manifestPath, ModelPackageLimits.MaxManifestBytes, "run manifest");
             manifest = File.Exists(manifestPath) ? TrainingRunManifestWriter.Read(manifestPath) : null;
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
@@ -95,11 +96,13 @@ public static class RecognitionModelLoader
         }
 
         var modelName = manifest?.ModelName ?? FindModelName(packageDirectory);
+        if (!ModelPackageLimits.IsPackageLocalName(modelName))
+            throw Incompatible(packageDirectory, "checkpoint name must be a package-local basename");
 
         CheckpointMetadata metadata;
         try
         {
-            ModelPackageLimits.EnsureFileSize(
+            ModelPackageLimits.EnsurePackageFile(
                 CheckpointStore.MetadataPath(packageDirectory, modelName, ".best"),
                 ModelPackageLimits.MaxMetadataBytes, "checkpoint metadata");
             metadata = CheckpointStore.ReadMetadata(packageDirectory, modelName, ".best");
@@ -126,16 +129,16 @@ public static class RecognitionModelLoader
             throw Incompatible(modelName, "label list does not hash to the recorded label-set hash");
 
         var modelPath = CheckpointStore.ModelPath(packageDirectory, modelName, ".best");
-        if (!File.Exists(modelPath))
-            throw Incompatible(modelName, "model weights are missing from the package");
         try
         {
-            ModelPackageLimits.EnsureFileSize(modelPath, ModelPackageLimits.MaxModelBytes, "model weights");
+            ModelPackageLimits.EnsurePackageFile(modelPath, ModelPackageLimits.MaxModelBytes, "model weights");
         }
-        catch (InvalidDataException)
+        catch (InvalidDataException ex)
         {
-            throw Incompatible(modelName, "model weights exceed the package size limit");
+            throw Incompatible(modelName, ex.Message.TrimEnd('.'));
         }
+        if (!File.Exists(modelPath))
+            throw Incompatible(modelName, "model weights are missing from the package");
 
         if (manifest is not null && !string.IsNullOrEmpty(manifest.CheckpointDigest)
             && !string.Equals(TrainingRunManifestWriter.FileDigest(modelPath), manifest.CheckpointDigest, StringComparison.Ordinal))
@@ -172,7 +175,7 @@ public static class RecognitionModelLoader
         if (metadataFiles.Length != 1)
             throw Incompatible(directory,
                 $"expected exactly one *.best.json in the package, found {metadataFiles.Length}; provide {ManifestFileName} or a single model");
-        return Path.GetFileName(metadataFiles[0]).Replace(".best.json", string.Empty, StringComparison.Ordinal);
+        return Path.GetFileName(metadataFiles[0])[..^".best.json".Length];
     }
 
     private static LeviathanException Incompatible(string scope, string message) =>

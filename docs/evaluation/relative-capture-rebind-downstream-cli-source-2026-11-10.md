@@ -1,0 +1,14 @@
+# Downstream CLI proof on retained relative rebind output
+
+The earlier four-call proof remains failed at apply. Its dry run closed. The apply CLI exited zero, advanced the known row from version 1 to 2 and wrote one checksummed v2 receipt. Its native row also materialized eleven omitted legacy default fields. The object gained `externalRefs`, `fragments`, `metadata` and `track`. The surface gained `annotationRetractions`, `annotations`, `externalRefs`, `geometryEdits`, `reviewDecisions` and `revisions`. The capture gained `rightsEvidenceRef`. The original raw replay required only the path and receipt to change. It refused that broader rewrite and stopped before export or legacy refusal. The prior failure, actual exit, databases and image bytes remain preserved.
+
+This source packet defines only two downstream observations. It opens a fresh immutable baseline copy of the exact retained post-apply SQLite bytes and gives both commands a separate disposable copy. The retained known capture still points to the pinned moved PNG in the original result tree. That tree is a read-only input to this proof. The commands run from the wrong prior CWD, where a different image has the same original relative name.
+
+| Call | Required result |
+| --- | --- |
+| Export the retained known project | Exit zero. Exactly the retained moved PNG in the archive, with the complete loaded version 2 native graph, including the materialized defaults and receipt. Both SQLite snapshots and the disposable store remain byte-exact. |
+| Rebind the unavailable legacy capture | Exit one with the exact recorded-SHA-256 refusal. No output or SQLite changes. The legacy row remains version 1 and the known row remains version 2. |
+
+The two-call registration binds the already-owned 164-file CLI graph, frozen old helper bytes, retained failed apply, exact moved PNG, and sealed CWD fixture. The root retains each CLI group and confirms reap and absence before advancing. The registered caps remain eight seconds per command and 60 seconds total, with publication and replay before 55 seconds. The external operator must independently observe actual root exit and bind the terminal digest. The terminal explicitly reports downstream-only evidence and `priorApplyQualified: false`.
+
+The packet is under `.artifacts/experiments/relative-capture-rebind-downstream-cli-source-2026-11-10/`. A separately authorized run uses the verified exact `runner.py` buffer under the pinned Python `-I -B -c`, with `--freeze-sha`, `--approval`, `--approval-sha` and a fresh `--result`. The approval binds the exact freeze and registration hashes, `executionAuthorized` true, and scope `generated-cli-relative-rebind-downstream-two`. Four generated controls pass. They reject the wrong-CWD decoy, omitted materialized fields, and any legacy-store byte change. No new native CLI call ran.

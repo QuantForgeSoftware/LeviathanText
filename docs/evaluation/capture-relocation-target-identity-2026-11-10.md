@@ -1,0 +1,7 @@
+# Capture relocation target identity
+
+A relocation receipt identifies each changed capture by object, surface and capture ID. If any of those selected IDs occurs twice anywhere in the project, the CLI now reports an ambiguous relocation target and refuses before publication. The second occurrence may be outside the selected tree. A duplicate wholly outside the relocation target remains available for forensic review. The selection and checksum rules for unique targets are unchanged.
+
+On generated SQLite stores, the former implementation returned success for all six ambiguous cases: object, surface or capture, each exercised with and without dry run. The repaired CLI returns exit 2 and a typed diagnostic in all six; exact database, native serialization and source/destination image bytes remain unchanged. One additional control verifies that three unrelated duplicate identities survive a successful relocation, with one receipt and one version increment. Eight existing CLI controls remain green.
+
+The focused before and after runs are retained under `.artifacts/experiments/capture-relocation-target-2026-11-10/`. The former suite reported six failures and nine passes; the repaired suite passed all 15. The combined audited Release gate recorded 2,667 passes, 18 intentionally not executed, and zero warnings/errors. The generated rollback rehearsal used the prior uniquely identified inputs and does not itself qualify legacy or remote path portability.

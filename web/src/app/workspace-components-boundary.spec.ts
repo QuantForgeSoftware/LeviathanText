@@ -4,7 +4,7 @@ import { ApiClient } from './api-client';
 import { GeometryEditor } from './geometry-editor';
 import { SurfaceView } from './surface-view';
 import { FragmentPanel } from './fragment-panel';
-import { displayFixture, markGeometryImageLoaded } from './capture-display.fixture';
+import { displayFixture, GeneratedPngUrl, markGeometryImageLoaded } from './capture-display.fixture';
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState, WorkspaceRequestIntent } from './workspace-access-types';
 
@@ -52,7 +52,7 @@ describe('Workspace component action and presence boundaries', () => {
     TestBed.configureTestingModule({ imports: [GeometryEditor], providers: [{ provide: ApiClient, useValue: api }, { provide: WORKSPACE_ACCESS, useValue: access }] });
     const fixture = TestBed.createComponent(GeometryEditor);
     fixture.componentRef.setInput('projectId', projectId); fixture.componentRef.setInput('surfaceId', surfaceId);
-    fixture.componentRef.setInput('display', displayFixture(projectId, surfaceId)); fixture.componentRef.setInput('imageUrl', 'blob:generated-only');
+    fixture.componentRef.setInput('display', displayFixture(projectId, surfaceId)); fixture.componentRef.setInput('imageUrl', GeneratedPngUrl);
     fixture.detectChanges(); markGeometryImageLoaded(fixture);
     return { access, save, api, fixture, component: fixture.componentInstance as any };
   }
@@ -65,10 +65,10 @@ describe('Workspace component action and presence boundaries', () => {
     expect(s.component.lines()[0].polygon[0].x).toBe(40);
     expect(s.component.history().length).toBe(1);
   });
-  it('does not let a late pre-boundary geometry acknowledgement clear unresolved work', () => {
+  it('does not let a late pre-boundary geometry acknowledgement clear unresolved work', async () => {
     const s = geometry(), original = s.component.lines()[0];
     s.component.lines.set([{ ...original, polygon: original.polygon.map((p: any) => ({ x: p.x + 30, y: p.y })) }]);
-    s.component.selectedId.set(original.id); s.component.saveGeometry();
+    s.component.selectedId.set(original.id); await s.component.saveGeometry();
     expect(s.api.updateCaptureLineGeometry).toHaveBeenCalledTimes(1);
     s.access.suspend(); s.save.next({});
     expect(s.component.original().get(original.id).polygon[0].x).toBe(10);
@@ -99,21 +99,21 @@ describe('Workspace component action and presence boundaries', () => {
     expect(input.value).toBe('retained TM draft');
     access.active = true; fixture.detectChanges(); expect(input.value).toBe('retained TM draft');
   });
-  it('retains geometry under a forced surface ABA and never dispatches into the changed scope', () => {
+  it('retains geometry under a forced surface ABA and never dispatches into the changed scope', async () => {
     const s = geometry(), original = s.component.lines()[0];
     s.component.lines.set([{ ...original, polygon: original.polygon.map((p: any) => ({ x: p.x + 30, y: p.y })) }]);
     s.fixture.componentRef.setInput('surfaceId', 'surf-other-generated'); s.fixture.detectChanges();
     s.fixture.componentRef.setInput('surfaceId', surfaceId); s.fixture.detectChanges();
-    s.component.selectedId.set(original.id); s.component.saveGeometry();
+    s.component.selectedId.set(original.id); await s.component.saveGeometry();
     expect(s.component.inputQuarantined()).toBeTrue();
     expect(s.component.lines()[0].polygon[0].x).toBe(40);
     expect(s.component.hasNavigationWork()).toBeTrue(); expect(s.api.updateCaptureLineGeometry).not.toHaveBeenCalled();
   });
-  it('never advertises retry for an unconfirmed structural submission', () => {
+  it('never advertises retry for an unconfirmed structural submission', async () => {
     const s = geometry(), display = s.component.display();
     s.component.newLineDraft.set({ display, projectId, surfaceId, polygon: [{x:30,y:30},{x:60,y:30},{x:60,y:60},{x:30,y:60}], baseline: [{x:30,y:59},{x:60,y:59}], expectedLineIds: ['ln-generated'], expectedRegionIds: ['reg-generated'] });
     expect(s.component.canRetryNewLine()).toBeTrue(); s.component.uncertainStructure.set(true);
-    expect(s.component.canRetryNewLine()).toBeFalse(); s.component.retryNewLine();
+    expect(s.component.canRetryNewLine()).toBeFalse(); await s.component.retryNewLine();
     expect(s.component.newLineDraft()).not.toBeNull(); expect(s.api.updateCaptureLineGeometry).not.toHaveBeenCalled();
   });
   function surface(access: ControlledAccess) {

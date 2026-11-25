@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Globalization;
+using System.Text.Json;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
 using LeviathanText.Infrastructure;
@@ -10,17 +11,25 @@ namespace LeviathanText.Worker;
 /// Local worker entry point (todo: independently launchable C# worker). Processes
 /// durable jobs from the local store until cancelled:
 ///   leviathan-worker [--store &lt;path&gt;] [--once | --max-jobs &lt;positive integer&gt;]
+///                    [--lease-renewal [--lease-renewal-interval-ms &lt;1..29999&gt;]]
 /// A job budget counts completed dispatch attempts (including failed/requeued attempts), not idle
 /// polls. Exiting after a budget allows an external supervisor to recycle native resources.
 /// </summary>
 public static class Program
 {
+    // Keep the CLI lease explicit so option validation and dispatch cannot drift apart.
+    private const int LeaseDurationMilliseconds = 30_000;
+    private const int DefaultRenewalIntervalMilliseconds = 10_000;
+    private const string Usage = "Usage: leviathan-worker [--store <path>] [--once | --max-jobs <positive integer>] [--lease-renewal [--lease-renewal-interval-ms <1..29999>]]";
     public static async Task<int> Main(string[] args)
     {
         var storePath = "leviathan.db";
         bool runOnce = false;
         bool storeSpecified = false;
         int? maxJobs = null;
+        bool leaseRenewalEnabled = false;
+        bool renewalIntervalSpecified = false;
+        int renewalIntervalMilliseconds = DefaultRenewalIntervalMilliseconds;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -40,12 +49,30 @@ public static class Program
                     maxJobs = count;
                     i++;
                     break;
+                case "--lease-renewal" when !leaseRenewalEnabled:
+                    leaseRenewalEnabled = true;
+                    break;
+                case "--lease-renewal-interval-ms" when !renewalIntervalSpecified && i + 1 < args.Length &&
+                                                      int.TryParse(args[i + 1], NumberStyles.None,
+                                                          CultureInfo.InvariantCulture, out var interval) &&
+                                                      interval > 0 && interval < LeaseDurationMilliseconds:
+                    renewalIntervalMilliseconds = interval;
+                    renewalIntervalSpecified = true;
+                    i++;
+                    break;
                 default:
                     // Parse before opening the store, resolving images, or loading models.
                     Console.Error.WriteLine($"Invalid or conflicting option: {args[i]}");
-                    Console.Error.WriteLine("Usage: leviathan-worker [--store <path>] [--once | --max-jobs <positive integer>]");
+                    Console.Error.WriteLine(Usage);
                     return 2;
             }
+        }
+
+        if (renewalIntervalSpecified && !leaseRenewalEnabled)
+        {
+            Console.Error.WriteLine("--lease-renewal-interval-ms requires explicit --lease-renewal.");
+            Console.Error.WriteLine(Usage);
+            return 2;
         }
 
         using var store = new LocalStore(storePath);
@@ -66,7 +93,24 @@ public static class Program
                  new RecognizeProjectHandler(store, imageResolver, jobStore,
                      authorize: job => ProjectJobAuthorization.CanExecute(store, job)),
                  new ImportDirectoryHandler(store, jobStore)],
-                authorize: job => ProjectJobAuthorization.CanExecute(store, job));
+                leaseDuration: TimeSpan.FromMilliseconds(LeaseDurationMilliseconds),
+                authorize: job => ProjectJobAuthorization.CanExecute(store, job),
+                leaseRenewal: leaseRenewalEnabled ? new LeaseRenewalOptions
+                {
+                    OpenSession = () => new LocalStoreLeaseRenewalSession(store),
+                    Interval = TimeSpan.FromMilliseconds(renewalIntervalMilliseconds),
+                    // At most one fault/lost observation per attempt; no per-tick success log flood.
+                    Observe = diagnostic =>
+                    {
+                        if (diagnostic.Kind is "fault" or "ownership-lost")
+                            Console.Error.WriteLine("lease-renewal " + JsonSerializer.Serialize(new
+                            {
+                                kind = diagnostic.Kind, job = diagnostic.Attempt.JobId.ToString(),
+                                worker = diagnostic.Attempt.WorkerId.ToString(), claim = diagnostic.Attempt.ClaimId,
+                                exceptionType = diagnostic.ExceptionType,
+                            }));
+                    },
+                } : null);
             var workerId = host.WorkerId.ToString();
 
             using var stopping = new CancellationTokenSource();
@@ -89,7 +133,14 @@ public static class Program
                 {
                     // Drain the current handler on shutdown. Interrupting it mid-write
                     // could requeue a job whose partial side effects have committed.
+                    var completedBefore = host.CompletedAttempts;
                     var finished = host.RunNext();
+                    if (leaseRenewalEnabled && host.CompletedAttempts != completedBefore && host.LastRenewal is { } renewal)
+                        Console.Error.WriteLine("lease-renewal " + JsonSerializer.Serialize(new
+                        {
+                            worker = workerId, renewal.Renewed, renewal.Contended, renewal.OwnershipLost,
+                            renewal.FaultType, renewal.ObserverFaultType,
+                        }));
                     if (finished is { } job)
                         Console.WriteLine($"{DateTimeOffset.UtcNow:O} {job.Id} -> {job.Status}{(job.Failure is null ? "" : $" ({job.Failure})")}");
                     if (runOnce || maxJobs is { } budget && host.CompletedAttempts >= budget) break;
@@ -125,7 +176,7 @@ public static class Program
         public JobRecord? Update(EntityId id, Func<JobRecord, JobRecord?> transition) => store.UpdateJob(id, transition);
     }
 
-    /// <summary>Explicit factory for an opted-in host; Main remains disabled by default.</summary>
+    /// <summary>Owned independent connection for explicitly enabled renewal; Main defaults to disabled.</summary>
     public sealed class LocalStoreLeaseRenewalSession : ILeaseRenewalSession
     {
         private readonly LocalStore peer;

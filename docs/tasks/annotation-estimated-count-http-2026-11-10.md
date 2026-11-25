@@ -1,0 +1,7 @@
+# Preserve estimated gap count through the annotation HTTP boundary
+
+Root scope after the resource quiet window and immutable2557 backend copy. Frontend already sends `estimatedScalarCount`; `AddAnnotationRequest` and the POST mapper omit it, so the existing domain rejects valid Lost/Estimated requests as missing their count.
+
+Retain Program.cs before source and current evidence. Add focused actual TestServer controls before changing production code: a generated NFD Greek L1 line `α\u0313β`, a zero-width Lost marker at scalar range2..2 and estimated count2 must persist exactly; omitted/explicit-null estimates remain422 with native/version unchanged; ordinary unknown extent remains eligible without a count. Keep original L1/L2 revisions, their IDs/current pointer, source text and all other native evidence unchanged. Record actual pre-fix response/state without attributing request/audit DB lifecycle to native mutation.
+
+After observing the baseline, append nullable optional `int? EstimatedScalarCount=null` at the END of the public request record and assign it to the domain Annotation. No domain count minimum, validation policy, normalization, layer behavior or frontend change. Run the same bounded HTTP selection after repair with fitting/corpus/locked/live flags0 and six audited fitting exclusions, verify warning-free build and obtain independent review before closing. No real network/provider/model/image/training use.

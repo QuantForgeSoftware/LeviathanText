@@ -20,10 +20,11 @@ public static class LineCsv
 
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
-            var revisions = surface.Revisions.ToDictionary(r => r.Id);
+            var revisions = surface.Revisions.ToLookup(r => r.Id);
             foreach (var line in surface.Lines)
             {
-                if (line.DiplomaticRevisionId is not { } rid || !revisions.TryGetValue(rid, out var revision))
+                var revision = NativeDiplomaticRevision.Resolve(line, revisions);
+                if (revision is null)
                 {
                     Append(builder, line.Id, surface.Id, line.RegionId, TextLayer.L1Diplomatic,
                         "", 0, 0, "");

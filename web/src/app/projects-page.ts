@@ -8,8 +8,8 @@ import type { WorkspaceAccessState, WorkspaceRequestIntent } from './workspace-a
 import { persistedAccountFromFreshProfile, persistedWorkspaceOwnerFromFreshProfile } from './principal-profile';
 import type { PrincipalProfile, WorkspaceOwner } from './principal-profile';
 import { WorkspaceComponentScope, uniqueWorkspaceProject } from './workspace-component-scope';
-import { Subscription } from 'rxjs';
-import { ApiClient, ProjectPayload } from './api-client';
+import { defaultIfEmpty, Subscription, take } from 'rxjs';
+import { ApiClient, LineTextImportResult, ProjectPayload } from './api-client';
 import { SurfaceView } from './surface-view';
 import { ProjectMembersPanel } from './project-members-panel';
 import { SessionsAdminPanel } from './sessions-admin-panel';
@@ -19,6 +19,29 @@ import { ProjectHealthPanel } from './project-health-panel';
 interface ProjectRow {
   id: string;
   name: string;
+}
+
+const importGuidance = 'Keep the original CSV and review saved revisions before submitting any records again.';
+const importUnavailable = `Import outcome unavailable. ${importGuidance}`;
+
+function importAcknowledgement(value: unknown): LineTextImportResult | null {
+  if (!value || typeof value !== 'object') return null;
+  const r = value as Partial<LineTextImportResult>;
+  const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  if (!count(r.applied) || !count(r.skipped) || !Array.isArray(r.rows)) return null;
+  const total = r.applied + r.skipped;
+  if (!count(total) || r.rows.length !== Math.min(total, 50)) return null;
+  let appliedInSample = 0;
+  for (const row of r.rows) {
+    if (!row || typeof row.lineId !== 'string' || typeof row.applied !== 'boolean') return null;
+    if (row.applied) appliedInSample++;
+  }
+  if (appliedInSample > r.applied || r.rows.length - appliedInSample > r.skipped) return null;
+  if ('stopped' in r || 'stopReason' in r || 'stoppedAtRow' in r || 'unattempted' in r) {
+    if (r.stopped !== true || r.stopReason !== 'write_access_lost' || r.applied === 0
+      || !count(r.stoppedAtRow) || r.stoppedAtRow < total + 2 || !count(r.unattempted)) return null;
+  }
+  return r as LineTextImportResult;
 }
 
 /**
@@ -32,12 +55,15 @@ interface ProjectRow {
   template: `
     @if (!collectionsAvailable() || selectedId() && !workspaceAvailable()) {
       <p role="status">{{ accessMessage() }}</p>
+      <p class="hint">First <a href="#sign-in">sign in above</a>, then retry. If this workspace belongs to another account, restore that account; do not clear its drafts.</p>
       <button type="button" (click)="retryAccess()">Retry access</button>
     }
-    <section data-workspace-protected data-workspace-collections [hidden]="!collectionsAvailable()" [attr.inert]="!collectionsAvailable() ? '' : null">
+    <section id="collections" data-workspace-protected data-workspace-collections [hidden]="!collectionsAvailable()" [attr.inert]="!collectionsAvailable() ? '' : null">
       <h2>Collections</h2>
+      <p class="next-step">Next: choose a collection from the list. It contains your pages, images and transcriptions. For a first test, choose the sample collection supplied by your project owner. <strong>New collection</strong> starts an empty project; it does not import pages.</p>
       <button type="button" (click)="create()">New collection</button>
-      <p>New id: {{ createdId() }}</p>
+      @if (creationError()) { <p role="alert">{{ creationError() }}</p> }
+      @if (createdId()) { <p role="status">Collection created: <code>{{ createdId() }}</code>. Choose it below; ask your project owner to import its pages.</p> }
       <ul>
         @for (project of projects(); track project.id) {
           <li>
@@ -45,7 +71,7 @@ interface ProjectRow {
             <code>{{ project.id }}</code>
           </li>
         } @empty {
-          <li>No collections yet (API offline or empty).</li>
+          <li>No collections available. Ask your project owner to import sample pages or grant you access; create a collection if your role permits.</li>
         }
       </ul>
     </section>
@@ -54,6 +80,11 @@ interface ProjectRow {
       @if (payload(selectedId()!); as payload) {
         <section data-workspace-protected [hidden]="!workspaceAvailable()" [attr.inert]="!workspaceAvailable() ? '' : null">
           <h2>{{ payload.name }}</h2>
+          @if (surfaceIds().length === 0) {
+            <p class="next-step" role="status">This collection has no pages yet. Choose another collection from <a href="#collections">Collections above</a>, or ask your project owner to import page images and line layout. Import line text (CSV) only updates lines that already exist; it does not add pages.</p>
+          } @else {
+            <p class="next-step">Next: open a <strong>surface</strong> in the list below to see its image and lines. You can also search saved text in this collection.</p>
+          }
           <p class="tools">
             <button type="button" (click)="downloadEdition()">Download edition HTML</button>
             <button type="button" (click)="downloadProjectPdf()">Download searchable PDF</button>
@@ -74,7 +105,7 @@ interface ProjectRow {
                 <option value="L1Diplomatic">L1 diplomatic</option>
                 <option value="L2Editorial">L2 editorial</option>
               </select>
-              <span class="hint">{{ importStatus() }}</span>
+              <span class="hint" role="status">{{ importStatus() }}</span>
             </div>
           </details>
 
@@ -99,10 +130,12 @@ interface ProjectRow {
               </ul>
             }
           }
-          <app-project-health-panel [projectId]="selectedId()!" />
-          <app-project-members-panel [projectId]="selectedId()!" />
           <app-sessions-admin-panel />
-          <app-model-registry-panel />
+          @defer {
+            <app-project-health-panel [projectId]="selectedId()!" />
+            <app-project-members-panel [projectId]="selectedId()!" />
+            <app-model-registry-panel />
+          }
           <ul>
             @for (object of payload.objects; track object.id) {
               @for (surface of object.surfaces; track surface.id) {
@@ -121,23 +154,24 @@ interface ProjectRow {
     @if (selectedId()) {
       <section data-workspace-protected [hidden]="!workspaceAvailable()" [attr.inert]="!workspaceAvailable() ? '' : null">
         <h3>Search</h3>
+        <p class="hint">Type a word from the saved text, then click <strong>Search</strong>. Literal search keeps marks and case significant; base search ignores them. Search includes saved revision history; click a result to open the current line.</p>
         <div class="tools">
           <input [value]="query()" (input)="onQuery($event)" placeholder="word or phrase" aria-label="Search text" />
           <select [value]="searchMode()" (change)="onMode($event)">
             <option value="literal">literal (marks significant)</option>
             <option value="base">base (ignore marks/case)</option>
           </select>
-          <button type="button" (click)="runSearch()">Search</button>
+          <button type="button" (click)="runSearch()" [disabled]="!query().trim()">Search</button>
           <span class="hint">{{ searchStatus() }}</span>
         </div>
         <ul>
           @for (hit of searchHits(); track hit.revisionId + hit.match.start) {
             <li>
               <button type="button" class="link" (click)="openHit(hit)">{{ hit.lineId }} · {{ hit.layer }}</button>
-              <span class="hint">[{{ hit.match.start }}..{{ hit.match.end }}] {{ hit.snippet }}</span>
+              <span class="hint">[{{ hit.match.start }}..{{ hit.match.end }}] {{ hit.snippet }} · revision <code>{{ hit.revisionId }}</code></span>
             </li>
           } @empty {
-            <li class="hint">No hits.</li>
+            <li class="hint">No results to show. Enter a word and click Search; if nothing matches, try base mode.</li>
           }
         </ul>
       </section>
@@ -149,7 +183,7 @@ interface ProjectRow {
         <button type="button" (click)="navigateSurface(-1)" [disabled]="navigationBlocked() || !hasSurfaceNeighbour(-1)">← Previous surface</button>
         <button type="button" (click)="navigateSurface(1)" [disabled]="navigationBlocked() || !hasSurfaceNeighbour(1)">Next surface →</button>
       </p>
-      @if (navigationBlocked()) { <p role="status">Save or resolve text, geometry and order work before changing lines, surfaces or collections.</p> }
+      @if (navigationBlocked()) { <p role="status">Save or resolve text, unsent form edits, geometry and order work before changing lines, surfaces or collections.</p> }
       @for (viewKey of [selectedId() + '|' + openSurfaceId()]; track viewKey) {
         <app-surface-view [projectId]="selectedId()!" [surfaceId]="openSurfaceId()!" [focusLineId]="focusLineId()" (navigationBlocked)="navigationBlocked.set($event)" />
       }
@@ -304,6 +338,7 @@ export class ProjectsPage implements OnDestroy {
   private get api(): ApiClient { const intent = this.captureIntent(); return this.baseApi.forWorkspaceRequest(intent); }
   protected readonly projects = signal<ProjectRow[]>([]);
   protected readonly createdId = signal('');
+  protected readonly creationError = signal('');
   protected readonly selectedId = signal<string | null>(null);
   protected readonly editionStatus = signal('');
   protected readonly selected = computed(() =>
@@ -317,11 +352,18 @@ export class ProjectsPage implements OnDestroy {
     surfaces: number; lines: number; transcribedLines: number; annotations: number; flaggedLines: number;
   } | null>(null);
   protected readonly importLayer = signal<'L1Diplomatic' | 'L2Editorial'>('L1Diplomatic');
-  protected readonly importStatus = signal('');
+  private readonly importFeedback = signal('');
+  private readonly partialImportFeedback = signal<{ current: () => boolean; text: string } | null>(null);
+  protected readonly importStatus = computed(() => {
+    const partial = this.partialImportFeedback();
+    if (partial) return partial.current() ? partial.text : '';
+    return this.importFeedback();
+  });
 
   protected onImportLayer(event: Event): void {
     if (!(this.workspaceAvailable() && this.scope.mayEdit())) { (event.target as HTMLInputElement).value = this.importLayer(); return; }
     this.layerVersion++;
+    this.partialImportFeedback.set(null);
     this.importLayer.set((event.target as HTMLSelectElement).value as 'L1Diplomatic' | 'L2Editorial');
   }
 
@@ -335,19 +377,40 @@ export class ProjectsPage implements OnDestroy {
     const layer = this.importLayer();
     const layerVersion = this.layerVersion;
     const version = ++this.importVersion;
+    this.partialImportFeedback.set(null);
     const current = () => intent.current() && version === this.importVersion
       && layerVersion === this.layerVersion && layer === this.importLayer();
+    const showIncomplete = (text: string) => {
+      this.importFeedback.set('');
+      this.partialImportFeedback.set({ current, text });
+    };
     file.text().then(text => {
       if (!current()) return;
-      this.api.importLineText(projectId, text, layer, intent.credential).subscribe({
-        next: (result) => {
+      this.baseApi.forWorkspaceRequest(intent).importLineText(projectId, text, layer, intent.credential)
+        .pipe(take(1), defaultIfEmpty(null)).subscribe({
+        next: (reply) => {
           if (!current()) return;
+          const result = importAcknowledgement(reply);
+          if (!result || result.stopped) {
+            const text = result?.stopped
+              ? `Import stopped at logical CSV record ${result.stoppedAtRow}: write access was denied. `
+                + `${result.applied} applied, ${result.skipped} skipped, 1 denied, ${result.unattempted} later records unattempted. `
+                + importGuidance
+              : importUnavailable;
+            showIncomplete(text);
+            return;
+          }
           this.workspaceAccess.retry();
-          this.importStatus.set(`applied ${result.applied}, skipped ${result.skipped}`);
+          this.importFeedback.set(`applied ${result.applied}, skipped ${result.skipped}`);
         },
-        error: () => { if (current()) this.importStatus.set('import failed (header, ids or revision conflict)'); },
+        error: (error: { status?: number } | null) => {
+          if (!current()) return;
+          if ([400, 401, 403, 404, 422].includes(error?.status ?? 0))
+            this.importFeedback.set('import failed (header, ids or revision conflict)');
+          else showIncomplete(importUnavailable);
+        },
       });
-    }).catch(() => { if (current()) this.importStatus.set('CSV file could not be read'); });
+    }).catch(() => { if (current()) this.importFeedback.set('CSV file could not be read'); });
   }
 
   protected readonly review = signal<{
@@ -467,13 +530,13 @@ export class ProjectsPage implements OnDestroy {
     const intent = this.selectedId() ? this.workspaceAccess.capture() : this.globalAdmission;
     if (!intent || !intent.current()) return;
     this.baseApi.forWorkspaceRequest(intent).createProject('workspace-collection-' + (this.projects().length + 1), intent.credential)
-      .subscribe({ next: project => { if (intent.current()) { this.createdId.set(project.id); this.fetchCollections(intent, false); } },
-        error: () => { if (intent.current()) this.createdId.set('API unreachable'); } });
+      .subscribe({ next: project => { if (intent.current()) { this.creationError.set(''); this.createdId.set(project.id); this.fetchCollections(intent, false); } },
+        error: () => { if (intent.current()) { this.createdId.set(''); this.creationError.set('Collection creation was not confirmed. Check your connection and account access; ask your project owner to check the collection list before trying again.'); } } });
   }
 
   protected select(id: string): void {
     if (this.destroyed || !this.collectionsAvailable() || this.navigationIsBlocked() || !this.projects().some(project => project.id === id)) return;
-    this.selectionVersion++; this.clearSearch(); this.importStatus.set(''); this.editionStatus.set('');
+    this.selectionVersion++; this.clearSearch(); this.importFeedback.set(''); this.partialImportFeedback.set(null); this.editionStatus.set('');
     if (id !== this.selectedId()) { this.openSurfaceId.set(null); this.focusLineId.set(''); }
     this.selectedId.set(id); this.stats.set(null); this.review.set(null); this.syncUrl(id);
     this.workspaceAccess.open(id);

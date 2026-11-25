@@ -40,8 +40,8 @@ describe('LineEditor independent same-line annotation review', () => {
 
   it('does not resurrect a retracted alternative when an older same-line list arrives last', () => {
     const s = setup();
-    s.click('Accept'); s.reviewed.next({}); s.fixture.detectChanges();
-    s.click('Retract'); s.retracted.next({});
+    s.click('Accept'); s.reviewed.next({ reviewId: 'rv-0123456789ab', outcome: 'Accept', revisionId: 'rev-current', correctedRevisionId: null }); s.fixture.detectChanges();
+    s.click('Retract'); s.retracted.next({ retractionId: 'ar-0123456789ab', annotationId: s.annotation.id });
     s.newestAnnotations.next([]); s.fixture.detectChanges();
     expect(s.fixture.nativeElement.textContent).toContain('No annotations on this line.');
     s.olderAnnotations.next([s.annotation]); s.fixture.detectChanges();
@@ -52,8 +52,8 @@ describe('LineEditor independent same-line annotation review', () => {
 
   it('does not erase a newer annotation list when an older same-line read fails last', () => {
     const s = setup();
-    s.click('Accept'); s.reviewed.next({}); s.fixture.detectChanges();
-    s.click('Retract'); s.retracted.next({});
+    s.click('Accept'); s.reviewed.next({ reviewId: 'rv-0123456789ab', outcome: 'Accept', revisionId: 'rev-current', correctedRevisionId: null }); s.fixture.detectChanges();
+    s.click('Retract'); s.retracted.next({ retractionId: 'ar-0123456789ab', annotationId: s.annotation.id });
     const newAnnotation = { ...s.annotation, id: 'ann-newer', alternativeText: 'δ' };
     s.newestAnnotations.next([newAnnotation]); s.fixture.detectChanges();
     expect(s.fixture.nativeElement.textContent).toContain('δ');

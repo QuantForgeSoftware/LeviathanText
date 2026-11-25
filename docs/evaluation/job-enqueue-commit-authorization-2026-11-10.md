@@ -1,0 +1,9 @@
+# Job enqueue commit authorization
+
+The job POST preserves its existing request field precedence and resolves current write authority, project binding, idempotency, and active-owner quota within one immediate SQLite transaction. Stored accounts must still have the admitted key and an enabled write role. Server-directory import also requires current Admin authority. Local admission requires no stored accounts. Bootstrap credentials and deployment configuration are refreshed outside SQLite.
+
+A project-scoped non-Admin request must resolve to an existing project and carry current membership before it can insert. Global and nonproject jobs keep their existing admitted-writer behavior. An existing idempotency key is returned only after the current owner and project checks. A foreign key still yields HTTP 409 for a non-Admin. Authorized replay still precedes priority and quota validation. Only a committed insert publishes `job.created`. The existing raw enqueue path is unchanged.
+
+Generated TestServer baselines reproduced two issues. An account key rotated after admission still returned HTTP 200, persisted one job, and published one event. Orphan membership for a missing project returned HTTP 403 after persisting one job and publishing one event. The candidate returned HTTP 403 with no job, idempotency row, or event in both cases. The added Admin downgrade control refused a server-directory job before publication. An authorized replay under an exhausted quota returned the original job, while a new key hit the quota. Foreign and revoked-member replay controls retained HTTP 409 and 403 respectively. Concurrent same-key and distinct-key requests preserved one quota slot and one created event.
+
+All 95 focused tests passed. Baseline and candidate sources and run logs are under `.artifacts/job-enqueue-commit-auth-2026-11-10/`. No worker was started.

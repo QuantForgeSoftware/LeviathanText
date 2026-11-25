@@ -10,8 +10,8 @@ describe('Manual form values after an older successful acknowledgement', () => {
   afterEach(() => localStorage.clear());
 
   function setup(expansion: boolean) {
-    const appended = new Subject<{ revisionId: string }>();
-    const annotated = new Subject<{ annotationId: string }>();
+    const appended = new Subject<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }>();
+    const annotated = new Subject<{ annotationId: string; anchoredRevisionId: string }>();
     const api = {
       line: () => of({ line: 'ln-generated-form', diplomatic: 'ab', revisions: [],
         history: [{ id: 'rev-form-base', layer: 'L1Diplomatic', text: 'ab', author: 'generated', at: '' }] }),
@@ -31,7 +31,7 @@ describe('Manual form values after an older successful acknowledgement', () => {
     const kind = form().querySelector('select') as HTMLSelectElement;
     kind.value = expansion ? 'Abbreviation' : 'AlternativeReading'; kind.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    const numbers = form().querySelectorAll('input[type=number]');
+    const numbers = form().querySelectorAll('input[inputmode=numeric]');
     const set = (input: HTMLInputElement, value: string) => {
       input.value = value; input.dispatchEvent(new Event('input')); fixture.detectChanges();
     };
@@ -58,7 +58,7 @@ describe('Manual form values after an older successful acknowledgement', () => {
           if (expansion) {
             expect(s.api.appendRevision).toHaveBeenCalledOnceWith('ln-generated-form', 'L2Editorial', 'EXPb', 'generated-reviewer', undefined, true);
             expect(s.api.addAnnotation).not.toHaveBeenCalled();
-            s.appended.next({ revisionId: 'rev-form-expansion' }); s.appended.complete(); s.fixture.detectChanges();
+            s.appended.next({ revisionId: 'rev-form-expansion', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L2Editorial', merged: false }); s.appended.complete(); s.fixture.detectChanges();
           }
           expect(s.api.addAnnotation).toHaveBeenCalledTimes(1);
           const submitted = s.api.addAnnotation.calls.mostRecent().args[1];
@@ -68,7 +68,7 @@ describe('Manual form values after an older successful acknowledgement', () => {
           if (editedAfterDispatch) {
             expect(s.note.value).toBe('newer-note'); expect(s.value.value).toBe('NEW');
           }
-          s.annotated.next({ annotationId: 'ann-generated-form' }); s.annotated.complete(); s.fixture.detectChanges();
+          s.annotated.next({ annotationId: 'ann-generated-form', anchoredRevisionId: submitted.anchoredRevisionId }); s.annotated.complete(); s.fixture.detectChanges();
           expect(s.note.value).withContext('an older acknowledgement cannot clear a newer note').toBe(editedAfterDispatch ? 'newer-note' : '');
           expect(s.value.value).withContext('an older acknowledgement cannot clear a newer alternative/expansion').toBe(editedAfterDispatch ? 'NEW' : '');
           expect((s.fixture.nativeElement.querySelector('input.greek') as HTMLInputElement).value).toBe('ab');

@@ -1,0 +1,9 @@
+# Independent review of indirect project identity lookup
+
+The new service helper refuses an entity-only lookup when the same surface, region, line or annotation appears in two projects visible to the service. In the unbound local, administrative and membership-disabled paths, the second matching project produces a typed revision conflict before the endpoint can mutate either project. The 409 payload identifies the entity supplied by the caller and omits candidate project IDs and names. A unique match still reaches the existing mutation path.
+
+Membership-enabled non-admin requests continue through the existing global indirect lookup. Ambiguity produces the existing generic 403 before the service runs. A unique, authorized match binds the request store, whose list and load operations expose only that project to the service. The existing membership test covers ambiguous indirect read and write refusal, and retains explicit access to the authorized project. The new TestServer cases cover four unbound mutation routes, assert both projects are unchanged on conflict, and confirm unique matches update only the selected project.
+
+A unique or missing target now requires scanning the available project list instead of returning at the first match. An unrelated unreadable or concurrently deleted row can therefore affect lookup availability on unbound routes. The scan has no cross-project transaction and does not establish a database-wide uniqueness invariant across concurrent changes. Repeated identities inside one project remain the responsibility of the addressed handler. Persisted row and embedded project identity consistency remains a separate storage premise.
+
+The narrow source review found no blocker. It used the product source and retained test designs. The final execution gate remains with root.

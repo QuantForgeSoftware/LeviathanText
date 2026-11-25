@@ -1,0 +1,7 @@
+# Bounded remote capture streaming
+
+Root implementation specification for the open bounded-IIIF/offline-capture capability. Current ImageResolver calls HttpClient.SendAsync with default ResponseContentRead, so HttpClient buffers the entire response before the application enforces its64MiB limit. Preserve a generated before-failure test demonstrating that the content serialization/buffering path runs before admission. No real remote resource is accessed.
+
+Change only remote ImageResolver transport: request headers-only completion, refuse declared Content-Length above existing64MiB before body access, then stream with the existing actual-byte cap. Keep a total request+body deadline at most60seconds (or an injected client's shorter timeout), including after headers complete. Dispose request/response/body/deadline/owned client on all exits. Preserve HTTP errors, checksum/extension/native IDs, source revision policy and ordinary local passthrough. No host/redirect policy or image decoder change is implied.
+
+Generated controls must distinguish unbuffered stream access from HttpContent serialization; declared oversized length must not read body; undeclared/lying length must hit actual-byte limit; slow body must observe total cancellation, leave project/cache files unchanged and release response resources; ordinary offline cache behavior remains. No providers/models/training. Independently review before closing this bounded slice; broader IIIF/deployment/portability acceptance stays open.

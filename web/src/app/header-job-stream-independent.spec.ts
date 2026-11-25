@@ -282,4 +282,24 @@ describe('Independent header-authenticated job transport', () => {
     const stream = openHeaderJobStream('/api/v1/jobs/job-generated/events', 'generated-a', { current: () => true, onEvent: () => {}, fetch: fetcher, clock });
     await stream.settled; expect(fetcher).toHaveBeenCalledTimes(1); expect(clock.pending.size).toBe(0);
   });
+  it('delivers the oversized snapshot notice once and closes without reconnecting', async () => {
+    const clock = new Clock();
+    const data = '{"reason":"snapshot_too_large","snapshotUrl":"/api/v1/jobs/job-generated"}';
+    const fetcher = jasmine.createSpy('fetch').and.resolveTo(streamResponse(new ReadableStream({ start(c) {
+      c.enqueue(encoded('event: job.resync-required\ndata: ' + data + '\n\n'));
+      c.close();
+    } })));
+    const onEvent = jasmine.createSpy('onEvent'); const onState = jasmine.createSpy('onState');
+    const stream = openHeaderJobStream('/api/v1/jobs/job-generated/events', 'generated-a', {
+      current: () => true, onEvent, onState, fetch: fetcher, clock,
+    });
+    await drain();
+    const retried = clock.pending.size > 0;
+    if (retried) stream.close();
+    await stream.settled;
+    expect(retried).toBeFalse();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(onEvent).toHaveBeenCalledOnceWith({ type: 'job.resync-required', data, id: '' });
+    expect(onState).toHaveBeenCalledWith(jasmine.objectContaining({ state: 'closed', reason: 'snapshot-too-large' }));
+  });
 });

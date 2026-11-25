@@ -14,13 +14,14 @@ function button(fixture: ComponentFixture<ProposalPanel>, label: string): HTMLBu
     .find(item => item.textContent?.includes(label));
 }
 
-function setup() {
+function setup(projectId?: string, requestedTask = 'translation') {
   const response = new Subject<ReturnType<typeof advisory>>();
   const addAnnotation = jasmine.createSpy('addAnnotation').and.returnValue(of({ annotationId: 'ann-saved' }));
+  const acceptProposal = jasmine.createSpy('acceptProposal').and.returnValue(of({}));
   const propose = jasmine.createSpy('propose').and.returnValue(response);
-  TestBed.configureTestingModule({ imports: [ProposalPanel], providers: [provideWorkspaceTestAccess(), { provide: ApiClient, useValue: {
+  TestBed.configureTestingModule({ imports: [ProposalPanel], providers: [provideWorkspaceTestAccess({ projectId }), { provide: ApiClient, useValue: {
     providers: () => of({ providers: [{ configRef: 'test', settings: { modelId: 'test-model' } }] }),
-    propose, addAnnotation,
+    propose, addAnnotation, acceptProposal,
   } }] });
   const fixture = TestBed.createComponent(ProposalPanel);
   fixture.componentRef.setInput('lineId', 'ln-source');
@@ -30,10 +31,10 @@ function setup() {
   fixture.detectChanges();
   const task = Array.from(fixture.nativeElement.querySelectorAll('select') as NodeListOf<HTMLSelectElement>)
     .find(select => select.querySelector('option[value="translation"]'))!;
-  task.value = 'translation';
+  task.value = requestedTask;
   task.dispatchEvent(new Event('change'));
   button(fixture, 'Propose')!.click();
-  return { fixture, response, addAnnotation, propose };
+  return { fixture, response, addAnnotation, acceptProposal, propose };
 }
 
 describe('ProposalPanel advisory source anchors', () => {
@@ -102,4 +103,131 @@ describe('ProposalPanel advisory source anchors', () => {
     expect(fixture.nativeElement.textContent).toContain('new proposal');
     expect(addAnnotation).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('ProposalPanel save dispatch preflight', () => {
+  for (const action of ['accept', 'saveAdvisory'] as const) {
+    it(`refuses ${action} before marking pending, keeping the proposal mounted`, () => {
+      const { fixture, response, addAnnotation, acceptProposal, propose } = setup();
+      const panel = fixture.componentInstance as any;
+      const pending = jasmine.createSpy('mutationPending');
+      panel.mutationPending.subscribe(pending);
+      const preflight = jasmine.createSpy('savePreflight').and.returnValue(false);
+      fixture.componentRef.setInput('savePreflight', preflight);
+      response.next(advisory());
+      fixture.detectChanges();
+      expect(preflight).not.toHaveBeenCalled();
+      expect(propose).toHaveBeenCalledTimes(1);
+      panel[action](panel.proposal());
+      expect(preflight).toHaveBeenCalledTimes(1);
+      expect(addAnnotation).not.toHaveBeenCalled();
+      expect(acceptProposal).not.toHaveBeenCalled();
+      expect(pending).not.toHaveBeenCalled();
+      expect(panel.proposal()).toEqual(advisory());
+    });
+  }
+
+  it('does not recheck or suppress a save acknowledgement after dispatch', () => {
+    const { fixture, response, addAnnotation } = setup();
+    const ack = new Subject<{ annotationId: string }>();
+    addAnnotation.and.returnValue(ack);
+    const preflight = jasmine.createSpy('savePreflight').and.returnValue(true);
+    fixture.componentRef.setInput('savePreflight', preflight);
+    const panel = fixture.componentInstance;
+    const saved = jasmine.createSpy('saved');
+    panel.saved.subscribe(saved);
+    response.next(advisory());
+    fixture.detectChanges();
+    button(fixture, 'Save as advisory')!.click();
+    preflight.and.returnValue(false);
+    ack.next({ annotationId: 'generated-ack' });
+    expect(preflight).toHaveBeenCalledTimes(1);
+    expect(addAnnotation).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProposalPanel acceptance acknowledgement', () => {
+  const issued = {
+    id: 'prop-review', request: { targetRevisionId: 'rev-source', range: { start: 0, end: 2 }, task: 'candidateReading' },
+    proposedText: 'λόγος', providerId: 'test-provider', modelId: 'test-model', status: 'proposed',
+  };
+
+  function acknowledgement(alreadyAccepted = false) {
+    return {
+      proposal: { ...issued, status: 'accepted' }, revisionId: 'rev-editorial', alreadyAccepted,
+      receipt: { schemaVersion: 1, projectId: 'col-generated', lineId: 'ln-source', proposalId: issued.id,
+        sourceRevisionId: 'rev-source', editorialRevisionId: 'rev-editorial', task: issued.request.task,
+        range: issued.request.range, acceptor: { id: 'previous-reviewer', isModel: false } },
+    };
+  }
+
+  function submit() {
+    const ack = new Subject<unknown>();
+    const { fixture, response, acceptProposal } = setup('col-generated', 'candidateReading');
+    acceptProposal.and.returnValue(ack);
+    const panel = fixture.componentInstance;
+    const saved = jasmine.createSpy('saved');
+    const pending = jasmine.createSpy('pending');
+    panel.saved.subscribe(saved); panel.mutationPending.subscribe(pending);
+    response.next(issued); fixture.detectChanges();
+    button(fixture, 'Accept')!.click();
+    expect(acceptProposal).toHaveBeenCalledOnceWith(issued.id, issued, 'workspace-editor');
+    return { fixture, ack, panel: panel as any, acceptProposal, saved, pending };
+  }
+
+  const contradictions: [string, (receipt: ReturnType<typeof acknowledgement>) => unknown][] = [
+    ['null', () => null],
+    ['empty', () => ({})],
+    ['failure envelope', () => ({ failure: { code: 'generated' } })],
+    ['status', ack => ({ ...ack, proposal: { ...ack.proposal, status: 'proposed' } })],
+    ['proposal ID', ack => ({ ...ack, proposal: { ...ack.proposal, id: 'prop-other' } })],
+    ['proposal source', ack => ({ ...ack, proposal: { ...ack.proposal,
+      request: { ...ack.proposal.request, targetRevisionId: 'rev-other' } } })],
+    ['proposal task', ack => ({ ...ack, proposal: { ...ack.proposal,
+      request: { ...ack.proposal.request, task: 'restoration' } } })],
+    ['proposal range', ack => ({ ...ack, proposal: { ...ack.proposal,
+      request: { ...ack.proposal.request, range: { start: 0, end: 1 } } } })],
+    ['receipt schema', ack => ({ ...ack, receipt: { ...ack.receipt, schemaVersion: 2 } })],
+    ['receipt proposal', ack => ({ ...ack, receipt: { ...ack.receipt, proposalId: 'prop-other' } })],
+    ['receipt project', ack => ({ ...ack, receipt: { ...ack.receipt, projectId: 'col-other' } })],
+    ['receipt line', ack => ({ ...ack, receipt: { ...ack.receipt, lineId: 'ln-other' } })],
+    ['receipt source', ack => ({ ...ack, receipt: { ...ack.receipt, sourceRevisionId: 'rev-other' } })],
+    ['receipt task', ack => ({ ...ack, receipt: { ...ack.receipt, task: 'restoration' } })],
+    ['receipt range', ack => ({ ...ack, receipt: { ...ack.receipt, range: { start: 0, end: 1 } } })],
+    ['editorial identity mismatch', ack => ({ ...ack, receipt: { ...ack.receipt, editorialRevisionId: 'rev-other' } })],
+    ['editorial identity kind', ack => ({ ...ack, revisionId: 'ln-other',
+      receipt: { ...ack.receipt, editorialRevisionId: 'ln-other' } })],
+    ['repeat marker', ack => ({ ...ack, alreadyAccepted: 'true' })],
+  ];
+
+  for (const [label, malformed] of contradictions) {
+    it(`retains and locks the exact dispatched proposal for contradictory ${label}`, () => {
+      const { fixture, ack, panel, acceptProposal, saved, pending } = submit();
+      const original = panel.proposal();
+      ack.next(malformed(acknowledgement()));
+      ack.next(acknowledgement());
+      ack.complete();
+      fixture.detectChanges();
+      expect(panel.proposal()).toBe(original);
+      expect(panel.busy()).toBeTrue();
+      expect(pending.calls.allArgs()).toEqual([[true]]);
+      expect(saved).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('Acceptance has not been confirmed');
+      expect(button(fixture, 'Accept')?.disabled).toBeTrue();
+      panel.accept();
+      expect(acceptProposal).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  for (const repeat of [false, true]) {
+    it(`releases a matching current acknowledgement with alreadyAccepted=${repeat}`, () => {
+      const { ack, panel, saved, pending } = submit();
+      ack.next(acknowledgement(repeat)); ack.complete();
+      expect(panel.proposal()).toBeNull();
+      expect(panel.busy()).toBeFalse();
+      expect(pending.calls.allArgs()).toEqual([[true], [false]]);
+      expect(saved).toHaveBeenCalledOnceWith({ lineId: 'ln-source', sourceRevisionId: 'rev-source', kind: 'editorial' });
+    });
+  }
 });

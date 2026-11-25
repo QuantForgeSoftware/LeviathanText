@@ -1,0 +1,7 @@
+# Indexed native revision audit
+
+The native audit used to traverse prior revisions again for each row and scan all annotations against each revision. It now builds a per-surface reverse ancestry index and annotation-anchor index. A reverse traversal from terminal roots visits each acyclic canonical ancestry once. An interval records ancestor membership for duplicate variants, and canonical histories that never reach a terminal root lead to a cycle. Direct missing-parent and scope/layer findings retain their previous precedence. The audit still takes the first revision occurrence for link lookup and reports duplicates separately.
+
+Three pre-change controls passed, including 400 deterministic generated graphs compared against the former ordered walk and a 4,096-row chain with exact native bytes preserved. All four new controls and all 77 focused audit/bundle tests passed after the change. The added control preserves annotation finding order when duplicate revisions have different text lengths. Current combined audited gate: 2,727 passed, 18 intentionally not executed, zero warnings/errors. No timing or general resource claim follows from unit-test durations.
+
+The previous and current focused receipts are retained under `.artifacts/experiments/native-audit-revision-index-2026-11-10/`. This is a read-only implementation change. It does not normalize the project, choose a revision, change restore policy, or establish bounds for every other integrity traversal.

@@ -1,0 +1,440 @@
+{
+  "protocol": "AUTH-MUTATION-FINGERPRINT-V1",
+  "domainHex": "4c542d415554482d5245564953494f4e2d3100",
+  "encoding": "LP32BE byte lengths, strict scalar UTF8; fixed ordered fields/layer,parent,merge bytes per frozen specification.",
+  "oracle": "Python standard hashlib/struct, independently written from spec before C#/TS implementations; peer recomputation still required.",
+  "valid": [
+    {
+      "name": "greek-nfc",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "a95601db6ea61c3a09d661fd27722f7bc3a8c099180d0afa8b03dcb51713fe1f"
+    },
+    {
+      "name": "greek-nfd",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u0395\u0313\u03bd \u03b1\u0313\u03c1\u03c7\u03b7\u0342\u0345\n\u03bb\u03bf\u0301\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501000000000022ce95cc93cebd20ceb1cc93cf81cf87ceb7cd82cd850acebbcebfcc81ceb3cebfcf82",
+      "expectedSha256": "481093cec026df1144288582a10e916ca0041baaa72f5b2263844d4c826ee0d4"
+    },
+    {
+      "name": "known-empty-text",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501000000000000",
+      "expectedSha256": "8d4bd7da79ea59155a6181bb8ab775931e1d10744528a30c5e553179fcb01310"
+    },
+    {
+      "name": "editorial-layer",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L2Editorial",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650200000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "913fa019315f9166d1b04d4e0b376256d400b4f39960a5e1251e105d79ee22c0"
+    },
+    {
+      "name": "explicit-parent",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": "rev-base-1",
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501010000000a7265762d626173652d31000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "640199b49d8392c64eee0b9c271cbc11321f0c364ab4cb8200eec9d3c4ef7f4d"
+    },
+    {
+      "name": "merge-parent",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": "rev-base-1",
+        "merge": true
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501010000000a7265762d626173652d31010000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "ee0282ccf8a1d589d4516ded1aad7de6d99595a59241ef4b1fcd2c4a060aae66"
+    },
+    {
+      "name": "merge-null",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": true
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100010000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "89f9cb6784429f78339a1d1bd6508090128d2430340c85e7bf05dca169ec82b0"
+    },
+    {
+      "name": "supplementary-scalars",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\ud800\udd42\ud83d\ude42",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501000000000008f0908582f09f9982",
+      "expectedSha256": "6c6de2b591546ed311ee0ae4311ce640f5ced82d4c69dc289d779e0ae65b38f7"
+    },
+    {
+      "name": "escaping-controls",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\"\\\u0000\t\r\n",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e6501000000000006225c00090d0a",
+      "expectedSha256": "714fd7ce352c2c0d9081913a89b683eb55ff958b3381c9a382de1af18a338855"
+    },
+    {
+      "name": "newline-crlf",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\r\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001ce1bc98cebd20e1bc80cf81cf87e1bf870d0acebbcf8cceb3cebfcf82",
+      "expectedSha256": "86552c496f05d15e6e70b712c12660ad83d0cd4d68bcb3efa7f7f1ec44b6a92a"
+    },
+    {
+      "name": "trailing-space",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2 ",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001ce1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf8220",
+      "expectedSha256": "e9d7759861582741f11342a3695ece2271fe7368c0f39b716bf9a18d37808834"
+    },
+    {
+      "name": "new-account",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-Alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d416c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "6d1f87edf162702b9ceb7d67b5ab449a980a39ab49a718f8f6b33a1443639f29"
+    },
+    {
+      "name": "new-namespace",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "33333333-3333-4333-8333-333333333333",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002433333333333333332d333333332d343333332d383333332d333333333333333333333333000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "606fbd2f24353f52360500d85757ba22065ddae1dd7aebdd6b8cb117794cef3f"
+    },
+    {
+      "name": "new-operation",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "44444444-4444-4444-8444-444444444444",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002434343434343434342d343434342d343434342d383434342d34343434343434343434343400000009636f6c2d70696c6f74000000066c6e2d6f6e650100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "2069d46bf2c36e1b2cc39146bf0eb111d30212d8ba531112a4f1200a579aeb6e"
+    },
+    {
+      "name": "new-project",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-other",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d6f74686572000000066c6e2d6f6e650100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "a1ed52e15e471992049e14ec4b1ea3ca5d548c3630fe1c07a58511a00b9ba2ca"
+    },
+    {
+      "name": "new-line",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-other",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expectedEncodingHex": "4c542d415554482d5245564953494f4e2d31000000002431313131313131312d313131312d343131312d383131312d313131313131313131313131000000097573722d616c7068610000002432323232323232322d323232322d343232322d383232322d32323232323232323232323200000009636f6c2d70696c6f74000000086c6e2d6f746865720100000000001be1bc98cebd20e1bc80cf81cf87e1bf870acebbcf8cceb3cebfcf82",
+      "expectedSha256": "2afcbd4395a097785e16367476352ecc9e7b2395438a6713976d04a550423224"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "lone-high-surrogate",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\ud800",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "lone-low-surrogate",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\udc00",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "unpaired-prefix",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\ud800A",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "empty-parent-not-null",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": "",
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "raw-layer-refused",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "22222222-2222-4222-8222-222222222222",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L0RawRecognition",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "empty-operation",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "00000000-0000-0000-0000-000000000000",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    },
+    {
+      "name": "uppercase-uuid",
+      "request": {
+        "formatVersion": 1,
+        "expectedOwner": {
+          "workspaceNamespace": "11111111-1111-4111-8111-111111111111",
+          "accountId": "usr-alpha"
+        },
+        "operationId": "ABCDEFAB-ABCD-4BCD-8BCD-ABCDEFABCDEF",
+        "projectId": "col-pilot",
+        "lineId": "ln-one",
+        "layer": "L1Diplomatic",
+        "text": "\u1f18\u03bd \u1f00\u03c1\u03c7\u1fc7\n\u03bb\u03cc\u03b3\u03bf\u03c2",
+        "requestedParentRevisionId": null,
+        "merge": false
+      },
+      "expected": "Rejected"
+    }
+  ]
+}

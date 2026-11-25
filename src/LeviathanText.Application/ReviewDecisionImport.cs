@@ -23,6 +23,10 @@ public static class ReviewDecisionImport
         int lineColumn = header.IndexOf("line_id");
         int decisionColumn = header.IndexOf("decision");
         int textColumn = header.IndexOf("corrected_text");
+        int revisionColumn = RevisionColumn(header);
+        int surfaceColumn = header.IndexOf("surface_id");
+        if (revisionColumn >= 0)
+            LineTextImport.RequireUniqueEvidenceColumn(header, "surface_id", surfaceColumn, "review");
         if (lineColumn < 0 || decisionColumn < 0)
             throw new LeviathanException(new LeviathanError { Code = ErrorCode.StageContractViolation, Scope = "review", Message = "Decisions CSV must contain line_id and decision." });
 
@@ -41,6 +45,20 @@ public static class ReviewDecisionImport
                 invalid++;
                 results.Add(new RowResult(lineText, decision, false, "line not found or malformed"));
                 continue;
+            }
+            if (revisionColumn >= 0)
+            {
+                try
+                {
+                    var expected = ExpectedRevision(project, lineId, row, revisionColumn, surfaceColumn);
+                    ReviewService.ResolveTarget(project, lineId, expected);
+                }
+                catch (Exception error) when (error is FormatException or LeviathanException)
+                {
+                    invalid++;
+                    results.Add(new RowResult(lineText, decision, false, error.Message));
+                    continue;
+                }
             }
             switch (decision)
             {
@@ -71,6 +89,10 @@ public static class ReviewDecisionImport
         int decisionColumn = header.IndexOf("decision");
         int textColumn = header.IndexOf("corrected_text");
         int noteColumn = header.IndexOf("notes");
+        int revisionColumn = RevisionColumn(header);
+        int surfaceColumn = header.IndexOf("surface_id");
+        if (revisionColumn >= 0)
+            LineTextImport.RequireUniqueEvidenceColumn(header, "surface_id", surfaceColumn, "review");
         if (lineColumn < 0 || decisionColumn < 0)
             throw new LeviathanException(new LeviathanError { Code = ErrorCode.StageContractViolation, Scope = "review", Message = "Decisions CSV must contain line_id and decision." });
 
@@ -100,7 +122,8 @@ public static class ReviewDecisionImport
                 if (outcome == ReviewOutcome.Correct && string.IsNullOrWhiteSpace(text))
                     throw new FormatException("correct decision requires corrected_text");
 
-                var (updated, _, _, _) = reviews.Record(project, lineId, reviewer, outcome, note, text);
+                var (updated, _, _, _) = reviews.Record(project, lineId, reviewer, outcome, note, text,
+                    reviewedRevisionId: ExpectedRevision(project, lineId, row, revisionColumn, surfaceColumn));
                 project = store.LoadProject(updated.Id) ?? updated;
                 applied++;
                 results.Add(new RowResult(lineText, decision, true, null));
@@ -112,5 +135,24 @@ public static class ReviewDecisionImport
             }
         }
         return new Result(applied, skipped, results, project);
+    }
+
+    private static int RevisionColumn(List<string> header)
+    {
+        var column = header.IndexOf("revision_id");
+        LineTextImport.RequireUniqueEvidenceColumn(header, "revision_id", column, "review",
+            "Decisions CSV must not repeat the revision_id column.");
+        return column;
+    }
+
+    private static EntityId? ExpectedRevision(
+        NativeProject project, EntityId lineId, List<string> row, int column, int surfaceColumn)
+    {
+        if (column < 0) return null; // Legacy decision CSVs did not bind a revision.
+        if (column >= row.Count || !EntityId.TryParse(row[column].Trim(), EntityKind.TranscriptionRevision, out var revision))
+            throw new FormatException("missing or malformed revision_id");
+        if (surfaceColumn >= 0 && surfaceColumn < row.Count)
+            TranscriptionService.RequireCsvSurface(project, lineId, row[surfaceColumn]);
+        return revision;
     }
 }

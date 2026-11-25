@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LeviathanText.Formats;
 
@@ -13,7 +14,7 @@ public static class AnnotationCsv
     public static string Export(NativeProject project)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("annotation_id,surface_id,line_id,kind,start,end,gap_extent,alternative_text,hand_label,description,anchored_revision,retracted,retracted_by,retraction_reason,expansion_text,expansion_revision,expansion_start,expansion_end,sequence_id,sequence_index,order_basis");
+        builder.AppendLine("annotation_id,surface_id,line_id,kind,start,end,gap_extent,alternative_text,hand_label,description,anchored_revision,retracted,retracted_by,retraction_reason,expansion_text,expansion_revision,expansion_start,expansion_end,sequence_id,sequence_index,order_basis,estimated_scalar_count");
 
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
@@ -48,6 +49,7 @@ public static class AnnotationCsv
                     annotation.SequenceId ?? "",
                     annotation.SequenceIndex?.ToString() ?? "",
                     annotation.OrderBasis?.ToString() ?? "",
+                    annotation.EstimatedScalarCount?.ToString(CultureInfo.InvariantCulture) ?? "",
                 });
             }
         }

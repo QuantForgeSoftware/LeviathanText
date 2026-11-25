@@ -10,10 +10,8 @@ public static class LegacyFormats
     public static LegacyFormat Detect(string xml)
     {
         XDocument doc;
-        try { doc = XDocument.Parse(xml, LoadOptions.None); }
+        try { doc = XmlImportDocument.Parse(xml, LoadOptions.None); }
         catch (Exception ex) { throw new InvalidDataException("Document is not well-formed XML.", ex); }
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in legacy imports.");
         var root = doc.Root ?? throw new InvalidDataException("Missing document root.");
         return root.Name.LocalName switch
         {

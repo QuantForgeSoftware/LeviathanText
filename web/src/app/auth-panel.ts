@@ -10,8 +10,10 @@ import { authorId, setAuthorId } from './identity';
   selector: 'app-auth-panel',
   standalone: true,
   template: `
-    <section>
-      <h2>API key</h2>
+    <section id="sign-in" aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Sign in with your API key</h2>
+      <p>Paste the key supplied by your project owner below (the key itself, not a file path), then click <strong>Save</strong>. Once your account is confirmed, choose a collection below. If access stays paused, click <strong>Retry access</strong>.</p>
+      <p class="hint">Starting the server does not sign you in. Keep your key private. A local server may allow access without a key; an account-based server requires one.</p>
       <p class="hint">{{ hasKey() ? 'Key configured' : 'No key configured' }} — {{ identity() }}</p>
       <div class="tools">
         <input [value]="draft()" (input)="onInput($event)" placeholder="paste API key" type="password" aria-label="API key" />

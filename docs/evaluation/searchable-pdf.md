@@ -12,6 +12,9 @@ points). The text remains selectable/searchable; PdfPig extraction confirms poly
 
 - Missing capture dimensions fall back to the line geometry bounds.
 - Lines without geometry are omitted and counted in `unplaced-lines`.
+- Lines in a different known frame are omitted and counted in `different-frame-lines`.
+  Those coordinates cannot extend the primary page. See the
+  [mixed-frame qualification](searchable-pdf-frame-local-2026-11-11.md).
 - The mandatory loss report counts L2 revisions, unclear/illegible/lost annotations,
   alternatives, provenance and unplaced lines. The CLI prints it; the API returns it with
   `?report=true`.

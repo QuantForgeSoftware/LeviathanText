@@ -3,7 +3,7 @@
 export interface JobStreamEvent { type: string; data: string; id: string; }
 export type JobStreamState = 'connecting' | 'open' | 'retrying' | 'closed';
 export type JobStreamReason = 'manual' | 'terminal' | 'capacity' | 'authorization' | 'not-found'
-  | 'protocol' | 'limit' | 'retry-exhausted' | 'stale';
+  | 'protocol' | 'limit' | 'retry-exhausted' | 'stale' | 'snapshot-too-large';
 export interface JobStreamNotice { state: JobStreamState; reason?: JobStreamReason; status?: number; attempt: number; }
 export interface JobStreamClock { setTimeout(callback: () => void, milliseconds: number): unknown; clearTimeout(handle: unknown): void; }
 export interface HeaderJobStreamOptions {
@@ -27,6 +27,16 @@ export const JobStreamLimits = Object.freeze({ chunkBytes: 1024 * 1024, lineUnit
   retryMinimumMs: 250, retryMaximumMs: 30_000, headersTimeoutMs: 45_000, cleanupMs: 1000, scopePollMs: 1000 });
 export class JobStreamProtocolError extends Error { constructor() { super('Invalid job stream encoding or framing.'); } }
 export class JobStreamLimitError extends Error { constructor() { super('Job stream exceeded a safe parsing limit.'); } }
+
+export function terminalJobResyncReason(data: string): 'capacity' | 'snapshot-too-large' | null {
+  if (data.length > 1024) return null;
+  try {
+    const reason = JSON.parse(data)?.reason;
+    if (reason === 'subscription_capacity') return 'capacity';
+    if (reason === 'snapshot_too_large') return 'snapshot-too-large';
+  } catch { /* Malformed advisory still reaches the consumer. */ }
+  return null;
+}
 
 /** UTF-8/CRLF/LF/CR incremental framing. Incomplete EOF is discarded. Invalid UTF-8
  * is refused instead of replacement-decoded. ID-only blocks retain parser state,
@@ -224,8 +234,9 @@ export function openHeaderJobStream(url: string, credential: string, options: He
               try { options.onEvent(event); } catch (error) { rememberCallbackError(error); throw error; }
               if (!current()) return;
               if (['job.completed', 'job.failed', 'job.cancelled'].includes(event.type)) stop('terminal');
-              else if (event.type === 'job.resync-required' && event.data.length <= 1024) {
-                try { if (JSON.parse(event.data).reason === 'subscription_capacity') stop('capacity'); } catch { /* advisory malformed JSON is still delivered */ }
+              else if (event.type === 'job.resync-required') {
+                const reason = terminalJobResyncReason(event.data);
+                if (reason) stop(reason);
               }
             }, ms => { serverRetry = ms; }, cursor);
             while (current()) {

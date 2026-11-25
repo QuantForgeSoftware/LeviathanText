@@ -33,13 +33,13 @@ public static class ProfileReport
         var surfaces = new List<SurfaceReport>();
         foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
         {
-            var revisions = surface.Revisions.ToDictionary(r => r.Id);
+            var revisions = surface.Revisions.ToLookup(r => r.Id);
             int lines = 0, flagged = 0;
             var issues = new List<Issue>();
 
             foreach (var line in surface.Lines)
             {
-                if (line.DiplomaticRevisionId is not { } rid || !revisions.TryGetValue(rid, out var revision))
+                if (NativeDiplomaticRevision.Resolve(line, revisions) is not { } revision)
                     continue;
 
                 lines++;

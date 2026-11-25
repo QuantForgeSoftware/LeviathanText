@@ -29,13 +29,13 @@ public static class HocrFormat
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(capture);
 
-        var revisionById = revisions.ToDictionary(r => r.Id);
+        var diplomatic = new PositionedDiplomaticText(revisions);
         var lines = new List<XElement>();
 
         foreach (var line in surface.Lines)
         {
             var (x0, y0, x1, y1) = Bounds(line);
-            var text = line.DiplomaticRevisionId is { } rid && revisionById.TryGetValue(rid, out var revision)
+            var text = diplomatic.Resolve(line) is { } revision
                 ? revision.Text
                 : string.Empty;
 
@@ -91,14 +91,13 @@ public static class HocrFormat
                         new XAttribute("content", "text/html; charset=utf-8"))),
                 new XElement(Xhtml + "body", pageDiv)));
 
+        diplomatic.AddLoss(doc.Root!);
         return doc.ToString();
     }
 
     public static HocrImportResult Import(string html, EntityId frameEntity, Checksum frameChecksum)
     {
-        var doc = XDocument.Parse(html, LoadOptions.None);
-        if (doc.DocumentType is not null)
-            throw new InvalidDataException("DOCTYPE/external entities are not accepted in hOCR imports.");
+        var doc = XmlImportDocument.Parse(html, LoadOptions.None);
 
         var root = doc.Root ?? throw new InvalidDataException("Missing hOCR root.");
         if (root.Name.LocalName != "html")
@@ -124,11 +123,18 @@ public static class HocrFormat
         foreach (var element in root.Descendants().Where(e => Classes(e).Contains("ocr_line")))
         {
             var title = (string?)element.Attribute("title") ?? "";
-            var (left, top, right, bottom) = ParseBbox(title);
+            var bounds = ParseBbox(title);
+            var (left, top, right, bottom) = bounds ?? (0, 0, 0, 0);
             var text = TextOf(element).Trim();
             var suffix = ExternalIds.Sanitize((string?)element.Attribute("id") ?? $"hocr-line-{lines.Count}");
             var lineId = new EntityId(EntityKind.Line, suffix);
+            if (bounds is null)
+                unsupported.Add(new PageXml.ImportIssue("bbox",
+                    $"Missing or malformed title bbox on ocr_line '{suffix}'; zero geometry was used."));
             var classes = Classes(element);
+            if (element.Attribute("dir") is { } declaredDirection && declaredDirection.Value is not ("rtl" or "ltr"))
+                unsupported.Add(new PageXml.ImportIssue("dir",
+                    $"Unsupported dir on ocr_line '{suffix}' was omitted."));
             var direction = classes.Contains("ocr_vertical")
                 ? (TextAngle(title) < 0 ? TextDirection.VerticalBottomToTop : TextDirection.VerticalTopToBottom)
                 : (string?)element.Attribute("dir") switch
@@ -191,9 +197,12 @@ public static class HocrFormat
 
     private static string TextOf(XElement element)
     {
-        // Word-level tags are joined with single spaces (hOCR convention); <br> is a space.
+        // Join word-level tags with single spaces. A word's Value already contains
+        // its inline glyph text, so descendants of that word must not add it again.
         var parts = element.Descendants()
             .Where(e => e.Name.LocalName is "span" or "br")
+            .Where(e => !e.Ancestors().TakeWhile(parent => parent != element)
+                .Any(parent => Classes(parent).Contains("ocrx_word")))
             .Select(e => e.Name.LocalName == "br" ? " " : e.Value.Trim())
             .Where(s => s.Length > 0)
             .ToList();
@@ -208,18 +217,18 @@ public static class HocrFormat
         return int.TryParse(value, out var angle) ? angle : 0;
     }
 
-    private static (int Left, int Top, int Right, int Bottom) ParseBbox(string title)
+    private static (int Left, int Top, int Right, int Bottom)? ParseBbox(string title)
     {
         // hOCR title convention: "bbox x0 y0 x1 y1; baseline ..."
         var marker = title.IndexOf("bbox ", StringComparison.Ordinal);
-        if (marker < 0) return (0, 0, 0, 0);
+        if (marker < 0) return null;
         var parts = title[(marker + 5)..]
             .Split(';')[0]
             .Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 4
             || !int.TryParse(parts[0], out var x0) || !int.TryParse(parts[1], out var y0)
             || !int.TryParse(parts[2], out var x1) || !int.TryParse(parts[3], out var y1))
-            return (0, 0, 0, 0);
+            return null;
         return (x0, y0, x1, y1);
     }
 

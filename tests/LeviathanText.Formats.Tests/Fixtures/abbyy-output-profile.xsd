@@ -1,0 +1,68 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:p="http://www.abbyy.com/FineReader_xml/FineReader10-schema-v1.xml"
+           targetNamespace="http://www.abbyy.com/FineReader_xml/FineReader10-schema-v1.xml"
+           elementFormDefault="qualified">
+  <!-- LeviathanText export contract. Independently authored from the local emitted subset. -->
+  <xs:attributeGroup name="bounds">
+    <xs:attribute name="l" type="xs:int" use="required"/>
+    <xs:attribute name="t" type="xs:int" use="required"/>
+    <xs:attribute name="r" type="xs:int" use="required"/>
+    <xs:attribute name="b" type="xs:int" use="required"/>
+  </xs:attributeGroup>
+  <xs:complexType name="characterRun">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attributeGroup ref="p:bounds"/>
+        <xs:attribute name="wordStart" type="xs:boolean" use="required"/>
+        <xs:attribute name="charConfidence" type="xs:unsignedByte" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="formatting">
+    <xs:sequence>
+      <xs:element name="charParams" type="p:characterRun" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="lang" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="line">
+    <xs:sequence>
+      <xs:element name="formatting" type="p:formatting"/>
+    </xs:sequence>
+    <xs:attributeGroup ref="p:bounds"/>
+    <xs:attribute name="baseline" type="xs:int" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="paragraph">
+    <xs:sequence>
+      <xs:element name="line" type="p:line" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="text">
+    <xs:sequence>
+      <xs:element name="par" type="p:paragraph"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="block">
+    <xs:sequence>
+      <xs:element name="text" type="p:text"/>
+    </xs:sequence>
+    <xs:attribute name="blockType" type="xs:string" use="required" fixed="Text"/>
+  </xs:complexType>
+  <xs:complexType name="page">
+    <xs:sequence>
+      <xs:element name="block" type="p:block" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="width" type="xs:int" use="required"/>
+    <xs:attribute name="height" type="xs:int" use="required"/>
+    <xs:attribute name="resolution" type="xs:int" use="required"/>
+    <xs:attribute name="originalCoords" type="xs:boolean" use="required"/>
+  </xs:complexType>
+  <xs:element name="document">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="page" type="p:page"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:string" use="required"/>
+      <xs:attribute name="producer" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

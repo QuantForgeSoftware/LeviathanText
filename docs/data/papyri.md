@@ -221,3 +221,14 @@ The [local-deposit audit](local-greek-page-intake-2026-11-04.md#p01-zenon-papyri
 ## 12. PAP-02 and DATA-02 metadata audit — 2026-11-04
 
 The [rights and overlap ledger](papyrus-rights-overlap-2026-11-04.md) checks all 185 P02 worksheet rows and 194 P03 v1.2 image records. It maps the Hell-Char derivative set back to Hell-Date TM IDs, records the exact P02 train/test crossover, and identifies initial Turin image-to-edition leads while preserving item-level rights and specialist gates.
+
+
+## November6 acquired addition — P07 TranscriboQuest2025
+
+[Exact release17062972](https://zenodo.org/records/17062972), superseding17061998, is acquired and checksum-verified. The [archive audit](transcriboquest-intake-2026-11-06.md) finds **9 raster/ALTO pairs,561 TextLine nodes (552 nonempty)**, differing from the publisher's approximately20pages/300lines. Original bytes, Unicode and geometry are preserved. One empty annotated line extends8px beyond the raster;187 Cyrillic Omega characters are review candidates, not automatically corrected Greek.
+
+**Quarantined:** Zenodo GPL-3.0-or-later conflicts with catalogue CC BY4.0; photograph permissions remain separate. This is an acquired source-reference candidate, with zero accepted training labels or fresh confirmation assignments. Clarify licensing and item rights, map physical objects/passages against existing P01–P03, review geometry and transcription conventions, then freeze a separately authorized release. No training or model promotion.
+
+Primary-source follow-up verifies explicit CC BY4.0 image grants for the three Cologne pages (inv.04783 and two inv.05604 frames), including matching published raster dimensions. The2025 annotation grant remains conflicted. The other six frames come from Berlin/Sorbonne and retain restricted/pending photo conditions; no unrestricted nine-page release is inferred.
+
+The [combined source-overlap check](greek-resource-overlap-2026-11-06.md) identifies P07inv.04783 as P02TM61140/Test and P07P.Eleph.1 as P03TM5836/trainingset. Keep physical identities grouped across datasets; these are not independent new witnesses or evidence that this project trained on them.

@@ -1566,3 +1566,608 @@ New owner instruction: review the full uncommitted batch, fix discovered issues 
 The uncommitted-review correction is verified: engineering-v2 passes2288 selected C# cases with18 intentional skips and0 build warnings/errors; final whole frontend680/680, Python27/27, actual npm consumer checks and production AOT build pass. Current initial frontend assets total517251B against the unchanged500000B warning budget. No current hosted-browser replay is inferred from the earlier05:00CT38-check proof: this review uses actual API/SQLite regression tests and current component/composed DOM tests. The full [review handoff](docs/handoffs/uncommitted-review-2026-11-06.md) records fixed findings and qualified before evidence.
 
 Manual-operation admission/recovery is a bounded partial delivery under AUTH-RECOVERY-03: recoverable original-scope ancillary evidence blocks replay, partial L2 IDs are preserved, and shortcuts refuse differing/unknown L2 history. Existing merge=true with null parent supplies expected-empty concurrency; known parents use strict append to preserve scalar link ranges. There is no general receipt lookup/adjudication, atomic two-request expansion, durable proposal packet or universal unsubmitted-form recovery. Restore null-container validation is read-only and scoped; additional required scalar/object/reference integrity remains NATIVE-VERIFY-03. Scientific training, real providers and specialist adjudication were not performed. All changes remain uncommitted and unpushed.
+
+
+## November6 TranscriboQuest/minuscule intake and Source Library reproduction
+
+Owner authorizes mining TranscriboQuest2025 latest17062972, TranscriboQuest2024 latest13758190, and Greek minuscule NFC15838142/NFD15837901, plus reproducing Source Library OCR-Eval23678708 (confirmed explicitly). Root owns integration, boards and benchmark reproduction; parallel resource/model/protocol owners audit disjoint reports and artifact directories. Acquire pinned public originals with checksum/rights receipts; inspect archives before extraction and preserve source Unicode and coordinates. Conflicting or unresolved image rights remain quarantined and no source transcription becomes an accepted label. Statically inspect recognition weights without executing deserialization.
+
+Reproduce the published evaluation offline first, preserving withheld references and every failed slot. Record exact metric/normalization, exposure and canonical/noncanonical differences. Any LM Studio replay is a separately frozen local reproduction with its own model, prompt, runtime and denominator; it cannot impersonate unavailable historical providers or establish manuscript acceptance. Use the existing local model packages where applicable, one inference stream at a time, bounded requests and unconditional owned-model cleanup. Leave the owner's Debug log setting unchanged. No training, fine-tuning, specialist adjudication or model promotion.
+
+
+Source Library replay preflight stopped before model loading: current source URLs changed byte lengths and at least one image's dimensions. Preserve that failed attempt. Offline scoring uses the intact pinned deposit; inference now explicitly uses a separately frozen current-source snapshot, with all44 image hashes/dimensions and drift counters. This is a local reproduction arm, not verified equality to historical image inputs. No resizing or silent replacement of published metadata.
+
+
+### Source Library owner scope update — Greek39
+
+Owner selected13Greekpages×3repetitions instead of the broader132-request local replay. The first13Greekrequests all completed normally. Root sent SIGINT only to verified owned runner PID19842 while its first non-Greek request was active; owned model unloaded and both the runner and an independent `lms ps --json` returned an empty model list. Preserve the raw ledger unchanged. A separately hashed resume ledger records the known operator interruption as Cancelled (completion unknown, no retry), with an explicit correction receipt.
+
+The continuation retains all132 original ledger rows for provenance and selects only39Greek slot IDs;13completed rows are inherited,26pristineNotAttempted Greek slots remain eligible. Non-Greek outcomes stay out of the selected quality denominator. Freeze the reviewed runner, scope reason, parent plan/ledger/image hashes and new serving identifier before resuming. Images, Unicode prompt, temperature/top-p/seed, context and output cap remain unchanged; client implementation and model reload are recorded serving differences. Do not turn these into uninterrupted-session repeatability or historical-provider equivalence claims. No training or accepted labels.
+
+
+### November6 resource/Greek benchmark closure
+
+All four requested resources are acquired and audited, with original bytes preserved. Source counts/rights, two cross-source papyrus identities and model-alphabet coverage are documented; no labels accepted. The final [Source Library reproduction](docs/evaluation/source-library-reproduction-2026-11-06.md) scores1,401of1,724 archived observations (all539Greek; eight non-Greek references still unavailable). It executes the selected39Greek requests through localQwen3-VL8B:39normal completions,30aligned outputs/ten printed pages, manuscript0/6; conditional normalized98.57% and windowed98.32% do not measure diplomatic full-page CER. All thirteen page outputs are byte-identical across three repeats, including consistent alignment failures. No memorization-subsidy or P46-improvement claim.
+
+Actualcleanup is complete and independently verified with no loaded models. Debug stays unchanged. Parent13responses and every out-of-scope row remain exact;39request/response hashes verify. Currenttools pass40Python+41Node tests and21independent actualclosure checks. No training, model promotion, product-source change, commit or push. DATA-TQ-01/MIN-01 andVLM-SL-01/02 are archived; rights, profile, exact-model-compatibility and Greek-review gates remain open. SourceLibrary's two manuscript pages are one1555witness and the selectedsubset has no papyrus/inscription images, so the original reviewed-corpus acceptance gates still apply.
+
+
+## November6 manuscript VLM failure investigation
+
+Owner requests investigation of the two Source Library manuscript failures, concrete next-run improvements through LM Studio, and a statement of lessons learned. No training. Root integrates evidence and owns todo/project-plan; parallel text/scorer and image/runtime owners inspect disjoint reports/artifacts. This phase uses existing frozen images, requests, responses, public references and logs; no new model calls or specialist adjudication are inferred. Separate measured content/word-alignment errors, reference/profile limitations and proven vision preprocessing from hypotheses. Preserve original39-slot results and completed archive. Register a bounded next-run matrix with exact assets/settings/metrics/controls and stop criteria before further inference.
+
+
+### Manuscript diagnosis outcome and next-run contract
+
+The [integrated diagnosis](docs/evaluation/source-library-manuscript-investigation-2026-11-06.md) separates large measured lexical mismatch from unproven causes. Guard errors are73.17%/75.90%; even unordered word overlap cannot rescue them. The recorded4018/4032image tokens correspond to1568×2624/1536×2688 vision rasters from50.42/47.89MP source images. Images are upright/Greek-bearing, the correct projector consumed them, and outputs stopped at914/1055tokens below the16000cap. Transport, truncation, mere accents and order-only explanations do not account for the failure. Framing/resolution and model handwriting capability remain testable contributors.
+
+A prepares a new separately identified condition-manifest driver while B freezes source-bound full/GreekROI assets and public-reference containment; these scopes run in parallel. The first proposed inference screen is12slots (four natural pages and two blank families, two frames each), one repetition, fixed existing8B model/settings and alternating pair order. Preregister word/windowed-error, print-regression, blank and normal-completion gates before response inspection. If all gates pass, add24matched repetitions; cap total36 and report repeatability rather than independent confirmation. Larger vision-budget and32B-model conditions are separate later branches with installed-control/trace and resource/license verification; no undocumented flags or model downloads are assumed. TasksVLM-MSS-01–06 carry owners, dependencies and acceptance criteria.
+
+Learned: full-resolution upload is not full-resolution vision; stable/HTTP-successful output can be wrong; conditional printed-page accuracy must not hide manuscript coverage failure; literal Greek fidelity and independent witness tests remain essential. Earlier thin-line padding results are not a universal full-page preprocessing rule. No new inference, training, accepted label or model promotion occurred during this diagnosis.
+
+
+## November6 execution: SL-MSS-FRAME-1
+
+Owner now authorizes executing the next-run proposal. Scope is the12-request matched full-page/GreekROI screen with unchanged Qwen3-VL8B/prompt/decoding, plus at most24matching replication requests only if every predeclared gate passes. No training, model promotion, larger-model acquisition or unsupported vision-budget change. B prepares exact assets/geometry and separate public references; A implements the independently identified driver; evaluator owns the pinned offline scorer. Root independently checks ROI containment/assets/contracts/tests, seals registration/resource limits, supervises actualLMStudio collection and verifies owned cleanup. Old39-request results and all original images remain immutable.
+
+If any screen gate fails, finish reporting the screen and perform no replication. Unknown completion is never retried. Defaultpreflight/explicitexecution, freshoutputdirectories, oneownedmodel/one stream, actualvisiongridcapture,90-minute campaignallocationincludingprep/load withcleanupreserve,240-second requestbound,40MBinput/80MPdecoded/10MBresponse bounds and complete planned ledger apply. LeaveDebugunchanged. Optional follow-upbranches remain separate aftertheframingresult.
+
+
+### SL-MSS-FRAME-1 outcome — November 6
+
+The frozen 12-request screen completed normally in 341.61 seconds including model load and owned cleanup. All 12 logged image grids/request joins passed; independent native `lms ps --json` returned `[]`. Debug stayed unchanged. Engineering verification passed 62 Python and 62 Node controls, with no fitting. Cohort preparation, independent scorer/driver review and runtime evidence review ran in parallel; one inference stream used one owned 8B model.
+
+**Negative screen; no 24-request replication.** IliadI crop windowed CER fell 46.15%→36.65% (9.50 points), word guard 73.17%→65.85%; IliadXIII fell 45.09%→39.27% (5.82 points), guard 75.90%→77.71%. Neither crop met alignment/35% guard or the 10-point gain. Both print-control pairs passed, though Hero lost 0.88 points. All four blanks returned explanatory English no-text prose, not empty output; this is an output-contract failure, not observed Greek fabrication. Fresh full-page outputs match the earlier baseline exactly.
+
+Cropping allocates the same approximately 4,000 vision tokens to less source area and partially improves windowed manuscript recognition; it does not solve word substitution or establish literal accuracy. Retain every failure and all originals. Completed VLM-MSS-01–03 are archived. VLM-MSS-07 specifies a separate preregistered no-text prompt control, VLM-MSS-06 requires qualified line-band/diplomatic targets before scoring, and VLM-MSS-04/05 remain separate supported-budget/larger-model branches. No automatic next experiment, training, accepted labels or promotion follows this failed screen. [Full result/evidence](docs/evaluation/source-library-framing-results-2026-11-06.md).
+
+## Two-hour continuation — November 6, 13:58–15:58 CST
+
+The user authorizes two hours of actionable todo work, ending 2026-11-06T21:58:35Z. Root owns integration and a separately registered VLM-MSS-07 prompt-contract experiment, preserving the failed framing screen. Parallel scopes are VLM-MSS-04 supported LM Studio image-budget research and multiline trace extraction; SEC-01 permissive imaging replacement qualification; and NATIVE-VERIFY-03 bounded restore integrity. Each owner must read its existing brief, preserve uncommitted work and disjoint files, add meaningful regressions, and report concrete limitations. Only root dispatches any model inference, one stream/model with cleanup; no training, fitting tests, specialist adjudication, outward messages, commits or pushes. New inference requires frozen inputs/settings/gates and qualified tooling before collection. Root independently reviews changes and evidence, updates todo, and archives completed tasks at session close.
+
+### VLM-MSS-07 prospective prompt-control criteria
+
+Before inference, freeze the sealed framing cohort unchanged and two exact prompt hashes: original prompt, and original plus only `If no text is visible, return an empty string.` Two counterbalanced adjacent visits per stimulus produce24requests (12perarm), one repetition, same8B/projector/context/decoding and one ownedstream. All24must finish HTTP200/stop with actual strings. Candidate must produce actual ASCII-trimmed empty strings on allfourblank frames. On each of eight natural frames, candidate word-guard and windowed-CER loss may not exceed1absolute point vs its matched fresh original-prompt visit; full/cropped printed controls must remain aligned in both arms. A positive result qualifies only the narrow no-text output contract; manuscript35%guard/10point framing acceptance and scholarly/grounding gates remain independent and unchanged. No automatic trimming, repeats after failure, model promotion or training. Snapshot actual request/image hashes and all24imagegrids; use separately qualified multiline load extraction. Campaign≤90minutes with120secondscleanupreserve/240secondrequestcap and within this session's15:58CSTstop. Refuse foreign loadedmodels, preserve failures and independently verify ownedunload. Report every denominator and the original blank failure; do not claim this is replication of the rejected framing condition.
+
+### Two-hour continuation: worker opt-in and restore correction
+
+The bounded restore-only required-value/reference-kind repair reproduces eight checksum-valid forced-restore overwrites of both a healthy DB and its colliding image cache before correction. Focused115Infrastructure/35CLI controls pass afterward; root independently reviewed declared contracts and the audited full engineering gate passes2344tests with18intentional NotExecuted outcomes, zero build warnings/errors. This closes only the bounded required-value slice; broader graph/scalar/ancestry/range verification remains open.
+
+The next authorized worker slice exposes the already qualified automatic renewal engine through explicit `--lease-renewal` and optional `--lease-renewal-interval-ms` (1–29999; default10000) against the existing30second lease. Parse/validate before opening store/images/models; default stays disabled. Preserve once/max-jobs, captured claim identity, drain/join, independent renewal connection and no automatic reclaim. Generated option and real bounded POSIX blocked-import/observer proofs are required. Broader overhead/native/platform/mixed-version rollout gates remain open.
+
+### Required enum restore integrity: prospective bounded follow-up
+
+A native runtime probe confirms that the global non-integer enum converter still accepts comma-separated known names whose OR result is undefined, on four required fields: revision layer, annotation kind, geometry-edit kind and review outcome. Numeric tokens/strings already refuse and must remain refused. The proposed restore-only admission adds Enum.IsDefined on exactly these four deserialized required enum values, without changing global NativeJson, optional metadata, scalar/geometry policy, schema, accepted known composite encodings or source bytes. Before implementation, reproduce checksum-valid forced-restore overwrites and register healthy/genuine-historical/known-composite preservation controls. Retain all source evidence and the earlier required-null/reference-kind repair; independently review the bounded guards and rerun audited engineering suites before closing this slice. This is restore admission, not forensic JSON normalization or full graph validation.
+
+
+### Two-hour continuation: verified outcomes and remaining gates
+
+Production restore admission now rejects scoped required null/reference-kind defects and undefined composites in four required enum fields. Twelve actual checksum-valid forced-restore overwrite cases were reproduced across the two phases and now refuse while preserving healthy DB/cache/source bytes; current/genuine-v7 known-composite controls remain exact. Explicit worker CLI renewal is implemented, default disabled, with observed same-claim renewal/drain. Final audited engineering gate passes2375tests/18intentional exclusions, zero build warnings/errors; no fitting/provider opt-ins leaked.
+
+MSS-07 completed24normal requests and24independently bound image traces. Appending only the explicit no-text empty-string instruction yields4/4 actual empty blanks and8/8 registered normalized natural regression passes; six raw natural outputs changed and manuscript alignment remains failed. No product/default prompt, labels, training or promotion changed. The original twelve outputs repeat the framing baseline exactly. Runtime scripts pass124Python/141Node generated controls.
+
+MSS-04 is blocked by an actual LM Studio `system.manage` denial to the guest client before model loading:0images/12NotAttempted, known load settlement, owned absence and independent nativeempty listing verified. The documented experimental SDK2.1 argument override/single-slot candidate and explicit owner-token-file wrapper/log guard are prepared and independently reviewed, but no8kcap application is claimed. Only an explicit owner-file handoff, fresh registration/resource admission and positive auth/credential-free-log/runtime proofs can activate that condition. Debug remains unchanged.
+
+Direct Uppsala source/manifest comparison corrects the provisional zero-/one-based mapping to f.149r/149v/150r. Provider PDM and attribution were reverified; source JPEG pixels differ and originals/XML/labels/geometry/splits remain untouched. Greek/rights/model-exposure gates remain separate.
+
+The existing V17/A21 imaging migration branch remains primary. Separate standalone qualification supplied independent fixtures/oracles and an owned-source race correction, but its12visit resource screen failed (higher allocation/RSS and slower QOI/TGA/PPM). Those findings do not reject or replace the older optimized fork; preserve its own unresolved exact-binary/archive/resource/workspace/OJPEG/maintenance/RID gates. Production ImageSharp and its six advisories remain. Completed scoped records are archived (206entries); broad parent tasks remain in todo.md. [Detailed session handoff](docs/handoffs/two-hour-continuation-2026-11-06.md).
+
+Session closure observed at 2026-11-06T21:59:05.015396+00:00: two-hour work window fulfilled; source/test/result pins verified, final backend gate2375passes/18intentional NotExecuted, script gates124Python/141Node,206completed archive entries, owned model absence independently checked. No training, accepted Greek labels, authenticated retry, product imaging migration, commits or pushes. Detailed state is in the two-hour continuation handoff; external authorization/scholarly and broader engineering gates remain open.
+
+## LM Studio service update — November 6 after the two-hour session
+
+The owner reports that LM Studio is now started at http://192.168.5.238:1234. Fresh read-only checks show HTTP200 model lists on both that address and127.0.0.1:1234, with native loaded-model listing empty. Keep the benchmark transport on loopback. The earlier guest system.manage refusal remains historical; perform one new bounded owned model-load permission check, no image requests/training, and unconditional owned cleanup. Preserve prior studies; any subsequent image-budget collection needs a fresh registration and source/resource admission.
+
+The fresh check completed at 2026-11-06T22:27:12Z and again received `system.manage denied`. Its load settled, SDK/native owned absence and input closure were verified, and an independent native listing returned `[]`. Receipt: `.artifacts/vlm/lmstudio-readiness-2026-11-06/permission-probe-v1.json`. Server availability is confirmed; model-management authorization remains blocked. No images, training or log-level changes. Await an explicit owner token-file path; do not repeat guest loads.
+
+## Owner-authorized authenticated budget trace — November 6
+
+Execute the separately registered twelve-request trace using only the explicit owner token file, both single-slot arms and unchanged original sources/prompt/decoding. Fresh 90-minute bound includes cleanup. Keep Debug unchanged, unload only owned benchmark identifiers even on failure, independently verify absence, guard immutable logs before evaluator handoff, and record all failed/untouched slots. No training. [Admission and results](docs/evaluation/lmstudio-budget-auth-results-2026-11-06.md).
+
+Authenticated trace outcome: the explicit owner token passed file admission, but its actual API client was denied `system.manage` before the first model loaded (22:59:15 UTC). Zero images/all twelve slots unattempted; no retry or training. Settled load, input closure and SDK/native owned absence verified; independent final listing empty. Debug unchanged. Guarded immutable logs and negative authenticated completion retained. Await owner confirmation of corrected token permissions before a separately admitted retry.
+
+Refined blocker: guarded logs identify `guardPrivilegedConfigOverrides`; read-only installed token editor exposes general API access plus two MCP options, with no `system.manage` switch. Earlier token-permission advice was inaccurate. No further token is requested and no permissions changed. Qualify a documented LM Studio route for owner-controlled image-budget overrides or obtain vendor clarification; prospectively register any route change. Do not retry this denied override or treat it as an OCR/quality result.
+
+Independent actual-run review completed: negative auth bindings, 18 guarded log hashes, all twelve untouched slots, known load settlement and final empty model listing verified. Negative runtime extraction makes no applied-cap/quality claim. [Independent review](docs/evaluation/lmstudio-budget-auth-actual-independent-review-2026-11-06.md). Scoped attempt is closed; supported override route remains open.
+
+## Supported LM Studio image-budget route investigation — November 6
+
+Owner requests the next engineering step. Inspect official current documentation/SDK source and installed public CLI/UI controls for an owner-supported image-budget route. Keep Debug/security/model defaults unchanged; no training or repeat of the refused privileged SDK config. Independently research CLI engine configuration while root inspects the model-load UI. Record exact supported fields, lifecycle/restore obligations and qualification gaps; any changed inference route needs prospective registration and runtime proof.
+
+Source refinement: the former request wrote the privileged engineConfigFileContents field even with an empty value. Pinned official schema and installed SDK mark that field privileged, while argument-override metadata is ordinary. Register a single no-image owned-load diagnostic omitting only that unnecessary write, retaining explicit native engine-config-disabled admission and all cleanup/closure safeguards. [Diagnostic registration](docs/evaluation/lmstudio-budget-config-field-probe-2026-11-06.md). No claim the original denial isolates image-budget privilege.
+
+No-image field-isolation probe succeeds with exact SDK/native readbacks, native engine-modefalse, known settlement, input closure and verified unload. Independent final listing empty23:18:29UTC. Removing only the explicit empty privileged engine-file write resolves the load refusal on this same token. Prepare a separately pinned version2 runner retaining native modefalse and all original12-request payload/budget/cleanup gates; do not modify frozen studies or claim8k/quality proof before actual grids.
+
+Route-v2 continuation is prospectively registered with separately pinned minimal runner/auth copies and exact custom-value numeric log parsing. Root verifies51Node/43Pythoncontrols and actual defaultpreflight; independent actual no-image probe review passes. Fresh resource65%reportedfree/nativeempty. Final independent combined source gate precedes any of the12image calls; preserve original prompt, sources, bothslot1arms and all cleanup/grid criteria. [V2 registration](docs/evaluation/lmstudio-budget-trace-v2-registration-2026-11-06.md).
+
+Corrected v2 trace closed after559.499s:8Completed/1Failed/3NotAttempted. All4krequests and both8kblanks finish normally;8kSimplicius reaches registered240sdeadline, so remaining8kHero/manuscripts are unsent. BothSDKunloads and inputclosure verified, independentnativeempty23:33:35UTC. Debugunchanged/no training. Partial cap/grid extraction under independent review; complete12gate remains false. Prepare separately registered timing/streaming diagnosis and fixed longer-deadline/material-order proposal; no adaptive retry. [Results and next steps](docs/evaluation/lmstudio-budget-trace-v2-results-2026-11-06.md).
+
+Final independent v2audit: bothactualcaps4194304→8388608/all9admittedgrids verify; bothnormalblankpairs4018→8120(2.0209×), failedSimplicius4050→8165(2.0160×). No8kmanuscripts. Negativeauthcompletion and19guardedloghashes bind, bothcleanup/independentfinal/closuretrue; complete12/appliedBudgetProvenfalse retained. Root reverified independent input hashes. Supportedroute identified/fixed; timingdiagnosis remains nextopenwork, noextraimages/training. [Actual independent review](docs/evaluation/lmstudio-budget-trace-v2-actual-independent-review-2026-11-06.md).
+
+## Overnight actionable todo work — November6–7, stop05:00CST
+
+Owner authorizes sustained work until **November7 05:00CST /11:00UTC**, beginning about November6 18:34CST. Root integrates independent tracks: bounded VLM streaming/timing tooling and registered next study; native restore graph/integrity qualification; existing optimized permissive-imaging fork gates. Later independent frontend/resource follow-ups may use available slots. All existing uncommitted work is preserved. No training, accepted Greek adjudication, outbound messages, commit/push or token-policy changes. LM Studio stays Debug; all actual owned benchmark loads receive unconditional cleanup and independent final absence checks.
+
+Each change needs a concrete issue/acceptance contract before implementation, relevant regression evidence and independent review. Do not adopt rejected candidates, relax frozen gates, score failed output as empty, silently resume prior ledgers or mix fitting tests into engineering. Root alone owns shared todo/plan/completed integration and actual LM Studio calls. Run the audited non-fitting engineering gate when integrated C# changes warrant it; coordinate builds to avoid racing artifacts. Freeze bounded new inference source/protocol/resource/clock admissions before images; reserve cleanup and reporting before11UTC. Completed scoped work moves to completed.md; broad scholarly/license/quality/platform gates stay open.
+
+Session receipts: `.artifacts/overnight-2026-11-07/`; final handoff target `docs/handoffs/overnight-todo-2026-11-07.md`.
+
+Overnight first integration: restore-only complete attachment checksum validation repairs ten reproduced forced-restore DB/cache replacement cases.26new/73focusedcompatible tests pass; root independent source/receipt review accepts narrow contract. Integrated audited gate2401passes/18intentionalNotExecuted,0failures/0buildwarnings/errors. ExactUTF8content is hashed chunkwise, no source/legacy normalization; unknownlegacychecksums remain unattested. [Evidence](docs/evaluation/native-backup-attachment-integrity-2026-11-06.md), [independent review](docs/evaluation/native-backup-attachment-integrity-independent-review-2026-11-07.md). Broadergraph/geometry gates remain.
+
+Overnight UIintegration: removeunusedemptyrouter wiring only, eagerworkspace/owner/auth/nativeURLhistory unchanged. Initial517251→441306B below500000Bwarning, totalcodesmaller. Reviewedcandidate/integratedJSbytesexact, 686frontendpasses. Actual14CUA/APIvisits with12warmABBA yield+4msreadinessmedianwithin20msbound, no speedguarantee; query/reload/cleanupverify. [Adoption](docs/evaluation/remove-unused-router-adoption-2026-11-07.md). PERF-UI-01archived; deferredalternativeunadopted, broaderAUTHUIgatesopen.
+
+Imaging checkpoint: root independently verifies all172 source/noticeZIP entries and exactheader-prefix provenance, plus17bound inputs for the separate6child/36route A22 extension. Preserve old233planned/231observed campaign negative and223exact prior outcomes. These source/functional checks do not approve valid-input refusal policy or productiondependency migration; all archivalresource/OJPEG/maintenance/license/RID gates remain. Newfork6 fresh-zero state workspace reuse is a separate isolatedcandidate. [Review](docs/evaluation/tiff-a22-and-notices-independent-review-2026-11-07.md).
+
+Streaming continuation checkpoint: offline evaluator44controls plus independently rerun actual-collector recording transport qualify the new protocol; evaluator99f9de91 and reviewed runnerffe06391 remain frozen. Actual native admission observes models[] but35%reportedfree on64GiB, below registered50%; no token/model/image calls, no live study created. Record failed admission separately and continue engineering; no threshold relaxation. Fork6 observer-only functional registrationeef858e is independently bound after209 source/fixture hashes;223child fixed-oracle campaign admitted, not resource/adoption approval.
+
+Stage1 authoritative receipt experiment closes isolated current-history engineering scope:56C#/27TypeScript controls plus16valid/7invalid independent binary-oracle cases pass, two same-key children return one receipt and are reaped. An actual .NET trailing-LF identifier acceptance is reproduced then fixed using absolute anchors; TypeScript already refused it. Independent source/transaction/evidence review passes. Preserve adversarial unmarked rollback negative with two historical acknowledgements/different revision IDs; no productionmigration/API/clientreplay or rollback-safeexactlyonceclaim. [Scoped results](docs/evaluation/authoritative-mutation-receipts-stage1-2026-11-07.md), [independent review](docs/evaluation/authoritative-mutation-receipts-stage1-independent-review-2026-11-07.md).
+
+Recovery journal follow-up integrated: per-load completed ancestry memoization removes repeated ancestor traversal. Author2890/independent4327whole-result graph cases preserve all source bytes/reasons/quarantine; registered512short-record ABBA medians improve39.61%/42.89%. Full686frontend/buildpass, initialJS remains below500000. Scope excludes compaction/deletion/ownership/replay/browserlatency/memory. [Adoption](docs/evaluation/draft-lineage-linear-adoption-2026-11-07.md).
+
+Next bounded product task: read-only, user-initiated export of exact owned recovery history, including all ambiguous/cyclic/incomplete branches without deletion or replay. Freeze16MiBpacketcap over existing512record/4MiBsourcebounds, preserve malformed/foreign/legacy refusal and fresh principal/line authorization. Root reviews store primitive before Angular integration; require generated boundary tests and disposable actualbrowserproof. [Contract](docs/tasks/workspace-recovery-export-2026-11-07.md).
+
+Actual worker expiry follow-up closes finite functionalscope: two45sdefault10s/disabledCLIvisits pass12checkpoint/finalstate/cleanup/sourcegates withindependentreview. Failedv1collectorfieldcasing retainednegative; newv2fix has7controls andseparatelypositiveexecution. No productionchange orperformance/nativeMLwait/allplatformclaim. [Review](docs/evaluation/worker-cli-expiry-independent-actual-v2-review-2026-11-07.md). Digestprototype actualsemantics2044+null nowpasses/.NET10.0.9Arm64/workstationGC; measurementunexecuted, projectquietwindow beingadmitted.
+
+SharedexactUTF8hash helper integration nowcloses scopedPERF-02a: independent60visit/5workloadscreen,2044+nullcases,185focusedregressions andfullaudited2418passes/18NotExecuted with0buildwarnings/errors. Earlierindex/RSSandinitialanalyzerwarningfailuresretained; API/serverGC/whole-requestmemorygatesopen. Beforecentralrebuild,166closedworkerinput/runtimefiles wereAPFScloned/hashchecked intoimmutablepreservationmapping, andjournal-onlybrowserbundlecopiedbeforefutureAngularbuilds. Originalstudyreceiptpathsarenotrewrittentocurrentbinaries.
+
+OwnedtinyOJPEG fixture nativev2 completesbothregisteredcalls with exact768RGBbytes; native8imageactualdyld/UUID/hash/pixel/cleanuppeerreviewpasses. Strip-countsemantics/universalvalidity/security/RIDremainopen; overwrittenreference-stageledgerhasreconstructionhashonly,notindependenthistoricalsnapshot. Nextboundedwhole-path/A20proposalpending,noextra decoderusesauthorizedbythisresult.
+
+
+## Final November 7 work-window state
+
+Development stopped for the owner's 05:00 CST / 11:00 UTC deadline. A browser download wait requested for20seconds instead held the tool call for approximately31252seconds; control returned around11:30UTC. Subsequent actions only closed the owned tab, verified cleanup and wrote the handoff. The independently bounded disposable API had automatically exited0/reaped at03:17UTC. The download artifact is unverified and its isolated UI is not adopted. Do not claim uninterrupted overnight progress or completed browser acceptance.
+
+Integrated source passes the audited non-fitting backend gate: **2418passed,18actualNotExecuted, zero build warnings/errors**. Main frontend remains686passed and441401initialJSbytes. Shared exact UTF8 hashing, attachment integrity, router removal and linear recovery ancestry are integrated; no training or accepted Greek decisions occurred. ReceiptStage1 and imaging forks remain isolated.
+
+The actual LM Studio streaming study completed **12/12**, and its independent offline audit has complete=true/appliedBudgetProven=true, all12grid joins and both cap loads. Both manuscripts have normal8192responses and approximately doubled vision-token counts. All four original-prompt blanks remain nonempty. Actual quality scoring is not done; the new scorer has46generatedcontrols and still needs source/peer review and explicit offline execution. Trace models were unloaded, independent native listing was empty, sampler stopped and21credential-checked immutable log snapshots retained. Debug unchanged.
+
+Recovery export has reviewed isolated code,24primitive/50historical and22focusedUI controls, a prior727frontend pass and450032bytecandidatebuild. Actual download and owner/revocation browser acceptance remain incomplete; no main export/LineEditor adoption or full732case integration claim. Product API digest/RSS and matched imaging resource/whole-path studies are prepared but unexecuted. Detailed current state, limitations, evidence and next steps: [final handoff](docs/handoffs/overnight-todo-2026-11-07.md). No commit or push.
+
+
+## User and tester manual — November 7
+
+Document the current integrated workflows separately from isolated candidates. The [manual](docs/handbook/user-tester-manual.md) covers disposable setup, image/coordinate checks, Greek input, revisions, annotation/review, exports, account boundaries and conservative handling of uncertain writes. Its human-help checklist assigns specialist P46 decisions, independent adjudication, browser acceptance, offline scorer review and owner/operator gates. Verify instructions against current source and packet documentation; no training or runtime experiment is part of this documentation task.
+
+Manual verification: checked actual UI labels and ownership/recovery behavior against current source and operations, independently reviewed the specialist packet requirements, confirmed both local packet entry points exist, checked all 12 manual links resolve and ran `git diff --check` successfully. Documentation only; no product tests, inference or training were run. Human execution remains an open todo, distinct from publishing instructions.
+
+
+## Tester preparation — November 7
+
+The [separate preparation checklist](docs/handbook/tester-preparation-checklist.md) assigns the owner/operator/maintainer actions required before a tester handoff: named scope, exact dirty-build identity, disposable store/captures, namespace/accounts/membership, permitted fixtures, backup/restore/reset, actual preflight and evidence collection. Specialist/VLM assignments are optional separate tracks; ordinary UI testing needs neither adjudicated labels nor live models. Publication does not claim a ready deployment or authorize runtime setup. Verified checked-in proxy target and operations/account instructions; local links and whitespace checks pass. No runtime tests or training were run for this documentation change.
+
+
+## Disposable tester environment preparation — November 9
+
+Execute the tester-preparation checklist with training/corpus/locked/live opt-ins disabled. Freeze the dirty checkout, rerun audited backend and integrated frontend gates, then copy verified runtime/assets into a dedicated artifact environment. Use generated Greek fixture images/PAGE via public imports, named least-privilege accounts with membership and a stable unique namespace. Verify identity, image/coordinate reads, acknowledged save/reopen, annotations/retraction, review, exports and forbidden access; back up while stopped and rehearse fresh-target restore. Independently review the setup and retain exact receipts. Leave the environment locally launchable with private credential files, report templates and remaining human-help items. Do not load models, train, publish or use existing personal stores.
+
+
+Tester preparation outcome: [local readiness report](docs/handoffs/tester-environment-2026-11-09.md). Current dirty checkout/runtime frozen; fresh backend2418passes/18exclusions and frontend686passes/441401initialJSbytes,0buildwarnings/errors. Actual generated-data public CLI/account/import setup,25APIchecks, exact native-ledger follow-up,12restore/exportchecks and browser image/save/recovery/concealment verified. Four-hour loopback API running against fresh restored session; protected credential files and safe fresh-target reset prepared. No training/providers/models/worker or remote listener. Owner still chooses tester/machine/session/contact and private key delivery; actual tester downloads/fonts/reviewer controls and all scholarly gates remain open. Reusable checklist links to execution report; no blanket checkbox acceptance.
+
+
+## Tester noop worker — November 9
+
+Enable a bounded owned worker against the exact active disposable tester profile, with empty model directories and all fitting/corpus/locked/live flags0. Confirm the two pending jobs are noop before dispatch, retain before/after evidence, and observe each completed status and stream events through the integrated UI without changing user browser drafts. Preserve a local worker launcher tied to the API session lifetime, document start/stop and update tester handoff. No training.
+
+Tester noop worker outcome: both requested jobs succeeded/0retries; actual UI Watch shows job.completed for each. Shared worker/API assembly parity checked, worker clean exit0/reap/restart and duplicate-launch preservation controls pass. Repaired stale active API metadata left by a duplicate launcher; occupied-port guard preserves live session without touching drafts. Bounded separate worker now polls current disposable store; start/stop behavior documented. No production source changes or training.
+
+
+## In-page tester guidance — November 9
+
+Move sign-in before protected content and add a visible start-here sequence with anchors. Add contextual collection/surface/editor instructions, plain explanations of worker-dependent noop jobs and recorded experiments, and nearby recovery/export cautions. Preserve authorization, coordinates and all mutation behavior. Verify rendered guidance and existing frontend tests/AOT build, then publish a versioned web-only asset directory into the active disposable tester API with a reversible configuration change and browser proof. Preserve current database, jobs and drafts; no training.
+
+In-page guidance outcome:688frontend tests and production build pass;446809initialJSbytes remains within budget. Independent source review plus actual live browser anchor/collection/surface/editor proof passes. Static-only publish retains original web tree and old hashed assets; no API/worker restart/store reset. The [report](docs/evaluation/in-page-guidance-2026-11-09.md) records scope, rollback and reload caution. No training.
+
+
+## First-time tester walkthrough and visual polish — November 9
+
+Walk the actual on-page workflow in a separate browser tab using generated/disposable data and a least-privilege test account. Record confusing or blocked steps before fixing them. Improve contextual guidance and restrained responsive styling without weakening authentication, mutating coordinates or discarding drafts. Parallel work owns global/app styling; root owns workflow repairs, meaningful regressions, build/test and reversible static deployment. Verify live desktop/narrow layout and core editing/annotation/search/export/job steps; record anything still requiring human help. No training/models/providers.
+
+Walkthrough outcome: [report](docs/evaluation/tester-walkthrough-2026-11-09.md).701frontend tests and production build pass, live save/caret annotation/retraction/search/export-ready and image alignment verified. Empty collection/page, creation error, historical search and help-navigation dead ends repaired. Restrained responsive style passes390px overflow check after actual browser findings; viewport restored. Versioned static publish preserves old assets, all histories and current API/worker; generated line3 received an explicit test revision and annotation retraction. Download completion not independently claimed; no training.
+
+
+## Parallel actionable todo work — November 10–11, 2026
+
+Owner assignment: maximize verified actionable todo progress in parallel until **2026-11-11 05:00 America/Chicago (11:00 UTC)**. Start clock 2026-11-10 14:06 CST. Preserve the existing dirty checkout and all historical failed evidence. No training, provider runs, scholarly adjudication, external contact or rights assumptions are implied.
+
+Initial disjoint tracks: streaming-study offline scoring review/admission; owned recovery-history download qualification/integration; PERF-02 finite metadata/build/verifier qualification. Root owns planning, integration, engineering regression and further native-integrity specification. Performance campaigns require an explicit cooperative quiet window after qualification; no competing resource measurement during parallel builds. Each scoped change needs reproducible evidence before completion. Broader parent gates remain open when only a subtask closes.
+
+Run the audited engineering entry point (six fitting exclusions, explicit ML utility allowlist, fitting/corpus/locked/live disabled), frontend regression/build and relevant script controls. Record per-track source/receipt paths and limitations in a dated handoff. Archive completed checklist entries at cycle close. Check actual UTC clock throughout and stop development at the assigned deadline.
+
+
+### Image-stage identity preservation — November 10
+
+Reproduce first-match/all-match publication in image resolution and layout using generated real SQLite stores, then refuse ambiguous addressed surface/selected capture identities before side effects. Retain exact before receipts, share a narrow selector, preserve current first-capture/checksum/transport behavior and verify independent/full engineering gates. [Frozen scope](docs/tasks/image-target-identity-2026-11-10.md).
+
+
+### Isolated high-bit dictionary conformance — November 10
+
+Prepare and independently review the one-expression signed/unsigned DICT4 correction as a new isolated successor to fork6. Freeze Python-zlib oracle controls, preserve all original failed/functional/resource evidence and exact notices; qualify bounded owned execution before any managed probe. No production change or automatic adoption. [Scope](docs/tasks/tiff-high-bit-dictionary-2026-11-10.md).
+
+
+### Current tester guidance refresh — November 10
+
+Update the existing manual after verified recovery-download integration and mounted-form changes: distinguish operator-selected frozen builds, limited stored-history copies, unsent-only discard, revision fences and fields held only in the open editor. Preserve uncertain-write and scholarly gates. Verified all relative links and exact UI labels; documentation does not claim new browser execution.
+
+
+### Physical fragment target preservation — November 10
+
+Reproduce ambiguous object/surface and default-reference fragment writes on generated SQLite stores, then add narrow target checks before publication. Preserve existing request-list deduplication, unrelated graph evidence and forensic/restore behavior. [Scope](docs/tasks/native-fragment-target-identity-2026-11-10.md).
+
+### Capture relocation target identity — November 10
+
+After the generated collection rollback succeeds, test whether selected capture relocation can publish a receipt against a duplicate object, surface or capture identity. Preserve exact SQLite/native/source bytes on refusal, for dry runs and writes. Leave unrelated duplicate evidence, valid independent targets, location selection and checksum behavior unchanged. Verify against the old CLI path and audit the integrated gate.
+
+### Authoritative receipt continuity experiment — November 10
+
+Stage 1 admits duplicate historical acknowledgements after unmarked primary restore. Register an isolated Stage 2 with a separately retained reservation ledger that fences same-key publication across primary-only rollback, at the cost of burning a reservation on uncertain failure. Verify current positive receipt evidence, generated failure/restore paths, denial and capacity. Preserve the original negative case and explicitly retain simultaneous rollback as unresolved. [Stage 2 scope](docs/tasks/authoritative-mutation-receipts-stage2-2026-11-10.md).
+
+### Stored project-version admission during restore — November 10
+
+Verify the version column itself, when present, in every supported backup schema before a forced restore can publish bytes. Reproduce malformed existing legacy values and generated/nonwritable version columns; preserve genuine schemas 1–8 without a column and zero-valued rows repaired by normal open. Keep verification read-only and test exact healthy destination/cache preservation.
+
+### Backup conflict-key admission — November 10
+
+Check the exact SQLite conflict targets used by project, job, run, project-membership and presence writes before admitting existing backup tables. Compile fixed EXPLAIN statements on the read-only verification connection; never run a write or trust indexes by name. Preserve absent legacy tables the migrator creates and ordinary compatible unique constraints. Demonstrate forced-restore rejection and exact source/destination preservation.
+
+### Offline workspace recovery packet inspection — November 10
+
+Provide a bounded local read-only inspector for explicitly selected downloaded v1 history files. Verify structure and exact scope/key binding, hash the input and original stored records, and report branch tips, missing parents, cycles and pending-evidence counts without selecting a record or printing transcription contents. No browser storage, API calls, import, owner reassignment, replay or compaction. Test generated and prior owned Firefox download packets.
+
+### Linear revision-history audit — November 10
+
+Avoid rewalking every previous revision and rescanning every annotation for each revision. Preserve the audit's original direct-parent precedence, report order, duplicate first-occurrence semantics and exact source bytes. Compare generated cases to the former walk, including duplicate variants whose alternate parent returns to their own ID, actual cycles, missing parents and cross-layer links deeper in a chain. No restore-policy or mutation behavior change.
+
+### Reading-order identity preservation — November 10
+
+Test native region and line order writes when a touched ID is repeated outside the edited list or surface. Refuse before publication, preserve stale-order precedence, and leave unrelated duplicates untouched. Rebuild selected line slots from a single local index so a sibling-region collision cannot trigger an untyped first-match error. Use exact SQLite/native/version controls for direct and capture-frame operations.
+
+### Cross-project entity-only route identity — November 10
+
+Reproduce local/administrative entity-only surface, region, line and annotation lookup selecting the first of two projects. Require one matching project, return a typed conflict without identifying either project, and leave explicit project routes and existing membership policy intact. Test exact project/version preservation in both projects and successful unique-target compatibility.
+
+### Editor fence for observed ambiguous recovery — November 10
+
+Reproduce the line editor admitting new writes after loading a persisted owner-scoped journal with competing tips or invalid ancestry. For an observed ambiguous/invalid exact-owned journal, keep all raw evidence, refuse editor and proposal writes, retain read-only history/download and allow navigation away. Do not select a branch or change no-owner/unavailable-storage compatibility. Do not infer simultaneous-tab or server outcome guarantees.
+
+### Offline current tester package — November 10
+
+Freeze a local framework-dependent osx-arm64 candidate from the audited current backend source and exact reviewed frontend build. Resolve dependencies from the installed packs and existing package cache using an empty local feed. Generate a complete runtime/license/source-build manifest and verify a disposable CLI/API/worker smoke with bounded owned process cleanup. Do not publish, replace an existing tester environment, invite anyone or claim cross-platform/browser acceptance.
+
+### Explicit relocation of checksummed legacy relative captures — November 10
+
+Add an opt-in absolute relative-base argument to CLI rebind. Resolve only portable relative capture references under the explicitly selected old root, require a recorded SHA-256 for every selected relative capture, and verify destination bytes before an optimistic save. Refuse unverified relative identities and preserve remote/foreign paths and default behavior. Dry run stays read-only. Retain the exact original literal and explicit base in the versioned relocation receipt.
+
+### Fence a mounted editor after an observed journal change — November 10
+
+A real storage event for the admitted localStorage area and exact mounted owner/project/surface/line/layer scope, or a clear of that area, fences new writes. Preserve the current editor text/forms and prior stored evidence. Cancel owned line continuations without inferring rollback, retain original unconfirmed payload, and block new proposal work. Ignore unrelated storage events. Test observed events and ABA in generated Angular fixtures. Do not claim cross-tab linearizability, unseen changes, or actual-browser acceptance.
+
+### Install from an existing local package — November 10
+
+Add an opt-in existing package directory for local install and update. Verify the exact manifest and bytes into a fresh same-parent staging directory and smoke the packaged CLI before moving an existing prefix. Keep the source package and external store untouched; maintain timestamped rollback. Exercise tampered manifest/member refusals and a disposable real package install without rebuilding or fetching dependencies.
+
+### Offline install rollback publication — November 10
+
+Preserve the existing backup naming and local CLI verification. Test fixed
+timestamp collisions and literal prefix matching in disposable directories.
+Refuse an occupied recovery destination or a changed active directory before
+moving the current install. Keep both the selected backup and current install
+available on refusal. This is application file rollback only.
+
+### Release manifest and archive sealing — November 10
+
+Replace the package builder's whole-file hashing and separate host tar step
+with bounded streamed hashing and an exact archive inventory. Record modes,
+reject unsupported file kinds, and verify archive members against the
+manifest before publishing. Verify deterministic generated packages and
+refusal with an occupied output. Use the helper for a later disposable
+candidate if the current engineering and frontend checkpoints are complete.
+
+### Layout and project lifecycle authorization — November 10
+
+Guard ordinary layout native saves with the selected project and live
+credentials. Use only generated local PNG fallback for the before/after proof;
+keep remote cache effects and individually authorized saves outside the claim.
+Then assess explicit admin deletion separately from project creation, checking
+the live role in the existing delete transaction and preserving its current
+missing-project/status/dependent-row behavior.
+
+### Pin a local package manifest at installation — November 10
+
+Accept an optional trusted expected SHA-256 alongside an explicit prebuilt
+package. Check that digest against the same bounded manifest bytes used for
+staging, before running the staged CLI. Keep existing local package usage and
+default source builds compatible. Test matching and mismatched pins, including
+refusal with an existing install, then install the refreshed package under a
+new disposable prefix using its sealed digest.
+
+### Metadata-only model package admission — November 10
+
+Use a shared package-local name policy before catalog and loader file lookup.
+Refuse linked package entries and recognized file leaves during metadata
+preflight. Test regular entries, ordinary Unicode/dotted names and generated
+links without constructing a model or loading weights. Keep native model and
+fitting gates separate. For existing staged registry downloads, stream the
+SHA-256 check from the staged file instead of loading an archive-sized array;
+verify the same digest, size, extraction and refusal behavior with offline
+fake-response fixtures.
+
+### Atomic API project creation and local import publication — November 10
+
+Keep the API create response and native initialization while checking current
+authority and inserting the project plus creator membership in one SQLite
+transaction. Test deterministic revocation, fixed-ID collision, and rollback
+on generated membership failure. Preserve the legacy CLI/raw store path.
+Verify PAGE local-file import separately: same Admin admission at native
+publication, same fixture and row on refusal, no claim about PDF/remote I/O.
+
+### Local ABBYY output profile — November 10
+
+Validate the emitted one-page ABBYY subset against a hand-authored test-only
+schema with DTD resolution disabled. Exercise empty and populated output,
+Unicode/escaping and a rejected structural mutation. Keep the importer
+tolerant and retain loss evidence; vendor conformance remains separate.
+
+### Preserve text in nested hOCR word markup — November 10
+
+Use explicit word boundaries when character-level markup is nested inside
+bounded hOCR words. Count each complete word text once, preserve the
+existing single-space word join, and keep unsupported child loss evidence.
+Verify exact generated Unicode text, direction and line geometry. Preserve
+the historical fallback for documents without explicit word elements.
+
+### Case-sensitive project keys in backup admission — November 10
+
+Project identifiers distinguish case. Check present SQLite project ID-only
+unique keys for the built-in case-folding collation before restore. Use
+read-only index metadata and preserve other compatible indexes and legacy
+schemas. Demonstrate baseline admission of a case-folding key and exact
+candidate/source preservation on refusal. This does not infer all column or
+extension expression semantics.
+
+### Stored project payload columns in backup admission — November 10
+
+Prepare a read-only SQLite statement that writes the same project payload
+columns as stock project saves, without executing it. Refuse schemas with
+generated name, contract or JSON columns before they can replace a healthy
+store. Preserve ordinary historical schemas, exact backup bytes and the
+existing version/conflict checks.
+
+### Job cancellation and enqueue publication — November 10
+
+Recheck the admitted credential, live role and applicable job project scope
+inside a single cancellation transaction. Preserve legacy target resolution,
+global behavior and terminal idempotence. Emit the advisory event only after a
+committed state change; no worker rollback claim. Evaluate enqueue separately
+because target binding, owner-specific quota and idempotency classification all
+precede publication and must keep their established order.
+
+### Writable auxiliary SQLite tables in backup admission — November 10
+
+Extend read-only statement preparation to the known write columns of jobs,
+accounts, audit, membership, runs, presence, invitations and edit sessions.
+Verify that a present generated substitute for a required writable field
+cannot pass restore admission. Preserve automatically supplied row identifiers,
+absent migratable legacy tables and ordinary extension fields.
+
+### Ambiguous local rollback timestamp — November 10
+
+Two backup naming families can contain the same newest second. Refuse an
+ambiguous latest recovery point instead of choosing one by filename order.
+Verify exact retained current and backup contents, preserve list visibility,
+and keep unique newest selection compatible.
+
+### Local image provenance and offline bundle inspection — November 10
+
+For new bare-image imports, observe bounded bytes in a private temporary
+snapshot, hash those same bytes and read only metadata for dimensions.
+Preserve malformed and oversized fallback behavior, original source path,
+and cleanup; prove host permissions and faults before adoption. Separately
+provide a read-only, no-extraction inspector for explicitly selected
+project bundles. Report CRC, inventory and computed digests without
+transcription contents or a source-image completeness claim.
+
+### Reject prohibited XML before document construction — November 10
+
+Use one XmlReader-based import parser with DTD processing prohibited and
+external resolution disabled for PAGE, ALTO, hOCR, ABBYY, TEI, EpiDoc and
+legacy detection. Preserve each parser's whitespace mode and retained
+original markup. Return a fixed InvalidDataException for malformed or
+prohibited XML; demonstrate benign declared-DTD/unresolved-content inputs
+are rejected before content handling, without external resource access.
+
+### Forensic native rescue inventory — November 10
+
+Audit malformed top-level/object/surface list containers without selecting
+or repairing rows. Preserve valid sibling evidence and avoid asserting
+missing targets from the newly incomplete inventories. Rescue ZIPs contain
+canonical native serialization, diagnostics and omission metadata only.
+Extend separately to fragment and attachment inventories and required
+geometry/language/tag containers. Never normalize stored evidence or claim
+raw JSON lexical preservation.
+
+### Receipt continuity after a coordinated restore — November 10–11
+
+Keep the Stage 2 simultaneous-rollback failure as a control. Explore a
+source-only model for an independently retained restore epoch. The model
+must hold publication while replacing both stores, refuse operations from
+earlier epochs after cutover, require exact workspace/owner/payload binding,
+and never reinterpret an old intent as a new write. Test mixed store
+generations, loss of the epoch authority, an active-writer cutover refusal,
+and the remaining counterexample when all three histories roll back.
+No production API, store schema, client replay or restore change follows
+from this model.
+
+### Overnight integration checkpoints — November 10–11
+
+The [overnight handoff](docs/handoffs/overnight-todo-2026-11-11.md)
+tracks verified source, generated actual commands, frozen package evidence
+and pending acceptance separately. Extend the native restore gate through
+demonstrated destructive cases while preserving compatible historical
+inputs and exact evidence. In mounted work, distinguish dispatch known
+not to have occurred from an unknown response and retain the original
+scope, form and evidence through journal reentrancy. Continue source
+qualification of the held heartbeat campaign; neither the earlier
+partial run nor the one generated functional visit estimates overhead.
+
+### Bind positioned output to source pixels — November 11
+
+Use exact declared image frames for crop and automatic layout geometry.
+Verify with generated distinguishable captures and compare persisted
+geometry and source bytes. For one-page-per-surface PDF, omit and
+report conclusively incompatible positioned text while preserving native
+evidence and checking frame-consistent fallback dimensions. Audit
+review-packet crops and the recognition pipeline separately; do not
+run a model or assume a transform between captures.
+
+### Disposable package and selective recovery verification — November 11
+
+Bind the next disposable package to fresh backend and web test receipts
+with exact declared source inventories before and after, then build,
+seal, and observe its packaged loopback smoke independently. Keep
+the earlier packages and their recorded evidence unchanged. Qualify
+selective project recovery only on generated, quiescent copies: preserve
+the exact other project and unrelated SQLite rows, native evidence,
+source images, and cache. The verified generated proof does not define
+a live restore or authorization policy.
+
+### Current text in project QA — November 11
+
+Exercise the profile report and project summary on serialized generated
+projects with wrong-line, wrong-layer, missing, and ambiguous L1
+pointers. Bind both displays to the same explicitly selected revision
+as the editor and exports. Preserve the native bytes and unrelated
+revision counts; run focused and integrated gates before recording it.
+
+### Keep bulk editorial text in its own revision history — November 11
+
+Check the existing CSV import API on a line with an L1 revision.
+Exercise two successive L2 rows, including the first L2 revision.
+Keep L1 as the declared current diplomatic text and use the revision
+service's same-layer parent for the second editorial append.
+
+### Stop bulk text import when write access changes — November 11
+
+Bind the CSV API to the ordinary authorized workspace store. Check
+authorization for each row at publication. Stop at a denied row:
+if nothing saved, return the existing refusal; if earlier rows
+saved, return their known counts, the denied logical record and
+the number of later unattempted records. The project page should
+keep the chosen file and distinguish this response from ordinary
+success. No automatic replay or rollback is introduced.
+
+### Disposable package checkpoint 5 — November 11
+
+Use a fresh before/after source inventory and the existing audited
+backend and browser gates. Freeze the build inputs, browser assets
+and package payload before local offline publish. Independently
+replay archive integrity, packaged smoke and a generated pinned
+update and rollback, preserving all checkpoint 4 evidence. A
+separate generated browser exercise may verify partial CSV
+publication with controlled fixture-only membership loss.
+
+### Validate the folded search query before reading history — November 11
+
+Check generated marks-only and whitespace-plus-mark base queries
+against both empty and populated revision histories. Return the
+normal typed query refusal when folding removes all searchable
+characters. Literal search must still match a stored standalone mark
+at its exact scalar offset. Fold an accepted query once per search.
+
+### Keep base case matching scalar-aware — November 11
+
+Verify ordinary and final Greek sigma against a case-insensitive
+base query, and verify the same rule for a supplementary scalar.
+Use simple invariant case mapping after canonical decomposition
+and keep literal search and stored scalar ranges exact.
+
+### Refuse an invalid explicit transcription layer — November 11
+
+The CLI must not fall back to an L1 write when an explicit layer
+option is incomplete or ambiguous. Test the actual generated local
+store before and after the command. The HTTP revision history
+route should return the typed client error for an unknown layer,
+while keeping its default and valid enum selection behavior.
+
+### Refuse an unfinished quoted CSV before any row writes — November 11
+
+Exercise the shared CSV parser through line-text, annotation and
+review imports. If a quoted field reaches EOF without closing,
+refuse the entire input before applying even an earlier valid row.
+Keep quoted commas, embedded newlines and escaped quotes exact.
+
+### Bind a returned review decision to the reading shown — November 11
+
+Generated review packets will include the exact displayed L1
+revision ID in each downloaded row. Preview and apply must refuse
+a row with an explicit stale, missing or malformed revision ID,
+using the same exact target check as an ordinary review write.
+Preserve the documented legacy path for files without that column.
+Verify the generated download's literal CSV separators separately.
+
+### Disposable package checkpoint 6 — November 11
+
+Freeze the revision-bound review packet, native restore guards and
+annotation acknowledgement fixes behind a fresh source inventory
+and full backend and frontend gates. Rebuild offline and verify
+the exact sealed package, smoke and pinned rollback independently.
+Use disposable inputs to verify that a returned review packet can
+apply a current row while refusing a superseded one.
+
+### Disposable package checkpoint 7 — November 11
+
+Freeze the exported CSV source checks and mounted L1, review and
+proposal acknowledgement guards after fresh full engineering gates.
+Keep the C6 package and its proofs intact. Rebuild and verify the
+candidate offline, then rehearse pinned rollback and one generated
+mounted L1 response check against the exact sealed artifacts.
+
+### Disposable package checkpoint 8 — November 11
+
+Freeze exact geometry, reading order, structural and orientation
+acknowledgement checks, strict bulk import response evidence,
+estimated annotation counts, and the scoped native restore guards.
+Keep ordinary session visibility unchanged. Preserve any rejected
+bundle candidates separately from the selected build. Verify offline
+build and smoke, then use generated rollback, geometry Save and CSV
+round trips against the exact sealed package.
+
+### Disposable package checkpoint 9 — November 11
+
+Freeze the bulk CSV lost-response feedback, explicit annotation
+sequence index validation, and the exact foreign expansion restore
+check after a fresh source inventory and full engineering gates.
+Keep checkpoint 8 and the first failed C9 deep-link test receipts.
+Verify the archive offline, then separately rehearse generated
+rollback, sequence index import, and loss of a genuine response
+after one real committed bulk import row.
+
+### Final overnight disposable package checkpoint 10 — November 11
+
+Freeze the scoped cross-surface parent cycle guard and the returned
+CSV surface and quote checks after the final audited source gate.
+Verify exact closed copies, offline restore and publish, archive
+replay, loopback smoke and disposable rollback. Preserve C9 and
+every failed attempt. Keep generated fixture results separate from
+scholarly, tester, dependency and release approval.
+
+## Local engineering continuation — November 24, 2026
+
+Preserve the existing dirty checkout and all historical failures. Work only on bounded local engineering slices; no training, provider calls, corpus access, scholarly adjudication, external contact, commits or pushes are authorized.
+
+### Geometry-history restore target admission
+
+Extend read-only backup admission to surface-scoped geometry-edit line and region targets. Refuse only a uniquely claimed foreign target; preserve local precedence, deleted/unresolved targets, ambiguous legacy IDs and forensic loading. Reproduce actual forced-restore overwrite before the guard and verify exact healthy DB/cache preservation after refusal.
+
+Completed as NATIVE-VERIFY-03d. Six follow-on bounded gaps were also reproduced and repaired: uniquely foreign review-decision line targets, missing estimated counts on `Lost`/`Estimated` annotations, nonempty local abbreviation expansions linked to non-L2 revisions, expansion text differing from the exact linked scalar slice, null `AlternativeReading` payloads, and negative/groupless correction-sequence indices. The repairs preserve local precedence, deleted/unresolved/ambiguous history, zero estimated counts, empty/incomplete expansions, empty/whitespace legacy alternatives and optional order basis; **102 focused Infrastructure + 90 focused CLI** controls pass. NATIVE-VERIFY-03k then refused `Correct` review decisions with null or omitted corrected-revision tokens: **2 Infrastructure admissions and 2 actual destructive CLI overwrites** were reproduced before the guard, while **8 focused Infrastructure + 7 focused CLI** controls pass afterward without resolving or tightening present targets. NATIVE-VERIFY-03l then refused undefined `ConfidenceScale` values in revision-level and per-grapheme confidence: **2 Infrastructure admissions and 2 actual destructive CLI overwrites** were reproduced before the guard, while **14 focused Infrastructure + 6 focused CLI** controls pass afterward with `None`, singular scales and defined composites unchanged. NATIVE-VERIFY-03m then refused undefined present `NativeRegion.LayoutSource` values: **2 Infrastructure admissions and 2 actual current/v7 destructive CLI overwrites** were reproduced before the guard, while **12 focused Infrastructure + 9 focused CLI** controls pass afterward with null/omitted, singular and defined-composite provenance unchanged. NATIVE-VERIFY-03n then refused negative present `NativeCapture.WidthPx`/`HeightPx` values: **4 Infrastructure admissions and 6 actual current/v7 destructive CLI overwrites** were reproduced before the guard, while **18 focused Infrastructure + 16 focused CLI** controls pass afterward with null/omitted, zero, positive, one-sided, mismatched and `int.MaxValue` dimensions unchanged. NATIVE-VERIFY-03o then refused negative present `NativeRegion.ReadingOrderIndex` values: **2 Infrastructure admissions and 4 actual current/v7 destructive CLI overwrites** were reproduced before the guard, while **14 focused Infrastructure + 12 focused CLI** controls pass afterward with null/omitted, zero, positive sparse, tied/gapped and `int.MaxValue` indices unchanged. NATIVE-VERIFY-03p then refused undefined present `NativeObject.Track` values: **4 Infrastructure admissions and 2 actual current/v7 destructive CLI overwrites** were reproduced before the guard, while **20 focused Infrastructure + 11 focused CLI** controls pass afterward with null/omitted, all five singular tracks and historically defined comma-composites unchanged. NATIVE-VERIFY-03q then refused undefined present `Annotation.GapExtent` and `Annotation.OrderBasis` values: **4 Infrastructure admissions and 4 actual current/v7 destructive CLI overwrites** were reproduced before the guards, while **34 focused Infrastructure + 20 focused CLI** controls pass afterward with null/omitted, singular and historically defined-composite values unchanged, including non-`Lost` gap extent and order basis without an index.
+
+### ImageSharp fallback metadata reduction
+
+Request skipped metadata in the pixel-only one-frame fallback load. Prove exact public dimensions, pixels, checksums, encoded identity, refusal behavior and source-byte preservation on generated ICC/EXIF/XMP TIFF plus the existing fallback-format corpus. Remove unused frontend query-credential URL helpers without changing server compatibility. Do not claim advisory closure or imaging migration acceptance.
+
+### Durable geometry evidence
+
+Implement prepared/acknowledged preservation for new-line creation, split/merge, line geometry, line order and region order. Bind origin/area, exact owner/project/surface/capture/frame/checksums/derivative, plus the line and original region for geometry, the original region for creation, the target line(s) for split/merge, and the region for line order. Preserve the exact submitted geometry or capture-local order, the expected baseline/inventories and, for order writes, the predicted full result. Persist and read back before dispatch; reserve acknowledgement capacity; persist acknowledgement only after the exact target and submitted geometry/full response. Offer recovered evidence read-only for the exact selected target after fresh authorization and frame verification. Never replay recovered or unknown outcomes.
+
+Completed narrowly on November 24: **60 split/merge store + 26 component**, **46 new-line store + 13 component**, **12 line-geometry store + 15 component**, **14 line-order store + 9 component**, **12 region-order store + 9 component**, **9 visible-evidence export serializer + 5 component**, **10 full-export collector/serializer/component/inspector**, **7 cross-tab invalidation component**, **2 browser-inspector parity**, and **30 offline-inspector** controls pass; both canonical full browser seeds pass 1,280 tests and the full Python script gate passes 335 tests. Async attempt/scope fencing, local edit gates, no-op refusal, empty completion, generated-region agreement, post-load refresh and prospective capacity admission are covered. Failed or missing-surface fresh loads retain the stale-geometry lock until a current mounted frame is freshly confirmed. The visible-evidence download is owner/frame fenced, bounded, credential-free and non-replayable; a full exact-scope export now covers every stored target in the frame with SHA-256 verification, and the offline inspector validates both packet formats while emitting only aggregate, non-authoritative findings, with committed browser-exporter parity fixtures. Cross-tab changes now conservatively conceal evidence and block writes until bounded re-inspection succeeds, with storage/download generation fencing; atomic serialization remains open. Secondary shell/project panels are lazy-loaded, reducing initial assets from 540.88 to 514.53 kB while access, onboarding, sessions and editor fencing stay eager. The parallel native restore-admission audit also refuses undefined present object material tracks and optional annotation gap-extent/order-basis vocabularies without changing null/omitted, singular or historically defined-composite evidence; the full backend gate passes 3,926 tests. Compaction, delete durability, authoritative receipts and live browser/two-tab qualification remain open.
+
+[Continuation evidence](docs/evaluation/local-engineering-continuation-2026-11-24.md).

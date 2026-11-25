@@ -132,10 +132,124 @@ describe('ProjectsPage asynchronous intent', () => {
   });
   it('refreshes the current collection and retains successful import feedback', async () => {
     const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
-    imports[0].next({ applied: 2, skipped: 1, rows: [] });
+    imports[0].next({ applied: 2, skipped: 1, rows: [
+      { lineId: 'ln-first', applied: true }, { lineId: '', applied: false }, { lineId: 'ln-second', applied: true },
+    ] });
     expect(page.selectedId()).toBe('A'); expect(page.importStatus()).toBe('applied 2, skipped 1');
     expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(2);
   });
+  const partialImport = {
+    applied: 1, skipped: 2, rows: [
+      { lineId: 'ln-saved', applied: true }, { lineId: 'ln-skipped', applied: false }, { lineId: '', applied: false },
+    ],
+    stopped: true, stopReason: 'write_access_lost', stoppedAtRow: 6, unattempted: 3,
+  };
+  const partialStatus = 'Import stopped at logical CSV record 6: write access was denied. '
+    + '1 applied, 2 skipped, 1 denied, 3 later records unattempted. '
+    + 'Keep the original CSV and review saved revisions before submitting any records again.';
+  const unavailable = 'Import outcome unavailable. Keep the original CSV and review saved revisions before submitting any records again.';
+
+  for (const [label, result] of [
+    ['missing counts', { rows: [] }],
+    ['negative count', { applied: -1, skipped: 0, rows: [] }],
+    ['missing row summaries', { applied: 1, skipped: 0, rows: [] }],
+    ['contradictory row summaries', { applied: 1, skipped: 0, rows: [{ lineId: 'ln-one', applied: false }] }],
+    ['impossible partial stop', { ...partialImport, stoppedAtRow: 3 }],
+  ] as const) {
+    it(`keeps the selected file and does not reprobe on a success response with ${label}`, async () => {
+      const value = 'C:/fakepath/generated.csv';
+      const target = { value, files: [{ text: () => Promise.resolve('line_id,text\nln-one,reading') }] };
+      page.onCsvFile({ target } as unknown as Event); await settle();
+      imports[0].next(result);
+      imports[0].next(partialImport);
+      expect(page.importStatus()).toBe(unavailable);
+      expect(target.value).toBe(value);
+      expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
+      expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('accepts the capped fifty-row sample without requiring unseen results', async () => {
+    const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
+    const rows = Array.from({ length: 50 }, (_, index) => ({ lineId: `ln-${index}`, applied: true }));
+    imports[0].next({ applied: 50, skipped: 2, rows });
+    expect(page.importStatus()).toBe('applied 50, skipped 2');
+    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats an empty acknowledgement as unknown without throwing or refreshing', async () => {
+    const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
+    imports[0].next(null);
+    expect(page.importStatus()).toBe(unavailable);
+    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+  });
+
+  for (const [label, finish] of [
+    ['network loss', (response: Subject<any>) => response.error({ status: 0 })],
+    ['server failure', (response: Subject<any>) => response.error({ status: 502 })],
+    ['unreadable success body', (response: Subject<any>) => response.error({ status: 200 })],
+    ['completion without any body', (response: Subject<any>) => response.complete()],
+  ] as const) {
+    it(`keeps outcome unknown after ${label} for an already submitted CSV`, async () => {
+      const value = 'C:/fakepath/generated.csv';
+      const target = { value, files: [{ text: () => Promise.resolve('line_id,text\nln-one,reading') }] };
+      page.onCsvFile({ target } as unknown as Event); await settle();
+      finish(imports[0]);
+      expect(page.importStatus()).toBe(unavailable);
+      expect(target.value).toBe(value);
+      expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
+      expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('still reports a known preflight refusal without refreshing', async () => {
+    const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
+    imports[0].error({ status: 422 });
+    expect(page.importStatus()).toBe('import failed (header, ids or revision conflict)');
+    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a current partial import with separate counts and leaves the chosen file intact', async () => {
+    const value = 'C:/fakepath/generated.csv';
+    const source = 'line_id,text\nln-saved,"line one\nline two"';
+    const target = { value, files: [{ text: () => Promise.resolve(source) }] };
+    page.onCsvFile({ target } as unknown as Event); await settle();
+    imports[0].next(partialImport);
+    expect(page.importStatus()).toBe(partialStatus);
+    expect(target.value).toBe(value);
+    expect(target.files.length).toBe(1);
+    expect(ApiClient.prototype.importLineText).toHaveBeenCalledOnceWith('A', source, 'L1Diplomatic', 'generated-A');
+    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not present malformed partial import counts as a successful import', async () => {
+    const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
+    imports[0].next({ ...partialImport, unattempted: -1 });
+    expect(page.importStatus()).toBe('Import outcome unavailable. Keep the original CSV and review saved revisions before submitting any records again.');
+    expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
+    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+  });
+
+  for (const boundary of ['selection', 'layer', 'credentials'] as const) {
+    it(`does not publish a late partial result after ${boundary} change`, async () => {
+      const file = deferredFile(); page.onCsvFile(file.event); file.resolve('sent'); await settle();
+      if (boundary === 'selection') { page.select('B'); page.select('A'); }
+      else if (boundary === 'layer') { page.onImportLayer(input('L2Editorial')); page.onImportLayer(input('L1Diplomatic')); }
+      else { setApiKey('generated-B'); setApiKey('generated-A'); }
+      imports[0].next(partialImport);
+      expect(page.importStatus()).toBe('');
+      expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('conceals published partial feedback when the captured layer changes', async () => {
+    const file = deferredFile(); page.onCsvFile(file.event); file.resolve('sent'); await settle();
+    imports[0].next(partialImport);
+    expect(page.importStatus()).toBe(partialStatus);
+    page.onImportLayer(input('L2Editorial')); page.onImportLayer(input('L1Diplomatic'));
+    expect(page.importStatus()).toBe('');
+  });
+
   it('reports a current CSV read failure and ignores a stale read failure', async () => {
     const file = deferredFile(); page.onCsvFile(file.event); file.reject(new Error('read')); await settle();
     expect(page.importStatus()).toBe('CSV file could not be read');

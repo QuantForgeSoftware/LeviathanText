@@ -90,6 +90,57 @@ public sealed class MigrationImportTests : IDisposable
         Assert.Contains("capture image unresolved", detached.Note);
     }
 
+    [Fact]
+    public void Stem_pairing_skips_distinct_images_but_accepts_one_repeated_candidate_path()
+    {
+        const string alto = """
+            <alto xmlns="http://www.loc.gov/standards/alto/ns-v4#">
+              <Layout><Page WIDTH="32" HEIGHT="24"><PrintSpace><TextBlock ID="region">
+                <TextLine ID="line"><String CONTENT="Generated"/></TextLine>
+              </TextBlock></PrintSpace></Page></Layout>
+            </alto>
+            """;
+        var imageDirectory = Directory.CreateDirectory(Path.Combine(_root, "images")).FullName;
+        var ambiguousDocument = Path.Combine(_root, "ambiguous.xml");
+        var uniqueDocument = Path.Combine(imageDirectory, "unique.xml");
+        File.WriteAllText(ambiguousDocument, alto);
+        File.WriteAllText(uniqueDocument, alto);
+        var files = new Dictionary<string, byte[]>();
+        void WriteImage(string path, SKColor color)
+        {
+            using var bitmap = new SKBitmap(32, 24);
+            bitmap.Erase(color);
+            using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            files.Add(path, png.ToArray());
+            File.WriteAllBytes(path, files[path]);
+        }
+        WriteImage(Path.Combine(_root, "ambiguous.png"), SKColors.White);
+        WriteImage(Path.Combine(imageDirectory, "ambiguous.png"), SKColors.Black);
+        var uniqueImage = Path.Combine(imageDirectory, "unique.png");
+        WriteImage(uniqueImage, SKColors.Gray);
+
+        using var store = new LeviathanText.Infrastructure.LocalStore(Path.Combine(_root, "generated.db"));
+        var projects = new ProjectService(store);
+        var (projectId, rows) = MigrationImport.Import(projects, new InterchangeService(projects), _root, "generated pairing");
+        var project = projects.Load(projectId);
+        var ambiguous = Assert.Single(rows, row => row.Source == "ambiguous.xml");
+        Assert.Equal(("skipped", 1), (ambiguous.Status, project.Objects.Count));
+        Assert.Contains("multiple local images", ambiguous.Note);
+        Assert.Null(ambiguous.ObjectId);
+        Assert.Null(ambiguous.SurfaceId);
+        var unique = Assert.Single(rows, row => row.Source == Path.Combine("images", "unique.xml"));
+        Assert.Equal("imported", unique.Status);
+        var imported = Assert.Single(project.Objects);
+        Assert.Equal(imported.Id.ToString(), unique.ObjectId);
+        var capture = Assert.Single(Assert.Single(imported.Surfaces).Captures);
+        Assert.Equal(uniqueImage, capture.ImageLocation);
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(files[uniqueImage])),
+            capture.Frame.ImageChecksum.Digest);
+        foreach (var (path, bytes) in files) Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Equal(alto, File.ReadAllText(ambiguousDocument));
+        Assert.Equal(alto, File.ReadAllText(uniqueDocument));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);

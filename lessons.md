@@ -162,3 +162,61 @@ Before reporting no fitting, inspect actual invocation filters and discovered te
 not only data paths or passed totals. Record accidental generated fitting separately
 from authorized corpus training and correct all blanket claims. Investigate a
 default opt-in guard so a missed command-line filter cannot repeat this failure.
+
+### 2026-11-06 LM Studio readiness and permission are separate observations
+
+When the owner reports starting the GUI/server, refresh both endpoint reachability and loaded-model state. Preserve the earlier permission refusal as historical evidence; do not describe that old refusal as a newly verified current-state result. A responsive model-list endpoint does not establish SDK model-management permission. Recheck only through an explicitly scoped, owned operation with cleanup; never discover credentials or change permission policy to infer readiness.
+
+### 2026-11-06 privileged runtime overrides are not ordinary API permissions
+
+An SDK load denial naming system.manage does not establish missing ordinary model-management permission. Inspect the exact refusing stack and actual token-editor choices before instructing the owner to create or expand a token. This installed UI exposes baseline API access and MCP options only; guardPrivilegedConfigOverrides rejects the experimental load config. Never promise that a general API token grants internal privileged overrides. Prefer documented capability qualification/vendor clarification to repeated token requests or internal-client impersonation.
+
+### 2026-11-06 isolate every supplied config field before attributing privilege refusal
+
+A guardPrivilegedConfigOverrides stack identifies a class of checks, not the individual field. Inspect pinned schema metadata for every supplied value: an explicit empty engineConfigFileContents is still a privileged write, while omission is optional documented inheritance. Register exact single-field isolation, keep native modefalse verification and cleanup, and preserve the refusal as historical. Do not conclude the image-budget override itself is restricted until isolated evidence supports that conclusion. A modifier-click can begin a model load; use explicit manual controls and cancel/independently verify any incidental load immediately.
+
+### 2026-11-07 qualify the real receipt serializer before a timed study
+
+Anonymous C# projection preserves member casing: `child.ExitCode` emits `ExitCode`, even when a Python consumer expects `exitCode`. Exercise the actual producer serializer through the actual closure parser in a generated control before waiting on real processes. Name wire fields explicitly. Preserve a failed registered collection and its raw observations; a later parser fix must not turn that old campaign into a passing one. Bind candidate and measurement harness hashes prospectively, as well as workload and baseline hashes.
+
+
+### 2026-11-07 isolate browser event waits from the primary work loop
+
+A documented20second browser download wait held a tool call for approximately31252seconds and returned only after the owner's deadline. Do not equate a requested tool/event timeout with an observed wall-clock bound. Start download observation separately or delegate the bounded UI experiment so a stalled integration cannot occupy the primary timed-work loop. Keep disposable servers independently lifetime-limited; this host closed cleanly without relying on the browser call. Never report a successful download without its artifact or other authoritative completion evidence, and never silently resume development after the stop time.
+
+
+### 2026-11-09 server readiness is not browser sign-in
+
+When handing off an authenticated disposable workspace, state explicitly that launching the server leaves an unsigned browser paused. Give the exact origin, role-key file contents versus path distinction, Save then Retry access sequence, and expected identity. Diagnose anonymous and authorized identity separately before restarting services or touching browser storage; preserve old-account drafts across namespace changes.
+
+
+### 2026-11-09 refuse duplicate launch before publishing ownership
+
+An occupied-port API child may exit immediately while the original server remains healthy. Preserve active-session metadata until ownership is established, and refuse duplicate supervisors/occupied ports before overwriting it. Distinguish listener health from a failed replacement child. A tester launch handoff must separately explain API startup, browser sign-in and worker startup; queueing a noop does not process it without a worker.
+
+
+### 2026-11-09 make the workspace explain its next action
+
+A tester should not need chat explanations to distinguish sign-in, collection navigation, noop queue checks and recorded experiments. Put sign-in near the top, place short instructions beside their controls, and explain empty/unavailable features without nudging the tester to train. External manuals supplement the page; they do not replace visible next steps.
+
+
+### 2026-11-09 exercise native interaction and empty states
+
+A first-time walkthrough must include empty collections, keyboard activation and moving the caret without editing. Testing only text input misses stale-position annotation writes. Search results need explicit revision context when history is included. Verify help navigation preserves mounted state under the real base href, and inspect actual narrow-screen overflow rather than inferring responsiveness from CSS. Export-ready feedback must not claim the browser saved a file.
+
+### 2026-11-10 validate regex behavior in the actual runtime
+
+Do not transfer .NET/PCRE end-anchor semantics to JavaScript validators from memory.
+The current Chrome/Node non-multiline numeric regex already rejects final line
+terminators; generated controls disproved an initial suspicion. Report the actual
+passing controls and classify an equivalent ASCII scan as clarity, never invent a
+vulnerability/before-failure. Validate complete-token and sparse-array behavior in
+the exact runtime before making a finding or acceptance claim.
+
+### 2026-11-10 verify exact host receipts before generating launch admission
+
+Copy process-evidence digests from their pinned artifacts and compare the
+field, source path and computed digest before any launch. A mistyped digest
+correctly stopped the first PAGE/ALTO wrapper before it could launch anything.
+Keep that refusal distinct from a workload failure; use a fresh evidence
+directory for the separately checked invocation.

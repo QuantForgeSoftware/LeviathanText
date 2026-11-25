@@ -2,6 +2,7 @@ using LeviathanText.Contracts;
 using LeviathanText.Contracts.Serialization;
 using LeviathanText.Formats;
 using Microsoft.Data.Sqlite;
+using ScalarText = LeviathanText.Core.Unicode.ScalarText;
 
 namespace LeviathanText.Infrastructure;
 
@@ -399,9 +400,12 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         return cmd.ExecuteScalar() is not null;
     }
 
-    public bool ProjectExists(EntityId projectId)
+    public bool ProjectExists(EntityId projectId) => ProjectExists(projectId, null);
+
+    private bool ProjectExists(EntityId projectId, SqliteTransaction? transaction)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = "SELECT 1 FROM projects WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", projectId.ToString());
         return cmd.ExecuteScalar() is not null;
@@ -410,9 +414,13 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
     /// <summary>Find the unique project containing an indirect entity ID.</summary>
     public EntityId? FindProjectForEntity(EntityId entityId) => FindProjectForEntity(entityId, out _);
 
-    public EntityId? FindProjectForEntity(EntityId entityId, out bool ambiguous)
+    public EntityId? FindProjectForEntity(EntityId entityId, out bool ambiguous) =>
+        FindProjectForEntity(entityId, out ambiguous, null);
+
+    private EntityId? FindProjectForEntity(EntityId entityId, out bool ambiguous, SqliteTransaction? transaction)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = "SELECT id, json FROM projects";
         using var reader = cmd.ExecuteReader();
         EntityId? match = null;
@@ -432,6 +440,22 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
             match = project.Id;
         }
         return match;
+    }
+
+    public (EntityId? ProjectId, bool Unresolved) ResolveJobProject(JobRecord job) => ResolveJobProject(job, null);
+
+    private (EntityId? ProjectId, bool Unresolved) ResolveJobProject(JobRecord job, SqliteTransaction? transaction)
+    {
+        var target = job.BoundProjectId ?? job.Inputs.FirstOrDefault()?.Entity;
+        if (target is not { } entity) return default;
+        EntityId? project;
+        if (entity.Kind == EntityKind.Collection)
+            project = entity;
+        else if (entity.Kind is EntityKind.Surface or EntityKind.Line or EntityKind.Region or EntityKind.Annotation)
+            project = FindProjectForEntity(entity, out _, transaction);
+        else
+            return default;
+        return project is { } id && ProjectExists(id, transaction) ? (id, false) : (null, true);
     }
 
     // ---- experiment runs ----
@@ -824,10 +848,74 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
 
     /// <summary>Optionally require the admitted account credential inside the same write transaction.</summary>
     public long SaveProjectAuthorized(NativeProject project, string? actorId, bool requireMembership, string? expectedKeyHash) =>
-        SaveProjectCore(project, enforceAuthorization: true, actorId, requireMembership, expectedKeyHash);
+        SaveProjectAuthorized(project, actorId, requireMembership, expectedKeyHash, requireReviewer: false);
+
+    /// <summary>Check the credential and required write role in the same transaction as the project save.</summary>
+    public long SaveProjectAuthorized(NativeProject project, string? actorId, bool requireMembership, string? expectedKeyHash,
+        bool requireReviewer) =>
+        SaveProjectCore(project, enforceAuthorization: true, actorId, requireMembership, expectedKeyHash, requireReviewer);
+
+    /// <summary>Recheck the admitted administrator credential in the same transaction as the save.</summary>
+    public long SaveProjectAdminAuthorized(NativeProject project, string? actorId, string? expectedKeyHash)
+    {
+        if (actorId is not null && string.IsNullOrEmpty(expectedKeyHash))
+            throw new ProjectWriteAccessDeniedException();
+        return SaveProjectCore(project, enforceAuthorization: true, actorId, requireMembership: false, expectedKeyHash,
+            requireAdmin: true);
+    }
+
+    /// <summary>Publish an API-created project and its creator membership in the same transaction.</summary>
+    public long CreateProjectAuthorized(NativeProject project, string? actorId, string? expectedKeyHash, bool bootstrap)
+    {
+        if (bootstrap ? actorId != "usr-bootstrap" : actorId is not null && string.IsNullOrEmpty(expectedKeyHash))
+            throw new ProjectWriteAccessDeniedException();
+
+        var json = NativeJson.Save(project with { Version = 0 });
+        lock (_writes)
+        {
+            using var tx = _connection.BeginTransaction(deferred: false);
+            if (!bootstrap)
+                RequireProjectWriteAccess(project.Id, actorId, requireMembership: false, expectedKeyHash, requireReviewer: false, tx);
+
+            using var insert = _connection.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = """
+                INSERT INTO projects (id, name, contract_version, json, version)
+                SELECT $id, $name, $cv, $json, 1
+                WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_id COLLATE BINARY = $id)
+                  AND NOT EXISTS (SELECT 1 FROM invites WHERE project_id COLLATE BINARY = $id)
+                ON CONFLICT(id) DO NOTHING
+                """;
+            insert.Parameters.AddWithValue("$id", project.Id.ToString());
+            insert.Parameters.AddWithValue("$name", project.Name);
+            insert.Parameters.AddWithValue("$cv", ContractVersion.Current);
+            insert.Parameters.AddWithValue("$json", json);
+            if (insert.ExecuteNonQuery() != 1)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.RevisionConflict,
+                    Scope = project.Id.ToString(),
+                    Message = "The generated project identity already exists or is reserved by retained project records.",
+                });
+
+            if (actorId is not null)
+            {
+                using var member = _connection.CreateCommand();
+                member.Transaction = tx;
+                member.CommandText = "INSERT INTO project_members (project_id, user_id, added_at) VALUES ($id, $user, $at)";
+                member.Parameters.AddWithValue("$id", project.Id.ToString());
+                member.Parameters.AddWithValue("$user", actorId);
+                member.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
+                if (member.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("The creator membership was not inserted.");
+            }
+            tx.Commit();
+            return 1;
+        }
+    }
 
     private long SaveProjectCore(NativeProject project, bool enforceAuthorization, string? actorId, bool requireMembership,
-        string? expectedKeyHash = null)
+        string? expectedKeyHash = null, bool requireReviewer = false, bool requireAdmin = false)
     {
         var json = NativeJson.Save(project with { Version = 0 });
         lock (_writes)
@@ -837,21 +925,24 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
             // rather than landing between a membership read and project publication.
             using var tx = enforceAuthorization ? _connection.BeginTransaction(deferred: false)
                 : _connection.BeginTransaction();
-            if (enforceAuthorization) RequireProjectWriteAccess(project.Id, actorId, requireMembership, expectedKeyHash, tx);
+            if (enforceAuthorization)
+                RequireProjectWriteAccess(project.Id, actorId, requireMembership, expectedKeyHash, requireReviewer, tx, requireAdmin);
             if (project.Version > 0)
             {
+                // SQLite promotes an overflowing integer increment to REAL.
                 using var update = _connection.CreateCommand();
                 update.Transaction = tx;
                 update.CommandText = """
                     UPDATE projects
                     SET name = $name, contract_version = $cv, json = $json, version = version + 1
-                    WHERE id = $id AND version = $expected
+                    WHERE id = $id AND version = $expected AND version IS NOT $maximum
                     """;
                 update.Parameters.AddWithValue("$id", project.Id.ToString());
                 update.Parameters.AddWithValue("$name", project.Name);
                 update.Parameters.AddWithValue("$cv", ContractVersion.Current);
                 update.Parameters.AddWithValue("$json", json);
                 update.Parameters.AddWithValue("$expected", project.Version);
+                update.Parameters.AddWithValue("$maximum", long.MaxValue);
                 if (update.ExecuteNonQuery() == 0)
                     ThrowConflict(project.Id, tx, project.Version);
                 tx.Commit();
@@ -867,23 +958,29 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
                 INSERT INTO projects (id, name, contract_version, json, version) VALUES ($id, $name, $cv, $json, 1)
                 ON CONFLICT(id) DO UPDATE SET
                     name = $name, contract_version = $cv, json = $json, version = projects.version + 1
+                WHERE projects.version IS NOT $maximum
                 """;
             insert.Parameters.AddWithValue("$id", project.Id.ToString());
             insert.Parameters.AddWithValue("$name", project.Name);
             insert.Parameters.AddWithValue("$cv", ContractVersion.Current);
             insert.Parameters.AddWithValue("$json", json);
-            insert.ExecuteNonQuery();
+            insert.Parameters.AddWithValue("$maximum", long.MaxValue);
+            var changed = insert.ExecuteNonQuery();
             using var next = _connection.CreateCommand();
             next.Transaction = tx;
             next.CommandText = "SELECT version FROM projects WHERE id = $id";
             next.Parameters.AddWithValue("$id", project.Id.ToString());
-            var version = Convert.ToInt64(next.ExecuteScalar());
+            var current = next.ExecuteScalar();
+            if (changed == 0 && current is long.MaxValue)
+                throw ProjectVersionExhausted(project.Id);
+            var version = Convert.ToInt64(current);
             tx.Commit();
             return version;
         }
     }
 
-    private void RequireProjectWriteAccess(EntityId projectId, string? actorId, bool requireMembership, string? expectedKeyHash, SqliteTransaction tx)
+    private void RequireProjectWriteAccess(EntityId projectId, string? actorId, bool requireMembership, string? expectedKeyHash,
+        bool requireReviewer, SqliteTransaction tx, bool requireAdmin = false)
     {
         using var command = _connection.CreateCommand();
         command.Transaction = tx;
@@ -894,6 +991,8 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
                 WHERE principal.id = $actor AND principal.disabled = 0
                     AND ($expectedKeyHash IS NULL OR principal.key_hash = $expectedKeyHash)
                     AND principal.role IN ('Annotator', 'Reviewer', 'Admin')
+                    AND ($reviewer = 0 OR principal.role IN ('Reviewer', 'Admin'))
+                    AND ($admin = 0 OR principal.role = 'Admin')
                     AND ($membership = 0 OR principal.role = 'Admin' OR EXISTS (
                         SELECT 1 FROM project_members
                         WHERE project_id = $project AND user_id = principal.id
@@ -903,6 +1002,8 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         command.Parameters.AddWithValue("$actor", (object?)actorId ?? DBNull.Value);
         command.Parameters.AddWithValue("$expectedKeyHash", (object?)expectedKeyHash ?? DBNull.Value);
         command.Parameters.AddWithValue("$membership", requireMembership ? 1 : 0);
+        command.Parameters.AddWithValue("$reviewer", requireReviewer ? 1 : 0);
+        command.Parameters.AddWithValue("$admin", requireAdmin ? 1 : 0);
         command.Parameters.AddWithValue("$project", projectId.ToString());
         if (Convert.ToInt64(command.ExecuteScalar()) != 1)
             throw new ProjectWriteAccessDeniedException();
@@ -915,6 +1016,8 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         current.CommandText = "SELECT version FROM projects WHERE id = $id";
         current.Parameters.AddWithValue("$id", id.ToString());
         var value = current.ExecuteScalar();
+        if (expected == long.MaxValue && value is long.MaxValue)
+            throw ProjectVersionExhausted(id);
         throw new LeviathanException(new LeviathanError
         {
             Code = ErrorCode.RevisionConflict,
@@ -928,6 +1031,14 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
             Message = "Project was changed by another writer; reload before saving.",
         });
     }
+
+    private static LeviathanException ProjectVersionExhausted(EntityId id) => new(new LeviathanError
+    {
+        Code = ErrorCode.StageContractViolation,
+        Scope = id.ToString(),
+        Details = new Dictionary<string, string> { ["reason"] = "project-version-exhausted" },
+        Message = "The stored project version cannot advance.",
+    });
 
     public NativeProject? LoadProject(EntityId id)
     {
@@ -952,11 +1063,24 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         return list;
     }
 
-    public void DeleteProject(EntityId id)
+    public void DeleteProject(EntityId id) =>
+        DeleteProjectCore(id, enforceAuthorization: false, actorId: null, expectedKeyHash: null);
+
+    /// <summary>Recheck the admitted administrator credential in the same transaction as deletion.</summary>
+    public void DeleteProjectAuthorized(EntityId id, string? actorId, string? expectedKeyHash)
+    {
+        if (actorId is not null && string.IsNullOrEmpty(expectedKeyHash))
+            throw new ProjectWriteAccessDeniedException();
+        DeleteProjectCore(id, enforceAuthorization: true, actorId, expectedKeyHash);
+    }
+
+    private void DeleteProjectCore(EntityId id, bool enforceAuthorization, string? actorId, string? expectedKeyHash)
     {
         lock (_writes)
         {
-            using var tx = _connection.BeginTransaction();
+            using var tx = enforceAuthorization ? _connection.BeginTransaction(deferred: false) : _connection.BeginTransaction();
+            if (enforceAuthorization)
+                RequireProjectWriteAccess(id, actorId, requireMembership: false, expectedKeyHash, requireReviewer: false, tx, requireAdmin: true);
             using var cmd = _connection.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = "DELETE FROM projects WHERE id = $id";
@@ -985,9 +1109,12 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
     public bool TryCreateJob(JobRecord job) => TryCreateJob(job, maxActivePerOwner: 0);
 
     /// <summary>Check the active-owner quota and reserve the key in the same SQLite write.</summary>
-    public bool TryCreateJob(JobRecord job, int maxActivePerOwner)
+    public bool TryCreateJob(JobRecord job, int maxActivePerOwner) => TryCreateJob(job, maxActivePerOwner, null);
+
+    private bool TryCreateJob(JobRecord job, int maxActivePerOwner, SqliteTransaction? transaction)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = maxActivePerOwner <= 0
             ? InsertJob + " ON CONFLICT(idempotency_key) DO NOTHING"
             : """
@@ -1003,12 +1130,86 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
             cmd.Parameters.AddWithValue("$max", maxActivePerOwner);
         }
         BindJob(cmd, job);
-        return ExecuteWrite(cmd) == 1;
+        return (transaction is null ? ExecuteWrite(cmd) : cmd.ExecuteNonQuery()) == 1;
     }
 
-    public long CountActiveJobs(string ownerId)
+    /// <summary>Authorize the request and any replay, then reserve the job and quota atomically.
+    /// A null job reports an idempotency key owned by another account.</summary>
+    public (JobRecord? Job, bool Created) EnqueueJobAuthorized(JobRecord requested, string? actorId,
+        string? expectedKeyHash, bool requireMembership, bool bootstrap, Func<int> readQuota)
+    {
+        if (bootstrap ? actorId != "usr-bootstrap" : actorId is not null && string.IsNullOrEmpty(expectedKeyHash))
+            throw new ProjectWriteAccessDeniedException();
+        if (actorId is not null && requested.Owner.Id != actorId)
+            throw new ProjectWriteAccessDeniedException();
+        bool requireAdmin = string.Equals(requested.Type, "import.dir", StringComparison.OrdinalIgnoreCase);
+        lock (_writes)
+        {
+            using var tx = _connection.BeginTransaction(deferred: false);
+            if (!bootstrap)
+                RequireProjectWriteAccess(requested.Id, actorId, requireMembership: false, expectedKeyHash,
+                    requireReviewer: false, tx, requireAdmin);
+
+            bool scoped = false;
+            if (!bootstrap && actorId is not null)
+            {
+                using var role = _connection.CreateCommand();
+                role.Transaction = tx;
+                role.CommandText = "SELECT role FROM users WHERE id = $actor";
+                role.Parameters.AddWithValue("$actor", actorId);
+                scoped = role.ExecuteScalar() as string != nameof(UserRole.Admin);
+            }
+
+            EntityId? RequireScope(JobRecord job)
+            {
+                if (!scoped || !requireMembership) return null;
+                var scope = ResolveJobProject(job, tx);
+                if (scope.Unresolved)
+                    throw new ProjectWriteAccessDeniedException();
+                if (scope.ProjectId is { } project)
+                    RequireProjectWriteAccess(project, actorId, requireMembership: true, expectedKeyHash, requireReviewer: false, tx);
+                return scope.ProjectId;
+            }
+
+            var bound = RequireScope(requested);
+            if (requested.IdempotencyKey is { } key && FindJobByIdempotencyKey(key, tx) is { } existing)
+            {
+                if (scoped && existing.Owner.Id != actorId) return (null, false);
+                RequireScope(existing);
+                return (existing, false);
+            }
+            if (requested.Priority is < 0 or > 100)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.StageContractViolation, Scope = "jobs",
+                    Message = "Job priority must be between 0 and 100.",
+                });
+
+            var quota = readQuota();
+            var job = requested with { BoundProjectId = bound };
+            if (!TryCreateJob(job, quota, tx))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.StageContractViolation, Scope = "jobs",
+                    Details = new Dictionary<string, string>
+                    {
+                        ["owner"] = job.Owner.Id,
+                        ["active"] = CountActiveJobs(job.Owner.Id, tx).ToString(),
+                        ["max"] = quota.ToString(),
+                    },
+                    Message = "Per-owner active-job quota exceeded.",
+                });
+            tx.Commit();
+            return (job, true);
+        }
+    }
+
+    public long CountActiveJobs(string ownerId) => CountActiveJobs(ownerId, null);
+
+    private long CountActiveJobs(string ownerId, SqliteTransaction? transaction)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = """
             SELECT COUNT(*) FROM jobs
             WHERE status IN ('Pending', 'Running') AND json_extract(json, '$.owner.id') = $owner
@@ -1096,6 +1297,57 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         return null;
     }
 
+    /// <summary>Authorize against the current job and cancel it in one SQLite write transaction.</summary>
+    public (JobRecord Job, bool Changed) CancelJobAuthorized(EntityId id, string? actorId, string? expectedKeyHash,
+        bool requireMembership, bool bootstrap)
+    {
+        if (bootstrap ? actorId != "usr-bootstrap" : actorId is not null && string.IsNullOrEmpty(expectedKeyHash))
+            throw new ProjectWriteAccessDeniedException();
+        lock (_writes)
+        {
+            using var tx = _connection.BeginTransaction(deferred: false);
+            if (!bootstrap)
+                RequireProjectWriteAccess(id, actorId, requireMembership: false, expectedKeyHash, requireReviewer: false, tx);
+
+            var raw = ReadJobJson(id, tx);
+            if (raw is null)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.InputMissing, Scope = id.ToString(), Message = "Unknown job.",
+                });
+            var current = ContractJson.FromJson<JobRecord>(raw);
+            if (!bootstrap && actorId is not null && requireMembership)
+            {
+                using var role = _connection.CreateCommand();
+                role.Transaction = tx;
+                role.CommandText = "SELECT role FROM users WHERE id = $actor";
+                role.Parameters.AddWithValue("$actor", actorId);
+                if (role.ExecuteScalar() as string != nameof(UserRole.Admin))
+                {
+                    var scope = ResolveJobProject(current, tx);
+                    if (scope.Unresolved)
+                        throw new ProjectWriteAccessDeniedException();
+                    if (scope.ProjectId is { } project)
+                        RequireProjectWriteAccess(project, actorId, requireMembership: true, expectedKeyHash, requireReviewer: false, tx);
+                }
+            }
+
+            if (current.Status is not (JobStatus.Pending or JobStatus.Running))
+                return (current, false);
+            if (current.Id != id)
+                throw new InvalidOperationException("A job transition must preserve the job ID.");
+            var cancelled = current with { Status = JobStatus.Cancelled, Lease = null };
+            using var update = _connection.CreateCommand();
+            update.Transaction = tx;
+            update.CommandText = "UPDATE jobs SET type = $type, status = $status, idempotency_key = $key, retries = $retries, json = $json WHERE id = $id";
+            BindJob(update, cancelled);
+            if (update.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The authorized job cancellation was not recorded.");
+            tx.Commit();
+            return (cancelled, true);
+        }
+    }
+
     private bool WriteJob(JobRecord job, string? previousJson = null)
     {
         using var cmd = _connection.CreateCommand();
@@ -1123,17 +1375,21 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
     public JobRecord? LoadJob(EntityId id) => ReadJobJson(id) is { } json
         ? ContractJson.FromJson<JobRecord>(json) : null;
 
-    private string? ReadJobJson(EntityId id)
+    private string? ReadJobJson(EntityId id, SqliteTransaction? transaction = null)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = "SELECT json FROM jobs WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", id.ToString());
         return cmd.ExecuteScalar() as string;
     }
 
-    public JobRecord? FindJobByIdempotencyKey(string key)
+    public JobRecord? FindJobByIdempotencyKey(string key) => FindJobByIdempotencyKey(key, null);
+
+    private JobRecord? FindJobByIdempotencyKey(string key, SqliteTransaction? transaction)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = "SELECT json FROM jobs WHERE idempotency_key = $key";
         cmd.Parameters.AddWithValue("$key", key);
         return (cmd.ExecuteScalar() as string) is { } json ? ContractJson.FromJson<JobRecord>(json) : null;
@@ -1199,41 +1455,12 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         if (schema < 0 || schema > SchemaVersion)
             throw new InvalidDataException("Backup database uses an unsupported store schema.");
 
-        // A current-schema file is not migrated on open: require its query shapes
-        // now. Older stores retain the established minimum project shape; this
-        // read-only verifier neither migrates nor claims full migration validation.
-        if (schema == SchemaVersion)
-        {
-            (string Table, string Columns)[] shapes =
-            [
-                ("projects", "id,name,contract_version,json,version"),
-                ("jobs", "id,type,status,idempotency_key,retries,json"),
-                ("users", "id,name,role,key_hash,created_at,disabled"),
-                ("auth_audit", "id,at,user_id,user_name,role,action,method,path,status"),
-                ("project_members", "project_id,user_id,added_at"),
-                ("runs", "id,kind,name,created_at,created_by,dataset_digest,config_json,metrics_json,history_json,artifacts_json,notes"),
-                ("presence", "surface_id,editor_id,updated_at"),
-                ("invites", "id,token_hash,project_id,role,created_by,created_at,expires_at,used_at,used_by"),
-                ("edit_sessions", "id,user_id,user_name,node_id,surface_id,created_at,last_seen_at,expires_at,revoked_at"),
-            ];
-            foreach (var shape in shapes)
-            {
-                using var table = connection.CreateCommand();
-                table.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$name COLLATE NOCASE";
-                table.Parameters.AddWithValue("$name", shape.Table);
-                if (table.ExecuteScalar() is null)
-                    throw new InvalidDataException("Backup current-schema table is missing or has an unsupported shape.");
-                table.Parameters.Clear();
-                table.CommandText = $"SELECT {shape.Columns} FROM {shape.Table} LIMIT 0";
-                try { using var columns = table.ExecuteReader(); }
-                catch (SqliteException error)
-                { throw new InvalidDataException("Backup current-schema table has an unsupported query shape.", error); }
-            }
-            command.CommandText = "SELECT 1 FROM projects WHERE typeof(version) != 'integer' OR version < 0 LIMIT 1";
-            if (command.ExecuteScalar() is not null)
-                throw new InvalidDataException("Backup project version is not a nonnegative integer.");
-            // Zero remains eligible for the existing normal-open repair, not a write here.
-        }
+        // Migration creates absent legacy tables but cannot repair existing query
+        // shapes. Check present tables before restore can replace healthy bytes.
+        VerifyBackupQueryShapes(connection, schema);
+        VerifyBackupProjectWriteColumns(connection);
+        VerifyBackupProjectKeyCollation(connection);
+        VerifyBackupProjectVersions(connection);
 
         if (schema == 0)
         {
@@ -1271,7 +1498,286 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
                 || !EntityId.TryParse(project.Id.ToString(), EntityKind.Collection, out var nativeId) || nativeId != rowId)
                 throw new InvalidDataException("Backup native project identity does not match its database row.");
             VerifyNativeContainers(project);
+            NativeBackupRequiredValues.Verify(project);
+            VerifyNativeRevisionReferences(project);
+            VerifyNativeRetractionReferences(project);
+            VerifyNativeGeometryReferences(project);
+            VerifyNativeFragmentReferences(project);
+            NativeBackupAttachmentIntegrity.Verify(project);
             // Do not rewrite payloads, normalize versions or reject/deduplicate legacy inner IDs.
+        }
+
+        static void VerifyNativeFragmentReferences(NativeProject project)
+        {
+            ILookup<EntityId, NativeSurface>? projectSurfacesById = null;
+            foreach (var obj in project.Objects)
+            {
+                if (obj.Fragments.Count == 0) continue;
+                var localIds = obj.Surfaces.Select(surface => surface.Id).ToHashSet();
+                foreach (var fragment in obj.Fragments)
+                    foreach (var surfaceId in fragment.SurfaceIds)
+                    {
+                        if (localIds.Contains(surfaceId)) continue;
+                        projectSurfacesById ??= project.Objects.SelectMany(owner => owner.Surfaces)
+                            .ToLookup(surface => surface.Id);
+                        var candidates = projectSurfacesById[surfaceId];
+                        // Leave unresolved and multiply claimed historical surfaces for independent audit.
+                        if (candidates.Any() && !candidates.Skip(1).Any())
+                            throw new InvalidDataException($"Backup fragment {fragment.Id} names a surface found only on another object.");
+                    }
+            }
+        }
+
+        static void VerifyNativeRetractionReferences(NativeProject project)
+        {
+            var surfaces = project.Objects.SelectMany(obj => obj.Surfaces);
+            ILookup<EntityId, Annotation>? projectAnnotationsById = null;
+            foreach (var surface in surfaces)
+            {
+                if (surface.AnnotationRetractions.Count == 0) continue;
+                var localIds = surface.Annotations.Select(annotation => annotation.Id).ToHashSet();
+                foreach (var retraction in surface.AnnotationRetractions)
+                {
+                    if (localIds.Contains(retraction.AnnotationId)) continue;
+                    projectAnnotationsById ??= surfaces.SelectMany(page => page.Annotations)
+                        .ToLookup(annotation => annotation.Id);
+                    var candidates = projectAnnotationsById[retraction.AnnotationId];
+                    // Leave missing and ambiguous historical references for independent audit.
+                    if (candidates.Any() && !candidates.Skip(1).Any())
+                        throw new InvalidDataException($"Backup retraction for {retraction.AnnotationId} names an annotation found only on another surface.");
+                }
+            }
+        }
+
+        static void VerifyNativeGeometryReferences(NativeProject project)
+        {
+            // Legacy IDs can repeat; each stored surface occurrence has its own geometry.
+            var surfaces = project.Objects.SelectMany(obj => obj.Surfaces).ToArray();
+            var claims = surfaces.SelectMany((surface, index) => surface.Captures.Select(capture =>
+                (Frame: capture.Frame.ImageRef, SurfaceIndex: index)))
+                .ToLookup(claim => claim.Frame, claim => claim.SurfaceIndex);
+            var regionOwners = surfaces.SelectMany((surface, index) => surface.Regions.Select(region =>
+                (Region: region.Id, SurfaceIndex: index))).ToLookup(claim => claim.Region, claim => claim.SurfaceIndex);
+            var lineOwners = surfaces.SelectMany((surface, index) => surface.Lines.Select(line =>
+                (Line: line.Id, SurfaceIndex: index))).ToLookup(claim => claim.Line, claim => claim.SurfaceIndex);
+            for (var index = 0; index < surfaces.Length; index++)
+            {
+                var surface = surfaces[index];
+                var localLineIds = surface.Lines.Select(line => line.Id).ToHashSet();
+                var localRegionIds = surface.Regions.Select(region => region.Id).ToHashSet();
+                foreach (var region in surface.Regions) VerifyFrame(region.Id, region.FrameRef, index);
+                foreach (var line in surface.Lines)
+                {
+                    VerifyFrame(line.Id, line.FrameRef, index);
+                    if (line.RegionId == default) continue;
+                    var owners = regionOwners[line.RegionId];
+                    // Historical missing or ambiguous region links are still diagnostic only.
+                    if (owners.Any() && !owners.Skip(1).Any() && owners.First() != index)
+                        throw new InvalidDataException($"Backup line {line.Id} names a region found only on another surface.");
+                }
+                foreach (var edit in surface.GeometryEdits)
+                {
+                    // Geometry history is surface-scoped. Deleted targets may be absent from
+                    // the current inventory, but a uniquely claimed live foreign target is a
+                    // proven scope conflict. Local precedence and ambiguous legacy IDs remain.
+                    if (edit.LineId is { } lineId && !localLineIds.Contains(lineId))
+                    {
+                        var owners = lineOwners[lineId];
+                        if (owners.Any() && !owners.Skip(1).Any() && owners.First() != index)
+                            throw new InvalidDataException($"Backup geometry edit {edit.Id} names a line found only on another surface.");
+                    }
+                    if (edit.RegionId is { } regionId && !localRegionIds.Contains(regionId))
+                    {
+                        var owners = regionOwners[regionId];
+                        if (owners.Any() && !owners.Skip(1).Any() && owners.First() != index)
+                            throw new InvalidDataException($"Backup geometry edit {edit.Id} names a region found only on another surface.");
+                    }
+                }
+            }
+
+            void VerifyFrame(EntityId geometry, EntityId frame, int surfaceIndex)
+            {
+                if (frame == default) return;
+                var candidates = claims[frame];
+                if (!candidates.Any() || candidates.Skip(1).Any()) return;
+                if (candidates.First() != surfaceIndex)
+                    throw new InvalidDataException($"Backup geometry {geometry} names a frame claimed only by another surface.");
+            }
+        }
+
+        static void VerifyNativeRevisionReferences(NativeProject project)
+        {
+            var surfaces = project.Objects.SelectMany(obj => obj.Surfaces);
+            ILookup<EntityId, (NativeSurface Surface, TextRevision Revision)>? projectRevisionsById = null;
+            ILookup<EntityId, NativeSurface>? projectLineOwners = null;
+            var hasResolvedForeignParent = false;
+            foreach (var surface in surfaces)
+            {
+                var hasParentLinks = surface.Revisions.Any(revision => revision.ParentRevisionId is not null);
+                if (!surface.Lines.Any(line => line.DiplomaticRevisionId is not null)
+                    && !hasParentLinks && surface.Annotations.Count == 0 && surface.ReviewDecisions.Count == 0) continue;
+                var revisionsById = surface.Revisions.ToLookup(revision => revision.Id);
+                foreach (var line in surface.Lines)
+                {
+                    if (line.DiplomaticRevisionId is not { } pointer) continue;
+                    var candidates = revisionsById[pointer];
+                    if (!candidates.Any())
+                        throw new InvalidDataException($"Backup current diplomatic revision for {line.Id} is missing from its surface.");
+                    // Leave ambiguous legacy revision IDs for independent audit.
+                    if (candidates.Skip(1).Any()) continue;
+                    var revision = candidates.First();
+                    if (revision.ScopeId != line.Id || revision.Layer != TextLayer.L1Diplomatic)
+                        throw new InvalidDataException($"Backup current diplomatic revision for {line.Id} has the wrong line or layer.");
+                }
+                foreach (var revision in surface.Revisions)
+                {
+                    if (revision.ParentRevisionId is not { } parentId) continue;
+                    var candidates = LocalOrProjectClaims(parentId);
+                    if (!candidates.Any() || candidates.Skip(1).Any()) continue;
+                    var parent = candidates.First();
+                    if (parent.ScopeId != revision.ScopeId || parent.Layer != revision.Layer)
+                        throw new InvalidDataException($"Backup parent revision for {revision.Id} has the wrong scope or layer.");
+                    hasResolvedForeignParent |= !revisionsById.Contains(parentId);
+                }
+                if (hasParentLinks) VerifyAcyclicRevisionParents(revisionsById, static revision => revision);
+                foreach (var group in surface.Annotations.GroupBy(annotation => annotation.AnchoredRevisionId))
+                {
+                    var candidates = revisionsById[group.Key];
+                    if (!candidates.Any())
+                    {
+                        if (FindKnownForeignLineRevision(group.Key) is not null)
+                            throw new InvalidDataException($"Backup annotation {group.First().Id} names a revision of a line on another surface.");
+                        continue;
+                    }
+                    if (candidates.Skip(1).Any()) continue;
+                    var anchor = candidates.First();
+                    var length = ScalarText.ScalarLength(anchor.Text);
+                    foreach (var annotation in group)
+                    {
+                        if (annotation.Range.End > length)
+                            throw new InvalidDataException($"Backup annotation {annotation.Id} has a range outside its anchored revision.");
+                        if (annotation.Kind != AnnotationKind.Abbreviation
+                            || annotation.ExpansionRevisionId is not { } expansionId
+                            || annotation.ExpansionRange is not { } expansionRange) continue;
+                        var linked = revisionsById[expansionId];
+                        if (!linked.Any())
+                        {
+                            // Preserve sparse or empty historical expansions. A nonempty
+                            // link can prove a scope conflict when both lines are known.
+                            if (!expansionRange.IsEmpty
+                                && FindKnownForeignLineRevision(expansionId) is { Layer: TextLayer.L2Editorial } foreign
+                                && foreign.ScopeId != anchor.ScopeId
+                                && HasUniqueLineOwner(anchor.ScopeId, surface))
+                                throw new InvalidDataException($"Backup annotation {annotation.Id} links an expansion revision in another scope.");
+                            continue;
+                        }
+                        if (linked.Skip(1).Any()) continue;
+                        var expansion = linked.First();
+                        if (expansion.ScopeId != anchor.ScopeId)
+                            throw new InvalidDataException($"Backup annotation {annotation.Id} links an expansion revision in another scope.");
+                        if (!expansionRange.IsEmpty && expansion.Layer != TextLayer.L2Editorial)
+                            throw new InvalidDataException($"Backup annotation {annotation.Id} links a non-editorial expansion revision.");
+                        if (expansionRange.End > ScalarText.ScalarLength(expansion.Text))
+                            throw new InvalidDataException($"Backup annotation {annotation.Id} has a range outside its linked expansion revision.");
+                        if (!expansionRange.IsEmpty
+                            && !string.Equals(ScalarText.Slice(expansion.Text, expansionRange.Start, expansionRange.End),
+                                annotation.ExpansionText, StringComparison.Ordinal))
+                            throw new InvalidDataException($"Backup annotation {annotation.Id} has expansion text that differs from its linked revision slice.");
+                    }
+                }
+                foreach (var decision in surface.ReviewDecisions)
+                {
+                    // Review history is surface-scoped. A deleted target may be absent from
+                    // the current inventory, but a uniquely claimed live foreign line is a
+                    // proven scope conflict. Local precedence and ambiguous legacy IDs remain.
+                    if (!surface.Lines.Any(line => line.Id == decision.LineId))
+                    {
+                        projectLineOwners ??= surfaces.SelectMany(page => page.Lines.Select(line => (line.Id, Surface: page)))
+                            .ToLookup(claim => claim.Id, claim => claim.Surface);
+                        var owners = projectLineOwners[decision.LineId];
+                        if (owners.Any() && !owners.Skip(1).Any() && !ReferenceEquals(owners.First(), surface))
+                            throw new InvalidDataException($"Backup review for {decision.LineId} names a line found only on another surface.");
+                    }
+                    if (IsOtherReviewScope(decision.RevisionId, decision.LineId))
+                        throw new InvalidDataException($"Backup review for {decision.LineId} names a reviewed revision in another scope.");
+                    if (decision.CorrectedRevisionId is { } corrected && IsOtherReviewScope(corrected, decision.LineId))
+                        throw new InvalidDataException($"Backup review for {decision.LineId} names a corrected revision in another scope.");
+                }
+
+                bool IsOtherReviewScope(EntityId revisionId, EntityId lineId)
+                {
+                    var candidates = LocalOrProjectClaims(revisionId);
+                    // Unresolved and ambiguous historical review evidence remains diagnostic only.
+                    return candidates.Any() && !candidates.Skip(1).Any() && candidates.First().ScopeId != lineId;
+                }
+
+                IEnumerable<TextRevision> LocalOrProjectClaims(EntityId revisionId)
+                {
+                    var local = revisionsById[revisionId];
+                    if (local.Any()) return local;
+                    // Historical references may be absent locally. Preserve local precedence
+                    // and let callers check only uniquely claimed conflicts outside it.
+                    return ProjectRevisionClaims(revisionId).Select(claim => claim.Revision);
+                }
+
+                TextRevision? FindKnownForeignLineRevision(EntityId revisionId)
+                {
+                    var claims = ProjectRevisionClaims(revisionId);
+                    if (!claims.Any() || claims.Skip(1).Any()) return null;
+                    var (owner, revision) = claims.First();
+                    return !ReferenceEquals(owner, surface) && HasUniqueLineOwner(revision.ScopeId, owner)
+                        ? revision : null;
+                }
+
+                bool HasUniqueLineOwner(EntityId lineId, NativeSurface owner)
+                {
+                    if (lineId.Kind != EntityKind.Line) return false;
+                    projectLineOwners ??= surfaces.SelectMany(page => page.Lines.Select(line => (line.Id, Surface: page)))
+                        .ToLookup(claim => claim.Id, claim => claim.Surface);
+                    var lineOwners = projectLineOwners[lineId];
+                    // A sparse or multiply claimed line inventory cannot prove ownership.
+                    return lineOwners.Any() && !lineOwners.Skip(1).Any() && ReferenceEquals(lineOwners.First(), owner);
+                }
+            }
+
+            // A cross-surface cycle requires at least one resolved foreign parent.
+            // Keep the local checks above, and stop the project walk at any duplicate ID.
+            if (hasResolvedForeignParent && projectRevisionsById is not null)
+                VerifyAcyclicRevisionParents(projectRevisionsById, static claim => claim.Revision);
+
+            IEnumerable<(NativeSurface Surface, TextRevision Revision)> ProjectRevisionClaims(EntityId revisionId)
+            {
+                projectRevisionsById ??= surfaces.SelectMany(page => page.Revisions.Select(revision => (Surface: page, Revision: revision)))
+                    .ToLookup(claim => claim.Revision.Id);
+                return projectRevisionsById[revisionId];
+            }
+        }
+
+        static void VerifyAcyclicRevisionParents<T>(ILookup<EntityId, T> revisionsById, Func<T, TextRevision> revisionOf)
+        {
+            // A different start marks a chain already checked by an earlier walk.
+            var visitedFrom = new Dictionary<EntityId, EntityId>();
+            foreach (var group in revisionsById)
+            {
+                if (group.Skip(1).Any()) continue;
+                var current = revisionOf(group.First());
+                var start = current.Id;
+                while (true)
+                {
+                    if (visitedFrom.TryGetValue(current.Id, out var previousStart))
+                    {
+                        if (previousStart == start)
+                            throw new InvalidDataException($"Backup revision ancestry for {current.Id} contains a cycle.");
+                        break;
+                    }
+                    visitedFrom.Add(current.Id, start);
+                    if (current.ParentRevisionId is not { } parentId) break;
+                    var candidates = revisionsById[parentId];
+                    // A cycle requires a uniquely resolved revision at every step.
+                    if (!candidates.Any() || candidates.Skip(1).Any()) break;
+                    current = revisionOf(candidates.First());
+                }
+            }
         }
 
         // Required JSON properties can still contain explicit nulls: nullable annotations
@@ -1323,6 +1829,141 @@ public sealed class LocalStore : IDisposable, IProjectStore, IPresenceStore, ISe
         {
             if (tags is null) throw new InvalidDataException("Backup native project contains a null tag container.");
             foreach (var values in tags.Values) RequireItems(values);
+        }
+    }
+
+    private static void VerifyBackupProjectWriteColumns(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        // Prepare the mutable project fields without executing a write.
+        command.CommandText = "EXPLAIN UPDATE projects SET name=NULL,contract_version=NULL,json=NULL WHERE id=NULL";
+        try { using var plan = command.ExecuteReader(); }
+        catch (SqliteException error)
+        { throw new InvalidDataException("Backup does not have writable project payload columns.", error); }
+    }
+
+    private static void VerifyBackupProjectKeyCollation(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        // Native project IDs distinguish case. An otherwise compilable upsert
+        // can keep the old SQLite key while replacing its JSON with a different ID.
+        command.CommandText = """
+            SELECT 1
+            FROM pragma_index_list('projects') AS indexes
+            JOIN pragma_index_xinfo(indexes.name) AS entries
+            WHERE indexes."unique" = 1 AND entries."key" = 1
+            GROUP BY indexes.name
+            HAVING COUNT(*) = 1
+                AND MAX(CASE WHEN entries.name = 'id' COLLATE NOCASE
+                    AND entries.coll = 'NOCASE' COLLATE NOCASE THEN 1 ELSE 0 END) = 1
+            LIMIT 1
+            """;
+        if (command.ExecuteScalar() is not null)
+            throw new InvalidDataException("Backup project IDs have a case-folding unique key.");
+    }
+
+    private static void VerifyBackupProjectVersions(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        // The normal versioned UPDATE requires an ordinary stored column.
+        // table_info would hide generated columns, which migration cannot replace.
+        command.CommandText = "SELECT hidden, type FROM pragma_table_xinfo('projects') WHERE name='version' COLLATE NOCASE";
+        using (var version = command.ExecuteReader())
+        {
+            if (!version.Read())
+                return; // Allowed only for schemas 1–8 by query-shape admission.
+            if (version.GetInt64(0) != 0)
+                throw new InvalidDataException("Backup project version must be a stored column.");
+            if (!VersionAffinityPreservesIntegers(version.GetString(1)))
+                throw new InvalidDataException("Backup project version column has TEXT or REAL affinity and cannot retain integer versions.");
+        }
+        command.CommandText = "SELECT 1 FROM projects WHERE typeof(version) != 'integer' OR version < 0 OR version = $maximum LIMIT 1";
+        command.Parameters.AddWithValue("$maximum", long.MaxValue);
+        if (command.ExecuteScalar() is not null)
+            throw new InvalidDataException("Backup project version must be a nonnegative integer with room to advance.");
+        // Zero remains eligible for the existing normal-open repair, not a write here.
+    }
+
+    private static bool VersionAffinityPreservesIntegers(string declaredType)
+    {
+        // SQLite's declared-type rules are ordered. FLOATING POINT has INTEGER
+        // affinity, while a declaration containing both BLOB and REAL has BLOB affinity.
+        bool Contains(string token) => declaredType.Contains(token, StringComparison.OrdinalIgnoreCase);
+        if (Contains("INT")) return true;
+        if (Contains("CHAR") || Contains("CLOB") || Contains("TEXT")) return false;
+        if (declaredType.Length == 0 || Contains("BLOB")) return true;
+        // The remaining types have REAL affinity if matched here and NUMERIC otherwise.
+        return !Contains("REAL") && !Contains("FLOA") && !Contains("DOUB");
+    }
+
+    private static void VerifyBackupQueryShapes(SqliteConnection connection, long schema)
+    {
+        (string Table, string Columns)[] shapes =
+        [
+            ("projects", schema is >= 1 and < SchemaVersion
+                ? "id,name,contract_version,json" : "id,name,contract_version,json,version"),
+            ("jobs", "rowid,id,type,status,idempotency_key,retries,json"),
+            ("users", "id,name,role,key_hash,created_at,disabled"),
+            ("auth_audit", "id,at,user_id,user_name,role,action,method,path,status"),
+            ("project_members", "project_id,user_id,added_at"),
+            ("runs", "id,kind,name,created_at,created_by,dataset_digest,config_json,metrics_json,history_json,artifacts_json,notes"),
+            ("presence", "surface_id,editor_id,updated_at"),
+            ("invites", "id,token_hash,project_id,role,created_by,created_at,expires_at,used_at,used_by"),
+            ("edit_sessions", "id,user_id,user_name,node_id,surface_id,created_at,last_seen_at,expires_at,revoked_at"),
+        ];
+        foreach (var shape in shapes)
+        {
+            using var table = connection.CreateCommand();
+            table.CommandText = "SELECT type FROM sqlite_master WHERE name=$name COLLATE NOCASE";
+            table.Parameters.AddWithValue("$name", shape.Table);
+            var type = table.ExecuteScalar() as string;
+            if (type is null && schema < SchemaVersion && shape.Table != "projects") continue;
+            if (type != "table")
+                throw new InvalidDataException("Backup table is missing or has an unsupported query shape.");
+
+            // Stock stores do not have triggers on application tables. Even a
+            // trigger that prepares successfully can change a later normal write.
+            table.CommandText = "SELECT 1 FROM sqlite_master WHERE type='trigger' AND tbl_name=$name COLLATE NOCASE LIMIT 1";
+            if (table.ExecuteScalar() is not null)
+                throw new InvalidDataException($"Backup application table '{shape.Table}' has a persisted trigger.");
+
+            table.Parameters.Clear();
+            table.CommandText = $"SELECT {shape.Columns} FROM {shape.Table} LIMIT 0";
+            try { using var columns = table.ExecuteReader(); }
+            catch (SqliteException error)
+            { throw new InvalidDataException("Backup table has an unsupported query shape.", error); }
+
+            if (shape.Table != "projects")
+            {
+                // Prepare a write over stock writable columns, including fields
+                // populated by a later update. Do not touch the database.
+                var writable = shape.Columns.Split(',').Where(column => column != "rowid"
+                    && (shape.Table != "auth_audit" || column != "id")).ToArray();
+                var nulls = string.Join(',', Enumerable.Repeat("NULL", writable.Length));
+                table.CommandText = $"EXPLAIN INSERT INTO {shape.Table} ({string.Join(',', writable)}) VALUES ({nulls})";
+                try { using var plan = table.ExecuteReader(); }
+                catch (SqliteException error)
+                { throw new InvalidDataException($"Backup table '{shape.Table}' lacks writable application columns.", error); }
+            }
+
+            // Read projections cannot tell whether normal upserts will compile.
+            // EXPLAIN prepares the real conflict target without performing an INSERT.
+            string[] conflictKeys = shape.Table switch
+            {
+                "projects" or "runs" => ["id"],
+                "jobs" => ["id", "idempotency_key"],
+                "project_members" => ["project_id,user_id"],
+                "presence" => ["surface_id,editor_id"],
+                _ => [],
+            };
+            foreach (var key in conflictKeys)
+            {
+                var values = key.Contains(',') ? "NULL,NULL" : "NULL";
+                table.CommandText = $"EXPLAIN INSERT INTO {shape.Table} ({key}) VALUES ({values}) ON CONFLICT ({key}) DO NOTHING";
+                try { using var plan = table.ExecuteReader(); }
+                catch (SqliteException error)
+                { throw new InvalidDataException($"Backup table '{shape.Table}' lacks a usable conflict target ({key}).", error); }
+            }
         }
     }
 

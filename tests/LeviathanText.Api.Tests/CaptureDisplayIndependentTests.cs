@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
+using LeviathanText.Contracts.Serialization;
 using LeviathanText.Formats;
 using LeviathanText.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -61,6 +62,50 @@ public sealed class CaptureDisplayIndependentTests
         Assert.Equal(SKEncodedOrigin.TopLeft, outputCodec.EncodedOrigin);
         Assert.Equal(before, NativeJson.Save(fixture.Load(project.Id)));
     }
+
+    [Theory]
+    [InlineData("single-frame-gif.jpg", "47494638396102000100800000000000ffffff2c0000000002000100000202440a003b")]
+    [InlineData("two-directory-tiff.png", "49492a000800000009000001030001000000020000000101030001000000010000000201030001000000080000000301030001000000010000000601030001000000010000001101040001000000ec0000001501030001000000010000001601040001000000010000001701040001000000020000007a00000009000001030001000000020000000101030001000000010000000201030001000000080000000301030001000000010000000601030001000000010000001101040001000000ee0000001501030001000000010000001601040001000000010000001701040001000000020000000000000020e0e020")]
+    public async Task Valid_unsupported_local_formats_are_refused_by_both_display_routes(string name, string hex)
+    {
+        using var fixture = new Fixture();
+        var path = Path.Combine(fixture.Directory, name);
+        var source = Convert.FromHexString(hex);
+        File.WriteAllBytes(path, source);
+        var project = fixture.Seed(path, width: 2, height: 1);
+        var before = fixture.Load(project.Id);
+        var native = NativeJson.Save(before);
+        var inventory = PreviewFileInventory(fixture.Directory);
+
+        foreach (var suffix in new[] { "", "/image" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, fixture.Url(project) + suffix);
+            if (suffix.Length != 0)
+                Assert.True(request.Headers.TryAddWithoutValidation("If-Match", "\"" + new string('0', 64) + "\""));
+            using var response = await fixture.Client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Null(response.Headers.ETag);
+            var body = await response.Content.ReadAsStringAsync();
+            var error = ContractJson.FromJson<LeviathanError>(body);
+            Assert.Equal(ErrorCode.StageContractViolation, error.Code);
+            Assert.Contains("Capture display supports PNG/JPEG only.", body);
+            using var payload = JsonDocument.Parse(body);
+            Assert.False(payload.RootElement.TryGetProperty("derivativeId", out _));
+
+            var after = fixture.Load(project.Id);
+            Assert.Equal(before.Version, after.Version);
+            Assert.Equal(native, NativeJson.Save(after));
+            Assert.Equal(source, File.ReadAllBytes(path));
+            Assert.Equal(inventory, PreviewFileInventory(fixture.Directory));
+        }
+    }
+
+    private static string[] PreviewFileInventory(string directory)
+        => System.IO.Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(directory, path))
+            .Where(path => path is not ("store.db" or "store.db-wal" or "store.db-shm" or "store.db-journal"))
+            .OrderBy(path => path, StringComparer.Ordinal).ToArray();
 
     [Fact]
     public async Task Same_pixels_with_changed_source_bytes_invalidate_the_descriptor()
@@ -232,7 +277,7 @@ public sealed class CaptureDisplayIndependentTests
             output.Write(jpeg.AsSpan(2));
             return path;
         }
-        public NativeProject Seed(string path, bool unavailable=false)
+        public NativeProject Seed(string path, bool unavailable=false, int width=37, int height=23)
         {
             var cap = new EntityId(EntityKind.Capture,"raw-display");
             var project = new NativeProject
@@ -243,7 +288,7 @@ public sealed class CaptureDisplayIndependentTests
                     {
                         Id=new(EntityKind.Surface,"display-surface"), Kind="page", Captures=[new NativeCapture
                         {
-                            Id=cap,ImageLocation=path,WidthPx=37,HeightPx=23,
+                            Id=cap,ImageLocation=path,WidthPx=width,HeightPx=height,
                             Frame=new CoordinateFrame {ImageRef=cap,ImageChecksum=new Checksum {Algorithm=unavailable?"unavailable":"sha256",Digest=unavailable?"generated":Hash(File.ReadAllBytes(path))}},
                         }],Regions=[],Lines=[],Revisions=[],
                     }],

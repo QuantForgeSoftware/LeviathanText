@@ -26,8 +26,8 @@ describe('TEST workspace controlled transport', () => {
     expect(line).toHaveBeenCalledOnceWith('generated-line'); expect(received).toBe(error);
   });
   it('preserves pure URL helper values synchronously', () => {
-    const api = controlledWorkspaceApi({ lineCropUrl: (id: string) => '/generated/' + id } as unknown as ApiClient,
+    const api = controlledWorkspaceApi({ jobEventsUrl: (id: string) => '/generated/' + id } as unknown as ApiClient,
       { credential: 'generated', current: () => false });
-    expect(api.lineCropUrl('line')).toBe('/generated/line');
+    expect(api.jobEventsUrl('line')).toBe('/generated/line');
   });
 });
