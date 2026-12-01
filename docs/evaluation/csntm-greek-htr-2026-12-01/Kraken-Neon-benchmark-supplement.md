@@ -2,6 +2,10 @@
 
 The [primary report](Greek-manuscript-recognition-for-CSNTM.pdf) reports strict character error rate (CER) for automatic workflows using unmarked scans. The replays below measure how page selection and edition conventions affect those readings. Each replay uses the saved OCR and the same reference strings and character denominators.
 
+## Sensitivity to individual folios
+
+I recomputed the paired full-page CER after dropping each folio in turn. On Basel, the hybrid still led LeviathanText layout with Neon by **1.95–5.53 percentage points** and eScriptorium with Kraken by **3.36–4.07 points**. On Bezae, the hybrid still trailed LeviathanText layout with Neon by **4.63–7.28 points** and led eScriptorium with Kraken by **31.90–35.66 points**. Every comparison reused the remaining pages’ original denominators. The ranking held on all of these subsets of the same adjacent folios. [Per-folio scores and replay script](Kraken-Neon-hybrid-evidence.zip)
+
 ## Page geometry
 
 | Witness | Workflow | Original full page | Page or body region | Region plus second rule |
@@ -121,6 +125,19 @@ A separate recovery rule chose the larger detector when it produced up to 35% mo
 | 275r–276v | 94 (118) | 104 (104) | 119 (120) | 113 (114) | 152 (199) |
 
 Recovery matched nine more body lines than the 256-pixel model on 275r–276v. The 384-pixel detector matched six more than recovery. Kraken covered every reference line on both groups and produced additional regions that can include rubrics or marginalia. These counts measure layout coverage. Recognition CER would require a separate run on the resulting crops. [Source manifests, replay code and boxes](Kraken-Neon-hybrid-evidence.zip)
+
+## Training Kraken on earlier Basel pages
+
+Kraken 7.2’s GreekHTR NFD recognizer was fine-tuned for two CPU epochs on 304 Basel reference lines from folios 267r–270v. The validation split was folios 271r–272v. The checkpoint was frozen before recognition on four later folios, 275r–276v. Both direct recognizers used the same label-free line geometry. The automatic comparison used identical, unfiltered BLLA detections in the order returned by eScriptorium. [GreekHTR model and terms](https://zenodo.org/records/15837901) · [Welsby’s Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+| Test on Basel 275r–276v | Reference characters | Pinned Kraken | Fine-tuned Kraken | Pinned eScriptorium + Kraken |
+| --- | ---: | ---: | ---: | ---: |
+| Supplied lines, strict | 5,796 | 41.20% | **7.90%** | — |
+| Full page, strict | 5,944 | 39.96% | **10.45%** | 39.94% |
+| Supplied lines, Welsby style | 5,796 | 17.44% | **7.87%** | — |
+| Full page, Welsby style | 5,944 | 14.25% | **9.83%** | 14.23% |
+
+The fine-tuned recognizer improved strict edit distance on all 152 supplied lines. On full pages the unmodified direct recognizer matched eScriptorium’s base output exactly on 198 of 199 detected rows. The two CPU epochs took 418 seconds on the test Mac. The experiment used no hosted model calls. These scores show the effect of adapting to one manuscript and its editorial conventions. The archive includes the training protocol, model digest and per-folio counts. The weights remain local with the source material. [Adaptation receipts and replay code](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
