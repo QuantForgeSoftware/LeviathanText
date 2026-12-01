@@ -6,6 +6,8 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 
 ## CSNTM manuscript recognition comparison
 
+Compare the installed LeviathanText workflow with the planned eScriptorium and Kraken workflow on both supplied line coordinates and unmarked manuscript scans. Use the existing 72 Vienna line IDs and the first complete recto and verso, score each application's uncorrected reading order, and retain the original model-only results and cloud prices. [Application results and verified evidence](completed.md#csntm-manuscript-recognition-report)
+
 Extend the frozen Vienna, Phil. gr. 130 comparison to Kraken using Annette von Stockhausen’s GreekHTR NFD model as the primary medieval Greek checkpoint and its NFC companion as a sensitivity check. Reuse the frozen 72 images and both existing predictions. Verify all strict character distances independently and prepare a shareable report and evidence package that distinguish recognition from full-page eScriptorium use.
 
 Include GPT-6.2 Astra and GPT-6.2 Sol in the same comparison. Use the original eight image groups, attachment order and user prompt. Record blind responses and token usage, then apply the published Standard API rates to the observed counts.

@@ -220,3 +220,7 @@ field, source path and computed digest before any launch. A mistyped digest
 correctly stopped the first PAGE/ALTO wrapper before it could launch anything.
 Keep that refusal distinct from a workload failure; use a fresh evidence
 directory for the separately checked invocation.
+
+### 2026-12-01 compare the applications CSNTM plans to operate
+
+A cropped-image benchmark answers how well a recognizer reads a supplied line. For a platform decision, also run each application's own image preparation, recognition and reading order on the same scans. On Vienna Phil. gr. 130, running Kraken through eScriptorium changed its ranking against the local LeviathanText configuration.
