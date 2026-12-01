@@ -67,6 +67,23 @@ Studio completed 13 of 20 folio-and-condition requests before its quota blocked 
 
 The validator rejected 11 proposed readings that could not be reproduced with spaces alone. Studio displayed 114,030 tokens across 13 accepted requests, each covering both local OCR outputs for a folio and condition. These totals describe provider usage. Actual charges and comparable wall-clock timings were unavailable.
 
+### Completed coverage with the direct Google API
+
+The seven pending conditions were completed through Google’s Gemini API using the installed LeviathanText command. It submitted each local recognizer’s own strings in batches of at most nine and applied the same space-only validation. The Studio trial had submitted both recognizers in a single prompt per folio and condition. The combined table gives full coverage of the original conditions. It combines the two request formats, whose effect was not isolated.
+
+| Witness | Condition | Local reader | Studio + direct folios | Reference characters | Raw CER | Lowercase CER | With Neon spaces |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bezae | Supplied lines | eScriptorium + Kraken | 4 + 2 | 6,126 | 74.75% | 74.70% | 74.40% |
+| Bezae | Supplied lines | LeviathanText + NOMIKOS | 4 + 2 | 6,126 | 78.03% | 77.29% | 75.68% |
+| Bezae | Full pages | eScriptorium + Kraken | 4 + 2 | 6,662 | 47.60% | 47.55% | 45.06% |
+| Bezae | Full pages | LeviathanText + NOMIKOS | 4 + 2 | 6,662 | 82.93% | 80.17% | 79.65% |
+| Basel GA 1 | Supplied lines | eScriptorium + Kraken | 3 + 1 | 5,942 | 41.15% | 41.16% | 40.27% |
+| Basel GA 1 | Supplied lines | LeviathanText + NOMIKOS | 3 + 1 | 5,942 | 34.06% | 34.00% | 32.33% |
+| Basel GA 1 | Full pages | eScriptorium + Kraken | 2 + 2 | 6,090 | 39.70% | 39.70% | 38.87% |
+| Basel GA 1 | Full pages | LeviathanText + NOMIKOS | 2 + 2 | 6,090 | 61.69% | 60.62% | 58.52% |
+
+Google reported 110,812 input, 15,446 generated and 77,572 thinking tokens across 65 calls. Standard rates give an estimated **$1.73** for the seven added pairs, covering both local recognizers. Provider call timings totaled 803.1 seconds in serial. Only the direct API batches have this usage breakdown. [Google Gemini 4 Neon pricing](https://aistudio.google.com/docs/pricing#gemini-4-neon) · [Direct and Studio scores by folio](Kraken-Neon-hybrid-evidence.zip)
+
 ## Offline word division
 
 A local segmenter used 38,628 word forms from Ancient Greek Perseus (r2.17, CC BY-NC-SA 2.5). The settings were selected on the separate Bezae 37v–40v development folios. The segmenter inserted spaces into already recognized Neon text without another hosted request. [Universal Dependencies Greek Perseus](https://universaldependencies.org/treebanks/grc_perseus/index.html)
@@ -178,6 +195,8 @@ A separate Bezae checkpoint trained on 198 supplied lines from 37v–40v and 68v
 | eScriptorium + fine-tuned Kraken | 17.14% | 25.77% |
 
 Fine-tuning reduced strict eScriptorium CER by 57.61 percentage points on supplied lines and 21.83 points on full pages. Neon led all strict configurations on the same Bezae images. The hybrid and adapted local automatic runs both retained the 329 BLLA detections, including headings and marginal content. The actual container replay took 74.69 seconds for supplied-line import and recognition and 137.05 seconds for automatic layout and recognition. The direct Kraken 7.2 replay differed by one NFC scalar on the 198 supplied lines and matched all 329 automatic rows. [Paired Bezae scores](Kraken-Neon-hybrid-evidence.zip)
+
+Replaying the same Bezae target-leaf and header-order rules on the adapted local output lowered its page CER from 25.77% to 22.22%. On the original Basel pages, retaining the body column lowered adapted eScriptorium CER from 10.84% to 6.93%, or 5.75% after the red-ink exclusion. In Welsby style the two Basel rules yielded 5.42% for adapted eScriptorium and 3.56% for the hybrid. All rows and edits from the unfiltered comparison remain in the main table. [Region and formatting replay receipts](Kraken-Neon-hybrid-evidence.zip)
 
 ### Unseen manuscript recognition
 
