@@ -2,6 +2,17 @@
 
 The [primary report](Greek-manuscript-recognition-for-CSNTM.pdf) reports strict character error rate (CER) for automatic workflows using unmarked scans. The replays below measure how page selection and edition conventions affect the saved OCR. Separate experiments test layout on new scans and recognition with a locally trained Kraken checkpoint. Each table identifies the pages and scoring policy.
 
+## Complete Google API development replay
+
+The direct Google API rerun used the same numbered sheet format, prompt, Neon settings and validator for both layouts on Bezae 37v–40v. It waited until the primary holdout was already complete. It fills the development comparison across all four folios and has no effect on the original holdout selections or outcomes.
+
+| Development layout with Neon | Detected rows | Strict edits / reference characters | Strict full-page CER | Estimated Google usage |
+| --- | ---: | ---: | ---: | ---: |
+| LeviathanText projection | 118 | 285 / 4,475 | **6.37%** | $0.28 |
+| Kraken BLLA | 175 | 557 / 4,475 | 12.45% | $0.34 |
+
+Both configurations used one completed call per folio. The validator rejected zero proposed readings. The sums of request times were 126 and 158 seconds. The independent scorer reproduced each full-page distance. [Direct replay inputs, output and receipts](Kraken-Neon-hybrid-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
+
 ## Sensitivity to individual folios
 
 I recomputed the paired full-page CER after dropping each folio in turn. On Basel, the hybrid still led LeviathanText layout with Neon by **1.95–5.53 percentage points** and eScriptorium with Kraken by **3.36–4.07 points**. On Bezae, the hybrid still trailed LeviathanText layout with Neon by **4.63–7.28 points** and led eScriptorium with Kraken by **31.90–35.66 points**. Every comparison reused the remaining pages’ original denominators. The ranking held on all of these subsets of the same adjacent folios. [Per-folio scores and replay script](Kraken-Neon-hybrid-evidence.zip)
@@ -112,6 +123,21 @@ A follow-up added word frequencies and adjacent-word statistics from six books i
 
 The offline pass increased CER on all eight local-reader conditions compared with their lowercase outputs. This experiment is scoped to saved Neon readings. The archive includes the source hashes and results from a chapter-level parsing trial and the verified verse-level trial, which produced the same Neon test scores. [Offline replay scripts and controls](Kraken-Neon-hybrid-evidence.zip)
 
+### Supervised offline word division from disjoint folios
+
+A local character-context classifier was fitted separately for Bezae and Basel using the same disjoint partitions as the manuscript-specific Kraken trials. Calibration reconstructed spaces on separate, clean edition lines. The calibration folios had no saved Neon OCR, so that stage did not model recognition substitutions.
+
+| Witness and input | Lowercase only | Supervised offline | Saved Neon word division |
+| --- | ---: | ---: | ---: |
+| Bezae supplied lines | 19.54% | 11.39% | 4.00% |
+| Bezae, LeviathanText layout | 22.50% | 14.80% | 8.18% |
+| Bezae, Kraken layout | 28.46% | 20.64% | 14.12% |
+| Basel supplied lines | 40.74% | 34.47% | 30.61% |
+| Basel, LeviathanText layout | 48.18% | 43.09% | 39.87% |
+| Basel, Kraken layout | 44.94% | 39.11% | 36.03% |
+
+The classifier improved the aggregate over lowercase alone in all six cases without a hosted call. Three Basel folio results worsened. Saved Neon word division had lower CER on all 30 folio-and-input comparisons. The audit verified 3,786 inserted spaces across 1,197 input rows, with exact source text and geometry preserved. [Frozen protocol, audit and replay code](Kraken-Neon-hybrid-evidence.zip)
+
 ## Transfer to eight fresh pages
 
 The geometry rules were frozen before scoring four new Bezae pages and four new Basel pages. This transfer check used local eScriptorium and Kraken output. Bezae rule 1 frames the target verso and rule 2 puts top-band detections first. Basel rule 1 selects the body column and rule 2 filters red rubric detections.
@@ -201,6 +227,18 @@ Replaying the same Bezae target-leaf and header-order rules on the adapted local
 ### Unseen manuscript recognition
 
 The Basel checkpoint evaluated on 267r–268v was also replayed on GA 1582 without any further fitting. On the 80 supplied body lines its strict CER was **4.40%**, compared with **32.29%** for the pinned recognizer. Applying Welsby’s conventions to both lowered these to **4.22%** and **5.98%**. On the 89 automatic Kraken rows, strict CER was **8.70%** adapted and **29.49%** pinned. With the common Welsby profile the adapted and pinned full-page scores were **8.42%** and **8.31%**. The style control shows how much of the transfer gain the edition conventions explain on this different manuscript. [Frozen transfer, source geometry and scores](Kraken-Neon-hybrid-evidence.zip)
+
+## Local NOMIKOS adaptation on the original Basel pages
+
+A separate 54-second CPU pilot adapted the published NOMIKOS Calamari checkpoint on 304 labeled lines from Basel 273r–276v. Validation used 152 lines from 269r–270v. On 267r–268v the same frozen weights were evaluated with three geometry inputs. Each paired base and adapted result used the same boxes or polygons and order. [Pinned NOMIKOS source](https://huggingface.co/nomikos-project/greek-htr-calamari/tree/f281965c2828df55f1b59cea70485cbec345bf86)
+
+| Basel 267r–268v input | Pinned NOMIKOS, strict | Adapted NOMIKOS, strict | Adapted NOMIKOS, Welsby style |
+| --- | ---: | ---: | ---: |
+| 152 supplied lines | 34.06% | **7.27%** | 7.17% |
+| Full pages, 126 LeviathanText projection rows | 61.69% | 42.81% | 42.50% |
+| Full pages, 192 Kraken BLLA rows | 40.15% | **13.37%** | 13.10% |
+
+The same adapted recognizer scored 29.44 percentage points lower on the saved Kraken BLLA layout than on LeviathanText projection. On the exact same BLLA detections, adapted Kraken scored 10.84% strict and the Neon hybrid scored 36.03%. With the common Welsby profile, those workflows scored 10.51% and 9.47%, respectively. The adapted NOMIKOS model exported to ONNX and reproduced all 278 tested supplied and projected readings in an isolated copy of the app’s recognizer. Its 267-symbol codec requires different artifact pins from the released 259-symbol model. The experimental weights are local. [NOMIKOS receipts and replay source](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
