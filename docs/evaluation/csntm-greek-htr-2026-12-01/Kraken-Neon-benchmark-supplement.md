@@ -175,9 +175,9 @@ A separate Bezae checkpoint trained on 198 supplied lines from 37v–40v and 68v
 | LeviathanText layout + Neon edition draft | **4.00%** | **8.18%** |
 | Kraken BLLA + Neon edition draft | — | 14.12% |
 | eScriptorium + pinned Kraken | 74.75% | 47.60% |
-| Kraken BLLA + fine-tuned Kraken | 17.12% | 25.77% |
+| eScriptorium + fine-tuned Kraken | 17.14% | 25.77% |
 
-Fine-tuning reduced local strict CER by 57.62 percentage points on supplied lines and 21.83 points on full pages. Neon led all strict configurations on the same Bezae images. The hybrid and adapted local automatic runs both retained the 329 BLLA detections, including headings and marginal content. [Paired Bezae scores](Kraken-Neon-hybrid-evidence.zip)
+Fine-tuning reduced strict eScriptorium CER by 57.61 percentage points on supplied lines and 21.83 points on full pages. Neon led all strict configurations on the same Bezae images. The hybrid and adapted local automatic runs both retained the 329 BLLA detections, including headings and marginal content. The actual container replay took 74.69 seconds for supplied-line import and recognition and 137.05 seconds for automatic layout and recognition. The direct Kraken 7.2 replay differed by one NFC scalar on the 198 supplied lines and matched all 329 automatic rows. [Paired Bezae scores](Kraken-Neon-hybrid-evidence.zip)
 
 ### Unseen manuscript recognition
 
