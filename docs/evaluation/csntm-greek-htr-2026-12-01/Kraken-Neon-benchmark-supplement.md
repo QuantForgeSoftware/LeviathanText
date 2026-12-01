@@ -38,6 +38,8 @@ A separate offline replay ranked compact-sheet rows by disagreement with pinned 
 
 I recomputed the paired full-page CER after dropping each folio in turn. On Basel, the hybrid still led LeviathanText layout with Neon by **1.95–5.53 percentage points** and eScriptorium with Kraken by **3.36–4.07 points**. On Bezae, the hybrid still trailed LeviathanText layout with Neon by **4.63–7.28 points** and led eScriptorium with Kraken by **31.90–35.66 points**. Every comparison reused the remaining pages’ original denominators. The ranking held on all of these subsets of the same adjacent folios. [Per-folio scores and replay script](Kraken-Neon-hybrid-evidence.zip)
 
+An exact paired resampling of whole folios gives a fuller view of page dependence. On Basel, the hybrid beat projection + Neon in **240 of 256** draws. The central 95% of sampled differences ran from 8.36 points in favor of the hybrid to 1.06 points in favor of projection. On Bezae, the hybrid beat projection in **one of 46,656** draws, which repeated 62v six times. It beat pinned eScriptorium in every draw for both manuscripts. These distributions describe the ten evaluated pages. Adjacent folios share a hand and capture conditions, and grouping nearby folios leaves two Basel and three Bezae units. [Exact distributions, adjacent-block calculation and replay](Kraken-Neon-hybrid-evidence.zip)
+
 ## Reading accuracy on assigned body rows
 
 This diagnostic pairs each automatically detected row to at most one reviewed body line using only geometry. The scorer counts every unassigned body reference character as a deletion and omits unassigned automatic predictions. It uses the supplied-line reference scope and answers a different question from strict full-page CER. In particular, a single crop can contain text from more than one reference line.
@@ -360,6 +362,17 @@ An offline check ranked the original supplied lines by disagreement between the 
 | Common edition conventions | 165 of 409 | 40.34% | 21.12% |
 
 With the edition conventions applied, only five lines met the predefined high-error threshold of 20% CER. The disagreement queue included three. These are edit counts on archived readings. The masked review packets support timing and critical-error measurement when staff perform a review. [Frozen queue, counts and independent verifier](Kraken-Neon-hybrid-evidence.zip)
+
+### Local corroboration of alternate letters
+
+A retrospective check proposed a single base-letter substitution only where adapted Kraken and adapted NOMIKOS agreed against Neon at a uniquely aligned position, with two matching letters on both sides. The rule kept case, punctuation and spacing. It used only the three OCR outputs and applied to supplied geometry and full pages on the identical BLLA detections.
+
+| Manuscript | Supplied strict CER, original → alternate | Full-page strict CER, original → alternate | Full-page strict outcomes |
+| --- | ---: | ---: | ---: |
+| Bezae | 4.00% → **3.59%** | 14.12% → 14.05% | 1 improved, 4 worsened, 1 unchanged |
+| Basel | 30.61% → 30.34% | 36.03% → 35.75% | 4 improved |
+
+The Basel Welsby-style score stayed at 3.90% on supplied lines and 9.47% on full pages. Bezae’s supplied-line sigma-style score moved from 2.89% to 2.92%. These are small aggregate changes, with introduced errors on Bezae. The alternate letters are suitable for review alongside the original reading. [Fixed rule and per-folio counts](Kraken-Neon-hybrid-evidence.zip)
 
 
 ## Direct Google usage for the follow-up experiments
