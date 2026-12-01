@@ -1,6 +1,6 @@
 # CSNTM benchmark supplement
 
-The [primary report](Greek-manuscript-recognition-for-CSNTM.pdf) reports strict character error rate (CER) for automatic workflows using unmarked scans. The replays below measure how page selection and edition conventions affect those readings. Each replay uses the saved OCR and the same reference strings and character denominators.
+The [primary report](Greek-manuscript-recognition-for-CSNTM.pdf) reports strict character error rate (CER) for automatic workflows using unmarked scans. The replays below measure how page selection and edition conventions affect the saved OCR. Separate experiments test layout on new scans and recognition with a locally trained Kraken checkpoint. Each table identifies the pages and scoring policy.
 
 ## Sensitivity to individual folios
 
@@ -126,9 +126,23 @@ A separate recovery rule chose the larger detector when it produced up to 35% mo
 
 Recovery matched nine more body lines than the 256-pixel model on 275r–276v. The 384-pixel detector matched six more than recovery. Kraken covered every reference line on both groups and produced additional regions that can include rubrics or marginalia. These counts measure layout coverage. Recognition CER would require a separate run on the resulting crops. [Source manifests, replay code and boxes](Kraken-Neon-hybrid-evidence.zip)
 
+### Transfer to a different manuscript
+
+The same frozen models and gap rule were tested on four sides of GA 1582 (Vatopedi 949), 226r–227v, a different minuscule hand photographed on monochrome microfilm. The four single-side images were cropped from archival spreads while retaining margins and the native pixel grid. Basel was the only source of training labels for these learned detectors. The external protocol fixed each method before the four pages were prepared. [Library of Congress microfilm](https://www.loc.gov/item/00271052406-ma/) · [Welsby’s Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+| Detector on GA 1582 | Matched body lines | All detections |
+| --- | ---: | ---: |
+| Projection | 74 of 80 | 82 |
+| 256-pixel learned model | 16 of 80 | 57 |
+| 384-pixel learned model | 79 of 80 | 82 |
+| Gap recovery | 47 of 80 | 67 |
+| Kraken BLLA | 80 of 80 | 89 |
+
+The larger row model matched five more body lines than projection with the same total detections. Kraken found all the body lines and returned seven additional regions compared with the larger model. The low-resolution model and the Basel-selected combination lost many body rows in this transfer. These counts concern geometry on a new witness and capture type. [Frozen protocol and geometry scores](Kraken-Neon-hybrid-evidence.zip)
+
 ## Training Kraken on earlier Basel pages
 
-Kraken 7.2’s GreekHTR NFD recognizer was fine-tuned for two CPU epochs on 304 Basel reference lines from folios 267r–270v. The validation split was folios 271r–272v. The checkpoint was frozen before recognition on four later folios, 275r–276v. Both direct recognizers used the same label-free line geometry. The automatic comparison used identical, unfiltered BLLA detections in the order returned by eScriptorium. [GreekHTR model and terms](https://zenodo.org/records/15837901) · [Welsby’s Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+The direct Kraken 7.2 pilot fine-tuned the GreekHTR NFD recognizer for two CPU epochs on 304 Basel reference lines from folios 267r–270v. The validation split was folios 271r–272v. The checkpoint was frozen before recognition on four later folios, 275r–276v. Both direct recognizers used the same label-free line geometry. The automatic comparison used identical, unfiltered BLLA detections in the order returned by eScriptorium with Kraken 7.1.1. This comparison uses later folios from the same manuscript. The primary Neon trial used 267r–268v. [GreekHTR model and terms](https://zenodo.org/records/15837901) · [Welsby’s Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
 
 | Test on Basel 275r–276v | Reference characters | Pinned Kraken | Fine-tuned Kraken | Pinned eScriptorium + Kraken |
 | --- | ---: | ---: | ---: | ---: |
@@ -138,6 +152,36 @@ Kraken 7.2’s GreekHTR NFD recognizer was fine-tuned for two CPU epochs on 304 
 | Full page, Welsby style | 5,944 | 14.25% | **9.83%** | 14.23% |
 
 The fine-tuned recognizer improved strict edit distance on all 152 supplied lines. On full pages the unmodified direct recognizer matched eScriptorium’s base output exactly on 198 of 199 detected rows. The two CPU epochs took 418 seconds on the test Mac. The experiment used no hosted model calls. These scores show the effect of adapting to one manuscript and its editorial conventions. The archive includes the training protocol, model digest and per-folio counts. The weights remain local with the source material. [Adaptation receipts and replay code](Kraken-Neon-hybrid-evidence.zip)
+
+### Direct comparison on the original Basel test pages
+
+A second checkpoint used only 273r–276v for training and 269r–270v for validation. Neither stage read the four original evaluation scans, 267r–268v, or their labels. The two CPU epochs took 392 seconds on the Mac. The selected checkpoint processed the 152 supplied lines in 11.08 seconds and the saved 192 automatic BLLA crops in 8.69 seconds. These are direct recognition timings after layout. [Frozen training and inference receipts](Kraken-Neon-hybrid-evidence.zip)
+
+| Workflow on Basel 267r–268v | Supplied lines, strict | Full page, strict | Supplied lines, Welsby style | Full page, Welsby style |
+| --- | ---: | ---: | ---: | ---: |
+| LeviathanText layout + Neon edition draft | 30.61% | 39.87% | **3.90%** | 16.08% |
+| Kraken BLLA + Neon edition draft | — | 36.03% | — | **9.47%** |
+| eScriptorium + pinned Kraken | 41.15% | 39.70% | 18.04% | 15.19% |
+| eScriptorium + fine-tuned Kraken | **5.54%** | **10.84%** | 5.52% | 10.51% |
+
+On full pages, the fine-tuned local recognizer used the exact same BLLA detections and unfiltered row order as the hybrid. It led the strict comparison by 25.19 percentage points. After applying the same Welsby profile to both workflows, the hybrid led by 1.04 points. The fine-tuned system used 304 manually labeled lines from the same manuscript and 152 validation lines. The Neon system used no manuscript-specific fine-tuning. Running the checkpoint in the pinned eScriptorium application matched all 344 adapted reading rows after NFC normalization. Its summed times were 44.91 seconds for supplied-line import and recognition and 85.41 seconds for automatic layout and recognition. [Paired same-page scores and application replay](Kraken-Neon-hybrid-evidence.zip)
+
+### Direct comparison on the original Bezae test pages
+
+A separate Bezae checkpoint trained on 198 supplied lines from 37v–40v and 68v–69v. It used 66 validation lines from 70v–71v. The two CPU epochs took 288 seconds. The six original evaluation folios, 60v–65v, entered inference and scoring only after the checkpoint was frozen. [Training split and per-folio data](Kraken-Neon-hybrid-evidence.zip)
+
+| Workflow on Bezae 60v–65v | Supplied lines, strict | Full page, strict |
+| --- | ---: | ---: |
+| LeviathanText layout + Neon edition draft | **4.00%** | **8.18%** |
+| Kraken BLLA + Neon edition draft | — | 14.12% |
+| eScriptorium + pinned Kraken | 74.75% | 47.60% |
+| Kraken BLLA + fine-tuned Kraken | 17.12% | 25.77% |
+
+Fine-tuning reduced local strict CER by 57.62 percentage points on supplied lines and 21.83 points on full pages. Neon led all strict configurations on the same Bezae images. The hybrid and adapted local automatic runs both retained the 329 BLLA detections, including headings and marginal content. [Paired Bezae scores](Kraken-Neon-hybrid-evidence.zip)
+
+### Unseen manuscript recognition
+
+The Basel checkpoint evaluated on 267r–268v was also replayed on GA 1582 without any further fitting. On the 80 supplied body lines its strict CER was **4.40%**, compared with **32.29%** for the pinned recognizer. Applying Welsby’s conventions to both lowered these to **4.22%** and **5.98%**. On the 89 automatic Kraken rows, strict CER was **8.70%** adapted and **29.49%** pinned. With the common Welsby profile the adapted and pinned full-page scores were **8.42%** and **8.31%**. The style control shows how much of the transfer gain the edition conventions explain on this different manuscript. [Frozen transfer, source geometry and scores](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
