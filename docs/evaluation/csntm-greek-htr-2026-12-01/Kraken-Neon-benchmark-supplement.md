@@ -1,0 +1,118 @@
+# CSNTM benchmark supplement
+
+The [primary report](Greek-manuscript-recognition-for-CSNTM.pdf) reports strict character error rate (CER) for automatic workflows using unmarked scans. The replays below measure how page selection and edition conventions affect those readings. Each replay uses the saved OCR and the same reference strings and character denominators.
+
+## Page geometry
+
+| Witness | Workflow | Original full page | Page or body region | Region plus second rule |
+| --- | --- | ---: | ---: | ---: |
+| Bezae | Kraken layout + Neon edition draft | 14.12% | 10.15% | 9.20% |
+| Bezae | eScriptorium + Kraken | 47.60% | 43.89% | 43.23% |
+| Basel GA 1 | Kraken layout + Neon edition draft | 36.03% | 31.41% | 29.89% |
+| Basel GA 1 | eScriptorium + Kraken | 39.70% | 34.17% | 32.64% |
+
+On Bezae folios 60v–65v, the first rule removes detections that start at or beyond 95% of the image width, where the facing Latin page can appear. The second moves detections in the top 12% ahead of the other rows. The two rules retained all previously matched Greek body detections. On six pages with 6,662 reference characters, the hybrid dropped from 941 to 613 edits. The earlier LeviathanText projection and Neon draft still had the lowest strict page CER, **8.18%**. The Bezae page rules were selected on separate development folios before verifying their effect on the holdout. [Primary hybrid evidence](Kraken-Neon-hybrid-evidence.zip)
+
+On Basel folios 267r–268v, the first rule selects the continuous biblical body column. The second removes red-ink rubric detections from that column. Welsby’s reference covers the biblical body, so these rules can lower error by excluding material beyond the edition’s scope. On four pages with 6,090 reference characters, the hybrid dropped from 2,194 to 1,913 edits with the body rule and to 1,820 after rubric filtering. The Basel rules were developed after inspecting these pages. An independent Basel set is needed to test their transfer. [Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+## Basel edition formatting
+
+Welsby’s transcription policy represents all sigmas as σ and omits the manuscript’s accents, breathings and punctuation. The formatter applies those rules to the saved predictions and preserves other marks, including overlines, diaereses and iota subscripts. The supplied-line denominator is 5,942 characters and the full-page denominator is 6,090. [Welsby, transcription method, note 14](https://etheses.bham.ac.uk/id/eprint/3338/1/Welsby12PhD.pdf#page=14)
+
+| Workflow | Supplied lines, strict | Supplied lines, Welsby style | Full page, strict | Full page, Welsby style |
+| --- | ---: | ---: | ---: | ---: |
+| LeviathanText layout + Neon edition draft | 30.61% | 3.90% | 39.87% | 16.08% |
+| eScriptorium + Kraken | 41.15% | 18.04% | 39.70% | 15.19% |
+| LeviathanText + NOMIKOS | 34.06% | 12.42% | 61.69% | 52.53% |
+| Kraken layout + Neon edition draft | — | — | 36.03% | 9.47% |
+
+Combining the Basel body region, rubric filter and Welsby formatter gave **3.56%** for the hybrid and **8.28%** for eScriptorium with Kraken. These post-holdout exploratory results measure conformity to this published edition. [Held-out references and original predictions](Greek-NT-held-out-evidence.zip)
+
+LeviathanText provides an opt-in CLI profile for this presentation. [Welsby edition profile](../../../README.md#welsbys-edition-of-john)
+
+```bash
+leviathan image edition-draft raw.json welsby-draft.json --edition-profile welsby-john
+```
+
+## Bezae sigma formatting
+
+A separate replay converted Greek lunate sigma (ϲ or Ϲ) to standard or final sigma in Greek words. The development selection favored the narrower rule when a second candidate that also handled ASCII C tied. On the holdout, the rule improved LeviathanText’s projection-based draft. The Kraken-layout Neon draft contained ASCII c and received zero replacements under the Greek-only rule. [Unicode Greek and Coptic chart](https://www.unicode.org/Public/UCD/latest/charts/nameslist/0370/)
+
+| Workflow | Full page, strict | Full page, Greek lunate-sigma style |
+| --- | ---: | ---: |
+| LeviathanText layout + Neon edition draft | 8.18% | 7.02% |
+| Kraken layout + Neon edition draft | 14.12% | 14.12% |
+| eScriptorium + Kraken | 47.60% | 47.60% |
+
+## Neon word division on local OCR
+
+Gemini 4 Neon received both local systems’ saved text for each folio and condition in Google AI Studio. LeviathanText accepted proposed spaces when reversing the insertions recovered the source exactly. The same OCR boxes and emitted row order entered all three variants.
+
+| Witness | Condition | OCR source | Folios | Reference characters | Raw CER | Lowercase CER | With Neon spaces |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Bezae | Supplied lines | eScriptorium + Kraken | 4/6 | 4,174 | 73.77% | 73.72% | 73.31% |
+| Bezae | Supplied lines | LeviathanText + NOMIKOS | 4/6 | 4,174 | 76.31% | 75.63% | 73.26% |
+| Bezae | Full pages | eScriptorium + Kraken | 4/6 | 4,398 | 45.93% | 45.88% | 43.13% |
+| Bezae | Full pages | LeviathanText + NOMIKOS | 4/6 | 4,398 | 81.15% | 78.22% | 77.42% |
+| Basel GA 1 | Supplied lines | eScriptorium + Kraken | 3/4 | 4,379 | 40.49% | 40.51% | 39.71% |
+| Basel GA 1 | Supplied lines | LeviathanText + NOMIKOS | 3/4 | 4,379 | 33.36% | 33.30% | 31.49% |
+| Basel GA 1 | Full pages | eScriptorium + Kraken | 2/4 | 3,014 | 40.61% | 40.61% | 39.68% |
+| Basel GA 1 | Full pages | LeviathanText + NOMIKOS | 2/4 | 3,014 | 65.33% | 64.27% | 61.58% |
+
+Studio completed 13 of 20 folio-and-condition requests before its quota blocked the others. Each row uses the same completed folios for its raw, lowercase and Neon-assisted variants.
+
+The validator rejected 11 proposed readings that could not be reproduced with spaces alone. Studio displayed 114,030 tokens across 13 accepted requests, each covering both local OCR outputs for a folio and condition. These totals describe provider usage. Actual charges and comparable wall-clock timings were unavailable.
+
+## Offline word division
+
+A local segmenter used 38,628 word forms from Ancient Greek Perseus (r2.17, CC BY-NC-SA 2.5). The settings were selected on the separate Bezae 37v–40v development folios. The segmenter inserted spaces into already recognized Neon text without another hosted request. [Universal Dependencies Greek Perseus](https://universaldependencies.org/treebanks/grc_perseus/index.html)
+
+| Witness | Input | Reference characters | Lowercase CER | Offline word division |
+| --- | --- | ---: | ---: | ---: |
+| Bezae | Neon on supplied lines | 6,126 | 19.54% | 14.38% |
+| Bezae | Neon with LeviathanText layout | 6,662 | 22.50% | 17.95% |
+| Bezae | Neon with Kraken layout | 6,662 | 28.46% | 23.61% |
+| Basel GA 1 | Neon on supplied lines | 5,942 | 40.74% | 38.03% |
+| Basel GA 1 | Neon with LeviathanText layout | 6,090 | 48.18% | 46.29% |
+| Basel GA 1 | Neon with Kraken layout | 6,090 | 44.94% | 42.87% |
+
+A follow-up expanded the lexicon using one edition per work from seven nonbiblical authors in Perseus’s Canonical Greek Literature. It selected corpus weights and spacing rules on the same four development pages. On the original holdout, full-page offline word division then scored 15.22% with LeviathanText’s layout and 20.89% with Kraken’s layout on Bezae, and 43.99% and 40.34% respectively on Basel. This remains a retrospective research result and can be reproduced without a hosted word-division call. The pinned source manifests and noncommercial terms for the original treebank are included in the archive. [Canonical Greek Literature](https://github.com/PerseusDL/canonical-greekLit) · [Hybrid evidence](Kraken-Neon-hybrid-evidence.zip)
+
+## Transfer to eight fresh pages
+
+The geometry rules were frozen before scoring four new Bezae pages and four new Basel pages. This transfer check used local eScriptorium and Kraken output. Bezae rule 1 frames the target verso and rule 2 puts top-band detections first. Basel rule 1 selects the body column and rule 2 filters red rubric detections.
+
+| Fresh pages | Reference characters | Original full page | Geometry rule 1 | Geometry rules 1 and 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Bezae 68v–71v | 4,377 | 50.35% | 48.18% | 47.59% |
+| Basel 269r–270v | 5,985 | 39.88% | 37.21% | 35.09% |
+| Basel 269r–270v, Welsby style | 5,985 | 13.68% | 11.28% | 9.37% |
+
+The Bezae rules retained all 124 matched body detections. The Basel rules retained 149 of 152. On 270v, body grouping lost two biblical detections and the red filter removed one crop containing both black text and red writing. The red signal can flag mixed crops for visual review. Automatic color exclusion remains an exploratory analysis. [Bezae scholarly edition](https://epapers.bham.ac.uk/id/eprint/2167/) · [Family 1 scholarly edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+## Paired readings
+
+These examples use the original supplied-line trial, in which each system had the reviewed line location. The Bezae example is the first line fixed for inspection. The Basel example has the largest remaining strict edit count after Neon word division. Text is quoted exactly from the benchmark archive.
+
+### Codex Bezae, folio 60v line 1 (P60vC1L1-05)
+
+| Field | Edition reference | Neon raw | Neon lowercase | Neon lowercase with validated word division |
+| --- | --- | --- | --- | --- |
+| Text | `ουκ εισιν γαρ δυο η τρεις συνηγμενοι` | `ΟΥΓΑΡΕΙCΙΝΔΥΟΗΤΡΕΙCCΥΝΗΓΜΕΝΟΙ` | `ουγαρειcινδυοητρειccυνηγμενοι` | `ου γαρ ειcιν δυο η τρειc cυνηγμενοι` |
+| Strict edits | — | 36 | 14 | 11 |
+
+Word division reduced the edit count from 14 to 11 after lowercasing. The raw string places γαρ before εισιν, and the draft preserves that reading order. It also retains Neon’s Latin `c` from the uppercase `C` in its source.
+
+### Basel GA 1, folio 267v line 4 (P267vC1L4-01)
+
+| Field | Edition reference | Neon raw | Neon lowercase | Neon lowercase with validated word division |
+| --- | --- | --- | --- | --- |
+| Text | `λεγει αυτω ραββι συ ει ο υιοσ του θυ̅ συ βασι` | `λέγειαὐτῶ·ῥαββί·σὺεἶὁυςτοῦθυ·σὺεἶὁβασι` | `λέγειαὐτῶ·ῥαββί·σὺεἶὁυςτοῦθυ·σὺεἶὁβασι` | `λέγει αὐτῶ· ῥαββί· σὺ εἶ ὁ υς τοῦ θυ· σὺ εἶ ὁ βασι` |
+| Strict edits | — | 26 | 26 | 21 |
+
+The validated spaces reduce the count from 26 to 21. The draft retains Neon’s accents, punctuation and character readings. The Welsby formatter measures the effect of applying the published convention to those marks. [Paired supplied-line records](Greek-NT-held-out-evidence.zip)
+
+
+## Timed editorial review
+
+The evidence archive includes two masked review packets. Each reader gets all ten folios once in a different order. For each folio, the two readers receive opposite workflow assignments. The forms record time spent on layout and text correction, unresolved readings, and critical errors. The packets identify the source photos and the edition policy. The coordinator’s assignment key is kept separately. Editorial timing requires the actual reviews. [Hybrid evidence and review packets](Kraken-Neon-hybrid-evidence.zip)

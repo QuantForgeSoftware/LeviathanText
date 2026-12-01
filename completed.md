@@ -14,6 +14,12 @@ The image and PAGE OCR commands, surface model picker and queued surface and pro
 
 The native streaming adapter returned polytonic Greek for public Vienna Phil. gr. 130 line L001 through OpenCode Console. Regression tests cover crop pixels, response order across batches, incomplete responses, missing confidence and switching between Neon and a local package. The .NET suite passed 4,187 tests with 109 skipped, and the browser suite passed all 1,281 tests. [Setup instructions](README.md#gemini-4-neon-for-greek-manuscript-lines)
 
+## Edition previews and additional Greek OCR controls
+
+The Mac build adds an editor preview from the current raw revision, an optional source-preserving Neon word-division proposal, provenance JSON export and explicit acceptance into the editorial layer. Page OCR accepts opt-in target-leaf and header-band fractions. The CLI also provides a separate Welsby edition profile for John.
+
+The same full-page Basel hybrid predictions scored 9.47% after the published Welsby editorial conventions were applied. Frozen Bezae framing reduced hybrid CER from 14.12% to 9.20%, and local Kraken improved on four fresh Bezae pages without losing any matched body lines. The Basel red-ink filter removed a real body line on fresh scans, so it remains an experimental control. The text-only local-reader comparison scored 13 of 20 conditions before Studio rate-limited the remaining requests. Masked review packets are ready for two editors. [Supplement and evidence links](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
+
 ## Kraken layout with Neon on the held-out pages
 
 The hybrid used the exact Kraken BLLA polygons, baselines and emitted order on the ten held-out pages. On Bezae it scored 14.12% strict full-page CER, versus 8.18% for LeviathanText’s layout with Neon and 47.60% for eScriptorium with Kraken. On Basel it scored 36.03%, versus 39.87% and 39.70%. The Google AI Studio fallback kept the same paired raw and word-divided outputs and the unchanged scoring references. Two independent scorers agreed, and the archive replay verified 60 page distances.
