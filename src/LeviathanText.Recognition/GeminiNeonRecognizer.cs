@@ -1,0 +1,192 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.ServerSentEvents;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using LeviathanText.Contracts;
+using LeviathanText.Core.Unicode;
+using LeviathanText.Imaging;
+using SkiaSharp;
+
+namespace LeviathanText.Recognition;
+
+/// <summary>Hosted Greek line OCR on lossless, original-resolution crops using Gemini generateContent.</summary>
+public sealed class GeminiNeonRecognizer : IOcrLineModel
+{
+    private const int MaxImages = 9;
+    private const int MaxPngBytes = 12 * 1024 * 1024; // <= 16 MiB of inline base64 before the JSON envelope
+    private const int MaxResponseBytes = 1024 * 1024;
+    private const string Instructions = "Transcribe each supplied image in attachment order. Each image shows one line of handwritten Greek. Preserve case, accents, breathings, punctuation and spaces. Render abbreviations as written. Use the visible text of each line.";
+    private readonly GeminiNeonSettings _settings;
+    private readonly HttpClient _http;
+    private readonly Func<string> _credential;
+
+    public GeminiNeonRecognizer(GeminiNeonSettings settings)
+        : this(settings, new HttpClientHandler { AllowAutoRedirect = false }, settings.Credential) { }
+
+    internal GeminiNeonRecognizer(GeminiNeonSettings settings, HttpMessageHandler handler, Func<string> credential)
+    {
+        if (settings.Provider is not (GeminiNeonSettings.Google or GeminiNeonSettings.OpenCode))
+            throw new ArgumentException("Unknown Neon provider.", nameof(settings));
+        _settings = settings;
+        _credential = credential;
+        _http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(6) };
+    }
+
+    public string ModelName => GeminiNeonSettings.ModelId;
+    public string DeclaredName => ModelName;
+    public string Attribution => _settings.DisplayName;
+    public string InputContractHash { get; } = Convert.ToHexStringLower(SHA256.HashData(
+        Encoding.UTF8.GetBytes("neon-greek-lines-v1;png;low;ordered-json-array;" + Instructions)));
+    public LineCropper.CropParameters PolygonCrop { get; } = new() { WhiteOutsidePolygon = true };
+    public string TransformDescription => "original-resolution-png";
+    public string Version(string legacyFallback) => $"greek-lines-v1-{_settings.Provider}";
+    public void RequireStandardGeometry() { } // consumes ordinary line crops
+    public IOcrLineBatch StartBatch(CancellationToken cancellation = default) => new Batch(this, cancellation);
+    public void Dispose() => _http.Dispose();
+
+    private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation) : IOcrLineBatch
+    {
+        private readonly List<byte[]> _images = [];
+        private readonly List<RecognitionResult> _results = [];
+        private int _bytes;
+
+        public void Add(SKBitmap crop)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            using var image = SKImage.FromBitmap(crop);
+            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+            if (png is null || png.Size > MaxPngBytes)
+                throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "A Neon line image exceeds the inline PNG limit or could not be encoded.");
+            if (_images.Count == MaxImages || _bytes + png.Size > MaxPngBytes) Flush();
+            var data = png.ToArray();
+            _images.Add(data);
+            _bytes += data.Length;
+        }
+
+        public IReadOnlyList<RecognitionResult> Complete()
+        {
+            Flush();
+            return _results;
+        }
+
+        private void Flush()
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (_images.Count == 0) return;
+            _results.AddRange(model.ReadLinesAsync(_images, cancellation).GetAwaiter().GetResult());
+            _images.Clear();
+            _bytes = 0;
+        }
+    }
+
+    private async Task<IReadOnlyList<RecognitionResult>> ReadLinesAsync(IReadOnlyList<byte[]> images, CancellationToken cancellation)
+    {
+        var parts = new List<object>(images.Count + 1);
+        foreach (var png in images) parts.Add(new { inlineData = new { mimeType = "image/png", data = png } });
+        parts.Add(new { text = $"{Instructions} Return only a JSON array of exactly {images.Count} strings in attachment order, one transcription per image. Use an empty string for an unreadable line." });
+        using var request = new HttpRequestMessage(HttpMethod.Post, _settings.Endpoint)
+        {
+            Content = JsonContent.Create(new
+            {
+                contents = new[] { new { role = "user", parts } },
+                generationConfig = new { maxOutputTokens = 8192, thinkingConfig = new { thinkingLevel = "LOW" }, responseMimeType = "application/json",
+                    responseSchema = new { type = "ARRAY", items = new { type = "STRING" } } },
+            }),
+        };
+        var key = _credential();
+        request.Headers.Add("x-goog-api-key", key);
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            deadline.CancelAfter(_http.Timeout);
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                var hint = response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Check the host credential and model access.",
+                    HttpStatusCode.PaymentRequired => "Check the configured provider's billing balance.",
+                    HttpStatusCode.TooManyRequests => "The provider's quota or rate limit was reached.",
+                    _ => "Check the provider's service status.",
+                };
+                throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, $"Neon returned HTTP {(int)response.StatusCode}. {hint}");
+            }
+            if (response.Content.Headers.ContentLength > MaxResponseBytes) throw InvalidOutput();
+            using var body = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[8192];
+            int read;
+            while ((read = await body.ReadAsync(chunk, deadline.Token).ConfigureAwait(false)) != 0)
+            {
+                if (buffer.Length + read > MaxResponseBytes) throw InvalidOutput();
+                buffer.Write(chunk, 0, read);
+            }
+            if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase))
+                throw InvalidOutput();
+            buffer.Position = 0;
+            return Parse(buffer, images.Count, key);
+        }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "Neon timed out before returning a complete batch.");
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            throw InvalidOutput();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "Could not reach the configured Neon provider.");
+        }
+    }
+
+    private static IReadOnlyList<RecognitionResult> Parse(Stream events, int count, string key)
+    {
+        var text = new StringBuilder();
+        var stopped = false;
+        foreach (var item in SseParser.Create(events).Enumerate())
+        {
+            if (item.EventType == "error") throw InvalidOutput();
+            if (item.Data == "[DONE]") continue;
+            using var json = JsonDocument.Parse(item.Data);
+            var root = json.RootElement;
+            if (root.TryGetProperty("error", out _)
+                || root.TryGetProperty("promptFeedback", out var feedback) && feedback.TryGetProperty("blockReason", out _))
+                throw InvalidOutput();
+            if (root.TryGetProperty("modelVersion", out var version) && version.GetString() is { } reported
+                && reported != GeminiNeonSettings.ModelId && !reported.StartsWith(GeminiNeonSettings.ModelId + "-", StringComparison.Ordinal))
+                throw InvalidOutput();
+            if (!root.TryGetProperty("candidates", out var candidates)) continue;
+            if (candidates.ValueKind != JsonValueKind.Array || candidates.GetArrayLength() != 1 || stopped) throw InvalidOutput();
+            var candidate = candidates[0];
+            if (candidate.TryGetProperty("index", out var index) && index.GetInt32() != 0) throw InvalidOutput();
+            if (candidate.TryGetProperty("content", out var content) && content.TryGetProperty("parts", out var parts))
+            {
+                foreach (var part in parts.EnumerateArray())
+                    if (!(part.TryGetProperty("thought", out var thought) && thought.ValueKind == JsonValueKind.True)
+                        && part.TryGetProperty("text", out var piece))
+                        text.Append(piece.GetString());
+            }
+            if (candidate.TryGetProperty("finishReason", out var finish))
+            {
+                if (finish.GetString() != "STOP") throw InvalidOutput();
+                stopped = true;
+            }
+        }
+        if (!stopped) throw InvalidOutput();
+        var lines = JsonSerializer.Deserialize<string?[]>(text.ToString());
+        if (lines is null || lines.Length != count || lines.Any(line => line is null || line.Contains(key, StringComparison.Ordinal)))
+            throw InvalidOutput();
+        return lines.Select(line =>
+        {
+            var spans = Graphemes.Enumerate(line!).Select(g => new GraphemeConfidence(
+                g.StartScalar, g.StartScalar + ScalarText.ScalarLength(g.Text), Confidence.None)).ToArray();
+            return new RecognitionResult(line!, [], spans);
+        }).ToArray();
+    }
+
+    private static LeviathanException InvalidOutput() => GeminiNeonSettings.Error(ErrorCode.StageContractViolation,
+        "Neon did not return a complete ordered JSON array of transcriptions. The batch could not be recognized.");
+}

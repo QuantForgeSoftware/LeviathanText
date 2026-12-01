@@ -3,6 +3,7 @@ using LeviathanText.AI;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
 using LeviathanText.Training;
+using LeviathanText.Recognition;
 using LeviathanText.Core.Unicode;
 using LeviathanText.Contracts.Serialization;
 using LeviathanText.Core.Jobs;
@@ -1166,9 +1167,9 @@ static LeviathanException RegistryRejected(Exception ex, string scope) => new(ne
 api.MapGet("models", (IConfiguration configuration) =>
 {
     var root = ModelsRoot(configuration);
-    if (!Directory.Exists(root)) return Results.Ok(Array.Empty<object>());
+    var neon = GeminiNeonSettings.Read();
 
-    var packages = ModelPackageCatalog.List(root).Select(package => new
+    var packages = ModelPackageCatalog.List(root).Where(p => neon is null || p.Name != GeminiNeonSettings.ModelId).Select(package => (object)new
     {
         name = package.Name,
         attribution = package.Attribution,
@@ -1181,6 +1182,10 @@ api.MapGet("models", (IConfiguration configuration) =>
         modifiedAt = package.ModifiedAt,
         hasManifest = File.Exists(Path.Combine(package.Directory, RecognitionModelLoader.ManifestFileName)),
     }).ToList();
+    if (neon is not null)
+        packages.Add(new { name = GeminiNeonSettings.ModelId, model = GeminiNeonSettings.ModelId,
+            task = ModelTasks.Recognition, attribution = neon.DisplayName, hosted = true,
+            isDefault = neon.DefaultForRecognition, hasManifest = false });
     return Results.Ok(packages);
 });
 
@@ -1235,7 +1240,7 @@ api.MapPost("models/registry/pull", async (IConfiguration configuration, IHttpCl
     }
 });
 
-api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, ProjectService projects, IProjectStore store, ImageResolver imageResolver, string surfaceId, [FromBody] RecognizeRequest request) =>
+api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, ProjectService projects, IProjectStore store, ImageResolver imageResolver, string surfaceId, [FromBody] RecognizeRequest request, CancellationToken cancellationToken) =>
 {
     var root = ModelsRoot(configuration);
     if (string.IsNullOrWhiteSpace(request.Model) || request.Model.Contains('/') || request.Model.Contains('\\')
@@ -1248,7 +1253,8 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
         });
 
     var directory = Path.Combine(root, request.Model);
-    if (!Directory.Exists(directory))
+    var neon = request.Model == GeminiNeonSettings.ModelId ? GeminiNeonSettings.Read() : null;
+    if (neon is null && !Directory.Exists(directory))
         throw new LeviathanException(new LeviathanError
         {
             Code = ErrorCode.InputMissing,
@@ -1261,10 +1267,10 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
 
     using var tensorScope = TorchSharp.torch.NewDisposeScope();
-    using var loaded = OcrModelLoader.Load(directory);
+    using IOcrLineModel loaded = neon is null ? OcrModelLoader.Load(directory) : new GeminiNeonRecognizer(neon);
     try
     {
-        loaded.PreprocessingProfile.RequireStandardGeometry();
+        loaded.RequireStandardGeometry();
     }
     catch (InvalidOperationException ex)
     {
@@ -1281,9 +1287,9 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
         ModelDirectory = directory,
         Package = loaded,
         ModelName = loaded.DeclaredName ?? request.Model,
-        ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
+        ModelVersion = loaded.Version("package"),
         RunId = Guid.NewGuid().ToString("N")[..10],
-    });
+    }, cancellationToken);
 
     return Results.Ok(new
     {
@@ -1832,8 +1838,18 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
             statusCode: StatusCodes.Status403Forbidden);
 
     // Jobs may carry one input artifact: a surface (layout/recognition) or a project
-    // (bulk import). Recognition jobs also name the model package; the worker verifies it
-    // before loading, and no path is trusted beyond the worker host's own check.
+    // (bulk import). The recognition worker resolves the requested package or hosted model on its own host.
+    if (request.Model is not null && (request.Type is not ("recognize.surface" or "recognize.project")
+        || request.Model != GeminiNeonSettings.ModelId || !string.IsNullOrEmpty(request.ModelPackagePath)))
+        return Results.BadRequest(new { message = "Choose either the configured Neon model or a local recognition package." });
+    string? recognitionDigest = null;
+    if (request.Model is not null)
+    {
+        GeminiNeonSettings.Require();
+        recognitionDigest = OcrModelLoader.NeonJobDigest;
+    }
+    else if (!string.IsNullOrEmpty(request.ModelPackagePath))
+        recognitionDigest = "pkg:" + request.ModelPackagePath;
     IReadOnlyList<StageArtifact>? inputs = null;
     if (!string.IsNullOrEmpty(request.SurfaceId))
     {
@@ -1841,9 +1857,7 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
             new Checksum
             {
                 Algorithm = request.Type == "recognize.surface" ? "model-package" : "surface",
-                Digest = request.Type == "recognize.surface" && !string.IsNullOrEmpty(request.ModelPackagePath)
-                    ? "pkg:" + request.ModelPackagePath
-                    : "",
+                Digest = request.Type == "recognize.surface" ? recognitionDigest ?? "" : "",
             })];
     }
     else if (request.Type == "layout.project" && !string.IsNullOrEmpty(request.ProjectId))
@@ -1851,10 +1865,10 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
         inputs = [new StageArtifact(EntityId.Parse(request.ProjectId, EntityKind.Collection),
             new Checksum { Algorithm = "project", Digest = "" })];
     }
-    else if (request.Type == "recognize.project" && !string.IsNullOrEmpty(request.ProjectId) && !string.IsNullOrEmpty(request.ModelPackagePath))
+    else if (request.Type == "recognize.project" && !string.IsNullOrEmpty(request.ProjectId) && recognitionDigest is not null)
     {
         inputs = [new StageArtifact(EntityId.Parse(request.ProjectId, EntityKind.Collection),
-            new Checksum { Algorithm = "model-package", Digest = "pkg:" + request.ModelPackagePath })];
+            new Checksum { Algorithm = "model-package", Digest = recognitionDigest })];
     }
     else if (request.Type == "import.dir" && !string.IsNullOrEmpty(request.ProjectId) && !string.IsNullOrEmpty(request.SourceDirectory))
     {
@@ -1996,7 +2010,7 @@ public sealed record ImportLineTextRequest(string CsvText, TextLayer Layer = Tex
 public sealed record RecognizeRequest(string Model);
 
 public sealed record CreateJobRequest(string Type, string OwnerId, string? IdempotencyKey, string? SurfaceId = null,
-    string? ModelPackagePath = null, string? ProjectId = null, string? SourceDirectory = null, int Priority = 0);
+    string? ModelPackagePath = null, string? ProjectId = null, string? SourceDirectory = null, int Priority = 0, string? Model = null);
 public sealed record AppendRevisionRequest(TextLayer Layer, string Text, string AuthorId, string? ParentRevisionId, bool Merge = false);
 
 public sealed record CreateUserRequest(string Name, UserRole Role);

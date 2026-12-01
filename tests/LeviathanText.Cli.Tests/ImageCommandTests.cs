@@ -16,7 +16,13 @@ public sealed class ImageCommandTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "lt-cli-tests", Guid.NewGuid().ToString("N"));
 
-    public ImageCommandTests() => Directory.CreateDirectory(_root);
+    private readonly string? _originalNeonDirectory = Environment.GetEnvironmentVariable("LEVIATHAN_NEON_CONFIG_DIR");
+
+    public ImageCommandTests()
+    {
+        Directory.CreateDirectory(_root);
+        Environment.SetEnvironmentVariable("LEVIATHAN_NEON_CONFIG_DIR", PathOf("neon"));
+    }
 
     private string PathOf(string name) => Path.Combine(_root, name);
 
@@ -262,12 +268,28 @@ public sealed class ImageCommandTests : IDisposable
     }
 
     [Fact]
-    public void Ocr_without_a_package_fails_clearly()
+    public void Ocr_without_a_package_or_configured_default_fails_clearly()
     {
         var input = PathOf("ocr-missing-package.png");
         WritePageWithBars(input);
 
         Assert.NotEqual(0, Run("image", "ocr", input, PathOf("ocr.txt"), "--mode", "line"));
+    }
+
+    [Fact]
+    public void Configured_hosted_default_allows_an_explicit_local_package()
+    {
+        Assert.Equal(0, Run("models", "configure-neon", "--provider", "opencode", "--default"));
+        Assert.Equal(new GeminiNeonSettings("opencode", true), GeminiNeonSettings.Read());
+        var input = PathOf("ocr-local.png");
+        WritePageWithBars(input);
+        var package = CreatePackage();
+        var output = PathOf("local.json");
+        Assert.Equal(0, Run("image", "ocr", input, output, "--mode", "line", "--format", "json", "--package", package));
+        Assert.True(File.Exists(output));
+        Assert.NotEqual(0, Run("image", "ocr", input, output, "--mode", "line", "--model", "gemini-4-neon", "--package", package));
+        Assert.Equal(0, Run("models", "configure-neon", "--provider", "opencode"));
+        Assert.Equal(new GeminiNeonSettings("opencode", false), GeminiNeonSettings.Read());
     }
 
     private string CreatePackage()
@@ -315,6 +337,7 @@ public sealed class ImageCommandTests : IDisposable
 
     public void Dispose()
     {
+        Environment.SetEnvironmentVariable("LEVIATHAN_NEON_CONFIG_DIR", _originalNeonDirectory);
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
     }
 }

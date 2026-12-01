@@ -8,6 +8,12 @@ register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule
 Archive build: 2026-11-30 (bounded Nemotron addition at `11d22e6`; prior archive run from `f6f49ff`).
 Entries preserve their original commit references and links. 503 items.
 
+## Gemini 4 Neon manuscript recognition
+
+The image and PAGE OCR commands, surface model picker and queued surface and project jobs support `gemini-4-neon`. The recognizer sends lossless line crops at their source resolution, preserves the returned Unicode in L0, and records the provider in the model identity. Operators can keep their local OCR packages and choose a preferred recognizer per host.
+
+The native streaming adapter returned polytonic Greek for public Vienna Phil. gr. 130 line L001 through OpenCode Console. Regression tests cover crop pixels, response order across batches, incomplete responses, missing confidence and switching between Neon and a local package. The .NET suite passed 4,187 tests with 109 skipped, and the browser suite passed all 1,281 tests. [Setup instructions](README.md#gemini-4-neon-for-greek-manuscript-lines)
+
 ## CSNTM manuscript recognition report
 
 Scored the identical 72 Vienna lines with Gemini 4 Neon (43.40% strict CER), GPT-6.2 Sol (58.35%), GPT-6.2 Astra (62.57%), NOMIKOS Calamari (71.80%), Kraken GreekHTR NFD (82.64%), Grok 4.7 (83.66%) and the companion Kraken GreekHTR NFC checkpoint (86.66%). Two scorers agreed on all 504 line distances. The image replay recovered all 72 frozen PNG hashes. Cloud inference for the scored lines came to approximately $0.65 for Neon, $0.33 for Sol and $1.26 for Astra at standard API rates. The Grok gateway reported $0.298970. Neon’s estimate including the two unsuccessful attempts is $1.70. The report gives the billing assumptions and a separate full-page pilot design for CSNTM.

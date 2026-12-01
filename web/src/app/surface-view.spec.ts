@@ -1,14 +1,14 @@
 import { provideWorkspaceTestAccess, readOwnedDraft } from './workspace-testing.fixture.spec';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
-import { ApiClient } from './api-client';
+import { ApiClient, RecognitionModelInfo } from './api-client';
 import { SurfaceView } from './surface-view';
 
 describe('SurfaceView native AI save refresh', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  function setup() {
+  function setup(models: RecognitionModelInfo[] = []) {
     const acceptance = new Subject<unknown>();
     const advisory = new Subject<unknown>();
     const revisionSave = new Subject<{ revisionId: string }>();
@@ -23,7 +23,8 @@ describe('SurfaceView native AI save refresh', () => {
       touchPresence: () => of({ editor: 'fixture', editors: [] }),
       leavePresence: () => of({}), revokeSession: () => of({}), sessions: () => of([]), surfaceFragments: () => of([]),
       diplomaticExport: () => of({ text: 'αβ\nζη', lossReport: { format: 'text', contractVersion: 'fixture', entries: [] } }),
-      reviewQueue: () => of([]), models: () => of([]), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
+      reviewQueue: () => of([]), models: () => of(models), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
+      recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
       loadProjectFresh: () => of({ id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
         id: 'surf-fixture', kind: 'page', captures: [], regions: [{ id: 'reg-fixture' }],
         lines: ['ln-first', 'ln-second'].map(id => ({ id, regionId: 'reg-fixture' })),
@@ -76,6 +77,21 @@ describe('SurfaceView native AI save refresh', () => {
     return { fixture, api, acceptance, advisory, revisionSave, propose, edit, editorText, paneText, button, click, acknowledgeAcceptance,
       setEditorial: (text: string) => { editorial = text; }, setAnnotations: (value: typeof annotations) => { annotations = value; } };
   }
+
+  it('shows and uses the preferred recognizer and honors a manual switch to a local model', () => {
+    const s = setup([
+      { name: 'nomikos-greek-calamari', hasManifest: true },
+      { name: 'gemini-4-neon', hasManifest: false, isDefault: true, hosted: true, attribution: 'Gemini 4 Neon (Google via OpenCode Console)' },
+    ]);
+    const select = s.fixture.nativeElement.querySelector('p.tools select') as HTMLSelectElement;
+    expect(select.selectedOptions[0].textContent).toContain('OpenCode Console');
+    s.click('p.tools', 'Recognize surface');
+    expect(s.api.recognizeSurface).toHaveBeenCalledWith('surf-fixture', 'gemini-4-neon');
+    select.value = 'nomikos-greek-calamari';
+    select.dispatchEvent(new Event('change'));
+    s.click('p.tools', 'Recognize surface');
+    expect(s.api.recognizeSurface).toHaveBeenCalledWith('surf-fixture', 'nomikos-greek-calamari');
+  });
 
   for (const key of ['Enter', ' ']) {
     it(`opens a line with the keyboard (${key}) and preserves a dirty line on further navigation`, () => {

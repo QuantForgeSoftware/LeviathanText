@@ -1,5 +1,9 @@
 # LeviathanText — project plan
 
+## Gemini 4 Neon manuscript recognition
+
+Expose Neon in the same image, XML, surface and project OCR workflows as the local recognizers. Send original-resolution line crops in ordered batches, retain the returned Unicode as L0 with model provenance and absent confidence, and keep credentials on the host. Verify the protocol with failure fixtures, exercise a public manuscript line on the installed Mac, then push the reviewed changes.
+
 ## CSNTM manuscript recognition comparison
 
 Extend the frozen Vienna, Phil. gr. 130 comparison to Kraken using Annette von Stockhausen’s GreekHTR NFD model as the primary medieval Greek checkpoint and its NFC companion as a sensitivity check. Reuse the frozen 72 images and both existing predictions. Verify all strict character distances independently and prepare a shareable report and evidence package that distinguish recognition from full-page eScriptorium use.

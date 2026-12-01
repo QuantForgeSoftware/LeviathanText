@@ -21,7 +21,7 @@ public sealed class RecognitionPipeline
         public string? ModelDirectory { get; init; }
         public string ModelName { get; init; } = "p01-pilot-crnn";
         public string ModelVersion { get; init; } = "pilot";
-        public LineRecognitionPackage? Package { get; init; }
+        public IOcrLineModel? Package { get; init; }
         public Func<CrnnModel>? ModelFactory { get; init; }
         public Func<LabelSet>? LabelSetFactory { get; init; }
 
@@ -132,11 +132,23 @@ public sealed class RecognitionPipeline
         var labels = package is null ? options.LabelSetFactory!() : null;
         var model = package is null ? options.ModelFactory!() : null;
         using var ownedModel = options.LeaveModelOpen ? null : model;
-        var preprocessing = package?.PreprocessingProfile ?? options.PreprocessingProfile
-            ?? LinePreprocessingProfile.LegacyInkPositive(model!.InputHeightPixels);
-        preprocessing.Validate(model?.InputHeightPixels);
-        preprocessing.RequireStandardGeometry();
-        var recognizer = package?.Recognizer ?? new TorchLineRecognizer(model!, labels!);
+        var preprocessing = options.PreprocessingProfile;
+        IOcrLineBatch batch;
+        string transform;
+        if (package is null)
+        {
+            preprocessing ??= LinePreprocessingProfile.LegacyInkPositive(model!.InputHeightPixels);
+            preprocessing.Validate(model!.InputHeightPixels);
+            preprocessing.RequireStandardGeometry();
+            batch = new CtcLineBatch(new TorchLineRecognizer(model, labels!), preprocessing, cancellation);
+            transform = preprocessing.Describe();
+        }
+        else
+        {
+            package.RequireStandardGeometry();
+            batch = package.StartBatch(cancellation);
+            transform = package.TransformDescription;
+        }
 
         // Large JPEG pages use bounded horizontal band decoding per line; PNG/TIFF
         // keep the full-frame path until a portable tiled decoder exists.
@@ -164,11 +176,11 @@ public sealed class RecognitionPipeline
         {
             PackageId = options.ModelName,
             Version = options.ModelVersion,
-            IoContractHash = package?.LabelSetHash ?? LabelSetHash(labels!),
+            IoContractHash = package?.InputContractHash ?? LabelSetHash(labels!),
         };
 
         var results = new List<LineRecognition>();
-        var lineImages = new List<(EntityId Id, LineImage Image, Checksum CropChecksum)>();
+        var lineImages = new List<(EntityId Id, Checksum CropChecksum)>();
         var skippedLines = new List<EntityId>();
 
         try
@@ -184,12 +196,14 @@ public sealed class RecognitionPipeline
                 }
 
                 var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToList();
+                var cropOptions = line.Polygon.Count >= 3 ? package?.PolygonCrop : null;
                 var extracted = useBanded
-                    ? LineCropper.ExtractBanded(capture.ImageLocation, points)
-                    : LineCropper.Extract(decoded!.Bitmap, points);
+                    ? LineCropper.ExtractBanded(capture.ImageLocation, points, cropOptions)
+                    : LineCropper.Extract(decoded!.Bitmap, points, cropOptions);
                 try
                 {
-                    lineImages.Add((line.Id, ToLineImage(extracted.Bitmap, preprocessing), extracted.DerivativeChecksum));
+                    batch.Add(extracted.Bitmap);
+                    lineImages.Add((line.Id, extracted.DerivativeChecksum));
                 }
                 finally
                 {
@@ -202,11 +216,11 @@ public sealed class RecognitionPipeline
             decoded?.Dispose();
         }
 
-        var recognition = recognizer.Recognize([.. lineImages.Select(li => li.Image)]);
+        var recognition = batch.Complete();
         for (int i = 0; i < lineImages.Count; i++)
         {
-            var (lineId, _, cropChecksum) = lineImages[i];
-            results.Add(new LineRecognition(lineId, recognition[i].Text, recognition[i].Graphemes, cropChecksum, $"crop>{preprocessing.Describe()}"));
+            var (lineId, cropChecksum) = lineImages[i];
+            results.Add(new LineRecognition(lineId, recognition[i].Text, recognition[i].Graphemes, cropChecksum, $"crop>{transform}"));
         }
 
         if (persistL0)

@@ -1,5 +1,9 @@
 # LeviathanText — actionable work list
 
+## Gemini 4 Neon recognition
+
+[Neon setup, provenance and verification](completed.md#gemini-4-neon-manuscript-recognition)
+
 ## Greek manuscript OCR comparison
 
 [CSNTM report, cloud prices and verified line data](completed.md#csntm-manuscript-recognition-report)

@@ -107,8 +107,10 @@ import { FragmentPanel } from './fragment-panel';
         <p class="tools">
           @if (models().length > 0) {
             <label>Model
-              <select [value]="selectedModel()" (change)="onModel($event)">
-                @for (model of models(); track model.name) { <option [value]="model.name">{{ model.attribution || model.name }}</option> }
+              <select (change)="onModel($event)">
+                @for (model of models(); track model.name) {
+                  <option [value]="model.name" [selected]="model.name === selectedModel()">{{ model.attribution || model.name }}</option>
+                }
               </select>
             </label>
             <button type="button" (click)="recognize()" [disabled]="recognizeBusy()">Recognize surface (L0)</button>
@@ -296,9 +298,9 @@ export class SurfaceView implements OnDestroy, OnChanges {
         this.reviewQueue.set(result.reviewQueue ?? []);
         this.recognizeStatus.set(`${result.lines} line(s) recognized${result.skipped ? `, ${result.skipped} skipped` : ''} (L0)`);
       },
-      error: () => {
+      error: (err: { error?: { message?: string } }) => {
         this.recognizeBusy.set(false);
-        this.recognizeStatus.set('recognition failed (model package or surface)');
+        this.recognizeStatus.set(err.error?.message || 'recognition failed (model or surface)');
       },
     });
   }
@@ -523,7 +525,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     this.api.models().subscribe({
       next: (list) => {
         this.models.set(list);
-        if (list.length > 0) this.selectedModel.set(list[0].name);
+        if (list.length > 0) this.selectedModel.set((list.find(model => model.isDefault) ?? list[0]).name);
       },
       error: () => this.models.set([]),
     });

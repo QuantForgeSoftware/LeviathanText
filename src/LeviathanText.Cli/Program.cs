@@ -320,6 +320,8 @@ public static class Program
     private static int Run(string[] args)
     {
         var (storePath, rest) = ExtractStore(args);
+        if (rest is ["models", "configure-neon", ..])
+            return NeonOcrOptions.Configure(rest[2..]);
         if (rest is ["models", "install-nomikos", ..])
             return InstallNomikosCommand.Run(rest[2..]);
 
@@ -1685,13 +1687,12 @@ public static class Program
                 return 0;
             }
 
-            case "recognize" when rest.Length >= 4 && rest[1] == "project":
+            case "recognize" when rest.Length >= 3 && rest[1] == "project":
             {
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
-                var packageDir = rest.Length >= 5 && rest[3] == "--package" ? rest[4] : null;
-                packageDir ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
+                var defaultPackage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
                 using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                using var loaded = LoadOcrPackage(packageDir);
+                using var loaded = NeonOcrOptions.Open(rest, defaultPackage);
                 var modelName = loaded.ModelName;
 
                 var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
@@ -1706,10 +1707,9 @@ public static class Program
                         var current = projects.Load(project.Id);
                         var outcome = pipeline.Run(current, surface.Id, new RecognitionPipeline.Options
                         {
-                            ModelDirectory = packageDir,
                             Package = loaded,
                             ModelName = modelName,
-                            ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "pilot",
+                            ModelVersion = loaded.Version("pilot"),
                         });
                         surfaces++;
                         lines += outcome.Lines.Count;
@@ -1738,22 +1738,17 @@ public static class Program
             {
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
                 var surfaceId = EntityId.Parse(rest[3], EntityKind.Surface);
-                var packageDir = rest.Length >= 6 && rest[4] == "--package" ? rest[5] : null;
-                packageDir ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
-
-                // Load the packaged model (manifest + label hash + weights verified by the loader);
-                // a package that cannot prove its identity fails with ModelIncompatible.
+                var defaultPackage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
                 using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                using var loaded = LoadOcrPackage(packageDir);
+                using var loaded = NeonOcrOptions.Open(rest, defaultPackage, out var localDirectory);
 
                 var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
                 var pipeline = new RecognitionPipeline(store, new ImageResolver(store, imageCache));
                 var outcome = pipeline.Run(project, surfaceId, new RecognitionPipeline.Options
                 {
-                    ModelDirectory = packageDir,
                     Package = loaded,
-                    ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDir)),
-                    ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "pilot",
+                    ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(localDirectory!)),
+                    ModelVersion = loaded.Version("pilot"),
                 });
 
                 foreach (var line in outcome.Lines)
@@ -1797,13 +1792,6 @@ public static class Program
             Array.IndexOf(args, name) is var index && index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
         var xmlPath = args[2];
         var output = args[3];
-        var package = Flag("--package")
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = "--package",
-                Message = "A verified model package is required for XML OCR.",
-            });
         var linetype = Flag("--linetype") ?? "auto";
         var format = Flag("--format") ?? "text";
         if (linetype is not ("auto" or "baselines" or "bbox"))
@@ -1850,11 +1838,11 @@ public static class Program
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        using var loaded = LoadOcrPackage(package);
-        loaded.PreprocessingProfile.RequireStandardGeometry();
+        using var loaded = NeonOcrOptions.Open(args);
+        loaded.RequireStandardGeometry();
         using var decoded = ImageDecoder.Decode(imagePath);
         var selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
-        var images = new List<LineImage>();
+        var batch = loaded.StartBatch();
         var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
         foreach (var line in selected)
         {
@@ -1863,10 +1851,11 @@ public static class Program
                 : line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
             if (geometry.Count < 2) continue;
             var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToArray();
-            var extracted = LineCropper.Extract(decoded.Bitmap, points);
+            var cropOptions = linetype != "baselines" && line.Polygon.Count >= 3 ? loaded.PolygonCrop : null;
+            var extracted = LineCropper.Extract(decoded.Bitmap, points, cropOptions);
             try
             {
-                images.Add(loaded.PrepareLine(extracted.Bitmap));
+                batch.Add(extracted.Bitmap);
                 boxes.Add((
                     (int)Math.Floor(points.Min(p => p.X)), (int)Math.Floor(points.Min(p => p.Y)),
                     (int)Math.Ceiling(points.Max(p => p.X)), (int)Math.Ceiling(points.Max(p => p.Y))));
@@ -1877,8 +1866,7 @@ public static class Program
             }
         }
 
-        var recognizer = loaded.Recognizer;
-        var results = images.Count == 0 ? [] : recognizer.Recognize(images);
+        var results = batch.Complete();
         var entries = results.Select((result, i) => new
         {
             bbox = new[] { boxes[i].Left, boxes[i].Top, boxes[i].Right, boxes[i].Bottom },
@@ -1935,13 +1923,6 @@ public static class Program
         var output = args[3];
         if (Flag("--input-format") == "xml" || input.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
             return ImageOcrXml(args);
-        var package = Flag("--package")
-            ?? throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = "--package",
-                Message = "A verified model package is required for image OCR.",
-            });
         var mode = Flag("--mode") ?? "segment";
         var format = Flag("--format") ?? "text";
         if (mode is not ("line" or "segment"))
@@ -1955,21 +1936,22 @@ public static class Program
         }
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        using var loaded = LoadOcrPackage(package);
-        var recognizer = loaded.Recognizer;
+        using var loaded = NeonOcrOptions.Open(args);
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
 
         if (mode == "line")
         {
-            var result = recognizer.Recognize([loaded.PrepareLine(decoded.Bitmap)])[0];
+            var batch = loaded.StartBatch();
+            batch.Add(decoded.Bitmap);
+            var result = batch.Complete()[0];
             entries.Add((0, 0, decoded.Bitmap.Width, decoded.Bitmap.Height, result.Text, result.Graphemes));
         }
         else
         {
-            loaded.PreprocessingProfile.RequireStandardGeometry();
+            loaded.RequireStandardGeometry();
             var layout = ProjectionProfileLayout.Detect(decoded.Bitmap);
-            var images = new List<LineImage>();
+            var batch = loaded.StartBatch();
             var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
             foreach (var line in layout.Lines)
             {
@@ -1981,7 +1963,7 @@ public static class Program
                 var extracted = LineCropper.Extract(decoded.Bitmap, points);
                 try
                 {
-                    images.Add(loaded.PrepareLine(extracted.Bitmap));
+                    batch.Add(extracted.Bitmap);
                     boxes.Add((line.Left, line.Top, line.Right, line.Bottom));
                 }
                 finally
@@ -1989,9 +1971,9 @@ public static class Program
                     extracted.Bitmap.Dispose();
                 }
             }
-            if (images.Count > 0)
+            if (boxes.Count > 0)
             {
-                var results = recognizer.Recognize(images);
+                var results = batch.Complete();
                 for (int i = 0; i < boxes.Count; i++)
                     entries.Add((boxes[i].Left, boxes[i].Top, boxes[i].Right, boxes[i].Bottom,
                         results[i].Text, results[i].Graphemes));
@@ -2051,7 +2033,7 @@ public static class Program
             Lines = surfaceLines,
         };
 
-        var version = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package";
+        var version = loaded.Version("package");
         var rawText = new RawRecognitionText(recognizedLines, $"{loaded.ModelName}@{version}",
             loaded.Attribution ?? $"LeviathanText OCR ({loaded.ModelName})");
         var content = format switch
@@ -2298,9 +2280,9 @@ public static class Program
               leviathan [--store <path>] project list
               leviathan image binarize <input-image> <output.png>
               leviathan image segment <input-image> <output> [--format json|page|alto] [--direction horizontal-lr|horizontal-rl]
-              leviathan image ocr <input-image> <output> --package <model-package-dir> [--mode line|segment] [--format text|json|page|alto]
-              leviathan image segment-ocr <input-image> <output> --package <model-package-dir> [--format text|json|page|alto]
-              leviathan image ocr <input.page.xml> <output> --package <model-package-dir> [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
+              leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto]
+              leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
+              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>
               leviathan [--store <path>] import dir <projectId> <page-xml-dir>
@@ -2315,6 +2297,7 @@ public static class Program
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId>
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]
+              leviathan models configure-neon [--provider google|opencode] [--default] [--key-stdin]
               leviathan models install-nomikos [--models-dir <directory>] [--from <best.onnx>]
               leviathan models registry <index-url>
               leviathan models pull <index-url> <model-id> <target-dir> --allow-host <host> [--insecure-http]
@@ -2332,7 +2315,8 @@ public static class Program
               leviathan [--store <path>] export searchable-pdf <projectId> <out.pdf> --all
               leviathan [--store <path>] export tei <projectId> <surfaceId>
               leviathan [--store <path>] export alto <projectId> <surfaceId>
-              leviathan [--store <path>] recognize surface <projectId> <surfaceId> [--package <model-package-dir>]
+              leviathan [--store <path>] recognize surface <projectId> <surfaceId> [--model gemini-4-neon | --package <model-package-dir>]
+              leviathan [--store <path>] recognize project <projectId> [--model gemini-4-neon | --package <model-package-dir>]
 
             Lossy exports print a loss report to stderr; nothing is silently flattened.
             Model packages are self-verifying (manifest + label hash + weights).

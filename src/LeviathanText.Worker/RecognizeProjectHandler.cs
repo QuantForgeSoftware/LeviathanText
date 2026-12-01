@@ -7,7 +7,7 @@ namespace LeviathanText.Worker;
 
 /// <summary>
 /// Durable batch recognition: first input artifact entity = target project; digest carries
-/// <c>pkg:&lt;model-package-dir&gt;</c>. Every surface with lines is recognized (a model
+/// the local package path or the configured hosted model ID. Every surface with lines is recognized (a model
 /// instance is shared sequentially for the job), L0 revisions are
 /// persisted with provenance, and the output records surface/line counts. A surface that
 /// fails is reported without stopping the batch.
@@ -37,24 +37,6 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
                 Message = "recognize.project input entity must be the target project.",
             });
 
-        if (!input.Artifact.Digest.StartsWith(RecognizeSurfaceHandler.PackagePrefix, StringComparison.Ordinal))
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = job.Id.ToString(),
-                Message = "recognize.project input digest must be 'pkg:<model-package-dir>'.",
-            });
-
-        var packageDirectory = input.Artifact.Digest[RecognizeSurfaceHandler.PackagePrefix.Length..];
-        if (!Directory.Exists(packageDirectory))
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.InputMissing,
-                Scope = packageDirectory,
-                RemedyHint = RemedyHint.ReRunStage,
-                Message = "Model package directory does not exist on this worker host.",
-            });
-
         var project = store.LoadProject(input.Entity)
             ?? throw new LeviathanException(new LeviathanError
             {
@@ -64,7 +46,7 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        using var loaded = OcrModelLoader.Load(packageDirectory);
+        using var loaded = OcrModelLoader.OpenJobInput(input.Artifact.Digest, job.Id.ToString());
         var modelName = loaded.ModelName;
         var pipeline = new RecognitionPipeline(store, imageResolver);
 
@@ -85,10 +67,9 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
                 var current = store.LoadProject(input.Entity) ?? project;
                 var outcome = pipeline.Run(current, surface.Id, new RecognitionPipeline.Options
                 {
-                    ModelDirectory = packageDirectory,
                     Package = loaded,
                     ModelName = modelName,
-                    ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
+                    ModelVersion = loaded.Version("package"),
                     RunId = $"{job.Id.Suffix}-{surface.Id.Suffix[..Math.Min(8, surface.Id.Suffix.Length)]}",
                 }, cancellationToken, persistL0: true);
 

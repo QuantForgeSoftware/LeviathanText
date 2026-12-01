@@ -29,6 +29,9 @@ public static class LineCropper
         public int HorizontalMarginPx { get; init; } = 8;
 
         public int TargetHeightPx { get; init; } = 64;
+
+        /// <summary>Preserve the annotated polygon at source resolution and remove neighboring ink.</summary>
+        public bool WhiteOutsidePolygon { get; init; }
     }
 
     public sealed record ExtractedLine(
@@ -54,6 +57,15 @@ public static class LineCropper
 
         float minX = linePoints.Min(p => p.X), maxX = linePoints.Max(p => p.X);
         float minY = linePoints.Min(p => p.Y), maxY = linePoints.Max(p => p.Y);
+        if (parameters.WhiteOutsidePolygon)
+        {
+            if (linePoints.Count < 3) throw new ArgumentException("A polygon needs at least three points.", nameof(linePoints));
+            int x = Math.Clamp((int)Math.Floor(minX), 0, pageWidth - 1);
+            int y = Math.Clamp((int)Math.Floor(minY), 0, pageHeight - 1);
+            int right = Math.Clamp((int)Math.Floor(maxX) + 1, x + 1, pageWidth);
+            int bottom = Math.Clamp((int)Math.Floor(maxY) + 1, y + 1, pageHeight);
+            return new CropPlan(x, y, right - x, bottom - y, "");
+        }
         float bandHeight = Math.Max(maxY - minY, 1);
 
         // Mandatory padding: marks and interlinear additions above/below the text band,
@@ -77,7 +89,7 @@ public static class LineCropper
         var plan = PlanCrop(page.Width, page.Height, linePoints, parameters);
         var crop = new ImageTransform.Crop(plan.Left, plan.Top, plan.Width, plan.Height);
         var derivative = DerivativeFactory.Apply(page, [crop]);
-        return new ExtractedLine(derivative.Bitmap, crop, ChecksumOfBitmap(derivative.Bitmap), plan.Losses);
+        return FinishCrop(derivative.Bitmap, crop, linePoints, parameters, plan.Losses);
     }
 
     /// <summary>
@@ -92,9 +104,32 @@ public static class LineCropper
         var plan = PlanCrop(width, height, linePoints, parameters);
         using var band = ImageDecoder.DecodeBand(imagePath, plan.Top, plan.Height);
         var derivative = DerivativeFactory.Apply(band, [new ImageTransform.Crop(plan.Left, 0, plan.Width, plan.Height)]);
-        return new ExtractedLine(derivative.Bitmap,
-            new ImageTransform.Crop(plan.Left, plan.Top, plan.Width, plan.Height),
-            ChecksumOfBitmap(derivative.Bitmap), plan.Losses);
+        return FinishCrop(derivative.Bitmap, new ImageTransform.Crop(plan.Left, plan.Top, plan.Width, plan.Height),
+            linePoints, parameters, plan.Losses);
+    }
+
+    private static ExtractedLine FinishCrop(SKBitmap bitmap, ImageTransform.Crop crop, IReadOnlyList<SKPoint> points,
+        CropParameters? parameters, string losses)
+    {
+        try
+        {
+            if (parameters?.WhiteOutsidePolygon == true)
+            {
+                using var builder = new SKPathBuilder { FillType = SKPathFillType.InverseEvenOdd };
+                builder.AddPoly(points.Select(p => new SKPoint(p.X - crop.Left, p.Y - crop.Top)).ToArray(), true);
+                using var path = builder.Detach();
+                using var paint = new SKPaint { Color = SKColors.White, IsAntialias = false };
+                using var canvas = new SKCanvas(bitmap);
+                canvas.DrawPath(path, paint);
+                canvas.Flush();
+            }
+            return new ExtractedLine(bitmap, crop, ChecksumOfBitmap(bitmap), losses);
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
     }
 
     public static Checksum ChecksumOfBitmap(SKBitmap bitmap)

@@ -6,7 +6,7 @@ namespace LeviathanText.Recognition;
 public sealed class LineRecognitionPackage(
     ICtcRecognizer recognizer, IDisposable runtime, LinePreprocessingProfile profile,
     LinePreprocessingProfile? datasetProfile, string modelName, string? declaredName,
-    string? checkpointDigest, string labelSetHash) : IDisposable
+    string? checkpointDigest, string labelSetHash) : IOcrLineModel
 {
     public ICtcRecognizer Recognizer { get; } = recognizer;
     public LinePreprocessingProfile PreprocessingProfile { get; } = profile;
@@ -17,5 +17,12 @@ public sealed class LineRecognitionPackage(
     public string LabelSetHash { get; } = labelSetHash;
     public string? Attribution { get; init; }
     public LineImage PrepareLine(SKBitmap crop) => LinePreprocessor.Apply(crop, PreprocessingProfile);
+    public string InputContractHash => LabelSetHash;
+    public string TransformDescription => PreprocessingProfile.Describe();
+    public string Version(string legacyFallback) =>
+        CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : legacyFallback;
+    public void RequireStandardGeometry() => PreprocessingProfile.RequireStandardGeometry();
+    public IOcrLineBatch StartBatch(CancellationToken cancellation = default) =>
+        new CtcLineBatch(Recognizer, PreprocessingProfile, cancellation);
     public void Dispose() => runtime.Dispose();
 }

@@ -110,6 +110,20 @@ Use `--format page` or `--format alto` for an XML transcription with model and a
 
 The installer verifies the original `best.onnx` at revision `f281965c2828df55f1b59cea70485cbec345bf86` and saves it with the authors' notice and project license. Use `--from /path/to/best.onnx` for offline installation or `--models-dir` to match a custom server model directory. The authors release NOMIKOS under Apache 2.0. The separate Hugging Face repository hosts the checkpoint and its model card. This revision lists no separate weight license. [Upstream license and attribution](https://github.com/kkkamur07/nomikos/tree/38e6a0a15c4d1652bc8f0cc7551ada9a07289696) · [Pinned model release](https://huggingface.co/nomikos-project/greek-htr-calamari/tree/f281965c2828df55f1b59cea70485cbec345bf86)
 
+### Gemini 4 Neon for Greek manuscript lines
+
+Choose **Gemini 4 Neon** in the surface model picker, or pass `--model gemini-4-neon` to the CLI. This sends full-resolution line images to the configured cloud provider and can incur inference charges. The recognizer transcribes the Greek as written, including accents, case and punctuation, and records the result as L0 raw recognition with model and provider information. Neon supplies no character confidence scores.
+
+```bash
+leviathan models configure-neon --provider google --default
+leviathan image ocr line.png transcription.txt --mode line --model gemini-4-neon
+leviathan recognize surface <projectId> <surfaceId> --model gemini-4-neon
+```
+
+For Google's API, set `GEMINI_API_KEY` or `GOOGLE_API_KEY` in the environment of the process running OCR. For OpenCode Console, use `--provider opencode` and `OPENCODE_API_KEY`. To share a credential between the CLI, API and worker under the same OS account, pipe the key to `models configure-neon` with `--key-stdin`. On macOS this saves it in an owner-only file under `~/.leviathantext/neon/`. [Google Gemini API](https://ai.google.dev/api/generate-content) · [OpenCode Console models](https://opencode.ai/docs/console/models)
+
+`--default` selects Neon when a CLI OCR command omits the model and preselects it in the web picker. Run the configuration command again without `--default` to clear that preference. An explicit `--package` selects a local recognizer. For queued surface or project recognition, submit `"model": "gemini-4-neon"` in the job request.
+
 ## End-to-end smoke
 
 ```bash

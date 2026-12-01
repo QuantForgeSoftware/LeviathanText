@@ -34,8 +34,10 @@ export interface CaptureDisplayDescriptor {
 
 export interface RecognitionModelInfo {
   name: string;
-  modifiedAt: string;
+  modifiedAt?: string;
   hasManifest: boolean;
+  isDefault?: boolean;
+  hosted?: boolean;
   attribution?: string | null;
 }
 
