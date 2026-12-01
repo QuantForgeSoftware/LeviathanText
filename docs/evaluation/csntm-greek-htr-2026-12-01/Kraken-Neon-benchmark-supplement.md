@@ -13,6 +13,17 @@ The direct Google API rerun used the same numbered sheet format, prompt, Neon se
 
 Both configurations used one completed call per folio. The validator rejected zero proposed readings. The sums of request times were 126 and 158 seconds. The independent scorer reproduced each full-page distance. [Direct replay inputs, output and receipts](Kraken-Neon-hybrid-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
 
+## Direct Google crop-size comparison
+
+On Basel 269r–270v, the paired experiment changed the size and arrangement of the numbered crops. The four-column sheets capped crops at 602 × 43 pixels. The two-column sheets capped crops at 1,262 × 86 pixels. Both arms used the same original Kraken polygons, order, prompt, settings and references. [Frozen sheets manifest and paired scores](Kraken-Neon-hybrid-evidence.zip)
+
+| Sheet | Raw strict CER | Lowercase with validated division | Welsby style | Estimated usage |
+| --- | ---: | ---: | ---: | ---: |
+| Four columns, 602 × 43 crop cap | 45.81% | 37.08% | 9.22% | $0.44 |
+| Two columns, 1,262 × 86 crop cap | 40.53% | **36.98%** | **9.06%** | $0.36 |
+
+Larger crops reduced raw CER by 5.28 percentage points and reduced the final strict edition CER by 0.10 points. The comparison shares 5,985 reference characters across four pages. Summed request times were 198 and 177 seconds. Each arm used one run per page, and crop size changed with sheet arrangement. [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
+
 ## Sensitivity to individual folios
 
 I recomputed the paired full-page CER after dropping each folio in turn. On Basel, the hybrid still led LeviathanText layout with Neon by **1.95–5.53 percentage points** and eScriptorium with Kraken by **3.36–4.07 points**. On Bezae, the hybrid still trailed LeviathanText layout with Neon by **4.63–7.28 points** and led eScriptorium with Kraken by **31.90–35.66 points**. Every comparison reused the remaining pages’ original denominators. The ranking held on all of these subsets of the same adjacent folios. [Per-folio scores and replay script](Kraken-Neon-hybrid-evidence.zip)
@@ -156,6 +167,12 @@ A separate local pilot trained LeviathanText’s patch-row detector on the earli
 
 A separate Basel red-ink review cue flagged 94 of 593 crops across 12 pages. Only 57 flags survived all tested color and brightness changes. One flagged crop contained black biblical text together with red writing. The cue evidence preserves every line and records its box, pigment fraction and flags for inspection. [Cue audit](Kraken-Neon-hybrid-evidence.zip)
 
+### Review cue for detections outside the Basel body frame
+
+A frozen geometry cue asks the editor to review a detection whose entire box clears a guarded body frame. Training used 269r–272v, then the fixed rule ran on 273r–276v and 277r–278v. On the four untouched sides 277r–278v, 21 of 30 detections clear of the expanded reference body were flagged. All 152 assigned body rows stayed unflagged. The earlier body-column plus red-ink rules would have flagged eight crops with possible body overlap and three assigned body rows. The cue also left the mixed red and black body crop on 270v unflagged.
+
+Across both disjoint checks, the cue flagged 94 of 123 boxes clear of the expanded body and left all 456 assigned body rows unflagged. Some aligned rubrics and marginal notes close to the body remain unflagged. This is a review prompt studied on one manuscript. [Freeze, per-folio scores and source audit](Kraken-Neon-hybrid-evidence.zip)
+
 ### Layout resolution and missed-line recovery
 
 The next experiment held the training pages and seed constant and varied the image height for the row detector. The 384-pixel and 768-pixel models tied at 98.68% development F1, so the 384-pixel model advanced to four fresh pages. On folio 273v it returned only one body line, compared with 29 matched by the 256-pixel model. Kraken matched all 38 available body lines on that folio.
@@ -239,6 +256,8 @@ A separate 54-second CPU pilot adapted the published NOMIKOS Calamari checkpoint
 | Full pages, 192 Kraken BLLA rows | 40.15% | **13.37%** | 13.10% |
 
 The same adapted recognizer scored 29.44 percentage points lower on the saved Kraken BLLA layout than on LeviathanText projection. On the exact same BLLA detections, adapted Kraken scored 10.84% strict and the Neon hybrid scored 36.03%. With the common Welsby profile, those workflows scored 10.51% and 9.47%, respectively. The adapted NOMIKOS model exported to ONNX and reproduced all 278 tested supplied and projected readings in an isolated copy of the app’s recognizer. Its 267-symbol codec requires different artifact pins from the released 259-symbol model. The experimental weights are local. [NOMIKOS receipts and replay source](Kraken-Neon-hybrid-evidence.zip)
+
+A separate Bezae checkpoint used the same disjoint folios as the Bezae Kraken fit. The 34-second local run added only the NFC middle dot to the 259-class base codec. On 60v–65v strict supplied-line CER dropped from 78.03% to **25.86%**. On the same 329 automatic BLLA rows, full-page CER dropped from 70.26% to **31.51%**. Fine-tuned Kraken and both Neon layouts had lower full-page CER on these Bezae scans. The original app output and pinned model matched on all 198 supplied lines. The new explicit CLI package path reproduced all 871 adapted readings and boxes across both witnesses, with the model ID, weights digest, training receipt digest and attribution present in the JSON. [Bezae and CLI audit receipts](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
