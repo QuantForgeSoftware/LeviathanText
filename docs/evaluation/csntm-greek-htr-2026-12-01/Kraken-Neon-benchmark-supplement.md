@@ -28,6 +28,17 @@ Larger crops reduced raw CER by 5.28 percentage points and reduced the final str
 
 I recomputed the paired full-page CER after dropping each folio in turn. On Basel, the hybrid still led LeviathanText layout with Neon by **1.95–5.53 percentage points** and eScriptorium with Kraken by **3.36–4.07 points**. On Bezae, the hybrid still trailed LeviathanText layout with Neon by **4.63–7.28 points** and led eScriptorium with Kraken by **31.90–35.66 points**. Every comparison reused the remaining pages’ original denominators. The ranking held on all of these subsets of the same adjacent folios. [Per-folio scores and replay script](Kraken-Neon-hybrid-evidence.zip)
 
+## Reading accuracy on assigned body rows
+
+This diagnostic pairs each automatically detected row to at most one reviewed body line using only geometry. The scorer counts every unassigned body reference character as a deletion and omits unassigned automatic predictions. It uses the supplied-line reference scope and answers a different question from strict full-page CER. In particular, a single crop can contain text from more than one reference line.
+
+| Witness | Body rows linked by projection | Body rows linked by Kraken | Projection + Neon CER | Kraken + Neon CER | Pinned eScriptorium + Kraken CER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bezae | 190 of 198 | 192 of 198 | 13.47% | **9.21%** | 43.73% |
+| Basel GA 1 | 111 of 152 | 152 of 152 | 64.98% | **30.66%** | 33.46% |
+
+On the subset linked by both layouts, Kraken + Neon also scored lower, with 7.03% versus 8.93% on 185 Bezae body lines and 30.30% versus 51.87% on 111 Basel body lines. On Bezae the full-page ranking favors the projection workflow. The body diagnostic removes headings, marginalia and other unmatched detections from the automatic output. [Fixed assignments and diagnostic scores](Kraken-Neon-hybrid-evidence.zip)
+
 ## Page geometry
 
 | Witness | Workflow | Original full page | Page or body region | Region plus second rule |
@@ -172,6 +183,8 @@ A separate Basel red-ink review cue flagged 94 of 593 crops across 12 pages. Onl
 A frozen geometry cue asks the editor to review a detection whose entire box clears a guarded body frame. Training used 269r–272v, then the fixed rule ran on 273r–276v and 277r–278v. On the four untouched sides 277r–278v, 21 of 30 detections clear of the expanded reference body were flagged. All 152 assigned body rows stayed unflagged. The earlier body-column plus red-ink rules would have flagged eight crops with possible body overlap and three assigned body rows. The cue also left the mixed red and black body crop on 270v unflagged.
 
 Across both disjoint checks, the cue flagged 94 of 123 boxes clear of the expanded body and left all 456 assigned body rows unflagged. Some aligned rubrics and marginal notes close to the body remain unflagged. This is a review prompt studied on one manuscript. [Freeze, per-folio scores and source audit](Kraken-Neon-hybrid-evidence.zip)
+
+Transfer of the identical cue exposed its limits. It abstained on all four GA 1582 pages, which had fewer than its 28-detection minimum. On Bezae the cue flagged five rows that touched reviewed body boxes, all on damaged folio 64v. One of those rows matched the last biblical line. The Basel cue therefore remains specific to the tested Basel layout. [Cross-witness audit and standalone geometry replay](Kraken-Neon-hybrid-evidence.zip)
 
 ### Layout resolution and missed-line recovery
 
