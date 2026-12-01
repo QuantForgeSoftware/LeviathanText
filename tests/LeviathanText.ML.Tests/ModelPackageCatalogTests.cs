@@ -86,4 +86,22 @@ public class ModelPackageCatalogTests
         Assert.Null(ModelPackageCatalog.Find(root, "missing"));
         Assert.Null(ModelPackageCatalog.Find(root, "../ok"));
     }
+
+    [Fact]
+    public async Task Nomikos_rejects_wrong_weights_before_installing_or_opening_a_session()
+    {
+        var root = Directory.CreateDirectory(NewRoot()).FullName;
+        try
+        {
+            var file = Path.Combine(root, "wrong.onnx");
+            using (var stream = File.Create(file)) stream.SetLength(NomikosCalamariRecognizer.WeightsLength);
+            await Assert.ThrowsAsync<InvalidDataException>(() => NomikosModelPackage.InstallAsync(root, file));
+            Assert.Empty(ModelPackageCatalog.List(root));
+            var directory = Directory.CreateDirectory(Path.Combine(root, NomikosCalamariRecognizer.PackageName)).FullName;
+            File.Move(file, Path.Combine(directory, NomikosCalamariRecognizer.WeightsFile));
+            var error = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory));
+            Assert.Equal(Contracts.ErrorCode.ModelIncompatible, error.Error.Code);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

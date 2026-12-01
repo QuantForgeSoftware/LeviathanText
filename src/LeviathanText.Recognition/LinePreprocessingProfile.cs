@@ -29,6 +29,9 @@ public sealed record LinePreprocessingProfile
     public static LinePreprocessingProfile Luminance(int height = CrnnModel.InputHeight) =>
         new() { Recipe = "luminance-grayscale", Height = height };
 
+    public static LinePreprocessingProfile NomikosCalamari() =>
+        new() { Recipe = "nomikos-calamari", Height = NomikosCalamariRecognizer.LineHeight };
+
     /// <summary>Fixed 64×32 tile/p90 background normalization followed by floating-point linear resize.</summary>
     public static LinePreprocessingProfile LocalBackground(int height = CrnnModel.InputHeight) =>
         new() { Recipe = "luminance-local-background-v1", Height = height };
@@ -37,8 +40,10 @@ public sealed record LinePreprocessingProfile
     {
         if (Version != 1)
             throw new InvalidDataException($"Unsupported line preprocessing version {Version}.");
-        if (Recipe is not ("p01-otsu" or "ink-positive-grayscale" or "luminance-grayscale" or "luminance-local-background-v1"))
+        if (Recipe is not ("p01-otsu" or "ink-positive-grayscale" or "luminance-grayscale" or "luminance-local-background-v1" or "nomikos-calamari"))
             throw new InvalidDataException($"Unsupported line preprocessing recipe '{Recipe}'.");
+        if (Recipe == "nomikos-calamari" && Height != NomikosCalamariRecognizer.LineHeight)
+            throw new InvalidDataException("NOMIKOS Calamari requires a 48-pixel line height.");
         if (Geometry is not ("line-crop" or "externally-prepared-line"))
             throw new InvalidDataException($"Unsupported line preprocessing geometry '{Geometry}'.");
         if (Height < 8 || Height % 4 != 0)

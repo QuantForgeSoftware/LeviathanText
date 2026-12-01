@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using LeviathanText.Contracts;
+using LeviathanText.Formats;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using SkiaSharp;
@@ -191,9 +193,27 @@ public sealed class ImageCommandTests : IDisposable
         Assert.True(json.RootElement.GetProperty("lines").GetArrayLength() > 0);
 
         Assert.Equal(0, Run("image", "ocr", input, pagePath, "--package", package, "--mode", "segment", "--format", "page"));
-        Assert.Contains("PcGts", File.ReadAllText(pagePath));
         Assert.Equal(0, Run("image", "ocr", input, altoPath, "--package", package, "--mode", "segment", "--format", "alto"));
-        Assert.Contains("alto", File.ReadAllText(altoPath).ToLowerInvariant());
+        var readings = json.RootElement.GetProperty("lines").EnumerateArray().Select(line => line.GetProperty("text").GetString()).ToArray();
+        var page = XDocument.Load(pagePath);
+        var alto = XDocument.Load(altoPath);
+        Assert.Equal(readings, page.Descendants(page.Root!.Name.Namespace + "Unicode").Select(element => element.Value));
+        Assert.Equal(readings, alto.Descendants(alto.Root!.Name.Namespace + "String").Select(element => (string?)element.Attribute("CONTENT")));
+        var capture = new EntityId(EntityKind.Capture, "ocr");
+        var checksum = new Checksum { Algorithm = "test", Digest = "image" };
+        var pageImport = PageXml.Import(File.ReadAllText(pagePath), capture, checksum);
+        var altoImport = AltoXml.Import(File.ReadAllText(altoPath), capture, checksum);
+        foreach (var revisions in new[] { pageImport.Revisions, altoImport.Revisions })
+        {
+            Assert.Equal(readings.Length, revisions.Count);
+            Assert.All(revisions, revision =>
+            {
+                Assert.Equal(TextLayer.L0RawRecognition, revision.Layer);
+                Assert.True(revision.Author.IsModel);
+                Assert.NotEmpty(revision.Author.ModelIdentity!);
+            });
+        }
+        Assert.All(pageImport.Lines.Concat(altoImport.Lines), line => Assert.Null(line.DiplomaticRevisionId));
     }
 
     [Fact]

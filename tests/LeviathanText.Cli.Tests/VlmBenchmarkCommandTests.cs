@@ -595,6 +595,86 @@ public sealed class VlmBenchmarkCommandTests : IDisposable
     private static string[] RunArguments(string manifest, string output, int repetitions = 1, string mode = "image-only") =>
         ["vlm", manifest, "--allow-provisional", "--model", "synthetic-model", "--out", output, "--repetitions", repetitions.ToString(), "--mode", mode];
 
+    [Theory]
+    [InlineData("mlx-vlm", "repetition_penalty")]
+    [InlineData("lm-studio", "repeat_penalty")]
+    public async Task Nemotron_sends_only_the_task_tokens_and_image_then_scores_the_box_text(string runtime, string penalty)
+    {
+        var output = Path.Combine(_root, "parse");
+        const string task = "</s><s><predict_bbox><predict_classes><output_markdown><predict_text_in_pic>";
+        const string raw = "<x_0.0><y_0.1>α<x_0.75><y_0.9><class_Text>\n\n<x_0.1><y_0.1>β<x_1.0><y_1.0><class_Caption>";
+        using var handler = new MockHandler(async (request, token) =>
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsByteArrayAsync(token));
+            var root = body.RootElement;
+            Assert.Equal(1, root.GetProperty("top_k").GetInt32());
+            Assert.Equal(1.1, root.GetProperty(penalty).GetDouble());
+            var message = Assert.Single(root.GetProperty("messages").EnumerateArray());
+            Assert.Equal("user", message.GetProperty("role").GetString());
+            var parts = message.GetProperty("content").EnumerateArray().ToArray();
+            Assert.Equal(2, parts.Length);
+            Assert.Equal(task, parts.Single(part => part.GetProperty("type").GetString() == "text").GetProperty("text").GetString());
+            Assert.StartsWith("data:image/png;base64,", parts.Single(part => part.GetProperty("type").GetString() == "image_url")
+                .GetProperty("image_url").GetProperty("url").GetString());
+            var content = JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = raw, tool_calls = (object?)null }, finish_reason = (string?)null } } });
+            const string terminal = """{"choices":[{"delta":{"content":null,"tool_calls":null},"finish_reason":"stop"}]}""";
+            const string usage = """{"choices":[],"usage":{"prompt_tokens":6,"completion_tokens":20}}""";
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($"data: {content}\n\ndata: {terminal}\n\ndata: {usage}\n\ndata: [DONE]\n\n", Encoding.UTF8, "text/event-stream"),
+            };
+        });
+        Assert.Equal(0, await VlmBenchmarkCommand.RunAsync([.. RunArguments(Manifest(), output),
+            "--response-format", "nemotron-parse-v1", "--nemotron-runtime", runtime], handler));
+        Assert.Equal(raw, Assert.Single(ReadRows(output))["text"]!.GetValue<string>());
+        var score = Path.Combine(_root, "score.json");
+        Assert.Equal(0, await Score(output, References(output), score));
+        var report = JsonNode.Parse(File.ReadAllBytes(score))!["reports"]![0]!;
+        var page = report["parsedOutputs"]![0]!["page"]!;
+        Assert.Equal("α\n\nβ", page["text"]!.GetValue<string>());
+        Assert.Equal("Caption", page["blocks"]![1]!["className"]!.GetValue<string>());
+        Assert.Equal(0.75, page["blocks"]![0]!["right"]!.GetValue<double>());
+        Assert.Equal(2, report["score"]!["overall"]!["insertions"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Nemotron_scores_malformed_markup_as_captured_and_rejects_modified_run_contracts()
+    {
+        const string raw = "<x_0><y_0>αβ";
+        var output = Path.Combine(_root, "parse");
+        using var handler = new MockHandler((_, _) => Task.FromResult(Completion(raw)));
+        Assert.Equal(0, await VlmBenchmarkCommand.RunAsync([.. RunArguments(Manifest(), output),
+            "--response-format", "nemotron-parse-v1"], handler));
+        var references = References(output);
+        var score = Path.Combine(_root, "score.json");
+        Assert.Equal(0, await Score(output, references, score));
+        var report = JsonNode.Parse(File.ReadAllBytes(score))!["reports"]![0]!;
+        Assert.Null(report["parsedOutputs"]![0]!["page"]);
+        Assert.Equal(0, report["score"]!["overall"]!["validCompletedCount"]!.GetValue<int>());
+        Assert.Equal(raw.Length, report["score"]!["overall"]!["hypothesisScalars"]!.GetValue<int>());
+
+        var run = ReadNode(output, "run-manifest.json");
+        run["taskPrompt"] = "Transcribe this line.";
+        File.WriteAllText(Path.Combine(output, "run-manifest.json"), run.ToJsonString());
+        await Assert.ThrowsAsync<InvalidDataException>(() => Score(output, references, Path.Combine(_root, "altered.json")));
+    }
+
+    [Fact]
+    public async Task Nemotron_detects_an_extra_rendered_image_marker_from_reported_usage()
+    {
+        const string wire = """{"choices":[{"message":{"content":"<x_0><y_0>α<x_1><y_1><class_Text>"},"finish_reason":"stop"}],"usage":{"prompt_tokens":11}}""";
+        using var handler = new MockHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(wire, Encoding.UTF8, "application/json"),
+        }));
+        var output = Path.Combine(_root, "parse");
+        Assert.Equal(3, await VlmBenchmarkCommand.RunAsync([.. RunArguments(Manifest(), output),
+            "--response-format", "nemotron-parse-v1"], handler));
+        var row = Assert.Single(ReadRows(output));
+        Assert.Equal("InvalidOutput", row["status"]!.GetValue<string>());
+        Assert.Contains("prompt length", row["result"]!["detail"]!.GetValue<string>());
+    }
+
     private static JsonNode ReadNode(string output, string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(output, name)))!;
     private static List<JsonNode> ReadRows(string output) => File.ReadAllLines(Path.Combine(output, "results.jsonl"))
         .Select(line => JsonNode.Parse(line)!).ToList();

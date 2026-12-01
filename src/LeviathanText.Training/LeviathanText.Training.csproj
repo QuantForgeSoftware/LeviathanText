@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LeviathanText.ML.Tests" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="Nomikos.ProjectLicense" />
   </ItemGroup>
 </Project>

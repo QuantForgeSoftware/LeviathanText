@@ -1,5 +1,35 @@
 # LeviathanText — project plan
 
+## CSNTM manuscript recognition comparison
+
+Extend the frozen Vienna, Phil. gr. 130 comparison to Kraken using Annette von Stockhausen’s GreekHTR NFD model as the primary medieval Greek checkpoint and its NFC companion as a sensitivity check. Reuse the frozen 72 images and both existing predictions. Verify all strict character distances independently and prepare a shareable report and evidence package that distinguish recognition from full-page eScriptorium use.
+
+Include GPT-6.2 Astra and GPT-6.2 Sol in the same comparison. Use the original eight image groups, attachment order and user prompt. Record blind responses and token usage, then apply the published Standard API rates to the observed counts.
+
+The completed evaluation also includes Grok 4.7 and the estimated price for the original Neon runs. [Shareable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Evidence and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Vienna-line-evidence.zip)
+
+## NOMIKOS Greek line recognition
+
+Integrate the authors' pinned ONNX graph into the existing image, surface and project recognition paths. Keep the checkpoint separately installable, credit Astha Gupta and Krrish Agarwalla in the model picker and CLI, and retain the upstream notice and license with the weights. Verify against the publisher's runner on both manuscript cohorts and exercise the installed CLI, API and worker. [Installation and attribution](README.md#nomikos-greek-handwriting-recognition) · [Verification](completed.md#nomikos-greek-line-recognition)
+
+## Nemotron whole-manuscript fine-tuning pilot — November 30, 2026
+
+Train one decoder LoRA on this Mac using the pinned Nemotron 3.5 Parse runtime and publisher line transcriptions. Take 192 training and 32 page-disjoint validation lines from each of EPARCHOS and Stavronikita 53. Reserve the entire third codex, Stavronikita 79, for one comparison after checkpoint selection. Freeze the crops, split, optimizer, selection rule and decoding settings before fitting. Compare identical held-out images and NFC scalar CER for the chosen adapter, the unmodified base, and the two installed LeviathanText checkpoints. Retain the adapter and paired evidence locally.
+
+Epoch 3 reduced CER on all 803 lines from 59.70% to 55.25%. P01 scored 90.75% and P46 scored 93.02%. The adapted model improved 38 of 40 pages and generated text on the white-blank control up to the token limit. [Weights, matched readings and verification](docs/evaluation/nemotron-greek-lora-pilot-2026-11-30.md)
+
+## Nemotron manuscript comparison — November 30, 2026
+
+Add an image-only Nemotron Parse profile to the benchmark CLI and retain raw output, normalized boxes, block classes and derived text. Freeze the native MLX environment, weights, sampling parameters and manuscript line crops before model evaluation. Run LeviathanText's existing checkpoints on the same PNGs with their own preprocessing. Compare NFC scalar edit distance by witness and disclose reference conventions, training exposure, partial output and empty predictions.
+
+The adapter and pinned MLX replay agreed on all 215 images. Across 213 manuscript lines from EPARCHOS and Stavronikita 53, Nemotron scored 78.73% CER, P46 R0 scored 95.38% and the P01 pilot scored 90.95%. The clearest gain came on Stavronikita. All three systems missed every exact line. [Paired results, scope and reproduction](docs/evaluation/nemotron-greek-manuscripts-2026-11-30.md)
+
+## Nemotron serving correction — November 30, 2026
+
+Owner request: investigate and correct the difference between local LM Studio and direct MLX before manuscript benchmarking, and recommend inference software. Preserve the November 30 synthetic assessment as the baseline. Trace the exact rendered prompt, token IDs, generation controls, image preparation and runtime; isolate each demonstrated difference on the same generated controls. Apply the narrowest supported configuration or integration repair, retain rollback information, and verify complete raw output (including coordinates and blank completion) against direct MLX. Record reproducible evidence and software recommendations in `docs/evaluation/`. This scope includes local inference and configuration/engineering fixes; it does not start training or a manuscript accuracy study.
+
+Outcome: the model-specific LM Studio template now removes a literal image marker that expanded the task prompt from six to eleven tokens. Native isolation reproduced the defect; the installed correction survives reload. Final controls show 21/21 HTTP text matches against direct MLX, with 15/21 exact raw matches. Two small coordinate differences remain and both routes fail the new tinted-blank control; the combined blank-empty gate is not passed. Prefer pinned native mlx-vlm for the Mac benchmark, corrected LM Studio for local API testing, and vLLM for a future NVIDIA deployment. [Evidence, limits and rollback](docs/evaluation/nemotron-lmstudio-serving-2026-11-30.md).
+
 > **Actionable work is tracked in [todo.md](todo.md); completed items are archived in [completed.md](completed.md).**
 > This file holds the plan narrative: goals and AI policy, requirements/contracts, architecture decisions, corpus/source register, delivery briefs, acceptance gates, verification design, decisions/risks and estimates.
 >

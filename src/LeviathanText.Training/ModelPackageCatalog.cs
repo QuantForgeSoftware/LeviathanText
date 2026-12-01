@@ -1,4 +1,5 @@
 using System.Text.Json;
+using LeviathanText.Recognition;
 
 namespace LeviathanText.Training;
 
@@ -12,7 +13,11 @@ public sealed record ModelPackageInfo(
     int NumClasses,
     long HiddenSize,
     double BestValidationCer,
-    DateTimeOffset ModifiedAt);
+    DateTimeOffset ModifiedAt)
+{
+    public string? Attribution { get; init; }
+    public string? Source { get; init; }
+}
 
 /// <summary>
 /// Bounded, read-only model catalog. A broken or future-format package is skipped rather
@@ -64,6 +69,19 @@ public static class ModelPackageCatalog
             }
             var task = string.IsNullOrWhiteSpace(manifest?.Task) ? ModelTasks.Recognition : manifest.Task;
             if (tasks is not null && !tasks.Contains(task, StringComparer.OrdinalIgnoreCase)) return null;
+
+            if (NomikosModelPackage.IsPresent(directory))
+            {
+                var weights = Path.Combine(directory, NomikosCalamariRecognizer.WeightsFile);
+                ModelPackageLimits.EnsurePackageFile(weights, NomikosCalamariRecognizer.WeightsLength, "NOMIKOS weights");
+                if (new FileInfo(weights).Length != NomikosCalamariRecognizer.WeightsLength) return null;
+                return new ModelPackageInfo(Path.GetFileName(directory), directory, NomikosCalamariRecognizer.ModelId,
+                    task, ModelPackageFormat.Legacy, 259, 200, 0.156, Directory.GetLastWriteTimeUtc(directory))
+                {
+                    Attribution = NomikosCalamariRecognizer.Attribution,
+                    Source = NomikosCalamariRecognizer.ModelUrl + "/tree/" + NomikosCalamariRecognizer.Revision,
+                };
+            }
 
             var modelName = manifest?.ModelName;
             if (string.IsNullOrWhiteSpace(modelName))

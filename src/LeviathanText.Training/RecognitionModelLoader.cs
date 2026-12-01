@@ -169,7 +169,7 @@ public static class RecognitionModelLoader
         }
     }
 
-    private static string FindModelName(string directory)
+    internal static string FindModelName(string directory)
     {
         var metadataFiles = Directory.GetFiles(directory, "*.best.json");
         if (metadataFiles.Length != 1)

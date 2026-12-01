@@ -49,11 +49,15 @@ public static class VlmBenchmarkCommand
         var credentialEnvironmentVariable = options.GetValueOrDefault("--credential-env");
         VlmCredentialOptions.Validate(credentialEnvironmentVariable);
         var responseFormat = options.GetValueOrDefault("--response-format", "plain-text");
-        if (responseFormat is not ("plain-text" or VlmStructuredOutput.Format))
-            throw new ArgumentException("Response format must be plain-text or transcription-json-v1.");
+        if (responseFormat is not ("plain-text" or VlmStructuredOutput.Format or NemotronParse.Format))
+            throw new ArgumentException("Response format must be plain-text, transcription-json-v1 or nemotron-parse-v1.");
         bool structured = responseFormat == VlmStructuredOutput.Format;
-        var systemPrompt = structured ? VlmStructuredOutput.SystemPrompt : SystemPrompt;
-        var promptVersion = structured ? VlmStructuredOutput.PromptVersion : PromptVersion;
+        string? nemotronName = options.GetValueOrDefault("--nemotron-runtime");
+        if (nemotronName is not null && responseFormat != NemotronParse.Format)
+            throw new ArgumentException("--nemotron-runtime requires --response-format nemotron-parse-v1.");
+        NemotronRuntime? nemotron = responseFormat == NemotronParse.Format ? VlmNemotronOutput.Runtime(nemotronName ??= "mlx-vlm") : null;
+        var systemPrompt = nemotron is not null ? "" : structured ? VlmStructuredOutput.SystemPrompt : SystemPrompt;
+        var promptVersion = nemotron is not null ? NemotronParse.PromptVersion : structured ? VlmStructuredOutput.PromptVersion : PromptVersion;
         var manifestPath = Path.GetFullPath(args[1]);
         var manifestBytes = ReadBounded(manifestPath, MaxManifestBytes);
         var manifest = JsonSerializer.Deserialize<VlmInputManifest>(manifestBytes, Json)
@@ -74,11 +78,13 @@ public static class VlmBenchmarkCommand
         if (model.Length > 256 || model.Any(char.IsControl))
             throw new ArgumentException("Model identity must be at most 256 characters without control characters.");
         var output = Path.GetFullPath(Required(options, "--out"));
-        var endpoint = new Uri(options.GetValueOrDefault("--endpoint", "http://127.0.0.1:1234/v1"), UriKind.Absolute);
+        var defaultEndpoint = nemotron == NemotronRuntime.MlxVlm ? "http://127.0.0.1:8080/v1" : "http://127.0.0.1:1234/v1";
+        var endpoint = new Uri(options.GetValueOrDefault("--endpoint", defaultEndpoint), UriKind.Absolute);
         if (!endpoint.IsLoopback || endpoint.Scheme != "http" || endpoint.AbsolutePath.TrimEnd('/') != "/v1"
             || endpoint.UserInfo.Length > 0 || endpoint.Query.Length > 0 || endpoint.Fragment.Length > 0)
-            throw new ArgumentException("This benchmark requires a loopback HTTP LM Studio /v1 endpoint.");
+            throw new ArgumentException("This benchmark requires a loopback HTTP /v1 endpoint.");
         var mode = options.GetValueOrDefault("--mode", "image-only");
+        if (nemotron is not null && mode != "image-only") throw new ArgumentException("Nemotron Parse supports image-only mode.");
         if (mode is not ("image-only" or "ocr-assisted")) throw new ArgumentException("Mode must be image-only or ocr-assisted.");
         if (mode == "ocr-assisted" && samples.Any(s => s.Sample.BaselineText is null))
             throw new InvalidDataException("Every OCR-assisted row requires a frozen baselineText, including explicit empty output.");
@@ -101,7 +107,7 @@ public static class VlmBenchmarkCommand
         var formatAudit = structured ? new VlmFormatAuditHandler(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false }) : null;
         using var provider = new VisionHttpProvider(new AiProviderSettings
         {
-            ProviderId = "lm-studio-benchmark", Host = AiProviderHost.Local,
+            ProviderId = nemotron is { } server ? VlmNemotronOutput.ProviderId(server) : "lm-studio-benchmark", Host = AiProviderHost.Local,
             Protocol = AiWireProtocol.OpenAiChatCompletions, Endpoint = endpoint, ModelId = model,
             MaxAttempts = 1, Timeout = TimeSpan.FromSeconds(120), MaxOutputTokens = maxTokens,
             MaxResponseBytes = 1024 * 1024, MaxPromptCharacters = MaxPromptCharacters,
@@ -144,6 +150,7 @@ public static class VlmBenchmarkCommand
             requests = plan, selectionEligible = false,
         }, Json);
         if (structured) runManifest = VlmStructuredOutput.AddRunContract(runManifest, Json);
+        if (nemotronName is not null) runManifest = VlmNemotronOutput.AddContract(runManifest, nemotronName);
         if (credentialEnvironmentVariable is not null)
             runManifest = VlmCredentialOptions.AddRunReference(runManifest, credentialEnvironmentVariable, Json);
         // The expanded plan must fit the scorer's own receipt limit before any
@@ -180,7 +187,8 @@ public static class VlmBenchmarkCommand
                     result = await provider.InferAsync(new VisionInferenceRequest
                     {
                         SampleId = request.SampleId, Image = image, SystemPrompt = systemPrompt,
-                        UserPrompt = UserPrompt(mode, input.Sample.BaselineText), PromptVersion = promptVersion, Seed = 42,
+                        UserPrompt = nemotron is null ? UserPrompt(mode, input.Sample.BaselineText) : NemotronParse.TaskPrompt,
+                        PromptVersion = promptVersion, Seed = 42, NemotronRuntime = nemotron,
                         ResponseFormat = structured ? VisionResponseFormat.TranscriptionJsonV1 : VisionResponseFormat.PlainText,
                     }, deadline.Token);
                 }
@@ -264,7 +272,8 @@ public static class VlmBenchmarkCommand
         using var runDocument = JsonDocument.Parse(runBytes);
         var run = runDocument.RootElement;
         VlmCredentialOptions.ValidateRunReference(run);
-        bool structured = VlmStructuredOutput.ValidateRun(run);
+        var nemotron = VlmNemotronOutput.ValidateRun(run);
+        bool structured = nemotron is null && VlmStructuredOutput.ValidateRun(run);
         var frozenSystemPrompt = run.GetProperty("systemPrompt").GetString();
         if (frozenSystemPrompt is null
             || !string.Equals(Hash(Encoding.UTF8.GetBytes(frozenSystemPrompt)),
@@ -319,7 +328,7 @@ public static class VlmBenchmarkCommand
             throw new InvalidDataException("Unknown prompt length limit.");
         var promptHashes = samples.ToDictionary(pair => pair.Key, pair =>
         {
-            var userPrompt = UserPrompt(mode, pair.Value.BaselineText);
+            var userPrompt = nemotron is null ? UserPrompt(mode, pair.Value.BaselineText) : NemotronParse.TaskPrompt;
             // The transport deliberately omits a hash for an over-limit prompt, returning
             // InputRejected before any request. Such failures still belong in the score.
             return (long)frozenSystemPrompt.Length + userPrompt.Length > MaxPromptCharacters ? string.Empty
@@ -338,6 +347,7 @@ public static class VlmBenchmarkCommand
         var rows = new List<(VlmPlannedRequest Request, VlmBenchmarkOutput Output)>();
         var derivedRows = new List<(VlmPlannedRequest Request, VlmBenchmarkOutput Output)>();
         var assessments = new Dictionary<(string SampleId, string Mode, int Repetition), VlmFormatAssessment>();
+        var pages = new Dictionary<(string SampleId, string Mode, int Repetition), NemotronPage?>();
         var credentialRedactions = new Dictionary<(string Mode, int Repetition), int>();
         long retainedTextCodeUnits = 0;
         var observed = new HashSet<(string, string, int)>();
@@ -373,6 +383,23 @@ public static class VlmBenchmarkCommand
                     "The whole score was rejected; no text or rows were trimmed and no report was written.");
             retainedTextCodeUnits += row.Text.Length;
             string? capturedText = status == VlmCompletionStatus.NotAttempted ? null : row.Text;
+            if (nemotron is { } native)
+            {
+                if (row.Result is { } receipt && (receipt.ProviderId != VlmNemotronOutput.ProviderId(native)
+                    || (status == VlmCompletionStatus.Completed && receipt.InputTokens is { } tokens && tokens != NemotronParse.PromptTokens)))
+                    throw new InvalidDataException("The result does not match the Nemotron runtime or prompt.");
+                var page = capturedText is not null && (capturedText.Length > 0 || status == VlmCompletionStatus.Completed)
+                    ? NemotronParse.Parse(capturedText) : null;
+                if (page is not null)
+                {
+                    if (page.Text.Length > maxRetainedTextCodeUnits - retainedTextCodeUnits)
+                        throw new InvalidDataException("The cumulative raw and decoded text exceeds the Nemotron scoring limit.");
+                    retainedTextCodeUnits += page.Text.Length;
+                    capturedText = page.Text;
+                }
+                else if (status == VlmCompletionStatus.Completed) status = VlmCompletionStatus.InvalidOutput;
+                pages.Add(key, page);
+            }
             if (structured)
             {
                 // Failed empty receipts do not establish an observed blank response.
@@ -391,7 +418,30 @@ public static class VlmBenchmarkCommand
             // Wire bodies, Error and repeated source/review metadata stay in the raw file.
             rows.Add((planned, new VlmBenchmarkOutput(planned.SampleId, status,
                 capturedText)));
-        }, structured) : null;
+        }, structured || nemotron is not null) : null;
+        if (nemotron is not null)
+        {
+            var parsedReports = plan.GroupBy(r => (r.Mode, r.Repetition)).Select(group => new
+            {
+                mode = group.Key.Mode, repetition = group.Key.Repetition,
+                score = VlmBenchmarkScorer.ScoreRun(references, rows.Where(r => r.Request.Mode == group.Key.Mode
+                    && r.Request.Repetition == group.Key.Repetition).Select(r => r.Output)),
+                parsedOutputs = group.Select(r => new { r.SampleId, page = pages.GetValueOrDefault((r.SampleId, r.Mode, r.Repetition)) }),
+            }).ToArray();
+            using var parsedFile = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
+            VlmCredentialOptions.WriteScore(parsedFile, new
+            {
+                protocol = Protocol, purpose = "exploratory", responseFormat = NemotronParse.Format,
+                referenceSha256 = Hash(referenceBytes), inputManifestSha256 = Hash(inputBytes),
+                runManifestSha256 = Hash(runBytes), resultsSha256 = resultsHash,
+                plannedRequests = plan.Count, recordedResults = rows.Count, missingResults = plan.Count - rows.Count,
+                textPolicy = "All block text in emitted order with original spacing. Malformed markup is scored as captured. Missing rows stay in the denominator.",
+                warning = referenceRoot.TryGetProperty("warning", out var parseWarning) ? parseWarning.GetString() : "References are not certified by this command.",
+                selectionEligible = false, reports = parsedReports,
+            }, Json, credentialRedactions);
+            Console.WriteLine($"Exploratory Nemotron scores: {output}");
+            return 0;
+        }
         if (structured)
         {
             var structuredReports = plan.GroupBy(r => (r.Mode, r.Repetition)).Select(group =>
@@ -519,7 +569,7 @@ public static class VlmBenchmarkCommand
         var allowed = validation ? new[] { "--allow-provisional" } : new[]
         {
             "--allow-provisional", "--model", "--out", "--endpoint", "--mode", "--repetitions",
-            "--max-requests", "--time-limit-minutes", "--max-output-tokens", "--response-format", "--credential-env",
+            "--max-requests", "--time-limit-minutes", "--max-output-tokens", "--response-format", "--credential-env", "--nemotron-runtime",
         };
         return Parse(args, allowed);
     }

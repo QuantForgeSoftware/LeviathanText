@@ -320,6 +320,9 @@ public static class Program
     private static int Run(string[] args)
     {
         var (storePath, rest) = ExtractStore(args);
+        if (rest is ["models", "install-nomikos", ..])
+            return InstallNomikosCommand.Run(rest[2..]);
+
         // Standalone visual benchmarks never open or mutate the transcription store.
         if (rest.Length > 0 && rest[0] == "benchmark")
         {
@@ -840,22 +843,21 @@ public static class Program
                 }
 
                 using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                var loaded = RecognitionModelLoader.Load(packageDirectory);
-                using var model = loaded.Model;
+                using var loaded = LoadOcrPackage(packageDirectory);
                 var snapshot = P01LineDataset.LoadPartitions(datasetDirectory, DatasetPartitionAccess.TrainDev, imageExtension,
-                    targetHeight: loaded.Model.InputHeightPixels, preprocessingProfile: loaded.DatasetPreprocessingProfile);
+                    targetHeight: loaded.PreprocessingProfile.Height, preprocessingProfile: loaded.DatasetPreprocessingProfile);
                 var lines = split == "dev" ? snapshot.Dev : snapshot.Train;
                 if (lines.Count == 0)
                     throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = split, Message = $"No labeled {split} lines were found in the dataset." });
 
-                var recognizer = loaded.CreateRecognizer();
+                var recognizer = loaded.Recognizer;
                 var results = recognizer.Recognize(lines.Select(l => l.Image).ToList());
                 if (results.Count != lines.Count)
                     throw new LeviathanException(new LeviathanError { Code = ErrorCode.StageContractViolation, Scope = "evaluation", Message = "Recognizer result count does not match the evaluated line count." });
 
                 var pairs = lines.Select((line, index) => (line.Text, (string?)results[index].Text));
                 var (rows, summary) = LineEvaluationReport.Build(pairs);
-                var packageName = loaded.Manifest?.ModelName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDirectory));
+                var packageName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDirectory));
                 var digestInput = string.Join("\n", snapshot.WitnessSplitMap.OrderBy(p => p.Key, StringComparer.Ordinal)
                     .Select(p => $"{p.Key}={p.Value}"));
                 var splitDigest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
@@ -1689,12 +1691,8 @@ public static class Program
                 var packageDir = rest.Length >= 5 && rest[3] == "--package" ? rest[4] : null;
                 packageDir ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
                 using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                var loaded = RecognitionModelLoader.Load(packageDir);
-                using var model = loaded.Model;
-                var modelName = loaded.Manifest?.ModelName
-                    ?? (Directory.GetFiles(packageDir, "*.best.json") is [var only]
-                        ? Path.GetFileName(only).Replace(".best.json", string.Empty, StringComparison.Ordinal)
-                        : Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDir)));
+                using var loaded = LoadOcrPackage(packageDir);
+                var modelName = loaded.ModelName;
 
                 var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
                 var pipeline = new RecognitionPipeline(store, new ImageResolver(store, imageCache));
@@ -1709,11 +1707,9 @@ public static class Program
                         var outcome = pipeline.Run(current, surface.Id, new RecognitionPipeline.Options
                         {
                             ModelDirectory = packageDir,
-                            PreprocessingProfile = loaded.PreprocessingProfile,
+                            Package = loaded,
                             ModelName = modelName,
-                            ModelFactory = () => model,
-                            LeaveModelOpen = true,
-                            LabelSetFactory = () => loaded.Labels,
+                            ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "pilot",
                         });
                         surfaces++;
                         lines += outcome.Lines.Count;
@@ -1748,19 +1744,16 @@ public static class Program
                 // Load the packaged model (manifest + label hash + weights verified by the loader);
                 // a package that cannot prove its identity fails with ModelIncompatible.
                 using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                var loaded = RecognitionModelLoader.Load(packageDir);
-                using var model = loaded.Model;
+                using var loaded = LoadOcrPackage(packageDir);
 
                 var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
                 var pipeline = new RecognitionPipeline(store, new ImageResolver(store, imageCache));
                 var outcome = pipeline.Run(project, surfaceId, new RecognitionPipeline.Options
                 {
                     ModelDirectory = packageDir,
-                    PreprocessingProfile = loaded.PreprocessingProfile,
-                    ModelName = Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDir)),
-                    ModelFactory = () => model,
-                    LeaveModelOpen = true,
-                    LabelSetFactory = () => loaded.Labels,
+                    Package = loaded,
+                    ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDir)),
+                    ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "pilot",
                 });
 
                 foreach (var line in outcome.Lines)
@@ -1857,8 +1850,7 @@ public static class Program
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        var loaded = RecognitionModelLoader.Load(package);
-        using var model = loaded.Model;
+        using var loaded = LoadOcrPackage(package);
         loaded.PreprocessingProfile.RequireStandardGeometry();
         using var decoded = ImageDecoder.Decode(imagePath);
         var selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
@@ -1885,7 +1877,7 @@ public static class Program
             }
         }
 
-        var recognizer = loaded.CreateRecognizer();
+        var recognizer = loaded.Recognizer;
         var results = images.Count == 0 ? [] : recognizer.Recognize(images);
         var entries = results.Select((result, i) => new
         {
@@ -1927,6 +1919,13 @@ public static class Program
         return 0;
     }
 
+    private static LineRecognitionPackage LoadOcrPackage(string directory)
+    {
+        var package = OcrModelLoader.Load(directory);
+        if (package.Attribution is { } credit) Console.Error.WriteLine(credit);
+        return package;
+    }
+
     private static int ImageOcr(string[] args)
     {
         string? Flag(string name) =>
@@ -1956,9 +1955,8 @@ public static class Program
         }
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        var loaded = RecognitionModelLoader.Load(package);
-        using var model = loaded.Model;
-        var recognizer = loaded.CreateRecognizer();
+        using var loaded = LoadOcrPackage(package);
+        var recognizer = loaded.Recognizer;
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
 
@@ -2010,27 +2008,13 @@ public static class Program
             HeightPx = decoded.Bitmap.Height,
         };
         var regionId = new EntityId(EntityKind.Region, "region0");
-        var revisionByLine = new Dictionary<int, TextRevision>();
+        var recognizedLines = new Dictionary<EntityId, string>();
         var surfaceLines = new List<NativeLine>();
         for (int i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
             var lineId = new EntityId(EntityKind.Line, $"line{i:x4}");
-            var revisionId = new EntityId(EntityKind.TranscriptionRevision, $"ocr-{i:x4}");
-            revisionByLine[i] = new TextRevision
-            {
-                Id = revisionId,
-                ScopeId = lineId,
-                Layer = TextLayer.L0RawRecognition,
-                Author = new AgentRef
-                {
-                    Id = $"model:{loaded.Manifest?.ModelName ?? "package"}",
-                    IsModel = true,
-                    ModelIdentity = loaded.Manifest?.ModelName ?? "package",
-                },
-                CreatedAt = DateTimeOffset.UtcNow,
-                Text = entry.Text,
-            };
+            recognizedLines.Add(lineId, entry.Text);
             surfaceLines.Add(new NativeLine
             {
                 Id = lineId,
@@ -2042,7 +2026,6 @@ public static class Program
                     new PointD(entry.Right, entry.Bottom), new PointD(entry.Left, entry.Bottom),
                 ],
                 Baseline = [new PointD(entry.Left, entry.Bottom), new PointD(entry.Right, entry.Bottom)],
-                DiplomaticRevisionId = revisionId,
             });
         }
         var surface = new NativeSurface
@@ -2066,13 +2049,15 @@ public static class Program
                 },
             ],
             Lines = surfaceLines,
-            Revisions = [.. revisionByLine.Values],
         };
 
+        var version = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package";
+        var rawText = new RawRecognitionText(recognizedLines, $"{loaded.ModelName}@{version}",
+            loaded.Attribution ?? $"LeviathanText OCR ({loaded.ModelName})");
         var content = format switch
         {
-            "page" => PageXml.Export(surface, capture, surface.Revisions),
-            "alto" => AltoXml.Export(surface, capture, surface.Revisions),
+            "page" => PageXml.ExportRecognition(surface, capture, rawText),
+            "alto" => AltoXml.ExportRecognition(surface, capture, rawText),
             "json" => System.Text.Json.JsonSerializer.Serialize(new
             {
                 type = "ocr",
@@ -2306,7 +2291,7 @@ public static class Program
 
               leviathan [--store <path>] project new <name>
               leviathan benchmark vlm-validate <manifest.json> [--allow-provisional]
-              leviathan benchmark vlm <manifest.json> --model <lm-studio-id> --out <new-dir> [--mode image-only|ocr-assisted] [--response-format plain-text|transcription-json-v1] [--credential-env <name>] [--repetitions 3] [--allow-provisional]
+              leviathan benchmark vlm <manifest.json> --model <model-id> --out <new-dir> [--mode image-only|ocr-assisted] [--response-format plain-text|transcription-json-v1|nemotron-parse-v1] [--nemotron-runtime mlx-vlm|lm-studio] [--endpoint <loopback-/v1>] [--credential-env <name>] [--repetitions 3] [--allow-provisional]
               leviathan benchmark vlm-score <run-dir> --references <references.json> --out <new-report.json>
               leviathan [--store <path>] backup <target-dir>
               leviathan [--store <path>] restore <backup-dir> [--into <store>] [--force]
@@ -2330,6 +2315,7 @@ public static class Program
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId>
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]
+              leviathan models install-nomikos [--models-dir <directory>] [--from <best.onnx>]
               leviathan models registry <index-url>
               leviathan models pull <index-url> <model-id> <target-dir> --allow-host <host> [--insecure-http]
               leviathan [--store <path>] review active <projectId> [--limit N] [--out <csv>]

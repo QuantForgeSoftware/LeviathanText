@@ -17,6 +17,9 @@ public static class LinePreprocessor
         if (crop.Width <= 0 || crop.Height <= 0)
             throw new ArgumentException("Cannot preprocess an empty line image.", nameof(crop));
 
+        if (profile.Recipe == "nomikos-calamari")
+            return NomikosLinePreprocessor.Apply(crop);
+
         int width = Math.Max(8, (int)Math.Round((float)crop.Width * profile.Height / crop.Height));
         if (profile.Recipe == "luminance-local-background-v1")
             return NormalizeLocalBackground(crop, width, profile.Height);

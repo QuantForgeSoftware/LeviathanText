@@ -35,6 +35,12 @@ public static class AltoXml
     }
 
     public static string Export(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions)
+        => Write(surface, capture, revisions, null);
+
+    public static string ExportRecognition(NativeSurface surface, NativeCapture capture, RawRecognitionText recognition)
+        => Write(surface, capture, [], recognition);
+
+    private static string Write(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions, RawRecognitionText? recognition)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(capture);
@@ -44,12 +50,13 @@ public static class AltoXml
         XElement LineElement(NativeLine line)
         {
             XElement? text = null;
-            if (diplomatic.Resolve(line) is { } revision)
+            var reading = recognition is null ? diplomatic.Resolve(line)?.Text : recognition.Lines[line.Id];
+            if (reading is not null)
             {
                 var first = line.Baseline.Count > 0 ? line.Baseline[0] : new PointD(0, 0);
                 text = new XElement(Alto + "String",
                     new XAttribute("ID", line.Id.Suffix + "-s1"),
-                    new XAttribute("CONTENT", revision.Text),
+                    new XAttribute("CONTENT", reading),
                     new XAttribute("HPOS", first.X),
                     new XAttribute("VPOS", first.Y));
             }
@@ -88,7 +95,12 @@ public static class AltoXml
         var alto = new XElement(Alto + "alto",
             new XAttribute(XNamespace.Xmlns + "xsi", "http://www.w3.org/2001/XMLSchema-instance"),
             new XElement(Alto + "Description",
-                new XElement(Alto + "MeasurementUnit", "pixel")),
+                new XElement(Alto + "MeasurementUnit", "pixel"),
+                recognition is null ? null : new XElement(Alto + "Processing", new XAttribute("ID", RawRecognitionText.MetadataId),
+                    new XElement(Alto + "processingStepDescription", "Raw line recognition (L0)"),
+                    new XElement(Alto + "processingSoftware",
+                        new XElement(Alto + "softwareName", recognition.ModelIdentity),
+                        new XElement(Alto + "applicationDescription", recognition.Credit)))),
             new XElement(Alto + "Layout", page));
 
         diplomatic.AddLoss(alto);
@@ -106,6 +118,9 @@ public static class AltoXml
             throw new InvalidDataException($"ALTO namespace {root.Name.Namespace} is not the pinned v4 namespace.");
 
         var description = root.Element(Alto + "Description");
+        var processing = description?.Elements(Alto + "Processing")
+            .FirstOrDefault(step => (string?)step.Attribute("ID") == RawRecognitionText.MetadataId);
+        var ocrAuthor = RawRecognitionText.ModelAuthor((string?)processing?.Element(Alto + "processingSoftware")?.Element(Alto + "softwareName"));
         var measurementUnit = (string?)description?.Element(Alto + "MeasurementUnit");
         if (!string.IsNullOrWhiteSpace(measurementUnit)
             && !string.Equals(measurementUnit, "pixel", StringComparison.OrdinalIgnoreCase))
@@ -175,14 +190,14 @@ public static class AltoXml
 
                 var lineEntityId = new EntityId(EntityKind.Line, lineId);
                 TextRevision? revision = null;
-                if (!string.IsNullOrEmpty(text))
+                if (text.Length > 0 || (ocrAuthor is not null && line.Elements(Alto + "String").Attributes("CONTENT").Any()))
                 {
                     revision = new TextRevision
                     {
                         Id = new EntityId(EntityKind.TranscriptionRevision, ExternalIds.Sanitize($"alto-{lineId}")),
                         ScopeId = lineEntityId,
-                        Layer = TextLayer.L1Diplomatic,
-                        Author = new AgentRef { Id = "alto-import", IsModel = false },
+                        Layer = ocrAuthor is null ? TextLayer.L1Diplomatic : TextLayer.L0RawRecognition,
+                        Author = ocrAuthor ?? new AgentRef { Id = "alto-import", IsModel = false },
                         CreatedAt = DateTimeOffset.UtcNow,
                         Text = text,
                     };
@@ -198,7 +213,7 @@ public static class AltoXml
                     Baseline = ParseBaseline((string?)line.Attribute("BASELINE")) is { Count: >= 2 } baseline
                         ? baseline
                         : polygon.Count >= 2 ? [polygon[^1], polygon[^2]] : [],
-                    DiplomaticRevisionId = revision?.Id,
+                    DiplomaticRevisionId = ocrAuthor is null ? revision?.Id : null,
                     Languages = lineMetadata.Languages,
                     Tags = lineMetadata.Tags,
                     Split = lineMetadata.Split,

@@ -60,6 +60,9 @@ public static class PageXml
         if (!AcceptedNamespaces.Contains(pcGts.Name.Namespace.NamespaceName))
             throw new InvalidDataException($"PAGE namespace {pcGts.Name.Namespace} is not in the accepted, pinned set.");
         var Pc = pcGts.Name.Namespace;
+        var ocrMetadata = pcGts.Element(Pc + "Metadata")?.Elements(Pc + "MetadataItem")
+            .FirstOrDefault(item => (string?)item.Attribute("name") == RawRecognitionText.MetadataId);
+        var ocrAuthor = RawRecognitionText.ModelAuthor((string?)ocrMetadata?.Attribute("value"));
 
         var page = pcGts.Element(Pc + "Page") ?? throw new InvalidDataException("Missing Page element.");
 
@@ -134,14 +137,14 @@ public static class PageXml
 
                 var lineEntityId = new EntityId(EntityKind.Line, lineId);
                 TextRevision? revision = null;
-                if (!string.IsNullOrEmpty(lineText))
+                if (lineText is not null && (lineText.Length != 0 || ocrAuthor is not null))
                 {
                     revision = new TextRevision
                     {
                         Id = new EntityId(EntityKind.TranscriptionRevision, ExternalIds.Sanitize($"pg-{lineId}")),
                         ScopeId = lineEntityId,
-                        Layer = TextLayer.L1Diplomatic,
-                        Author = new AgentRef
+                        Layer = ocrAuthor is null ? TextLayer.L1Diplomatic : TextLayer.L0RawRecognition,
+                        Author = ocrAuthor ?? new AgentRef
                         {
                             Id = assemblyNote is null ? "page-import" : $"page-import({assemblyNote})",
                             IsModel = false,
@@ -159,7 +162,7 @@ public static class PageXml
                     FrameRef = frameEntity,
                     Baseline = baseline,
                     Polygon = linePolygon,
-                    DiplomaticRevisionId = revision?.Id,
+                    DiplomaticRevisionId = ocrAuthor is null ? revision?.Id : null,
                     Direction = ReadDirection(line, lineId, unsupported),
                     Script = CleanScript((string?)line.Attribute("primaryScript")),
                     Languages = lineMetadata.Languages,
@@ -189,6 +192,12 @@ public static class PageXml
 
     /// <summary>Export a surface's regions/lines (geometry + text via TextEquiv) as a bounded PAGE document (pinned 2019-07-15).</summary>
     public static string Export(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions)
+        => Write(surface, capture, revisions, null);
+
+    public static string ExportRecognition(NativeSurface surface, NativeCapture capture, RawRecognitionText recognition)
+        => Write(surface, capture, [], recognition);
+
+    private static string Write(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions, RawRecognitionText? recognition)
     {
         var Pc = XNamespace.Get("http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15");
         var diplomatic = new PositionedDiplomaticText(revisions);
@@ -197,8 +206,9 @@ public static class PageXml
             surface.Lines.Where(l => l.RegionId == region.Id).Select(line =>
             {
                 XElement? textEquiv = null;
-                if (diplomatic.Resolve(line) is { } revision)
-                    textEquiv = new XElement(Pc + "TextEquiv", new XElement(Pc + "Unicode", revision.Text));
+                var reading = recognition is null ? diplomatic.Resolve(line)?.Text : recognition.Lines[line.Id];
+                if (reading is not null)
+                    textEquiv = new XElement(Pc + "TextEquiv", new XElement(Pc + "Unicode", reading));
 
                 var lineAttributes = new List<XAttribute> { new("id", line.Id.Suffix) };
                 if (DirectionAttribute("readingDirection", line.Direction) is { } lineDirection)
@@ -239,9 +249,16 @@ public static class PageXml
             capture.HeightPx is { } height ? new XAttribute("imageHeight", height) : null!,
             readingOrder,
             regions);
+        var now = DateTime.UtcNow;
+        var metadata = recognition is null ? null : new XElement(Pc + "Metadata",
+            new XElement(Pc + "Creator", recognition.Credit),
+            new XElement(Pc + "Created", now),
+            new XElement(Pc + "LastChange", now),
+            new XElement(Pc + "MetadataItem", new XAttribute("name", RawRecognitionText.MetadataId),
+                new XAttribute("value", recognition.ModelIdentity)));
         var pcGts = new XElement(Pc + "PcGts",
             new XAttribute(XNamespace.Xmlns + "xsi", Xsi),
-            page);
+            metadata, page);
 
         diplomatic.AddLoss(pcGts);
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), pcGts).ToString();

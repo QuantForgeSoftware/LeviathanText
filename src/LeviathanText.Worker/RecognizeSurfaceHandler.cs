@@ -60,18 +60,14 @@ public sealed class RecognizeSurfaceHandler(IProjectStore store, ImageResolver? 
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        var loaded = RecognitionModelLoader.Load(packageDirectory);
-        using var model = loaded.Model;
+        using var loaded = OcrModelLoader.Load(packageDirectory);
         var pipeline = new RecognitionPipeline(store, imageResolver);
         var outcome = pipeline.Run(project, input.Entity, new RecognitionPipeline.Options
         {
             ModelDirectory = packageDirectory,
-            PreprocessingProfile = loaded.PreprocessingProfile,
-            ModelName = ModelNameOf(packageDirectory, loaded),
-            ModelVersion = loaded.Manifest?.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
-            ModelFactory = () => model,
-            LeaveModelOpen = true,
-            LabelSetFactory = () => loaded.Labels,
+            Package = loaded,
+            ModelName = loaded.ModelName,
+            ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
             RunId = job.Id.Suffix,
         }, cancellationToken);
 
@@ -83,16 +79,6 @@ public sealed class RecognizeSurfaceHandler(IProjectStore store, ImageResolver? 
                 Digest = outcome.Lines.Count.ToString(),
             })],
         };
-    }
-
-    /// <summary>Manifest name when present, else the single checkpoint's file stem (loader convention).</summary>
-    private static string ModelNameOf(string packageDirectory, LoadedRecognitionModel loaded)
-    {
-        if (loaded.Manifest is not null) return loaded.Manifest.ModelName;
-        var metadataFiles = Directory.GetFiles(packageDirectory, "*.best.json");
-        return metadataFiles.Length == 1
-            ? Path.GetFileName(metadataFiles[0]).Replace(".best.json", string.Empty, StringComparison.Ordinal)
-            : Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDirectory));
     }
 
     private NativeProject? FindProjectForSurface(EntityId surfaceId)

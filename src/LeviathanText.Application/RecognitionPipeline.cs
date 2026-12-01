@@ -21,8 +21,9 @@ public sealed class RecognitionPipeline
         public string? ModelDirectory { get; init; }
         public string ModelName { get; init; } = "p01-pilot-crnn";
         public string ModelVersion { get; init; } = "pilot";
-        public required Func<CrnnModel> ModelFactory { get; init; }
-        public required Func<LabelSet> LabelSetFactory { get; init; }
+        public LineRecognitionPackage? Package { get; init; }
+        public Func<CrnnModel>? ModelFactory { get; init; }
+        public Func<LabelSet>? LabelSetFactory { get; init; }
 
         /// <summary>The caller owns the returned model and uses it sequentially across surfaces.</summary>
         public bool LeaveModelOpen { get; init; }
@@ -125,13 +126,17 @@ public sealed class RecognitionPipeline
             capture = resolved.Capture;
         }
 
-        var labels = options.LabelSetFactory();
-        var model = options.ModelFactory();
+        var package = options.Package;
+        if (package is null && (options.LabelSetFactory is null || options.ModelFactory is null))
+            throw new ArgumentException("Supply a loaded package or both recognition model factories.", nameof(options));
+        var labels = package is null ? options.LabelSetFactory!() : null;
+        var model = package is null ? options.ModelFactory!() : null;
         using var ownedModel = options.LeaveModelOpen ? null : model;
-        var preprocessing = options.PreprocessingProfile ?? LinePreprocessingProfile.LegacyInkPositive(model.InputHeightPixels);
-        preprocessing.Validate(model.InputHeightPixels);
+        var preprocessing = package?.PreprocessingProfile ?? options.PreprocessingProfile
+            ?? LinePreprocessingProfile.LegacyInkPositive(model!.InputHeightPixels);
+        preprocessing.Validate(model?.InputHeightPixels);
         preprocessing.RequireStandardGeometry();
-        var recognizer = new TorchLineRecognizer(model, labels);
+        var recognizer = package?.Recognizer ?? new TorchLineRecognizer(model!, labels!);
 
         // Large JPEG pages use bounded horizontal band decoding per line; PNG/TIFF
         // keep the full-frame path until a portable tiled decoder exists.
@@ -159,7 +164,7 @@ public sealed class RecognitionPipeline
         {
             PackageId = options.ModelName,
             Version = options.ModelVersion,
-            IoContractHash = LabelSetHash(labels),
+            IoContractHash = package?.LabelSetHash ?? LabelSetHash(labels!),
         };
 
         var results = new List<LineRecognition>();

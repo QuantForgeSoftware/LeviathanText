@@ -11,6 +11,14 @@ copyright notices and license terms. Dataset images, transcriptions,
 annotations, and model weights require their own recorded terms; the
 project software license does not grant blanket rights to those assets.
 
+NOMIKOS Greek HTR (Calamari)
+Copyright 2026 Astha Gupta and Krrish Agarwalla
+Upstream project and Apache License, Version 2.0: https://github.com/kkkamur07/nomikos
+The authors publish the Greek line-recognition weights separately at
+https://huggingface.co/nomikos-project/greek-htr-calamari.
+LeviathanText provides the .NET adapter. The optional installer preserves
+the authors' notice and project license alongside the original ONNX weights.
+
 The Angular CLI development toolchain includes
 @isaacs/nonrecursive-glob-match 1.0.3, licensed under Blue Oak Model
 License 1.0.0: https://blueoakcouncil.org/license/1.0.0.

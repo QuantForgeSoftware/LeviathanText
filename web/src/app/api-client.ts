@@ -32,6 +32,13 @@ export interface CaptureDisplayDescriptor {
   displayChecksum: { algorithm: 'sha256'; digest: string };
 }
 
+export interface RecognitionModelInfo {
+  name: string;
+  modifiedAt: string;
+  hasManifest: boolean;
+  attribution?: string | null;
+}
+
 export interface ProjectSummary {
   id: string;
   name: string;
@@ -769,8 +776,8 @@ export class ApiClient {
       credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
   }
 
-  models(): Observable<{ name: string; modifiedAt: string; hasManifest: boolean }[]> {
-    return this.http.get<{ name: string; modifiedAt: string; hasManifest: boolean }[]>('/api/v1/models');
+  models(): Observable<RecognitionModelInfo[]> {
+    return this.http.get<RecognitionModelInfo[]>('/api/v1/models');
   }
 
   recognizeSurface(surfaceId: string, model: string): Observable<{

@@ -1,0 +1,10 @@
+{# Nemotron Parse consumes image tensors separately; do not tokenize LM Studio's image marker. #}
+{%- for message in messages -%}
+{%- if message['content'] is string -%}
+{{- message['content'] | replace('<image-1>', '') -}}
+{%- else -%}
+{%- for item in message['content'] -%}
+{%- if item['type'] == 'text' -%}{{- item['text'] -}}{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}

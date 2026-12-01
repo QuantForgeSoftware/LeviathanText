@@ -71,11 +71,16 @@ public sealed class VisionHttpProvider : IDisposable
             return Finish(result with { Status = VisionInferenceStatus.Cancelled });
         if (string.IsNullOrWhiteSpace(request.SampleId) || request.SampleId.Length > 256
             || string.IsNullOrWhiteSpace(request.PromptVersion) || request.PromptVersion.Length > 256
-            || request.Image is null || string.IsNullOrWhiteSpace(request.SystemPrompt) || request.UserPrompt is null
+            || request.Image is null || request.UserPrompt is null || request.SystemPrompt is null
+            || (request.NemotronRuntime is null && string.IsNullOrWhiteSpace(request.SystemPrompt))
             || (long)request.SystemPrompt.Length + request.UserPrompt.Length > _settings.MaxPromptCharacters)
             return Finish(result with { Detail = "Required input is absent or the prompt/identity length limit was exceeded." });
         if (!Enum.IsDefined(request.ResponseFormat))
             return Finish(result with { Detail = "The requested vision response format is unsupported." });
+        if (request.NemotronRuntime is { } runtime && (!Enum.IsDefined(runtime) || request.SystemPrompt != ""
+            || request.UserPrompt != NemotronParse.TaskPrompt || request.PromptVersion != NemotronParse.PromptVersion
+            || request.ResponseFormat != VisionResponseFormat.PlainText))
+            return Finish(result with { Detail = "Nemotron Parse requires its exact task prompt and one image." });
         if (Interlocked.CompareExchange(ref _inFlight, 1, 0) != 0)
             return Finish(result with { Status = VisionInferenceStatus.Busy, Detail = "Only one in-flight vision request is permitted." });
 
@@ -100,23 +105,28 @@ public sealed class VisionHttpProvider : IDisposable
             }
 
             var encodingClock = Stopwatch.StartNew();
+            var userMessage = new { role = "user", content = new object[]
+            {
+                new { type = "text", text = request.UserPrompt },
+                new { type = "image_url", image_url = new { url = request.Image.ToDataUri() } },
+            } };
             var payload = new Dictionary<string, object?>
             {
                 ["model"] = _settings.ModelId,
-                ["messages"] = new object[]
-                {
-                    new { role = "system", content = request.SystemPrompt },
-                    new { role = "user", content = new object[]
-                    {
-                        new { type = "text", text = request.UserPrompt },
-                        new { type = "image_url", image_url = new { url = request.Image.ToDataUri() } },
-                    } },
-                },
+                ["messages"] = request.NemotronRuntime is null
+                    ? new object[] { new { role = "system", content = request.SystemPrompt }, userMessage }
+                    : new object[] { userMessage },
                 ["temperature"] = 0,
                 ["top_p"] = 1,
                 ["stream"] = true,
                 [_settings.UseMaxCompletionTokens ? "max_completion_tokens" : "max_tokens"] = _settings.MaxOutputTokens,
             };
+            if (request.NemotronRuntime is { } server)
+            {
+                payload["top_k"] = NemotronParse.TopK;
+                payload[server == NemotronRuntime.MlxVlm ? "repetition_penalty" : "repeat_penalty"] = NemotronParse.RepetitionPenalty;
+                if (server == NemotronRuntime.MlxVlm) payload["stream_options"] = new { include_usage = true };
+            }
             if (request.Seed is { } seed) payload["seed"] = seed;
             if (request.ResponseFormat == VisionResponseFormat.TranscriptionJsonV1)
                 payload["response_format"] = new
@@ -205,6 +215,9 @@ public sealed class VisionHttpProvider : IDisposable
                 : parser.FinishReason == "length" ? VisionInferenceStatus.Truncated
                 : parser.IsComplete(isSse) ? VisionInferenceStatus.Completed : VisionInferenceStatus.InvalidOutput;
             result = result with { Status = status };
+            if (status == VisionInferenceStatus.Completed && request.NemotronRuntime is not null
+                && parser.InputTokens is { } promptTokenCount && promptTokenCount != NemotronParse.PromptTokens)
+                result = result with { Status = VisionInferenceStatus.InvalidOutput, Detail = "Server reported an unexpected Nemotron task prompt length." };
             return Finish(Complete());
         }
         catch (OperationCanceledException)

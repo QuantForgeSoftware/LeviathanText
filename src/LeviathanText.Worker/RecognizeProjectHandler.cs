@@ -64,9 +64,8 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        var loaded = RecognitionModelLoader.Load(packageDirectory);
-        using var model = loaded.Model;
-        var modelName = loaded.Manifest?.ModelName ?? FindModelName(packageDirectory);
+        using var loaded = OcrModelLoader.Load(packageDirectory);
+        var modelName = loaded.ModelName;
         var pipeline = new RecognitionPipeline(store, imageResolver);
 
         int surfacesDone = 0, linesRecognized = 0, surfacesFailed = 0;
@@ -87,12 +86,9 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
                 var outcome = pipeline.Run(current, surface.Id, new RecognitionPipeline.Options
                 {
                     ModelDirectory = packageDirectory,
-                    PreprocessingProfile = loaded.PreprocessingProfile,
+                    Package = loaded,
                     ModelName = modelName,
-                    ModelVersion = loaded.Manifest?.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
-                    ModelFactory = () => model,
-                    LabelSetFactory = () => loaded.Labels,
-                    LeaveModelOpen = true,
+                    ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
                     RunId = $"{job.Id.Suffix}-{surface.Id.Suffix[..Math.Min(8, surface.Id.Suffix.Length)]}",
                 }, cancellationToken, persistL0: true);
 
@@ -129,11 +125,4 @@ public sealed class RecognizeProjectHandler(IProjectStore store, ImageResolver? 
         };
     }
 
-    private static string FindModelName(string packageDirectory)
-    {
-        var metadataFiles = Directory.GetFiles(packageDirectory, "*.best.json");
-        return metadataFiles.Length == 1
-            ? Path.GetFileName(metadataFiles[0]).Replace(".best.json", string.Empty, StringComparison.Ordinal)
-            : Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDirectory));
-    }
 }

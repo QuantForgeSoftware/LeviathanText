@@ -1171,6 +1171,8 @@ api.MapGet("models", (IConfiguration configuration) =>
     var packages = ModelPackageCatalog.List(root).Select(package => new
     {
         name = package.Name,
+        attribution = package.Attribution,
+        source = package.Source,
         task = package.Task,
         model = package.ModelName,
         classes = package.NumClasses,
@@ -1259,8 +1261,7 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
 
     using var tensorScope = TorchSharp.torch.NewDisposeScope();
-    var loaded = RecognitionModelLoader.Load(directory);
-    using var model = loaded.Model;
+    using var loaded = OcrModelLoader.Load(directory);
     try
     {
         loaded.PreprocessingProfile.RequireStandardGeometry();
@@ -1278,12 +1279,9 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
     var outcome = pipeline.Run(project, surfaceEntityId, new RecognitionPipeline.Options
     {
         ModelDirectory = directory,
-        PreprocessingProfile = loaded.PreprocessingProfile,
-        ModelName = loaded.Manifest?.ModelName ?? request.Model,
-        ModelVersion = loaded.Manifest?.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
-        ModelFactory = () => model,
-        LeaveModelOpen = true,
-        LabelSetFactory = () => loaded.Labels,
+        Package = loaded,
+        ModelName = loaded.DeclaredName ?? request.Model,
+        ModelVersion = loaded.CheckpointDigest is { Length: >= 12 } digest ? digest[..12] : "package",
         RunId = Guid.NewGuid().ToString("N")[..10],
     });
 

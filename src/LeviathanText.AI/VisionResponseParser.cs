@@ -114,7 +114,8 @@ internal sealed class VisionResponseParser
             }
             if (!choice.TryGetProperty(sse ? "delta" : "message", out var message) || message.ValueKind != JsonValueKind.Object)
             { _invalid = true; return; }
-            if (message.TryGetProperty("tool_calls", out _) || message.TryGetProperty("function_call", out _)) _invalid = true;
+            if ((message.TryGetProperty("tool_calls", out var calls) && calls.ValueKind != JsonValueKind.Null)
+                || (message.TryGetProperty("function_call", out var call) && call.ValueKind != JsonValueKind.Null)) _invalid = true;
             if (message.TryGetProperty("refusal", out var refusal) && refusal.ValueKind != JsonValueKind.Null) _invalid = true;
             if (message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String)
             {

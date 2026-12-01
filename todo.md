@@ -1,5 +1,23 @@
 # LeviathanText — actionable work list
 
+## Greek manuscript OCR comparison
+
+[CSNTM report, cloud prices and verified line data](completed.md#csntm-manuscript-recognition-report)
+
+[Completed comparison](completed.md#gemini-4-neon-and-nomikos-on-vienna-phil-gr-130) · [NOMIKOS installation](completed.md#nomikos-greek-line-recognition)
+
+## Nemotron whole-manuscript fine-tuning pilot — November 30, 2026
+
+[Completed pilot](completed.md#nemotron-whole-manuscript-fine-tuning-pilot--november-30-2026) · [Results and selected adapter](docs/evaluation/nemotron-greek-lora-pilot-2026-11-30.md)
+
+## Nemotron manuscript comparison — November 30, 2026
+
+[Completed comparison](completed.md#nemotron-manuscript-comparison--november-30-2026) · [Results and replay](docs/evaluation/nemotron-greek-manuscripts-2026-11-30.md)
+
+## Nemotron serving correction — November 30, 2026
+
+Serving correction archived in [completed.md](completed.md#nemotron-serving-correction--november-30-2026). [Evidence and remaining model/runtime limits](docs/evaluation/nemotron-lmstudio-serving-2026-11-30.md).
+
 Open and in-progress checklist items, grouped by the plan sections/phases. Plan narrative, requirements, source register, architecture decisions, gates and estimates live in [project-plan.md](project-plan.md); completed items are archived in [completed.md](completed.md).
 
 Markers: `[ ]` open, `[~]` in progress; completed items are archived at cycle end.

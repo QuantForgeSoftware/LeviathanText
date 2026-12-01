@@ -69,6 +69,20 @@ public class LinePreprocessingTests
     }
 
     [Fact]
+    public void Nomikos_uses_pillow_luminance_and_rounds_half_widths_to_even()
+    {
+        // An 11x96 input scales to width 5.5. Pillow bilinear resampling rounds to bytes between axes.
+        using var image = new SKBitmap(11, 96);
+        for (int y = 0; y < 96; y++)
+        for (int x = 0; x < 11; x++)
+            image.SetPixel(x, y, x < 5 ? SKColors.Red : SKColors.Blue);
+        var line = LinePreprocessor.Apply(image, LinePreprocessingProfile.NomikosCalamari());
+        Assert.Equal((48, 6, 1f), (line.Height, line.Width, line.BackgroundValue));
+        Assert.Equal(new[] { 76, 76, 63, 29, 29, 29 },
+            line.Pixels.Take(6).Select(p => (int)MathF.Round(p * 255)));
+    }
+
+    [Fact]
     public void Luminance_uses_color_channels_and_does_not_mutate_source_pixels()
     {
         using var image = new SKBitmap(8, 8);

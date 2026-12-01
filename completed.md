@@ -5,8 +5,40 @@ and in-progress checklist items; plan narrative and reference records (contracts
 register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule recorded in
 `lessons.md`.
 
-Archive build: 2026-11-11 (archive run from `f6f49ff`).
-Entries preserve their original commit references and links. 500 items.
+Archive build: 2026-11-30 (bounded Nemotron addition at `11d22e6`; prior archive run from `f6f49ff`).
+Entries preserve their original commit references and links. 503 items.
+
+## CSNTM manuscript recognition report
+
+Scored the identical 72 Vienna lines with Gemini 4 Neon (43.40% strict CER), GPT-6.2 Sol (58.35%), GPT-6.2 Astra (62.57%), NOMIKOS Calamari (71.80%), Kraken GreekHTR NFD (82.64%), Grok 4.7 (83.66%) and the companion Kraken GreekHTR NFC checkpoint (86.66%). Two scorers agreed on all 504 line distances. The image replay recovered all 72 frozen PNG hashes. Cloud inference for the scored lines came to approximately $0.65 for Neon, $0.33 for Sol and $1.26 for Astra at standard API rates. The Grok gateway reported $0.298970. Neon’s estimate including the two unsuccessful attempts is $1.70. The report gives the billing assumptions and a separate full-page pilot design for CSNTM.
+
+[PDF](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Editable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.docx) · [Evidence and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Vienna-line-evidence.zip)
+
+## Gemini 4 Neon and NOMIKOS on Vienna Phil. gr. 130
+
+On December 1, 2026, Gemini 4 Neon scored 43.40% strict CER (4,538 edits) and NOMIKOS Calamari scored 71.80% (7,507 edits) on the same 72 lines from 18 folio sides. The 10,456 reference characters retained accents, breathings, punctuation, case and whitespace after NFC normalization. Gemini had fewer edits on 68 lines and all 18 folio sides. The Python and .NET scorers agreed on all 144 line distances. [Benchmark and paired evidence](.artifacts/experiments/gemini-neon-nomikos-ItU76D/report.md)
+
+## NOMIKOS Greek line recognition
+
+The local macOS installer and model download were verified. The package preserves the original weights, upstream authors' notice and Apache 2.0 project license. CLI line OCR and both durable recognition job types ran on a real manuscript crop. PAGE and ALTO exports contain the readings and model credit and reimport as L0. The installed adapter reproduced the publisher's output on all 803 Stavronikita 79 lines and all 72 Vienna Phil. gr. 130 lines. [Installed application verification](.artifacts/experiments/gemini-neon-nomikos-ItU76D/installed-verification.json) · [Per-manuscript verification](.artifacts/experiments/gemini-neon-nomikos-ItU76D/production-parity.log)
+
+## Nemotron whole-manuscript fine-tuning pilot — November 30, 2026
+
+- [x] **NEMOTRON-SFT-01** Fit a small Nemotron adapter locally on labeled Greek manuscript lines, hold out a complete codex, and compare character error rates against the base model and current LeviathanText OCR on identical lines.
+
+Selected epoch 3 on source-only validation. On all 803 published Stavronikita 79 lines, its CER was 55.25%, versus 59.70% for base Nemotron, 90.75% for P01 and 93.02% for P46. [Measured results, adapter and blank-control regression](docs/evaluation/nemotron-greek-lora-pilot-2026-11-30.md)
+
+## Nemotron manuscript comparison — November 30, 2026
+
+- [x] **NEMOTRON-BENCH-01** Build and verify the Nemotron adapter, run pinned mlx-vlm and current LeviathanText OCR on identical manuscript line crops, and report paired results.
+
+The three systems recognized 213 lines from 12 pages of two codices. Raw Nemotron adapter output matched direct MLX on all 215 manuscript and control crops. [Paired OCR results and inference setup](docs/evaluation/nemotron-greek-manuscripts-2026-11-30.md)
+
+## Nemotron serving correction — November 30, 2026
+
+- [x] **NEMOTRON-SERVE-01:** trace and reproduce LM Studio/direct-MLX differences, repair the serving configuration or integration, verify the repair on generated controls with retained raw evidence, and recommend an inference runtime before any manuscript benchmark.
+
+The literal image-marker prompt defect is corrected with a persistent per-model template. Native isolation and 35 final native/HTTP generations retain the before/after evidence. Text parity passes; exact coordinates and tinted-blank correctness have the disclosed limits in the [report](docs/evaluation/nemotron-lmstudio-serving-2026-11-30.md). No manuscript benchmark or training was performed.
 
 **Current scholarly qualification (November5):** the historical profile entry below
 records an implemented pilot engineering draft. Its wording about a specialist and

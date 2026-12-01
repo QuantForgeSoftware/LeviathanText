@@ -12,7 +12,7 @@ import { Subscription, map, switchMap } from 'rxjs';
 import { WorkspaceComponentScope, WorkspaceAccessGate, uniqueWorkspaceProject } from './workspace-component-scope';
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
-import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, ProjectPayload } from './api-client';
+import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, ProjectPayload, RecognitionModelInfo } from './api-client';
 import { LineEditor } from './line-editor';
 import { ProposalSavedEvent } from './proposal-panel';
 import { DualPane } from './dual-pane';
@@ -108,7 +108,7 @@ import { FragmentPanel } from './fragment-panel';
           @if (models().length > 0) {
             <label>Model
               <select [value]="selectedModel()" (change)="onModel($event)">
-                @for (model of models(); track model.name) { <option [value]="model.name">{{ model.name }}</option> }
+                @for (model of models(); track model.name) { <option [value]="model.name">{{ model.attribution || model.name }}</option> }
               </select>
             </label>
             <button type="button" (click)="recognize()" [disabled]="recognizeBusy()">Recognize surface (L0)</button>
@@ -247,7 +247,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly qaProfile = signal('');
   protected readonly qaFlagged = signal(0);
   protected readonly qaIssues = signal<{ lineId: string; scalarOffset: number; category: string; scalar: string }[]>([]);
-  protected readonly models = signal<{ name: string; modifiedAt: string; hasManifest: boolean }[]>([]);
+  protected readonly models = signal<RecognitionModelInfo[]>([]);
   protected readonly selectedModel = signal('');
   protected readonly recognizeStatus = signal('');
   protected readonly recognizeBusy = signal(false);

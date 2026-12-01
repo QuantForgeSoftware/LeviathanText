@@ -92,6 +92,24 @@ dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface
 
 Remote captures (IIIF) are fetched once into a checksummed local cache when an analysis stage first needs them, so later runs work offline.
 
+The benchmark CLI can run Nemotron Parse against local manuscript crops using pinned MLX on Apple Silicon. [Adapter, replay commands and Greek manuscript results](docs/evaluation/nemotron-greek-manuscripts-2026-11-30.md)
+
+A local Greek LoRA pilot includes reusable weights and a four-way OCR comparison on all 803 labeled lines of held-out Stavronikita 79. [Fine-tuning results and model loading instructions](docs/evaluation/nemotron-greek-lora-pilot-2026-11-30.md)
+
+### NOMIKOS Greek handwriting recognition
+
+**NOMIKOS Greek HTR (Calamari)** by **Astha Gupta and Krrish Agarwalla** transcribes Byzantine Greek line images. LeviathanText runs the authors' ONNX checkpoint on the local CPU. In the web workspace, choose **NOMIKOS Greek HTR (Calamari) by Astha Gupta and Krrish Agarwalla** in the surface recognition model picker. For a full page, supply line geometry or use the CLI's `--mode segment`.
+
+```bash
+dotnet run --project src/LeviathanText.Cli -- models install-nomikos
+dotnet run --project src/LeviathanText.Cli -- image ocr line.png result.txt \
+  --mode line --package "$HOME/.leviathantext/models/nomikos-greek-calamari"
+```
+
+Use `--format page` or `--format alto` for an XML transcription with model and author metadata. LeviathanText preserves these readings as L0 raw recognition when it imports the file again.
+
+The installer verifies the original `best.onnx` at revision `f281965c2828df55f1b59cea70485cbec345bf86` and saves it with the authors' notice and project license. Use `--from /path/to/best.onnx` for offline installation or `--models-dir` to match a custom server model directory. The authors release NOMIKOS under Apache 2.0. The separate Hugging Face repository hosts the checkpoint and its model card. This revision lists no separate weight license. [Upstream license and attribution](https://github.com/kkkamur07/nomikos/tree/38e6a0a15c4d1652bc8f0cc7551ada9a07289696) · [Pinned model release](https://huggingface.co/nomikos-project/greek-htr-calamari/tree/f281965c2828df55f1b59cea70485cbec345bf86)
+
 ## End-to-end smoke
 
 ```bash

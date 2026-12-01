@@ -17,6 +17,8 @@ public sealed record VisionInferenceRequest
     public required string PromptVersion { get; init; }
     public int? Seed { get; init; } = 42;
     public VisionResponseFormat ResponseFormat { get; init; } = VisionResponseFormat.PlainText;
+    /// <summary>Use Nemotron Parse's one-image, raw task prompt with this runtime's decoding parameters.</summary>
+    public NemotronRuntime? NemotronRuntime { get; init; }
 }
 
 /// <summary>Transport completion, not scholarly validity or image-grounding assurance.</summary>
