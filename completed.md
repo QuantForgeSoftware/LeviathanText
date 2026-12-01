@@ -14,6 +14,12 @@ The image and PAGE OCR commands, surface model picker and queued surface and pro
 
 The native streaming adapter returned polytonic Greek for public Vienna Phil. gr. 130 line L001 through OpenCode Console. Regression tests cover crop pixels, response order across batches, incomplete responses, missing confidence and switching between Neon and a local package. The .NET suite passed 4,187 tests with 109 skipped, and the browser suite passed all 1,281 tests. [Setup instructions](README.md#gemini-4-neon-for-greek-manuscript-lines)
 
+## Kraken layout with Neon on the held-out pages
+
+The hybrid used the exact Kraken BLLA polygons, baselines and emitted order on the ten held-out pages. On Bezae it scored 14.12% strict full-page CER, versus 8.18% for LeviathanText’s layout with Neon and 47.60% for eScriptorium with Kraken. On Basel it scored 36.03%, versus 39.87% and 39.70%. The Google AI Studio fallback kept the same paired raw and word-divided outputs and the unchanged scoring references. Two independent scorers agreed, and the archive replay verified 60 page distances.
+
+[Updated CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Hybrid evidence and replay](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-hybrid-evidence.zip)
+
 ## Neon edition draft on held-out New Testament pages
 
 - [x] Trial the optional edition draft and word divisions against fresh manuscript pages under the [48-hour Neon plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md).
