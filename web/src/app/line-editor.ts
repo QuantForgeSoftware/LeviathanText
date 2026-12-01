@@ -319,15 +319,17 @@ interface UndoStack {
           </div>
         </details>
 
-        @if (proposalRevision(); as revision) {
+        @if (proposalRevision() || latestL0()) {
           <app-proposal-panel
             [writeBlocked]="proposalWriteBlocked"
             [savePreflight]="proposalSavePreflight"
             [scopeFenced]="scopeQuarantined()"
             [lineId]="data.line"
-            [revisionId]="revision.id"
+            [revisionId]="proposalRevision()?.id ?? ''"
+            [diplomaticAvailable]="proposalRevision() !== null"
+            [rawRevision]="latestL0()"
             [rangeStart]="0"
-            [rangeEnd]="scalarCountOf(revision.text)"
+            [rangeEnd]="scalarCountOf(proposalRevision()?.text ?? '')"
             (advisorySaveEvidence)="onAdvisorySaveEvidence($event)"
             (saved)="onProposalSaved($event)" (mutationPending)="proposalMutationPending.set($event)" />
         }
@@ -1524,7 +1526,9 @@ export class LineEditor {
 
   protected onProposalSaved(saved: ProposalSavedEvent): void {
     if (!this.workspaceAvailable() || this.recoveryAdjudicationRequired()) return;
-    if (!this.isLoadedLine() || saved.lineId !== this.lineId() || saved.sourceRevisionId !== this.currentRevisionId()) return;
+    if (!this.isLoadedLine() || saved.lineId !== this.lineId()
+      || (saved.sourceRevisionId !== this.currentRevisionId()
+        && !(saved.kind === 'editorial' && saved.sourceRevisionId === this.latestL0()?.id))) return;
     // Existing reconciliation preserves dirty L1 text and refuses to acknowledge an
     // unrelated pending L1 write. The sibling pane can still reload persisted readings.
     this.refresh();

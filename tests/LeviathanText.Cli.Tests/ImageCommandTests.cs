@@ -268,6 +268,68 @@ public sealed class ImageCommandTests : IDisposable
     }
 
     [Fact]
+    public void Page_ocr_layout_controls_preserve_retained_crops_and_promote_headers_stably()
+    {
+        WritePageWithBars(PathOf("leaf.png"));
+        var input = PathOf("layout.page.xml");
+        File.WriteAllText(input, """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15">
+              <Page imageFilename="leaf.png" imageWidth="180" imageHeight="100">
+                <TextRegion id="r1"><Coords points="0,0 180,0 180,100 0,100"/>
+                  <TextLine id="body"><Coords points="20,50 115,50 115,58 20,58"/><Baseline points="20,57 115,57"/></TextLine>
+                  <TextLine id="header"><Coords points="22,5 45,5 45,13 22,13"/><Baseline points="22,12 45,12"/></TextLine>
+                  <TextLine id="edge"><Coords points="144,63 175,63 175,71 144,71"/><Baseline points="144,70 175,70"/></TextLine>
+                  <TextLine id="marginal-header"><Coords points="30,14 65,14 65,22 30,22"/><Baseline points="30,21 65,21"/></TextLine>
+                  <TextLine id="crossing"><Coords points="120,21 177,21 177,29 120,29"/><Baseline points="120,28 177,28"/></TextLine>
+                </TextRegion>
+              </Page>
+            </PcGts>
+            """);
+        var package = CreatePackage();
+        var baseline = PathOf("original-layout.json");
+        var selected = PathOf("selected-layout.json");
+        Assert.Equal(0, Run("image", "ocr", input, baseline, "--package", package, "--format", "json"));
+        Assert.Equal(0, Run("image", "ocr", input, selected, "--package", package, "--format", "json",
+            "--target-leaf-right", ".8", "--header-top", ".25"));
+
+        using var original = JsonDocument.Parse(File.ReadAllText(baseline));
+        using var filtered = JsonDocument.Parse(File.ReadAllText(selected));
+        Assert.False(original.RootElement.TryGetProperty("layoutSelection", out _));
+        var before = original.RootElement.GetProperty("lines").EnumerateArray().ToArray();
+        Assert.Equal([20, 22, 144, 30, 120], before.Select(line => line.GetProperty("bbox")[0].GetInt32()));
+        var after = filtered.RootElement.GetProperty("lines").EnumerateArray().ToArray();
+        Assert.Equal(new[] { before[1], before[3], before[0], before[4] }.Select(line => line.GetRawText()),
+            after.Select(line => line.GetRawText()));
+        var receipt = filtered.RootElement.GetProperty("layoutSelection");
+        Assert.Equal(5, receipt.GetProperty("inputLines").GetInt32());
+        Assert.Equal(4, receipt.GetProperty("selectedLines").GetInt32());
+    }
+
+    [Fact]
+    public void Segment_ocr_layout_controls_report_selection_and_require_explicit_valid_fractions()
+    {
+        var input = PathOf("projection-leaf.png");
+        WritePageWithBars(input);
+        var selected = PathOf("projection-leaf.json");
+        var rejected = PathOf("projection-rejected.json");
+        var package = CreatePackage();
+        Assert.Equal(0, Run("image", "segment-ocr", input, selected, "--package", package, "--format", "json",
+            "--target-leaf-right", ".04", "--header-top", ".15"));
+        using var result = JsonDocument.Parse(File.ReadAllText(selected));
+        var receipt = result.RootElement.GetProperty("layoutSelection");
+        Assert.True(receipt.GetProperty("inputLines").GetInt32() > 0);
+        Assert.Equal(0, receipt.GetProperty("selectedLines").GetInt32());
+        Assert.Equal(0, result.RootElement.GetProperty("lines").GetArrayLength());
+
+        Assert.Equal(1, Run("image", "ocr", input, rejected, "--mode", "line", "--header-top", ".25"));
+        Assert.Equal(1, Run("image", "segment-ocr", input, rejected, "--target-leaf-right", "NaN"));
+        Assert.Equal(1, Run("image", "segment-ocr", input, rejected, "--target-leaf-right", ".2", "--target-leaf-right", ".3"));
+        Assert.Equal(1, Run("image", "segment-ocr", input, rejected, "--header-top=0.2"));
+        Assert.False(File.Exists(rejected));
+    }
+
+    [Fact]
     public void Ocr_without_a_package_or_configured_default_fails_clearly()
     {
         var input = PathOf("ocr-missing-package.png");

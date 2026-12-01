@@ -197,6 +197,89 @@ public sealed class NativeAiWorkspaceTests : IDisposable
             ContractJson.ToJson(new { proposals, acceptorId = "submitted-editor-label" }), Encoding.UTF8, "application/json"));
 
     [Fact]
+    public async Task Local_edition_draft_from_raw_OCR_requires_explicit_acceptance_and_preserves_source_history()
+    {
+        var provider = new ProviderDouble();
+        using var factory = new Factory(Path.Combine(_root, "store.db"), provider);
+        using var client = factory.CreateClient();
+        var project = await Import(client, factory);
+        var object0 = project.Objects[0];
+        var surface = object0.Surfaces[0];
+        var line = surface.Lines[0];
+        var raw = new TextRevision
+        {
+            Id = new(EntityKind.TranscriptionRevision, "draft-source"),
+            ScopeId = line.Id, Layer = TextLayer.L0RawRecognition,
+            Text = "ΟΣ ΣΥΜ", CreatedAt = DateTimeOffset.UnixEpoch,
+            Author = new() { Id = "test-ocr", IsModel = true },
+        };
+        using (var scope = factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<LocalStore>();
+            store.SaveProject(project with
+            {
+                Objects = [object0 with { Surfaces = [surface with { Revisions = [.. surface.Revisions, raw] }] }],
+            });
+        }
+        var request = new AiProposalRequest
+        {
+            TargetRevisionId = raw.Id, Range = new(0, 6), Task = AiTaskKind.EditionDraft,
+            ProviderConfigRef = EditionDraftText.LocalProviderRef, PromptVersion = EditionDraftText.Profile,
+            SourceText = "CLIENT TEXT IS IGNORED",
+        };
+        async Task<HttpResponseMessage> Submit(AiProposalRequest body) =>
+            await client.PostAsync($"/api/v1/proposals?projectId={project.Id}",
+                new StringContent(ContractJson.ToJson(body), Encoding.UTF8, "application/json"));
+
+        using var wrongLayer = await Submit(request with { TargetRevisionId = line.DiplomaticRevisionId!.Value });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongLayer.StatusCode);
+        using var partial = await Submit(request with { Range = new(1, 6) });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, partial.StatusCode);
+        using var response = await Submit(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var draft = ContractJson.FromJson<AiProposal>(await response.Content.ReadAsStringAsync());
+        Assert.Equal(raw.Text, draft.Request.SourceText);
+        Assert.Equal("ος συμ", draft.ProposedText);
+        Assert.Empty(draft.EditionDraftBoundaries!);
+        Assert.DoesNotContain(Load(factory, project.Id).Objects[0].Surfaces[0].Revisions, r => r.Layer == TextLayer.L2Editorial);
+        Assert.Empty(provider.Bodies);
+
+        using var forged = await Accept(client, draft with { ProposedText = "forged" }, projectId: project.Id.ToString());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, forged.StatusCode);
+        using var accepted = await Accept(client, draft, projectId: project.Id.ToString());
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var current = Load(factory, project.Id).Objects[0].Surfaces[0];
+        Assert.Equal(line.DiplomaticRevisionId, current.Lines[0].DiplomaticRevisionId);
+        Assert.Equal(ContractJson.ToJson(surface.Revisions.Single()), ContractJson.ToJson(current.Revisions.Single(r => r.Layer == TextLayer.L1Diplomatic)));
+        Assert.Equal(ContractJson.ToJson(raw), ContractJson.ToJson(current.Revisions.Single(r => r.Layer == TextLayer.L0RawRecognition)));
+        Assert.Equal("ος συμ", current.Revisions.Single(r => r.Layer == TextLayer.L2Editorial).Text);
+        Assert.Contains(current.Annotations, annotation => annotation.AnchoredRevisionId == raw.Id);
+        using var retry = await Accept(client, draft, projectId: project.Id.ToString());
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Single(Load(factory, project.Id).Objects[0].Surfaces[0].Revisions, r => r.Layer == TextLayer.L2Editorial);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<LocalStore>();
+            var latest = store.LoadProject(project.Id)!;
+            store.SaveProject(latest with
+            {
+                Objects = [latest.Objects[0] with
+                {
+                    Surfaces = [current with { Revisions = [.. current.Revisions, raw with
+                    {
+                        Id = new(EntityKind.TranscriptionRevision, "draft-source-later"),
+                        CreatedAt = raw.CreatedAt.AddSeconds(1),
+                        ParentRevisionId = raw.Id,
+                    }] }],
+                }],
+            });
+        }
+        using var stale = await Submit(request);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+    }
+
+    [Fact]
     public async Task Native_import_request_accept_restart_export_preserves_L1_and_source_with_durable_L2()
     {
         var storePath = Path.Combine(_root, "store.db");

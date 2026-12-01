@@ -24,6 +24,7 @@ interface ProposalSource {
   lineId: string;
   revisionId: string;
   range: { start: number; end: number };
+  edition: boolean;
 }
 
 const ACCEPTANCE_UNKNOWN = 'Acceptance has not been confirmed. The proposal is retained; retry is blocked pending reconciliation.';
@@ -61,9 +62,17 @@ export type AdvisorySaveEvidence = { readonly phase: 'pending'; readonly intent:
     <section [hidden]="!workspaceWritable()" [attr.inert]="workspaceWritable() ? null : ''">
       <h3>AI assistance <small>(opt-in; L1 stays untouched)</small></h3>
 
-      @if (providers().length === 0) {
+      @if (rawRevision()) {
+        <div class="edition-draft">
+          <h4>Edition draft</h4>
+          <button type="button" (click)="proposeEdition(false)" [disabled]="!canProposeEdition()">Preview lowercase draft</button>
+          <button type="button" (click)="proposeEdition(true)" [disabled]="!canProposeEdition()">Add word spaces with Neon</button>
+          <p class="hint">Word division sends the OCR text to the configured Neon provider.</p>
+        </div>
+      }
+      @if (diplomaticAvailable() && providers().length === 0) {
         <p class="hint">No providers configured on the server (see README: provider configuration).</p>
-      } @else {
+      } @else if (diplomaticAvailable()) {
         <label>Provider
           <select [disabled]="!workspaceWritable()" [value]="providerRef()" (change)="onProvider($event)">
             @for (provider of providers(); track provider.configRef) {
@@ -83,7 +92,14 @@ export type AdvisorySaveEvidence = { readonly phase: 'pending'; readonly intent:
 
       @if (proposal(); as p) {
         <div class="proposal">
-          <p><b>Proposed:</b> <span class="greek">{{ textOf(p) }}</span></p>
+          @if (isEditionDraft(p)) {
+            <p><b>Original OCR</b> <span class="greek">{{ rawRevision()?.text }}</span></p>
+            <p class="hint">Source revision <code>{{ rawRevision()?.id }}</code></p>
+            <p><b>Edition draft</b> <span class="greek">{{ textOf(p) }}</span></p>
+            <button type="button" (click)="downloadEdition(p)" [disabled]="busy() || !workspaceAvailable()">Download draft JSON</button>
+          } @else {
+            <p><b>Proposed:</b> <span class="greek">{{ textOf(p) }}</span></p>
+          }
           <p class="hint">proposal {{ idOf(p) }} · {{ providerOf(p) }} · {{ statusOf(p) }}</p>
           @if (isAdvisory(p)) {
             <p class="hint">Advisory result only; it cannot replace the witness reading.</p>
@@ -97,7 +113,7 @@ export type AdvisorySaveEvidence = { readonly phase: 'pending'; readonly intent:
     </section>
   `,
   styles: [`
-    .greek { font-size: 1.2rem; }
+    .greek { font-size: 1.2rem; white-space: pre-wrap; }
     .hint { color: #667; font-size: 0.85rem; }
     .proposal { border: 1px solid #ccd; padding: 0.6rem; margin-top: 0.6rem; }
   `],
@@ -107,6 +123,8 @@ export class ProposalPanel {
   revisionId = input.required<string>();
   rangeStart = input.required<number>();
   rangeEnd = input.required<number>();
+  rawRevision = input<{ id: string; text: string } | null>(null);
+  diplomaticAvailable = input(true);
   writeBlocked = input<boolean | (() => boolean)>(false);
   scopeFenced = input(false);
   savePreflight = input<() => boolean>(() => true);
@@ -150,19 +168,21 @@ export class ProposalPanel {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['lineId'] || changes['revisionId']) {
+    const raw = changes['rawRevision'];
+    if (changes['lineId'] || changes['revisionId'] || raw?.previousValue?.id !== raw?.currentValue?.id) {
       if (this.hasPendingMutation) return; // A parent change does not prove a submitted write rolled back.
       this.requestVersion++;
       this.clearProposal();
       this.busy.set(false);
       this.message.set('');
     }
+    if (changes['diplomaticAvailable'] && this.initialized && this.providers().length === 0) this.loadProviders();
   }
 
   ngOnInit(): void { this.initialized = true; this.loadProviders(); }
 
   private loadProviders(): void {
-    if (!this.workspaceWritable()) return;
+    if (!this.diplomaticAvailable() || !this.workspaceWritable()) return;
     const intent = this.access?.capture();
     if (!intent) return;
     this.api.forWorkspaceRequest(intent).providers().subscribe({
@@ -201,24 +221,38 @@ export class ProposalPanel {
   }
 
   protected propose(): void {
-    if (!this.workspaceWritable() || this.busy() || this.parentWriteBlocked()) return;
+    if (!this.diplomaticAvailable() || !this.workspaceWritable() || this.busy() || this.parentWriteBlocked()) return;
+    this.requestProposal(this.revisionId(), { start: this.rangeStart(), end: this.rangeEnd() },
+      this.task(), this.providerRef(), 'pilot-v1', false);
+  }
+
+  protected canProposeEdition(): boolean {
+    return !!this.rawRevision()?.text.trim() && this.workspaceWritable() && !this.busy() && !this.parentWriteBlocked();
+  }
+
+  protected proposeEdition(divide: boolean): void {
+    const raw = this.rawRevision();
+    if (!raw || !this.canProposeEdition()) return;
+    this.requestProposal(raw.id, { start: 0, end: Array.from(raw.text).length }, 'editionDraft',
+      divide ? 'edition-neon' : 'edition-local',
+      divide ? 'greek-lowercase-edition-v1+greek-word-division-v1' : 'greek-lowercase-edition-v1', true);
+  }
+
+  private requestProposal(revisionId: string, range: { start: number; end: number }, task: string,
+      providerConfigRef: string, promptVersion: string, edition: boolean): void {
     const intent = this.access?.capture();
     if (!intent) return;
     const version = ++this.requestVersion;
-    const source: ProposalSource = {
-      intent,
-      lineId: this.lineId(), revisionId: this.revisionId(),
-      range: { start: this.rangeStart(), end: this.rangeEnd() },
-    };
+    const source: ProposalSource = { intent, lineId: this.lineId(), revisionId, range, edition };
     this.clearProposal();
     this.busy.set(true);
     this.message.set('');
     this.api.forWorkspaceRequest(intent).propose({
       targetRevisionId: source.revisionId,
       range: source.range,
-      task: this.task(),
-      providerConfigRef: this.providerRef(),
-      promptVersion: 'pilot-v1',
+      task,
+      providerConfigRef,
+      promptVersion,
     }).subscribe({
       next: (result) => {
         if (!this.isCurrentRequest(version, source)) return;
@@ -296,6 +330,32 @@ export class ProposalPanel {
 
   protected providerOf(proposal: Record<string, unknown>): string {
     return `${proposal['providerId'] ?? '?'}/${proposal['modelId'] ?? '?'}`;
+  }
+
+  protected isEditionDraft(proposal: Record<string, unknown>): boolean {
+    const request = proposal['request'] as Record<string, unknown> | undefined;
+    return request?.['task'] === 'editionDraft';
+  }
+
+  protected downloadEdition(proposal: Record<string, unknown>): void {
+    if (!this.isEditionDraft(proposal) || !this.source || proposal !== this.proposal()
+      || !this.isCurrentRequest(this.requestVersion, this.source) || !this.matchesSource(proposal, this.source)) return;
+    const content = JSON.stringify({
+      schemaVersion: 1,
+      projectId: this.source.intent.projectId,
+      lineId: this.source.lineId,
+      sourceRevisionId: this.source.revisionId,
+      proposal,
+    }, null, 2) + '\n';
+    const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${this.source.lineId}-edition-draft.json`;
+      anchor.click();
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
   }
 
   protected isAdvisory(proposal: Record<string, unknown>): boolean {
@@ -378,14 +438,15 @@ export class ProposalPanel {
 
   private isCurrentRequest(version: number, source: ProposalSource): boolean {
     return !this.scopeFenced() && source.intent.current() && this.workspaceAvailable() && version === this.requestVersion && source.lineId === this.lineId()
-      && source.revisionId === this.revisionId();
+      && source.revisionId === (source.edition ? this.rawRevision()?.id : this.revisionId());
   }
 
   private matchesSource(proposal: Record<string, unknown>, source: ProposalSource): boolean {
     const request = proposal?.['request'] as Record<string, unknown> | undefined;
     const range = request?.['range'] as { start?: number; end?: number } | undefined;
     return request?.['targetRevisionId'] === source.revisionId
-      && range?.start === source.range.start && range?.end === source.range.end;
+      && range?.start === source.range.start && range?.end === source.range.end
+      && this.isEditionDraft(proposal) === source.edition;
   }
 
   private matchesAcceptance(value: unknown, proposalId: string, task: unknown, source: ProposalSource): boolean {

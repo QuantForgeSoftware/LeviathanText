@@ -105,6 +105,51 @@ describe('ProposalPanel advisory source anchors', () => {
   });
 });
 
+describe('ProposalPanel edition drafts', () => {
+  it('previews and exports the latest raw source, then discards a superseded result', async () => {
+    const response = new Subject<unknown>();
+    const propose = jasmine.createSpy('propose').and.returnValue(response);
+    TestBed.configureTestingModule({ imports: [ProposalPanel], providers: [provideWorkspaceTestAccess(), {
+      provide: ApiClient, useValue: { providers: () => of({ providers: [] }), propose },
+    }] });
+    const fixture = TestBed.createComponent(ProposalPanel);
+    fixture.componentRef.setInput('lineId', 'ln-edition');
+    fixture.componentRef.setInput('revisionId', '');
+    fixture.componentRef.setInput('rangeStart', 0);
+    fixture.componentRef.setInput('rangeEnd', 0);
+    fixture.componentRef.setInput('diplomaticAvailable', false);
+    fixture.componentRef.setInput('rawRevision', { id: 'rev-raw', text: '𐅀ΟΣ' });
+    fixture.detectChanges();
+    button(fixture, 'Preview lowercase draft')!.click();
+    const request = {
+      targetRevisionId: 'rev-raw', range: { start: 0, end: 3 }, task: 'editionDraft',
+      providerConfigRef: 'edition-local', promptVersion: 'greek-lowercase-edition-v1',
+    };
+    expect(propose.calls.mostRecent().args).toEqual([request]);
+    response.next({ id: 'prop-edition', request, proposedText: '𐅀ος', status: 'proposed' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('𐅀ΟΣ');
+    expect(fixture.nativeElement.textContent).toContain('𐅀ος');
+    let downloaded: Blob | undefined;
+    spyOn(URL, 'createObjectURL').and.callFake(value => {
+      downloaded = value as Blob;
+      return 'blob:edition-preview';
+    });
+    spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
+    button(fixture, 'Download draft JSON')!.click();
+    const receipt = JSON.parse(await downloaded!.text());
+    expect(receipt.lineId).toBe('ln-edition');
+    expect(receipt.sourceRevisionId).toBe('rev-raw');
+    expect(receipt.proposal.request).toEqual(request);
+    expect(receipt.proposal.proposedText).toBe('𐅀ος');
+    fixture.componentRef.setInput('rawRevision', { id: 'rev-new-raw', text: 'ΚΑΙ' });
+    fixture.detectChanges();
+    response.next({ id: 'prop-edition', request, proposedText: '𐅀ος', status: 'proposed' });
+    fixture.detectChanges();
+    expect(button(fixture, 'Download draft JSON')).toBeUndefined();
+  });
+});
+
 describe('ProposalPanel save dispatch preflight', () => {
   for (const action of ['accept', 'saveAdvisory'] as const) {
     it(`refuses ${action} before marking pending, keeping the proposal mounted`, () => {

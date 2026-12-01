@@ -137,6 +137,15 @@ The draft carries the original line text, geometry, proposed space positions, an
 
 For proposals collected separately, use `--word-division-file proposals.json` with `--lowercase`. Supply a JSON array with one string for each OCR line in source order, including empty lines. The same validator checks each entry, and the draft records the proposal file's hash and its external provenance.
 
+
+In the line editor, use **Edition draft** to preview the current raw OCR beside its lowercase draft. The optional Neon word-division action sends that line’s text to the configured provider and checks that proposed word spaces preserve the source. The provenance JSON records the source revision and boundaries. Accept the proposal to create an editorial revision.
+
+For a page scan with a visible edge from the opposite leaf, OCR accepts explicit `--target-leaf-right` and `--header-top` fractions. The first excludes rows that start beyond the chosen right edge. The second moves rows centered within the chosen top band ahead of the other rows while retaining their relative order. For example, use the following on the Bezae scans tested in the report.
+
+```sh
+leviathan image ocr page.xml draft-ocr.json --image page.jpg --model gemini-4-neon --format json   --target-leaf-right .95 --header-top .12
+```
+
 ## End-to-end smoke
 
 ```bash

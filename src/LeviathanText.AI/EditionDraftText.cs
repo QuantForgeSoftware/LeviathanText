@@ -7,6 +7,36 @@ namespace LeviathanText.AI;
 /// <summary>Limited, source-preserving operations for rendering a separate edition draft.</summary>
 public static class EditionDraftText
 {
+    public const string Profile = "greek-lowercase-edition-v1";
+    public const string WordDivisionPrompt = "greek-word-division-v1";
+    public const string NeonProfile = Profile + "+" + WordDivisionPrompt;
+    public const string LocalProviderRef = "edition-local";
+    public const string NeonProviderRef = "edition-neon";
+
+    /// <summary>Render only well-formed, distinct boundaries anchored in the unmodified source.</summary>
+    public static bool TryRender(string source, IReadOnlyList<int> boundaries, out string draft)
+    {
+        var scalars = ScalarText.Utf16ToScalarMap(source);
+        var text = new StringBuilder(source.Length + boundaries.Count);
+        var cursor = 0;
+        for (var i = 0; i < source.Length; i++)
+        {
+            if (cursor < boundaries.Count && boundaries[cursor] == scalars[i])
+            {
+                text.Append(' ');
+                cursor++;
+            }
+            text.Append(source[i]);
+        }
+        draft = string.Empty;
+        var spaced = text.ToString();
+        if (cursor != boundaries.Count || !TryInsertedSpaces(source, spaced, out var added)
+            || !added.SequenceEqual(boundaries))
+            return false;
+        draft = Lowercase(spaced);
+        return true;
+    }
+
     public static bool TryInsertedSpaces(string source, string proposal, out int[] positions)
     {
         var added = new List<int>();

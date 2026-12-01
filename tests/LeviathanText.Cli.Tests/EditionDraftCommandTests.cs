@@ -88,5 +88,9 @@ public sealed class EditionDraftCommandTests
         Assert.True(EditionDraftText.TryInsertedSpaces("𐅀ΟΣΑ", "𐅀ΟΣ Α", out var positions));
         Assert.Equal([3], positions);
         Assert.Equal("𐅀ος α", EditionDraftText.Lowercase("𐅀ΟΣ Α"));
+        Assert.True(EditionDraftText.TryRender("𐅀ΟΣΑ", positions, out var rendered));
+        Assert.Equal("𐅀ος α", rendered);
+        Assert.False(EditionDraftText.TryRender("𐅀ΟΣΑ", [3, 3], out _));
+        Assert.False(EditionDraftText.TryRender("ΟΫΑ", [2], out _));
     }
 }

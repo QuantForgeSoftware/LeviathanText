@@ -76,11 +76,18 @@ public sealed class NativeAiProposalService(IProjectStore store)
     public NativeAiPreparedRequest Prepare(NativeProject project, AiProposalRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var source = LocateSource(project, request.TargetRevisionId, requireCurrent: true);
+        var source = LocateSource(project, request.TargetRevisionId, request.Task, requireCurrent: true);
         if (!Enum.IsDefined(request.Task) || string.IsNullOrWhiteSpace(request.ProviderConfigRef)
             || string.IsNullOrWhiteSpace(request.PromptVersion))
             throw Invalid(request.TargetRevisionId, "A supported task, provider configuration and prompt version are required.");
         ValidateRange(request.Range, source.Revision);
+        if (request.Task == AiTaskKind.EditionDraft &&
+            (request.ProviderConfigRef is not (EditionDraftText.LocalProviderRef or EditionDraftText.NeonProviderRef)
+                || request.PromptVersion != EditionProfile(request.ProviderConfigRef)
+                || request.Range != new ScalarRange(0, ScalarText.ScalarLength(source.Revision.Text))
+                || string.IsNullOrWhiteSpace(source.Revision.Text) || source.Revision.Text.Length > 4096
+                || source.Revision.Text.Any(char.IsControl)))
+            throw Invalid(request.TargetRevisionId, "An edition draft requires a supported formatter and one complete, nonempty OCR line.");
         var enriched = request with { SourceText = ScalarText.Slice(source.Revision.Text, request.Range.Start, request.Range.End) };
         return new(project.Id, source.Object.Id, source.Surface.Id, source.Line.Id, source.Revision, enriched);
     }
@@ -251,7 +258,7 @@ public sealed class NativeAiProposalService(IProjectStore store)
             if (!lines.Add(record.LineId))
             { plans.Add(Block(BulkAcceptanceBlocker.ConflictsWithEarlierInBatch, "At most one proposal per line may be accepted in a batch.")); continue; }
             Source source;
-            try { source = LocateSource(project, record.SourceRevision.Id, requireCurrent: true); }
+            try { source = LocateSource(project, record.SourceRevision.Id, record.Proposal.Request.Task, requireCurrent: true); }
             catch (LeviathanException ex) when (ex.Error.Code == ErrorCode.StaleAnnotationAnchor)
             { plans.Add(Block(BulkAcceptanceBlocker.TargetSuperseded, ex.Error.Message!)); continue; }
             if (record.Proposal.Request.Task is AiTaskKind.Translation or AiTaskKind.StructuredExtraction
@@ -296,9 +303,9 @@ public sealed class NativeAiProposalService(IProjectStore store)
         {
             var record = ReadAttachment<NativeAiIssuedProposal>(attachment, project.Id);
             if (record.SchemaVersion != 1 || record.ProjectId != project.Id || record.ObjectId != obj.Id
-                || record.SourceRevision is null || record.Proposal is null)
+                || record.SourceRevision is null || record.Proposal?.Request is null)
                 throw Invalid(project.Id, "The issued proposal's version or native ownership is invalid.");
-            var source = LocateSource(project, record.SourceRevision.Id, requireCurrent: false);
+            var source = LocateSource(project, record.SourceRevision.Id, record.Proposal.Request.Task, requireCurrent: false);
             if (source.Object.Id != record.ObjectId || source.Surface.Id != record.SurfaceId || source.Line.Id != record.LineId
                 || !Same(source.Revision, record.SourceRevision))
                 throw Invalid(record.Proposal.Id, "The issued proposal source does not match immutable native history.");
@@ -343,7 +350,7 @@ public sealed class NativeAiProposalService(IProjectStore store)
         return new(issued, receipts);
     }
 
-    private static Source LocateSource(NativeProject project, EntityId revisionId, bool requireCurrent)
+    private static Source LocateSource(NativeProject project, EntityId revisionId, AiTaskKind task, bool requireCurrent)
     {
         var matches = (from obj in project.Objects from surface in obj.Surfaces from revision in surface.Revisions
             where revision.Id == revisionId select (obj, surface, revision)).ToArray();
@@ -356,10 +363,22 @@ public sealed class NativeAiProposalService(IProjectStore store)
             || owner.Surfaces.Count(surface => surface.Id == page.Id) != 1
             || project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(surface => surface.Lines).Count(line => line.Id == target.ScopeId) != 1)
             throw Invalid(revisionId, "The native source ownership is missing or ambiguous.");
-        if (target.Layer != TextLayer.L1Diplomatic)
-            throw Invalid(revisionId, "Native AI requests currently require an L1 diplomatic source revision.");
-        if (requireCurrent && lines[0].DiplomaticRevisionId != target.Id)
-            throw Stale(revisionId, "The proposal targets a superseded L1 revision; request a new proposal for the current source.");
+        if (task == AiTaskKind.EditionDraft)
+        {
+            if (target.Layer != TextLayer.L0RawRecognition)
+                throw Invalid(revisionId, "Edition drafts require a raw OCR revision.");
+            var current = page.Revisions.Where(revision => revision.ScopeId == target.ScopeId
+                && revision.Layer == TextLayer.L0RawRecognition).OrderBy(revision => revision.CreatedAt).LastOrDefault();
+            if (requireCurrent && current?.Id != target.Id)
+                throw Stale(revisionId, "New recognition is available. Request a new draft from the current OCR revision.");
+        }
+        else
+        {
+            if (target.Layer != TextLayer.L1Diplomatic)
+                throw Invalid(revisionId, "Native AI requests currently require an L1 diplomatic source revision.");
+            if (requireCurrent && lines[0].DiplomaticRevisionId != target.Id)
+                throw Stale(revisionId, "The proposal targets a superseded L1 revision; request a new proposal for the current source.");
+        }
         return new(owner, page, lines[0], target);
     }
 
@@ -375,7 +394,25 @@ public sealed class NativeAiProposalService(IProjectStore store)
         ValidateRange(proposal.Request.Range, source);
         if (proposal.Request.SourceText != ScalarText.Slice(source.Text, proposal.Request.Range.Start, proposal.Request.Range.End))
             throw Invalid(proposal.Id, "The proposal's source span differs from the native revision.");
+        if (proposal.Request.Task == AiTaskKind.EditionDraft)
+        {
+            var mode = proposal.Request.ProviderConfigRef;
+            if (proposal.PromptVersion != EditionProfile(mode)
+                || proposal.Request.Range != new ScalarRange(0, ScalarText.ScalarLength(source.Text))
+                || string.IsNullOrWhiteSpace(source.Text) || source.Text.Length > 4096 || source.Text.Any(char.IsControl)
+                || proposal.EditionDraftBoundaries is not { } boundaries || boundaries.Count > source.Text.Length
+                || mode is not (EditionDraftText.LocalProviderRef or EditionDraftText.NeonProviderRef)
+                || (mode == EditionDraftText.LocalProviderRef && (boundaries.Count != 0 || proposal.ProviderId != EditionDraftText.LocalProviderRef
+                    || proposal.ModelId != EditionDraftText.Profile))
+                || !EditionDraftText.TryRender(source.Text, boundaries, out var expected) || expected != proposal.ProposedText)
+                throw Invalid(proposal.Id, "The edition draft does not match the approved case and word-boundary policy.");
+        }
+        else if (proposal.EditionDraftBoundaries is not null)
+            throw Invalid(proposal.Id, "Only edition drafts can carry OCR word boundaries.");
     }
+
+    private static string EditionProfile(string provider) => provider == EditionDraftText.NeonProviderRef
+        ? EditionDraftText.NeonProfile : EditionDraftText.Profile;
 
     private static void ValidateRange(ScalarRange range, TextRevision revision)
     {

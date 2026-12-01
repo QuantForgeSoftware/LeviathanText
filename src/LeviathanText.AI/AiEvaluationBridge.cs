@@ -48,11 +48,11 @@ public static class AiEvaluationBridge
         CorrectionTime? time = null)
     {
         ArgumentNullException.ThrowIfNull(proposals);
-        // Translation/extraction are advisory, not text-replacement suggestions; including
-        // them in correction-effort scoring would misstate the edit burden.
+        // Score atomic corrections here. Advisory results and complete edition drafts
+        // have separate review and measurement workflows.
         var editable = proposals.Where(proposal =>
             proposal.Request.Task is not (AiTaskKind.Translation or AiTaskKind.StructuredExtraction
-                or AiTaskKind.LexicalAnnotation or AiTaskKind.MorphologicalAnnotation));
+                or AiTaskKind.LexicalAnnotation or AiTaskKind.MorphologicalAnnotation or AiTaskKind.EditionDraft));
         return CorrectionEffortScorer.Score(reference, raw, final, editable.Select(ToAudit).ToArray(), time);
     }
 }

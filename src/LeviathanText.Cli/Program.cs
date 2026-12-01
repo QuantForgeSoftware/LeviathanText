@@ -1797,6 +1797,7 @@ public static class Program
         var output = args[3];
         var linetype = Flag("--linetype") ?? "auto";
         var format = Flag("--format") ?? "text";
+        var layoutOptions = ImageLayoutOptions.Read(args);
         if (linetype is not ("auto" or "baselines" or "bbox"))
             throw new ArgumentException($"Unsupported --linetype '{linetype}'; use auto, baselines or bbox.");
         if (format is not ("text" or "json"))
@@ -1844,7 +1845,10 @@ public static class Program
         using var loaded = NeonOcrOptions.Open(args);
         loaded.RequireStandardGeometry();
         using var decoded = ImageDecoder.Decode(imagePath);
-        var selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
+        IReadOnlyList<NativeLine> selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
+        var inputLines = selected.Count;
+        if (layoutOptions is not null)
+            selected = layoutOptions.Apply(selected, decoded.Bitmap.Width, decoded.Bitmap.Height, ImageLayoutOptions.Bounds);
         var batch = loaded.StartBatch();
         var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
         foreach (var line in selected)
@@ -1882,6 +1886,7 @@ public static class Program
                 image = Path.GetFileName(imagePath),
                 linetype,
                 lines = entries,
+                layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
             }, OcrJsonOptions)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
@@ -1935,8 +1940,11 @@ public static class Program
             return ImageOcrXml(args);
         var mode = Flag("--mode") ?? "segment";
         var format = Flag("--format") ?? "text";
+        var layoutOptions = ImageLayoutOptions.Read(args);
         if (mode is not ("line" or "segment"))
             throw new ArgumentException($"Unsupported --mode '{mode}'; use line or segment.");
+        if (mode == "line" && layoutOptions is not null)
+            throw new ArgumentException("Page-layout options require segment OCR or PAGE/ALTO input.");
         if (format is not ("text" or "json" or "page" or "alto"))
             throw new ArgumentException($"Unsupported --format '{format}'; use text, json, page or alto.");
         if (SamePath(input, output))
@@ -1949,6 +1957,7 @@ public static class Program
         using var loaded = NeonOcrOptions.Open(args);
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
+        object? layoutReceipt = null;
         IOcrLineBatch batch;
 
         if (mode == "line")
@@ -1962,9 +1971,12 @@ public static class Program
         {
             loaded.RequireStandardGeometry();
             var layout = ProjectionProfileLayout.Detect(decoded.Bitmap);
+            var selected = layoutOptions?.Apply(layout.Lines, decoded.Bitmap.Width, decoded.Bitmap.Height,
+                line => new(line.Left, line.Top, line.Bottom)) ?? layout.Lines;
+            layoutReceipt = ImageLayoutOptions.Receipt(layoutOptions, layout.Lines.Count, selected.Count);
             batch = loaded.StartBatch();
             var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
-            foreach (var line in layout.Lines)
+            foreach (var line in selected)
             {
                 var points = new[]
                 {
@@ -2061,6 +2073,7 @@ public static class Program
                     bbox = new[] { entry.Left, entry.Top, entry.Right, entry.Bottom },
                     text = entry.Text,
                 }).ToArray(),
+                layoutSelection = layoutReceipt,
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
             }, OcrJsonOptions),
             _ => string.Join(Environment.NewLine, entries.Select(entry => entry.Text)) + Environment.NewLine,
@@ -2297,6 +2310,7 @@ public static class Program
               leviathan image edition-draft <ocr.json> <draft.json> --lowercase [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
               leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
+              For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>
               leviathan [--store <path>] import dir <projectId> <page-xml-dir>

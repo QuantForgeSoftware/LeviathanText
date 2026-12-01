@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using LeviathanText.Contracts;
 
 namespace LeviathanText.AI;
@@ -21,6 +22,8 @@ public enum AiTaskKind
     LexicalAnnotation,
     /// <summary>Morphological analysis of the selected reading; result is not a text replacement.</summary>
     MorphologicalAnnotation,
+    /// <summary>Lowercase and optional word divisions from a whole raw OCR revision.</summary>
+    EditionDraft,
 }
 
 /// <summary>Acceptance lifecycle of a proposal (interchange-and-api.md §2.3).</summary>
@@ -76,6 +79,9 @@ public sealed record AiProposal
 
     public ProposalStatus Status { get; init; } = ProposalStatus.Proposed;
     public required DateTimeOffset CreatedAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? EditionDraftBoundaries { get; init; }
 }
 
 /// <summary>

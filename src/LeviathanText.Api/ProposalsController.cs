@@ -1,6 +1,7 @@
 using LeviathanText.AI;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
+using LeviathanText.Recognition;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LeviathanText.Api;
@@ -32,8 +33,9 @@ public sealed class ProposalsController(
         {
             var project = projects.ForRevision(HttpContext, request.TargetRevisionId, projectId);
             var prepared = native.Prepare(project, request);
-            var provider = registry.ProviderFor(request.ProviderConfigRef);
-            var outcome = await provider.ProposeAsync(prepared.Request, cancellation).ConfigureAwait(false);
+            var outcome = request.Task == AiTaskKind.EditionDraft
+                ? await ProposeEditionDraft(prepared.Request, cancellation).ConfigureAwait(false)
+                : await registry.ProviderFor(request.ProviderConfigRef).ProposeAsync(prepared.Request, cancellation).ConfigureAwait(false);
             var current = projects.ReloadAuthorized(HttpContext, prepared.ProjectId);
             if (outcome.Failure is { } failure)
             {
@@ -45,6 +47,42 @@ public sealed class ProposalsController(
             return Ok(issued.Record.Proposal);
         }
         catch (NativeAiAccessDeniedException) { return Denied(); }
+    }
+
+    private static async Task<ProposalOutcome> ProposeEditionDraft(AiProposalRequest request, CancellationToken cancellation)
+    {
+        var source = request.SourceText;
+        int[] boundaries = [];
+        var provider = EditionDraftText.LocalProviderRef;
+        var model = EditionDraftText.Profile;
+        if (request.ProviderConfigRef == EditionDraftText.NeonProviderRef)
+        {
+            var settings = GeminiNeonSettings.Read();
+            if (settings is null)
+                return ProposalOutcome.Failed(new() { ProviderId = EditionDraftText.NeonProviderRef, Reason = "Gemini 4 Neon is not configured on the server." });
+            provider = settings.Provider;
+            model = GeminiNeonSettings.ModelId;
+            try
+            {
+                using var neon = new GeminiNeonRecognizer(settings);
+                var divided = await neon.ProposeWordDivisionsAsync([source], AiPromptBuilder.WordDivisionRule, cancellation).ConfigureAwait(false);
+                if (!EditionDraftText.TryInsertedSpaces(source, divided.Lines[0], out boundaries))
+                    return ProposalOutcome.Failed(new() { ProviderId = provider, Reason = "The proposal changed the source text beyond word spaces. Try the lowercase draft." });
+            }
+            catch (LeviathanException ex) when (ex.Error.Code is ErrorCode.InputMissing or ErrorCode.StageContractViolation)
+            {
+                return ProposalOutcome.Failed(new() { ProviderId = provider, Reason = ex.Error.Message ?? "Gemini 4 Neon could not propose word divisions." });
+            }
+        }
+        if (!EditionDraftText.TryRender(source, boundaries, out var preview))
+            throw Invalid("The proposed edition draft could not be rendered.");
+        return ProposalOutcome.Ok(new()
+        {
+            Id = new(EntityKind.Proposal, Guid.NewGuid().ToString("N")),
+            Request = request, ProposedText = preview, ProviderId = provider, ModelId = model,
+            PromptVersion = request.PromptVersion, EditionDraftBoundaries = boundaries,
+            Confidence = Confidence.None, CreatedAt = DateTimeOffset.UtcNow,
+        });
     }
 
     [HttpPost("proposals/{proposalId}/accept")]

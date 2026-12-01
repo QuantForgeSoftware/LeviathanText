@@ -12,7 +12,6 @@ internal static class EditionDraftCommand
 {
     private const int LinesPerRequest = 9;
     private const int MaximumLineLength = 4096;
-    private const string Profile = "greek-lowercase-edition-v1";
     private static readonly JsonSerializerOptions OutputJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     internal static int Run(string[] args)
@@ -83,10 +82,10 @@ internal static class EditionDraftCommand
         document["type"] = "edition-draft";
         document["editionDraft"] = JsonSerializer.SerializeToNode(new
         {
-            profile = Profile,
+            profile = EditionDraftText.Profile,
             sourceSha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes)),
             wordDivisionModel = useProvider ? GeminiNeonSettings.ModelId : null,
-            wordDivisionPrompt = useProvider ? "greek-word-division-v1" : null,
+            wordDivisionPrompt = useProvider ? EditionDraftText.WordDivisionPrompt : null,
             proposalFileSha256,
             provider,
             batches = receipts,
