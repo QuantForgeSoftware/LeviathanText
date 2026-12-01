@@ -80,6 +80,17 @@ A follow-up expanded the lexicon using one edition per work from seven nonbiblic
 
 The expanded offline segmenter increased strict CER on all eight matched local-reader variants (two manuscripts, two input conditions and two local readers). Its tuning used cleaner Neon outputs. The local-reader replay supports using its draft only when the source recognizer and input style have been evaluated. [Offline local-reader controls](Kraken-Neon-hybrid-evidence.zip)
 
+A follow-up added word frequencies and adjacent-word statistics from six books in Swete’s Septuagint. The selection used the earlier Bezae development folios, and the study inputs contained no New Testament transcriptions. On the original test pages the added statistics lowered full-page CER by another 0.73 percentage points for the hybrid and 0.70 points for LeviathanText layout on Bezae. On Basel, the reductions were 0.42 and 0.41 points respectively. The spacing pass used no hosted requests and preserved each source character. [Swete digitization and attribution](https://github.com/nathans/lxx-swete/tree/26bad3eb42bba98471d154c954e36a6f30a0279d)
+
+| Witness | Layout for Neon | Previous offline spacing | Offline spacing with Swete | Hosted Neon spacing |
+| --- | --- | ---: | ---: | ---: |
+| Bezae | Kraken | 20.89% | 20.16% | 14.12% |
+| Bezae | LeviathanText | 15.22% | 14.52% | 8.18% |
+| Basel GA 1 | Kraken | 40.34% | 39.92% | 36.03% |
+| Basel GA 1 | LeviathanText | 43.99% | 43.58% | 39.87% |
+
+The offline pass increased CER on all eight local-reader conditions compared with their lowercase outputs. This experiment is scoped to saved Neon readings. The archive includes the source hashes and results from a chapter-level parsing trial and the verified verse-level trial, which produced the same Neon test scores. [Offline replay scripts and controls](Kraken-Neon-hybrid-evidence.zip)
+
 ## Transfer to eight fresh pages
 
 The geometry rules were frozen before scoring four new Bezae pages and four new Basel pages. This transfer check used local eScriptorium and Kraken output. Bezae rule 1 frames the target verso and rule 2 puts top-band detections first. Basel rule 1 selects the body column and rule 2 filters red rubric detections.
@@ -97,6 +108,19 @@ The Bezae rules retained all 124 matched body detections. The Basel rules retain
 A separate local pilot trained LeviathanText’s patch-row detector on the earlier annotated pages. Its threshold was selected on its own development split. It matched 124 of 132 reviewed body lines on the four new Bezae pages and 120 of 152 on four further Basel pages (271r–272v), compared with 106 and 92 for the projection detector. Kraken matched 124 and 152. The learned detector emitted 124 and 120 rows, compared with 195 and 209 for Kraken. These are geometry counts. Headings and marginal writing can be among the unmatched detections. [Evidence and training split](Kraken-Neon-hybrid-evidence.zip)
 
 A separate Basel red-ink review cue flagged 94 of 593 crops across 12 pages. Only 57 flags survived all tested color and brightness changes. One flagged crop contained black biblical text together with red writing. The cue evidence preserves every line and records its box, pigment fraction and flags for inspection. [Cue audit](Kraken-Neon-hybrid-evidence.zip)
+
+### Layout resolution and missed-line recovery
+
+The next experiment held the training pages and seed constant and varied the image height for the row detector. The 384-pixel and 768-pixel models tied at 98.68% development F1, so the 384-pixel model advanced to four fresh pages. On folio 273v it returned only one body line, compared with 29 matched by the 256-pixel model. Kraken matched all 38 available body lines on that folio.
+
+A separate recovery rule chose the larger detector when it produced up to 35% more rows and its row spacing was regular, then filled single-line gaps only when lower-threshold image detections supported the expected position. The rule was fixed on earlier pages before testing another four folios. The table gives matched body lines out of 152, followed by the total detections in parentheses.
+
+| Fresh Basel pages | Projection | 256-pixel model | 384-pixel model | Gap recovery | Kraken BLLA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 273r–274v | 102 (120) | 122 (125) | 109 (110) | — | 152 (211) |
+| 275r–276v | 94 (118) | 104 (104) | 119 (120) | 113 (114) | 152 (199) |
+
+Recovery matched nine more body lines than the 256-pixel model on 275r–276v. The 384-pixel detector matched six more than recovery. Kraken covered every reference line on both groups and produced additional regions that can include rubrics or marginalia. These counts measure layout coverage. Recognition CER would require a separate run on the resulting crops. [Source manifests, replay code and boxes](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
