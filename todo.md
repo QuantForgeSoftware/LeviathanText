@@ -6,6 +6,8 @@
 
 ## Greek manuscript OCR comparison
 
+[Codex Bezae page and line results](completed.md#codex-bezae-on-four-pages-of-matthew)
+
 [CSNTM application comparison, raw model scores, cloud prices and page evidence](completed.md#csntm-manuscript-recognition-report)
 
 [Completed comparison](completed.md#gemini-4-neon-and-nomikos-on-vienna-phil-gr-130) · [NOMIKOS installation](completed.md#nomikos-greek-line-recognition)

@@ -14,6 +14,16 @@ The image and PAGE OCR commands, surface model picker and queued surface and pro
 
 The native streaming adapter returned polytonic Greek for public Vienna Phil. gr. 130 line L001 through OpenCode Console. Regression tests cover crop pixels, response order across batches, incomplete responses, missing confidence and switching between Neon and a local package. The .NET suite passed 4,187 tests with 109 skipped, and the browser suite passed all 1,281 tests. [Setup instructions](README.md#gemini-4-neon-for-greek-manuscript-lines)
 
+## Codex Bezae on four pages of Matthew
+
+- [x] Freeze several verified manuscript pages, run the three OCR configurations with supplied lines and unmarked pages, independently verify CER and publish both trials in the CSNTM report.
+
+The four consecutive Greek versos 37v–40v of Codex Bezae (GA 05) cover Matthew 12:26–13:15. The reference came from Parker and Houghton’s International Greek New Testament Project edition. The frozen references matched an independent extraction from the University of Birmingham deposit. The supplied-line test used all 132 biblical lines. The full-page test included the running titles, marginal titles and section numbers in the four Cambridge photographs.
+
+With supplied lines, LeviathanText with NOMIKOS scored 65.30% strict CER, eScriptorium with Kraken GreekHTR NFD scored 65.37%, and LeviathanText with Gemini 4 Neon scored 99.19%. On unmarked pages the rates were 78.79%, 46.08% and 96.38% respectively. Kraken led on all four full pages. Neon returned capitals consistently against a lowercase edition. With Unicode case folded on both sides, Neon scored 15.50% on supplied lines and 17.88% on unmarked pages. The two independent scorers agreed on 396 line distances and 12 page distances for each scoring convention. A clean replay rebuilt the references, line coordinates and scores from the archive and six freshly downloaded source files.
+
+[Shareable PDF](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Editable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.docx) · [Codex Bezae readings, coordinates, sources and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Codex-Bezae-evidence.zip) · [Scholarly transcription](https://epapers.bham.ac.uk/id/eprint/2167/)
+
 ## CSNTM manuscript recognition report
 
 Ran the installed LeviathanText build at `19ded57` against eScriptorium v26.10 with Kraken 7.1.1 and the GreekHTR NFD checkpoint. With the published coordinates for 72 Vienna lines, strict CER was 41.83% for LeviathanText with Gemini 4 Neon, 63.08% for eScriptorium with Kraken, and 73.78% for LeviathanText with NOMIKOS. On complete scans of 86r and 86v, using each application's default layout path, the corresponding page rates were 55.57%, 69.58% and 76.35%. Both pages had 46 reference lines. The two detectors emitted 28 and 32 lines for LeviathanText, and 59 and 64 for eScriptorium. Independent scorers agreed on all 222 application distances. The report includes each application's approach to correction and training, an illustrated page comparison and a proposed timed trial on New Testament witnesses.

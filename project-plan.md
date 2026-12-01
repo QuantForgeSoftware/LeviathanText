@@ -6,6 +6,8 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 
 ## CSNTM manuscript recognition comparison
 
+The New Testament comparison covers Matthew 12:26–13:15 on Codex Bezae, folios 37v–40v. The report gives strict CER on 132 supplied biblical lines and the same four unmarked pages, alongside the effect of the edition’s lowercase convention. [Results and reproducible evidence](completed.md#codex-bezae-on-four-pages-of-matthew)
+
 Compare the installed LeviathanText workflow with the planned eScriptorium and Kraken workflow on both supplied line coordinates and unmarked manuscript scans. Use the existing 72 Vienna line IDs and the first complete recto and verso, score each application's uncorrected reading order, and retain the original model-only results and cloud prices. [Application results and verified evidence](completed.md#csntm-manuscript-recognition-report)
 
 Extend the frozen Vienna, Phil. gr. 130 comparison to Kraken using Annette von Stockhausen’s GreekHTR NFD model as the primary medieval Greek checkpoint and its NFC companion as a sensitivity check. Reuse the frozen 72 images and both existing predictions. Verify all strict character distances independently and prepare a shareable report and evidence package that distinguish recognition from full-page eScriptorium use.
