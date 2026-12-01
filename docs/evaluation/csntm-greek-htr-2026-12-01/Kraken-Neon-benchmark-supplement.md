@@ -78,6 +78,8 @@ A local segmenter used 38,628 word forms from Ancient Greek Perseus (r2.17, CC B
 
 A follow-up expanded the lexicon using one edition per work from seven nonbiblical authors in Perseus’s Canonical Greek Literature. It selected corpus weights and spacing rules on the same four development pages. On the original holdout, full-page offline word division then scored 15.22% with LeviathanText’s layout and 20.89% with Kraken’s layout on Bezae, and 43.99% and 40.34% respectively on Basel. This remains a retrospective research result and can be reproduced without a hosted word-division call. The pinned source manifests and noncommercial terms for the original treebank are included in the archive. [Canonical Greek Literature](https://github.com/PerseusDL/canonical-greekLit) · [Hybrid evidence](Kraken-Neon-hybrid-evidence.zip)
 
+The expanded offline segmenter increased strict CER on all eight matched local-reader variants (two manuscripts, two input conditions and two local readers). Its tuning used cleaner Neon outputs. The local-reader replay supports using its draft only when the source recognizer and input style have been evaluated. [Offline local-reader controls](Kraken-Neon-hybrid-evidence.zip)
+
 ## Transfer to eight fresh pages
 
 The geometry rules were frozen before scoring four new Bezae pages and four new Basel pages. This transfer check used local eScriptorium and Kraken output. Bezae rule 1 frames the target verso and rule 2 puts top-band detections first. Basel rule 1 selects the body column and rule 2 filters red rubric detections.
@@ -89,6 +91,12 @@ The geometry rules were frozen before scoring four new Bezae pages and four new 
 | Basel 269r–270v, Welsby style | 5,985 | 13.68% | 11.28% | 9.37% |
 
 The Bezae rules retained all 124 matched body detections. The Basel rules retained 149 of 152. On 270v, body grouping lost two biblical detections and the red filter removed one crop containing both black text and red writing. The red signal can flag mixed crops for visual review. Automatic color exclusion remains an exploratory analysis. [Bezae scholarly edition](https://epapers.bham.ac.uk/id/eprint/2167/) · [Family 1 scholarly edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+## Learned line detection and red-ink review
+
+A separate local pilot trained LeviathanText’s patch-row detector on the earlier annotated pages. Its threshold was selected on its own development split. It matched 124 of 132 reviewed body lines on the four new Bezae pages and 120 of 152 on four further Basel pages (271r–272v), compared with 106 and 92 for the projection detector. Kraken matched 124 and 152. The learned detector emitted 124 and 120 rows, compared with 195 and 209 for Kraken. These are geometry counts. Headings and marginal writing can be among the unmatched detections. [Evidence and training split](Kraken-Neon-hybrid-evidence.zip)
+
+A separate Basel red-ink review cue flagged 94 of 593 crops across 12 pages. Only 57 flags survived all tested color and brightness changes. One flagged crop contained black biblical text together with red writing. The cue evidence preserves every line and records its box, pigment fraction and flags for inspection. [Cue audit](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
