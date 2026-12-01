@@ -2307,7 +2307,7 @@ public static class Program
               leviathan image segment <input-image> <output> [--format json|page|alto] [--direction horizontal-lr|horizontal-rl]
               leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto]
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
-              leviathan image edition-draft <ocr.json> <draft.json> --lowercase [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
+              leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
               leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.

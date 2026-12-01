@@ -93,4 +93,60 @@ public sealed class EditionDraftCommandTests
         Assert.False(EditionDraftText.TryRender("𐅀ΟΣΑ", [3, 3], out _));
         Assert.False(EditionDraftText.TryRender("ΟΫΑ", [2], out _));
     }
+
+    [Theory]
+    [InlineData("θές·", "θεσ")]
+    [InlineData("ὁ πν̅α·", "ο πν̅α")]
+    [InlineData("ὡς: ῥῆμᾰ", "ωσ ρημᾰ")]
+    [InlineData("ᾅϊς [ι̅η̅ς]", "ᾳϊσ [ι̅η̅σ]")]
+    [InlineData("Ἀπ’ ἀν- ῥῆμα (é)\nΠΝ̅Α", "Απ αν- ρημα (é)\nΠΝ̅Α")]
+    [InlineData("άé ϣ́ ᵦ́ ꭥ́", "αé ϣ́ ᵦ ꭥ")]
+    [InlineData("Α.,;:!?'\"…··;’‘“”ς", "Ασ")]
+    public void Welsby_style_changes_only_documented_Greek_marks_sigma_and_punctuation(string source, string expected)
+    {
+        Assert.Equal(expected, WelsbyJohnEditionText.Render(source));
+        Assert.Equal(expected, WelsbyJohnEditionText.Render(expected));
+    }
+
+    [Fact]
+    public void Welsby_profile_is_explicit_and_composes_with_case_and_validated_word_spaces()
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-welsby-edition-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var direct = Path.Combine(directory.FullName, "profile.json");
+            var composed = Path.Combine(directory.FullName, "composed.json");
+            var original = Path.Combine(directory.FullName, "default.json");
+            var rejected = Path.Combine(directory.FullName, "rejected.json");
+            var proposal = Path.Combine(directory.FullName, "proposal.json");
+            const string source = """{"type":"ocr","lines":[{"bbox":[10,20,30,40],"text":"ἌΝ-ῬΩΣ·"}]}""";
+            File.WriteAllText(input, source);
+            File.WriteAllText(proposal, """["ἌΝ-ῬΩΣ ·"]""");
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, direct, "--edition-profile", "welsby-john"]));
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, composed, "--lowercase", "--edition-profile", "welsby-john",
+                "--word-division-file", proposal]));
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, original, "--lowercase"]));
+            Assert.Equal(1, Program.Main(["image", "edition-draft", input, rejected, "--edition-profile", "unknown"]));
+            Assert.False(File.Exists(rejected));
+
+            using var named = JsonDocument.Parse(File.ReadAllText(direct));
+            using var combined = JsonDocument.Parse(File.ReadAllText(composed));
+            using var control = JsonDocument.Parse(File.ReadAllText(original));
+            var namedRow = named.RootElement.GetProperty("lines")[0];
+            Assert.Equal("ΑΝ-ΡΩΣ", namedRow.GetProperty("text").GetString());
+            Assert.Equal("ἌΝ-ῬΩΣ·", namedRow.GetProperty("sourceText").GetString());
+            Assert.Equal("preserve", named.RootElement.GetProperty("editionDraft").GetProperty("casePolicy").GetString());
+            Assert.Equal("welsby-john-v1", named.RootElement.GetProperty("editionDraft").GetProperty("profile").GetString());
+            var combinedRow = combined.RootElement.GetProperty("lines")[0];
+            Assert.Equal("αν-ρωσ ", combinedRow.GetProperty("text").GetString());
+            Assert.Equal(6, combinedRow.GetProperty("insertedWordBoundaries")[0].GetInt32());
+            Assert.Equal("validated", combinedRow.GetProperty("wordDivisionStatus").GetString());
+            Assert.Equal("lowercase", combined.RootElement.GetProperty("editionDraft").GetProperty("casePolicy").GetString());
+            Assert.Equal("ἄν-ῥως·", control.RootElement.GetProperty("lines")[0].GetProperty("text").GetString());
+            Assert.False(control.RootElement.GetProperty("editionDraft").TryGetProperty("casePolicy", out _));
+            Assert.Equal(source, File.ReadAllText(input));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
 }

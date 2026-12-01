@@ -16,14 +16,7 @@ internal static class EditionDraftCommand
 
     internal static int Run(string[] args)
     {
-        if (args is not ([_, _, "--lowercase"] or [_, _, "--lowercase", "--word-division"]
-            or [_, _, "--lowercase", "--word-division", "--fail-on-provider-error"]
-            or [_, _, "--lowercase", "--word-division-file", _]))
-            throw new ArgumentException("Use image edition-draft <ocr.json> <draft.json> --lowercase [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>].");
-
-        var useProvider = args.Length >= 4 && args[3] == "--word-division";
-        var useFile = args.Length == 5 && args[3] == "--word-division-file";
-        var failOnProviderError = useProvider && args.Length == 5;
+        var options = ReadOptions(args);
         var output = Path.GetFullPath(args[1]);
         if (Path.Exists(output) || new FileInfo(output).LinkTarget is not null)
             throw new IOException("Edition draft output already exists. Choose a new path.");
@@ -43,9 +36,9 @@ internal static class EditionDraftCommand
         var receipts = new List<BatchReceipt>();
         string? provider = null;
         string? proposalFileSha256 = null;
-        if (useFile)
+        if (options.ProposalFile is { } proposalFile)
         {
-            var proposalBytes = File.ReadAllBytes(args[4]);
+            var proposalBytes = File.ReadAllBytes(proposalFile);
             var proposals = JsonSerializer.Deserialize<string?[]>(proposalBytes);
             if (proposals is null || proposals.Length != rows.Count || proposals.Any(text => text is null))
                 throw new InvalidDataException("The proposal file must contain one JSON string per source line, in source order.");
@@ -53,7 +46,7 @@ internal static class EditionDraftCommand
             provider = "external-file";
             proposalFileSha256 = Convert.ToHexStringLower(SHA256.HashData(proposalBytes));
         }
-        if (useProvider && rows.Any(row => row.IsEligible))
+        if (options.UseProvider && rows.Any(row => row.IsEligible))
         {
             var settings = GeminiNeonSettings.Require();
             provider = settings.Provider;
@@ -70,7 +63,7 @@ internal static class EditionDraftCommand
                     for (var i = 0; i < batch.Length; i++) batch[i].row.Apply(response.Lines[i]);
                     receipts.Add(new(indices, "complete", timer.ElapsedMilliseconds, response.Usage, null));
                 }
-                catch (LeviathanException ex) when (!failOnProviderError && ex.Error.Code == ErrorCode.StageContractViolation)
+                catch (LeviathanException ex) when (!options.FailOnProviderError && ex.Error.Code == ErrorCode.StageContractViolation)
                 {
                     foreach (var item in batch) item.row.Status = "provider-fallback";
                     receipts.Add(new(indices, "provider-fallback", timer.ElapsedMilliseconds, null, ex.Error.Message));
@@ -78,18 +71,20 @@ internal static class EditionDraftCommand
             }
         }
 
-        foreach (var row in rows) row.Write(useFile || useProvider);
+        foreach (var row in rows) row.Write(options);
         document["type"] = "edition-draft";
-        document["editionDraft"] = JsonSerializer.SerializeToNode(new
+        var metadata = JsonSerializer.SerializeToNode(new
         {
-            profile = EditionDraftText.Profile,
+            profile = options.Welsby ? WelsbyJohnEditionText.Profile : EditionDraftText.Profile,
             sourceSha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes)),
-            wordDivisionModel = useProvider ? GeminiNeonSettings.ModelId : null,
-            wordDivisionPrompt = useProvider ? EditionDraftText.WordDivisionPrompt : null,
+            wordDivisionModel = options.UseProvider ? GeminiNeonSettings.ModelId : null,
+            wordDivisionPrompt = options.UseProvider ? EditionDraftText.WordDivisionPrompt : null,
             proposalFileSha256,
             provider,
             batches = receipts,
-        }, OutputJson);
+        }, OutputJson)!.AsObject();
+        if (options.Welsby) metadata["casePolicy"] = options.Lowercase ? "lowercase" : "preserve";
+        document["editionDraft"] = metadata;
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var temporary = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -101,6 +96,47 @@ internal static class EditionDraftCommand
         Console.WriteLine($"edition draft: {output} ({rows.Count} line(s), {receipts.Count} word-division batch(es))");
         return 0;
     }
+
+    private sealed record Options(bool Lowercase, bool Welsby, bool UseProvider, bool FailOnProviderError, string? ProposalFile);
+
+    private static Options ReadOptions(string[] args)
+    {
+        var flags = new HashSet<string>(StringComparer.Ordinal);
+        string? proposalFile = null;
+        var welsby = false;
+        for (var i = 2; i < args.Length; i++)
+        {
+            var flag = args[i];
+            if (!flags.Add(flag)) throw Usage();
+            switch (flag)
+            {
+                case "--lowercase":
+                case "--word-division":
+                case "--fail-on-provider-error":
+                    break;
+                case "--word-division-file" when i + 1 < args.Length:
+                    proposalFile = args[++i];
+                    break;
+                case "--edition-profile" when i + 1 < args.Length && args[i + 1] == WelsbyJohnEditionText.Name:
+                    i++;
+                    welsby = true;
+                    break;
+                default:
+                    throw Usage();
+            }
+        }
+        var lowercase = flags.Contains("--lowercase");
+        var provider = flags.Contains("--word-division");
+        var failOnProviderError = flags.Contains("--fail-on-provider-error");
+        if ((!lowercase && !welsby) || (provider && proposalFile is not null) || (failOnProviderError && !provider))
+            throw Usage();
+        return new(lowercase, welsby, provider, failOnProviderError, proposalFile);
+    }
+
+    private static ArgumentException Usage() => new(
+        "Use image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john] " +
+        "[--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]. " +
+        "Choose --lowercase, --edition-profile, or both.");
 
     private sealed record BatchReceipt(int[] LineIndices, string Status, long ElapsedMilliseconds, NeonTokenUsage? Usage, string? Detail);
 
@@ -122,14 +158,15 @@ internal static class EditionDraftCommand
             else Status = "invalid-edit-fallback";
         }
 
-        public void Write(bool divide)
+        public void Write(Options options)
         {
             row["sourceText"] = Source;
-            row["text"] = EditionDraftText.Lowercase(_text);
+            var draft = options.Lowercase ? EditionDraftText.Lowercase(_text) : _text;
+            row["text"] = options.Welsby ? WelsbyJohnEditionText.Render(draft) : draft;
             row["insertedWordBoundaries"] = JsonSerializer.SerializeToNode(_positions);
-            row["wordDivisionStatus"] = Status ?? (divide
+            row["wordDivisionStatus"] = Status ?? (options.UseProvider || options.ProposalFile is not null
                 ? (string.IsNullOrWhiteSpace(Source) ? "blank-source" : "oversize-source-fallback")
-                : "lowercase-only");
+                : (options.Welsby ? "format-only" : "lowercase-only"));
         }
     }
 }

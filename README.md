@@ -137,6 +137,16 @@ The draft carries the original line text, geometry, proposed space positions, an
 
 For proposals collected separately, use `--word-division-file proposals.json` with `--lowercase`. Supply a JSON array with one string for each OCR line in source order, including empty lines. The same validator checks each entry, and the draft records the proposal file's hash and its external provenance.
 
+#### Welsby’s edition of John
+
+Use this optional profile when preparing a draft in the conventions of Alison Welsby’s Family 1 edition. It preserves case unless you add `--lowercase`. It can also render lines with validated word-division proposals.
+
+```bash
+leviathan image edition-draft raw.json welsby-draft.json --edition-profile welsby-john
+```
+
+The profile removes grave, acute, circumflex, smooth breathing and rough breathing marks on Greek letters (U+0300, U+0301, U+0342, U+0313 and U+0314). It omits an explicit punctuation set (U+002E, U+002C, U+003B, U+003A, U+0021, U+003F, U+0027, U+0022, U+2026, U+00B7, U+0387, U+037E, U+2019, U+2018, U+201C and U+201D) and represents final sigma as σ. Hyphens, spaces, overlines, diaereses, iota subscripts and brackets are preserved. The draft records the profile and casing choice alongside the original OCR text. [Welsby’s transcription conventions](https://etheses.bham.ac.uk/id/eprint/3338/1/Welsby12PhD.pdf#page=14)
+
 
 In the line editor, use **Edition draft** to preview the current raw OCR beside its lowercase draft. The optional Neon word-division action sends that line’s text to the configured provider and checks that proposed word spaces preserve the source. The provenance JSON records the source revision and boundaries. Accept the proposal to create an editorial revision.
 
