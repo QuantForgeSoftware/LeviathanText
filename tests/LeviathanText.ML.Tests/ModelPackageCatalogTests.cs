@@ -104,4 +104,44 @@ public class ModelPackageCatalogTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void Private_Nomikos_package_checks_its_digest_and_cannot_replace_the_published_pin()
+    {
+        var directory = Directory.CreateDirectory(NewRoot()).FullName;
+        try
+        {
+            var receiptPath = Path.Combine(directory, "training-receipt.json");
+            File.WriteAllText(receiptPath, "{\"status\":\"test\"}");
+            var receiptDigest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(receiptPath)));
+            File.WriteAllText(Path.Combine(directory, "nomikos-adaptation.json"), $$"""
+                {
+                  "formatVersion": 1,
+                  "modelId": "nomikos-basel-local",
+                  "baseWeightsSha256": "{{NomikosCalamariRecognizer.WeightsSha256}}",
+                  "weightsSha256": "{{new string('a', 64)}}",
+                  "trainingReceiptSha256": "{{receiptDigest}}",
+                  "classes": 267
+                }
+                """);
+            File.WriteAllBytes(Path.Combine(directory, "adapted-nomikos.onnx"), [1, 2, 3]);
+
+            var defaultError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory));
+            Assert.Contains("explicit local CLI package", defaultError.Error.Message);
+            var privateError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory, allowPrivateAdaptation: true));
+            Assert.Equal(Contracts.ErrorCode.ModelIncompatible, privateError.Error.Code);
+            Assert.Contains("private package manifest", privateError.Error.Message);
+
+            File.AppendAllText(receiptPath, " ");
+            var receiptError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory, allowPrivateAdaptation: true));
+            Assert.Contains("training receipt does not match", receiptError.Error.Message);
+
+            using (var pinned = File.Create(Path.Combine(directory, NomikosCalamariRecognizer.WeightsFile)))
+                pinned.SetLength(NomikosCalamariRecognizer.WeightsLength);
+            var pinnedError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory, allowPrivateAdaptation: true));
+            Assert.Equal(Contracts.ErrorCode.ModelIncompatible, pinnedError.Error.Code);
+            Assert.Contains("published Greek checkpoint", pinnedError.Error.Message);
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
 }

@@ -45,6 +45,7 @@ internal static class NeonOcrOptions
             return args[i + 1];
         }
         var package = Value("--package");
+        var explicitLocalPackage = package is not null;
         var model = Value("--model");
         if (model is not null && package is not null)
             throw new ArgumentException("Choose one of --model and --package.");
@@ -64,7 +65,7 @@ internal static class NeonOcrOptions
             });
         }
         localDirectory = package;
-        var loaded = OcrModelLoader.Load(package);
+        var loaded = OcrModelLoader.Load(package, allowPrivateAdaptation: explicitLocalPackage);
         if (loaded.Attribution is { } credit) Console.Error.WriteLine(credit);
         return loaded;
     }

@@ -224,3 +224,7 @@ directory for the separately checked invocation.
 ### 2026-12-01 compare the applications CSNTM plans to operate
 
 A cropped-image benchmark answers how well a recognizer reads a supplied line. For a platform decision, also run each application's own image preparation, recognition and reading order on the same scans. On Vienna Phil. gr. 130, running Kraken through eScriptorium changed its ranking against the local LeviathanText configuration.
+
+### 2026-12-01 match credit checks to the provider selected for inference
+
+Check the project's prepaid balance on the provider the user funded. Google AI Studio credit and OpenCode credit are separate. Preserve the requested reserve across queued requests and record the observed token counts separately from the dashboard balance.

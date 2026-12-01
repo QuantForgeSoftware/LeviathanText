@@ -1880,7 +1880,7 @@ public static class Program
             text = result.Text,
         }).ToArray();
         var outputText = format == "json"
-            ? System.Text.Json.JsonSerializer.Serialize(new
+            ? SerializeImageOcr(new
             {
                 type = "ocr",
                 image = Path.GetFileName(imagePath),
@@ -1888,7 +1888,7 @@ public static class Program
                 lines = entries,
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
-            }, OcrJsonOptions)
+            }, loaded)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
         var directory = Path.GetDirectoryName(Path.GetFullPath(output));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -1928,6 +1928,22 @@ public static class Program
         WriteIndented = true,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
+
+    private static string SerializeImageOcr<T>(T data, IOcrLineModel model)
+    {
+        if (model is not LineRecognitionPackage { TrainingReceiptDigest: { } digest } local)
+            return System.Text.Json.JsonSerializer.Serialize(data, OcrJsonOptions);
+
+        var output = System.Text.Json.JsonSerializer.SerializeToNode(data, OcrJsonOptions)!.AsObject();
+        output["recognition"] = System.Text.Json.JsonSerializer.SerializeToNode(new
+        {
+            model = local.ModelName,
+            weightsSha256 = local.CheckpointDigest,
+            trainingReceiptSha256 = digest,
+            attribution = local.Attribution,
+        }, OcrJsonOptions);
+        return output.ToJsonString(OcrJsonOptions);
+    }
 
     private static int ImageOcr(string[] args)
     {
@@ -2063,7 +2079,7 @@ public static class Program
         {
             "page" => PageXml.ExportRecognition(surface, capture, rawText),
             "alto" => AltoXml.ExportRecognition(surface, capture, rawText),
-            "json" => System.Text.Json.JsonSerializer.Serialize(new
+            "json" => SerializeImageOcr(new
             {
                 type = "ocr",
                 image = Path.GetFileName(input),
@@ -2075,7 +2091,7 @@ public static class Program
                 }).ToArray(),
                 layoutSelection = layoutReceipt,
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
-            }, OcrJsonOptions),
+            }, loaded),
             _ => string.Join(Environment.NewLine, entries.Select(entry => entry.Text)) + Environment.NewLine,
         };
         var directory = Path.GetDirectoryName(Path.GetFullPath(output));

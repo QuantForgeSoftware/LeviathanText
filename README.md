@@ -110,6 +110,28 @@ Use `--format page` or `--format alto` for an XML transcription with model and a
 
 The installer verifies the original `best.onnx` at revision `f281965c2828df55f1b59cea70485cbec345bf86` and saves it with the authors' notice and project license. Use `--from /path/to/best.onnx` for offline installation or `--models-dir` to match a custom server model directory. The authors release NOMIKOS under Apache 2.0. The separate Hugging Face repository hosts the checkpoint and its model card. This revision lists no separate weight license. [Upstream license and attribution](https://github.com/kkkamur07/nomikos/tree/38e6a0a15c4d1652bc8f0cc7551ada9a07289696) · [Pinned model release](https://huggingface.co/nomikos-project/greek-htr-calamari/tree/f281965c2828df55f1b59cea70485cbec345bf86)
 
+#### Private NOMIKOS adaptations
+
+Use an explicit `--package` directory to open a local fine-tune exported with the NOMIKOS Calamari ONNX input and codec metadata. Put its graph in `adapted-nomikos.onnx` and its training receipt in `training-receipt.json`. Create `nomikos-adaptation.json` beside them. Record both SHA-256 digests and set `classes` to the exported codec size including the CTC blank. Keep the prepared directory outside your published model package.
+
+```json
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-basel-local",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "<sha256 of adapted-nomikos.onnx>",
+  "trainingReceiptSha256": "<sha256 of the training receipt>",
+  "classes": 267
+}
+```
+
+```bash
+leviathan image ocr layout.page.xml readings.json --image page.jpg \
+  --linetype auto --format json --package /path/to/private-nomikos
+```
+
+The CLI prints the upstream authors' attribution and the training-receipt digest. JSON results carry the local model ID, both digests and attribution. Raster-to-PAGE and ALTO exports identify the local model and checkpoint version. [Local adaptation benchmark](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#local-nomikos-adaptation-on-the-original-basel-pages)
+
 ### Gemini 4 Neon for Greek manuscript lines
 
 Choose **Gemini 4 Neon** in the surface model picker, or pass `--model gemini-4-neon` to the CLI. This sends full-resolution line images to the configured cloud provider and can incur inference charges. The recognizer transcribes the Greek as written, including accents, case and punctuation, and records the result as L0 raw recognition with model and provider information. Neon supplies no character confidence scores.

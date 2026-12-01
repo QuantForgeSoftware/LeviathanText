@@ -16,6 +16,7 @@ public sealed class LineRecognitionPackage(
     public string? CheckpointDigest { get; } = checkpointDigest;
     public string LabelSetHash { get; } = labelSetHash;
     public string? Attribution { get; init; }
+    public string? TrainingReceiptDigest { get; init; }
     public LineImage PrepareLine(SKBitmap crop) => LinePreprocessor.Apply(crop, PreprocessingProfile);
     public string InputContractHash => LabelSetHash;
     public string TransformDescription => PreprocessingProfile.Describe();

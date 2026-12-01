@@ -12,6 +12,8 @@
 
 [CSNTM application comparison, raw model scores, cloud prices and page evidence](completed.md#csntm-manuscript-recognition-report)
 
+- [x] Load private NOMIKOS adaptations through explicit CLI packages and replay all 871 verified supplied and BLLA rows with package provenance.
+
 [Completed comparison](completed.md#gemini-4-neon-and-nomikos-on-vienna-phil-gr-130) · [NOMIKOS installation](completed.md#nomikos-greek-line-recognition)
 
 ## Nemotron whole-manuscript fine-tuning pilot — November 30, 2026

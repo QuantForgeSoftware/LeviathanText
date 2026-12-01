@@ -1,9 +1,11 @@
+using System.Text.Json;
 using LeviathanText.Contracts;
 using LeviathanText.Recognition;
+using Microsoft.ML.OnnxRuntime;
 
 namespace LeviathanText.Training;
 
-/// <summary>Opens either a LeviathanText training checkpoint or the pinned NOMIKOS inference package.</summary>
+/// <summary>Opens a LeviathanText training checkpoint or a local NOMIKOS inference package.</summary>
 public static class OcrModelLoader
 {
     public const string NeonJobDigest = "hosted:" + GeminiNeonSettings.ModelId;
@@ -21,19 +23,28 @@ public static class OcrModelLoader
         return Load(directory);
     }
 
-    public static LineRecognitionPackage Load(string directory)
+    public static LineRecognitionPackage Load(string directory, bool allowPrivateAdaptation = false)
     {
-        if (NomikosModelPackage.IsPresent(directory))
+        var pinnedNomikos = NomikosModelPackage.IsPresent(directory);
+        if (pinnedNomikos || NomikosAdaptationPackage.IsPresent(directory))
         {
             try
             {
+                if (!pinnedNomikos)
+                {
+                    if (!allowPrivateAdaptation)
+                        throw new InvalidDataException("Private NOMIKOS adaptations require an explicit local CLI package.");
+                    return NomikosAdaptationPackage.Load(directory);
+                }
+
                 var model = new NomikosCalamariRecognizer(NomikosModelPackage.ReadWeights(directory));
                 var profile = LinePreprocessingProfile.NomikosCalamari();
                 return new(model, model, profile, profile, NomikosCalamariRecognizer.ModelId,
                     NomikosCalamariRecognizer.ModelId, NomikosCalamariRecognizer.WeightsSha256, model.CodecHash)
                 { Attribution = NomikosCalamariRecognizer.Attribution };
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex) when (ex is InvalidDataException or JsonException or IOException or
+                UnauthorizedAccessException or OnnxRuntimeException)
             {
                 throw new LeviathanException(new LeviathanError
                 {

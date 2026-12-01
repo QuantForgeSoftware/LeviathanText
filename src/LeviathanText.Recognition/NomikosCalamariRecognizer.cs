@@ -21,6 +21,7 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
     public const string Attribution = "NOMIKOS Greek HTR (Calamari) by Astha Gupta and Krrish Agarwalla";
     private readonly InferenceSession _session;
     private readonly string[] _characters;
+    private readonly bool _isAdaptation;
     public string CodecHash { get; }
 
     public static void VerifyWeights(byte[] bytes)
@@ -29,17 +30,39 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
             throw new InvalidDataException("NOMIKOS ONNX weights do not match the published Greek checkpoint.");
     }
 
-    public NomikosCalamariRecognizer(byte[] bytes)
+    public NomikosCalamariRecognizer(byte[] bytes) : this(bytes, 259)
     {
-        VerifyWeights(bytes);
+    }
+
+    /// <summary>Opens an explicitly identified adaptation of the published NOMIKOS input contract.</summary>
+    public static NomikosCalamariRecognizer OpenAdaptation(byte[] bytes, string weightsSha256, int classes)
+    {
+        if (classes < 2 || classes > 4096 || !string.Equals(
+            Convert.ToHexStringLower(SHA256.HashData(bytes)), weightsSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Adapted NOMIKOS weights do not match the private package manifest.");
+        return new NomikosCalamariRecognizer(bytes, classes, isAdaptation: true);
+    }
+
+    private NomikosCalamariRecognizer(byte[] bytes, int classes, bool isAdaptation = false)
+    {
+        if (!isAdaptation) VerifyWeights(bytes);
+        _isAdaptation = isAdaptation;
         using var options = new SessionOptions { IntraOpNumThreads = 2, InterOpNumThreads = 1 };
         _session = new InferenceSession(bytes, options);
         try
         {
             var metadata = _session.ModelMetadata.CustomMetadataMap;
-            _characters = JsonSerializer.Deserialize<string[]>(metadata["charset"])!;
-            if (_characters.Length != 259 || _characters[0] != "" || metadata["blank_index"] != "0" || metadata["line_height"] != "48")
+            _characters = metadata.TryGetValue("charset", out var charset)
+                ? JsonSerializer.Deserialize<string[]>(charset) ?? [] : [];
+            if (_characters.Length != classes || _characters[0] != "" ||
+                !metadata.TryGetValue("blank_index", out var blank) || blank != "0" ||
+                !metadata.TryGetValue("line_height", out var height) || height != "48")
                 throw new InvalidDataException("Unexpected NOMIKOS character set or input height.");
+            if (isAdaptation && (_characters.Skip(1).Any(character => string.IsNullOrEmpty(character) ||
+                !Rune.TryGetRuneAt(character, 0, out var rune) || rune.Utf16SequenceLength != character.Length) ||
+                _characters.Distinct(StringComparer.Ordinal).Count() != classes))
+                throw new InvalidDataException("The adapted NOMIKOS codec must contain one distinct Unicode scalar per nonblank class.");
+            if (isAdaptation) ValidateGraph(classes);
             CodecHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\u001f', _characters))));
         }
         catch
@@ -47,6 +70,19 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
             _session.Dispose();
             throw;
         }
+    }
+
+    private void ValidateGraph(int classes)
+    {
+        if (_session.InputMetadata.Count != 2 || !_session.InputMetadata.TryGetValue("image", out var image) ||
+            image.ElementType != typeof(float) || image.Dimensions is not [1, < 0, LineHeight, 1] ||
+            !_session.InputMetadata.TryGetValue("image_lengths", out var lengths) ||
+            lengths.ElementType != typeof(long) || lengths.Dimensions is not [1] ||
+            !_session.OutputMetadata.TryGetValue("logits", out var logits) ||
+            logits.ElementType != typeof(float) || logits.Dimensions is not [(1 or < 0), < 0, var count] || count != classes ||
+            !_session.OutputMetadata.TryGetValue("out_len", out var outputLength) ||
+            outputLength.ElementType != typeof(long) || outputLength.Dimensions is not [1])
+            throw new InvalidDataException("The adapted model must use the NOMIKOS line inputs and CTC outputs.");
     }
 
     public IReadOnlyList<RecognitionResult> Recognize(IReadOnlyList<LineImage> lines)
@@ -65,7 +101,16 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
             using var length = OrtValue.CreateTensorValueFromMemory<long>([(long)line.Width], [1]);
             var inputs = new Dictionary<string, OrtValue> { ["image"] = input, ["image_lengths"] = length };
             using var outputs = _session.Run(options, inputs, ["logits", "out_len"]);
-            int steps = checked((int)outputs[1].GetTensorDataAsSpan<long>()[0]);
+            var outputLength = outputs[1].GetTensorDataAsSpan<long>();
+            if (_isAdaptation && (outputLength.Length != 1 ||
+                outputs[0].GetTensorTypeAndShape().Shape is not [1, var time, var classes] ||
+                classes != _characters.Length || outputLength[0] < 0 || outputLength[0] > time))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.ModelIncompatible, Scope = ModelId,
+                    Message = "The adapted NOMIKOS graph returned an incompatible CTC output shape or length.",
+                });
+            int steps = checked((int)outputLength[0]);
             var scores = outputs[0].GetTensorDataAsSpan<float>()[..checked(steps * _characters.Length)];
             results.Add(Decode(scores));
         }
