@@ -298,6 +298,30 @@ A separate Bezae checkpoint used the same disjoint folios as the Bezae Kraken fi
 
 A local calibration compared LeviathanText’s padded rectangle, a larger vertical cap, the tight unmasked bounding box and the exact polygon mask. Each arm reused the same BLLA detections and model. Calibration selected tight bounds on Basel and the existing padding on Bezae. On Basel 267r–268v, strict full-page CER fell from 814 to 787 edits over 6,090 reference characters, or **13.37% to 12.92%**. Each of the four evaluation folios improved. Bezae retained the current crop and its 31.51% result. The experiment matched the installed CLI’s default geometry and text on all 815 checked rows. [Crop settings, freeze and per-folio results](Kraken-Neon-hybrid-evidence.zip)
 
+### Character priors for adapted NOMIKOS
+
+Plain CTC beam search increased calibration errors at widths 3, 8 and 16 on both manuscripts. In a separate run, a character trigram prior with backoff was fitted independently to each manuscript’s training transcriptions. A disjoint calibration set selected beam width 3 and prior weight 0.30 for each model before the settings were evaluated on the original ten folios. The model weights, default crop, BLLA detections and reading order were identical between the greedy and prior readings.
+
+| Held-out full pages | Greedy strict CER | Strict CER with prior | Edits saved |
+| --- | ---: | ---: | ---: |
+| Basel 267r–268v | 13.37% (814/6,090) | **12.35% (752/6,090)** | 62 |
+| Bezae 60v–65v | 31.51% (2,099/6,662) | **28.38% (1,891/6,662)** | 208 |
+
+Strict CER improved on all ten folios. The prior still trails adapted Kraken on both manuscripts. The test used the default crop and did not combine the prior with Basel’s tighter crop. The alternate readings remain separate from the installed recognizer. [Training and calibration receipts, per-folio results and replay](Kraken-Neon-hybrid-evidence.zip)
+
+## Local model transfer to GA 2372
+
+The two checkpoints adapted on Basel were also tested on four color folios of Walters W.528, GA 2372, a different Greek minuscule witness. The published Welsby transcription supplies 92 lines from John 3:4–4:3. None of these folios were used to fit or select either checkpoint. The paired readers used identical reviewed geometry for supplied lines and identical BLLA polygons in application order for full pages. The automatic run kept all 111 detections. [Walters images and attribution](https://www.thedigitalwalters.org/Data/WaltersManuscripts/html/W528/) · [Welsby transcriptions](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+| Local recognition workflow | Supplied strict CER | Full-page strict CER | Supplied Welsby style CER | Full-page Welsby style CER |
+| --- | ---: | ---: | ---: | ---: |
+| eScriptorium + pinned Kraken | 36.65% | 32.87% | 13.65% | 14.52% |
+| eScriptorium + Basel-adapted Kraken | **8.03%** | **11.83%** | **8.00%** | 11.77% |
+| LeviathanText + pinned NOMIKOS | 35.55% | 35.54% | 12.64% | 13.38% |
+| LeviathanText + Basel-adapted NOMIKOS | 9.23% | 11.89% | 8.73% | **11.47%** |
+
+The adapted models led under both scoring policies. Adapted Kraken had two fewer strict edits on full pages over 3,340 reference characters. Adapted NOMIKOS had ten fewer after applying the Welsby formatting rules to both predictions. This four-folio transfer study used local inference. The photographs and scholarly transcriptions remain with their credited sources. [Frozen protocol, geometry checks and per-folio scores](Kraken-Neon-hybrid-evidence.zip)
+
 ## Paired readings
 
 These examples use the original supplied-line trial, in which each system had the reviewed line location. The Bezae example is the first line fixed for inspection. The Basel example has the largest remaining strict edit count after Neon word division. Text is quoted exactly from the benchmark archive.
