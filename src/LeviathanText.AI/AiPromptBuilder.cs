@@ -11,6 +11,9 @@ public sealed record AiPrompt(string System, string User);
 /// </summary>
 public static class AiPromptBuilder
 {
+    public const string WordDivisionRule =
+        "Insert word-division spaces only. Do not change letters, accents or other marks.";
+
     private const string SystemPrompt =
         "You are an assistant for scholarly Greek transcription. Return only the requested result " +
         "for the selected span. Do not explain, do not add quotation marks, and do not invent " +
@@ -74,8 +77,7 @@ public static class AiPromptBuilder
     {
         AiTaskKind.CandidateReading =>
             "Read only the visible letters and marks. Do not expand abbreviations, restore lost text or add accents that are not visible.",
-        AiTaskKind.WordDivision =>
-            "Insert word-division spaces only. Do not change letters, accents or other marks.",
+        AiTaskKind.WordDivision => WordDivisionRule,
         AiTaskKind.Expansion =>
             "Expand abbreviations in the selected span. Keep the visible diplomatic reading recoverable in the surrounding text; do not modernize spelling.",
         AiTaskKind.Accentuation =>

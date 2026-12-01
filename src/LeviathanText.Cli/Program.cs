@@ -385,6 +385,9 @@ public static class Program
         if (rest is ["import", "line-text", _, _, ..])
             return ImportLineText(storePath, rest);
 
+        if (rest is ["image", "edition-draft", ..])
+            return EditionDraftCommand.Run(rest[2..]);
+
         using var store = new LocalStore(storePath);
         var projects = new ProjectService(store);
         var interchange = new InterchangeService(projects);
@@ -1879,7 +1882,8 @@ public static class Program
                 image = Path.GetFileName(imagePath),
                 linetype,
                 lines = entries,
-            }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })
+                neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
+            }, OcrJsonOptions)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
         var directory = Path.GetDirectoryName(Path.GetFullPath(output));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -1914,6 +1918,12 @@ public static class Program
         return package;
     }
 
+    private static readonly System.Text.Json.JsonSerializerOptions OcrJsonOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
     private static int ImageOcr(string[] args)
     {
         string? Flag(string name) =>
@@ -1939,10 +1949,11 @@ public static class Program
         using var loaded = NeonOcrOptions.Open(args);
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
+        IOcrLineBatch batch;
 
         if (mode == "line")
         {
-            var batch = loaded.StartBatch();
+            batch = loaded.StartBatch();
             batch.Add(decoded.Bitmap);
             var result = batch.Complete()[0];
             entries.Add((0, 0, decoded.Bitmap.Width, decoded.Bitmap.Height, result.Text, result.Graphemes));
@@ -1951,7 +1962,7 @@ public static class Program
         {
             loaded.RequireStandardGeometry();
             var layout = ProjectionProfileLayout.Detect(decoded.Bitmap);
-            var batch = loaded.StartBatch();
+            batch = loaded.StartBatch();
             var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
             foreach (var line in layout.Lines)
             {
@@ -2050,7 +2061,8 @@ public static class Program
                     bbox = new[] { entry.Left, entry.Top, entry.Right, entry.Bottom },
                     text = entry.Text,
                 }).ToArray(),
-            }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }),
+                neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
+            }, OcrJsonOptions),
             _ => string.Join(Environment.NewLine, entries.Select(entry => entry.Text)) + Environment.NewLine,
         };
         var directory = Path.GetDirectoryName(Path.GetFullPath(output));
@@ -2282,6 +2294,8 @@ public static class Program
               leviathan image segment <input-image> <output> [--format json|page|alto] [--direction horizontal-lr|horizontal-rl]
               leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto]
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
+              leviathan image edition-draft <ocr.json> <draft.json> --lowercase [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
+              Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
               leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>

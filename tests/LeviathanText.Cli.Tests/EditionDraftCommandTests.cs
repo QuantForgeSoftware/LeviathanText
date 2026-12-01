@@ -1,0 +1,92 @@
+using System.Text.Json;
+using LeviathanText.AI;
+
+namespace LeviathanText.Cli.Tests;
+
+public sealed class EditionDraftCommandTests
+{
+    [Fact]
+    public void Lowercase_export_keeps_geometry_and_source_and_refuses_an_existing_output()
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-edition-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var output = Path.Combine(directory.FullName, "draft.json");
+            const string source = """{"type":"ocr","lines":[{"bbox":[1,2,3,4],"text":"ΟΣ ΣΟΣ Ϊ"},{"bbox":[2,3,4,5],"text":""}]}""";
+            File.WriteAllText(input, source);
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, output, "--lowercase"]));
+            var exported = File.ReadAllText(output);
+            using var document = JsonDocument.Parse(exported);
+            var root = document.RootElement;
+            Assert.Equal("edition-draft", root.GetProperty("type").GetString());
+            Assert.Equal("greek-lowercase-edition-v1", root.GetProperty("editionDraft").GetProperty("profile").GetString());
+            var lines = root.GetProperty("lines");
+            Assert.Equal("ΟΣ ΣΟΣ Ϊ", lines[0].GetProperty("sourceText").GetString());
+            Assert.Equal("ος σος ϊ", lines[0].GetProperty("text").GetString());
+            Assert.Equal("[1,2,3,4]", string.Concat(lines[0].GetProperty("bbox").GetRawText().Where(c => !char.IsWhiteSpace(c))));
+            Assert.Equal("", lines[1].GetProperty("text").GetString());
+            Assert.Equal(1, Program.Main(["image", "edition-draft", input, output, "--lowercase"]));
+            Assert.Equal(exported, File.ReadAllText(output));
+            Assert.Equal(source, File.ReadAllText(input));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void External_proposals_are_validated_and_attributed()
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-edition-external-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var proposed = Path.Combine(directory.FullName, "proposal.json");
+            var output = Path.Combine(directory.FullName, "draft.json");
+            File.WriteAllText(input, """{"type":"ocr","lines":[{"text":"ΟΣΑ"},{"text":"ΣΥΜ"},{"text":""}]}""");
+            File.WriteAllText(proposed, """["ΟΣ Α","ΣΥ Ω"]""");
+            string[] args = ["image", "edition-draft", input, output, "--lowercase", "--word-division-file", proposed];
+            Assert.Equal(1, Program.Main(args));
+            Assert.False(File.Exists(output));
+
+            File.WriteAllText(proposed, """["ΟΣ Α","ΣΥ Ω",""]""");
+            Assert.Equal(0, Program.Main(args));
+            using var document = JsonDocument.Parse(File.ReadAllText(output));
+            var metadata = document.RootElement.GetProperty("editionDraft");
+            Assert.Equal("external-file", metadata.GetProperty("provider").GetString());
+            Assert.Equal(JsonValueKind.Null, metadata.GetProperty("wordDivisionModel").ValueKind);
+            Assert.Equal(64, metadata.GetProperty("proposalFileSha256").GetString()!.Length);
+            var lines = document.RootElement.GetProperty("lines");
+            Assert.Equal("ος α", lines[0].GetProperty("text").GetString());
+            Assert.Equal("[2]", JsonSerializer.Serialize(lines[0].GetProperty("insertedWordBoundaries")));
+            Assert.Equal("validated", lines[0].GetProperty("wordDivisionStatus").GetString());
+            Assert.Equal("συμ", lines[1].GetProperty("text").GetString());
+            Assert.Equal("invalid-edit-fallback", lines[1].GetProperty("wordDivisionStatus").GetString());
+            Assert.Equal("", lines[2].GetProperty("text").GetString());
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("ΟΣΑ", "ΟΣ Α", true)]
+    [InlineData("ΟΣΑ", "ΟΣ  Α", false)]
+    [InlineData("ΟΣΑ", "ΟΣ Α ", false)]
+    [InlineData("ΟΣΑ", "ΟΣ Α", false)]
+    [InlineData("ΟΣΑ", "ΟΣ Ω", false)]
+    [InlineData("ΟΣ Α", "ΟΣΑ", false)]
+    [InlineData("ΟΫΑ", "Ο ΫΑ", false)]
+    [InlineData("ΟΫΑ", "ΟΥ ̈Α", false)]
+    [InlineData("Ο·ΣΑ", "Ο ΣΑ", false)]
+    public void Division_only_inserts_one_space_at_real_character_boundaries(string source, string proposal, bool valid)
+    {
+        Assert.Equal(valid, EditionDraftText.TryInsertedSpaces(source, proposal, out var positions));
+        Assert.Equal(valid ? [2] : Array.Empty<int>(), positions);
+    }
+
+    [Fact]
+    public void Divisions_are_anchored_by_scalars_and_lowercase_respects_boundaries()
+    {
+        Assert.True(EditionDraftText.TryInsertedSpaces("𐅀ΟΣΑ", "𐅀ΟΣ Α", out var positions));
+        Assert.Equal([3], positions);
+        Assert.Equal("𐅀ος α", EditionDraftText.Lowercase("𐅀ΟΣ Α"));
+    }
+}

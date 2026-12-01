@@ -124,6 +124,19 @@ For Google's API, set `GEMINI_API_KEY` or `GOOGLE_API_KEY` in the environment of
 
 `--default` selects Neon when a CLI OCR command omits the model and preselects it in the web picker. Run the configuration command again without `--default` to clear that preference. An explicit `--package` selects a local recognizer. For queued surface or project recognition, submit `"model": "gemini-4-neon"` in the job request.
 
+#### Lowercase edition drafts
+
+Generate a separate editorial preview from image OCR JSON. Use `--lowercase` on its own for a local case conversion. Add `--word-division` to send the line text to the configured Neon provider for proposed spaces.
+
+```bash
+leviathan image segment-ocr manuscript.jpg raw.json --model gemini-4-neon --format json
+leviathan image edition-draft raw.json draft.json --lowercase --word-division
+```
+
+The draft carries the original line text, geometry, proposed space positions, and source file hash. A proposal must reproduce every source character when its inserted spaces are removed. Invalid proposals use the lowercase-only reading. The draft records provider failures, successful response token counts where available, and each line's outcome. Use `--fail-on-provider-error` with `--word-division` when an automated comparison requires all provider batches to complete. Add `--neon-usage` to the JSON image OCR command to retain provider-reported OCR token counts as well.
+
+For proposals collected separately, use `--word-division-file proposals.json` with `--lowercase`. Supply a JSON array with one string for each OCR line in source order, including empty lines. The same validator checks each entry, and the draft records the proposal file's hash and its external provenance.
+
 ## End-to-end smoke
 
 ```bash

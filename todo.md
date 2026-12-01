@@ -6,6 +6,8 @@
 
 ## Greek manuscript OCR comparison
 
+[Held-out edition-draft benchmark](completed.md#neon-edition-draft-on-held-out-new-testament-pages)
+
 [Codex Bezae page and line results](completed.md#codex-bezae-on-four-pages-of-matthew)
 
 [CSNTM application comparison, raw model scores, cloud prices and page evidence](completed.md#csntm-manuscript-recognition-report)

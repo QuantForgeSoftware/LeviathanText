@@ -32,6 +32,25 @@ public class GeminiNeonTests
         return new { modelVersion = "gemini-4-neon", candidates = new[] { candidate } };
     }
 
+    [Fact]
+    public async Task Word_division_sends_only_text_and_records_response_usage()
+    {
+        using var model = new GeminiNeonRecognizer(new("opencode"), new Handler(async (req, cancel) =>
+        {
+            using var body = JsonDocument.Parse(await req.Content!.ReadAsStringAsync(cancel));
+            var parts = body.RootElement.GetProperty("contents")[0].GetProperty("parts");
+            Assert.Equal(2, parts.GetArrayLength());
+            Assert.Contains("spaces only", parts[0].GetProperty("text").GetString());
+            Assert.Equal(["ΕΦΕΑΥΤΟΝ", "ΚΑΙΟ"], JsonSerializer.Deserialize<string[]>(parts[1].GetProperty("text").GetString()!));
+            return Events(Chunk(JsonSerializer.Serialize(new[] { "ΕΦ ΕΑΥΤΟΝ", "ΚΑΙ Ο" }), "STOP"),
+                new { usageMetadata = new { promptTokenCount = 30, candidatesTokenCount = 10, thoughtsTokenCount = 4, totalTokenCount = 44 } });
+        }), () => Key);
+
+        var batch = await model.ProposeWordDivisionsAsync(["ΕΦΕΑΥΤΟΝ", "ΚΑΙΟ"], "Insert spaces only.");
+        Assert.Equal(["ΕΦ ΕΑΥΤΟΝ", "ΚΑΙ Ο"], batch.Lines);
+        Assert.Equal(new NeonTokenUsage(30, 10, 4, null, 44), batch.Usage);
+    }
+
     [Theory]
     [InlineData("google", "generativelanguage.googleapis.com")]
     [InlineData("opencode", "opencode.ai")]

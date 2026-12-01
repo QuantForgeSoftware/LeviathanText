@@ -6,6 +6,8 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 
 ## CSNTM manuscript recognition comparison
 
+The [48-hour Neon improvement plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md) produced an opt-in lowercase and word-division draft and a held-out comparison with eScriptorium and Kraken. [Results and evidence](completed.md#neon-edition-draft-on-held-out-new-testament-pages)
+
 The New Testament comparison covers Matthew 12:26–13:15 on Codex Bezae, folios 37v–40v. The report gives strict CER on 132 supplied biblical lines and the same four unmarked pages, alongside the effect of the edition’s lowercase convention. [Results and reproducible evidence](completed.md#codex-bezae-on-four-pages-of-matthew)
 
 Compare the installed LeviathanText workflow with the planned eScriptorium and Kraken workflow on both supplied line coordinates and unmarked manuscript scans. Use the existing 72 Vienna line IDs and the first complete recto and verso, score each application's uncorrected reading order, and retain the original model-only results and cloud prices. [Application results and verified evidence](completed.md#csntm-manuscript-recognition-report)

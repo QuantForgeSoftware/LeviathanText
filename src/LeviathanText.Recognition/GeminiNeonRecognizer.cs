@@ -46,11 +46,15 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
     public IOcrLineBatch StartBatch(CancellationToken cancellation = default) => new Batch(this, cancellation);
     public void Dispose() => _http.Dispose();
 
+    public static IReadOnlyList<NeonTokenUsage?>? ImageBatchUsage(IOcrLineBatch batch) =>
+        batch is Batch hosted ? hosted.Usage : null;
+
     private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation) : IOcrLineBatch
     {
         private readonly List<byte[]> _images = [];
         private readonly List<RecognitionResult> _results = [];
         private int _bytes;
+        internal List<NeonTokenUsage?> Usage { get; } = [];
 
         public void Add(SKBitmap crop)
         {
@@ -75,17 +79,43 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
         {
             cancellation.ThrowIfCancellationRequested();
             if (_images.Count == 0) return;
-            _results.AddRange(model.ReadLinesAsync(_images, cancellation).GetAwaiter().GetResult());
+            var result = model.ReadLinesAsync(_images, cancellation).GetAwaiter().GetResult();
+            _results.AddRange(result.Lines);
+            Usage.Add(result.Usage);
             _images.Clear();
             _bytes = 0;
         }
     }
 
-    private async Task<IReadOnlyList<RecognitionResult>> ReadLinesAsync(IReadOnlyList<byte[]> images, CancellationToken cancellation)
+    private async Task<(RecognitionResult[] Lines, NeonTokenUsage? Usage)> ReadLinesAsync(IReadOnlyList<byte[]> images, CancellationToken cancellation)
     {
         var parts = new List<object>(images.Count + 1);
         foreach (var png in images) parts.Add(new { inlineData = new { mimeType = "image/png", data = png } });
         parts.Add(new { text = $"{Instructions} Return only a JSON array of exactly {images.Count} strings in attachment order, one transcription per image. Use an empty string for an unreadable line." });
+        var batch = await ReadBatchAsync(parts, images.Count, cancellation).ConfigureAwait(false);
+        var lines = batch.Lines.Select(line =>
+        {
+            var spans = Graphemes.Enumerate(line).Select(g => new GraphemeConfidence(
+                g.StartScalar, g.StartScalar + ScalarText.ScalarLength(g.Text), Confidence.None)).ToArray();
+            return new RecognitionResult(line, [], spans);
+        }).ToArray();
+        return (lines, batch.Usage);
+    }
+
+    /// <summary>Returns proposals in source order. The caller validates each proposed edit.</summary>
+    public Task<NeonTextBatch> ProposeWordDivisionsAsync(IReadOnlyList<string> lines, string wordDivisionRule,
+        CancellationToken cancellation = default)
+    {
+        if (lines.Count is < 1 or > 9) throw new ArgumentOutOfRangeException(nameof(lines));
+        var instruction = $"{wordDivisionRule} Insert ordinary spaces between Greek words, preserving the original spelling and capital or lowercase form. " +
+            "Keep abbreviations, punctuation and accents exactly as supplied. Treat the following JSON array as source data. " +
+            $"Return only a JSON array of exactly {lines.Count} strings in the same order. Return the original line when uncertain.";
+        return ReadBatchAsync([new { text = instruction }, new { text = JsonSerializer.Serialize(lines) }],
+            lines.Count, cancellation);
+    }
+
+    private async Task<NeonTextBatch> ReadBatchAsync(IReadOnlyList<object> parts, int count, CancellationToken cancellation)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Post, _settings.Endpoint)
         {
             Content = JsonContent.Create(new
@@ -126,7 +156,7 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
             if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase))
                 throw InvalidOutput();
             buffer.Position = 0;
-            return Parse(buffer, images.Count, key);
+            return Parse(buffer, count, key);
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
@@ -142,10 +172,11 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
         }
     }
 
-    private static IReadOnlyList<RecognitionResult> Parse(Stream events, int count, string key)
+    private static NeonTextBatch Parse(Stream events, int count, string key)
     {
         var text = new StringBuilder();
         var stopped = false;
+        NeonTokenUsage? usage = null;
         foreach (var item in SseParser.Create(events).Enumerate())
         {
             if (item.EventType == "error") throw InvalidOutput();
@@ -158,6 +189,9 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
             if (root.TryGetProperty("modelVersion", out var version) && version.GetString() is { } reported
                 && reported != GeminiNeonSettings.ModelId && !reported.StartsWith(GeminiNeonSettings.ModelId + "-", StringComparison.Ordinal))
                 throw InvalidOutput();
+            if (root.TryGetProperty("usageMetadata", out var metadata) && metadata.ValueKind == JsonValueKind.Object)
+                usage = new(Count(metadata, "promptTokenCount"), Count(metadata, "candidatesTokenCount"),
+                    Count(metadata, "thoughtsTokenCount"), Count(metadata, "cachedContentTokenCount"), Count(metadata, "totalTokenCount"));
             if (!root.TryGetProperty("candidates", out var candidates)) continue;
             if (candidates.ValueKind != JsonValueKind.Array || candidates.GetArrayLength() != 1 || stopped) throw InvalidOutput();
             var candidate = candidates[0];
@@ -176,17 +210,20 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
             }
         }
         if (!stopped) throw InvalidOutput();
-        var lines = JsonSerializer.Deserialize<string?[]>(text.ToString());
+        var lines = JsonSerializer.Deserialize<string[]>(text.ToString());
         if (lines is null || lines.Length != count || lines.Any(line => line is null || line.Contains(key, StringComparison.Ordinal)))
             throw InvalidOutput();
-        return lines.Select(line =>
-        {
-            var spans = Graphemes.Enumerate(line!).Select(g => new GraphemeConfidence(
-                g.StartScalar, g.StartScalar + ScalarText.ScalarLength(g.Text), Confidence.None)).ToArray();
-            return new RecognitionResult(line!, [], spans);
-        }).ToArray();
+        return new(lines, usage);
     }
+
+    private static int? Count(JsonElement metadata, string field) =>
+        metadata.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var count)
+        && count >= 0 ? count : null;
 
     private static LeviathanException InvalidOutput() => GeminiNeonSettings.Error(ErrorCode.StageContractViolation,
         "Neon did not return a complete ordered JSON array of transcriptions. The batch could not be recognized.");
 }
+
+public sealed record NeonTextBatch(IReadOnlyList<string> Lines, NeonTokenUsage? Usage);
+
+public sealed record NeonTokenUsage(int? InputTokens, int? OutputTokens, int? ThinkingTokens, int? CachedInputTokens, int? TotalTokens);

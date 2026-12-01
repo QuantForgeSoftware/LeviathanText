@@ -14,6 +14,21 @@ The image and PAGE OCR commands, surface model picker and queued surface and pro
 
 The native streaming adapter returned polytonic Greek for public Vienna Phil. gr. 130 line L001 through OpenCode Console. Regression tests cover crop pixels, response order across batches, incomplete responses, missing confidence and switching between Neon and a local package. The .NET suite passed 4,187 tests with 109 skipped, and the browser suite passed all 1,281 tests. [Setup instructions](README.md#gemini-4-neon-for-greek-manuscript-lines)
 
+## Neon edition draft on held-out New Testament pages
+
+- [x] Trial the optional edition draft and word divisions against fresh manuscript pages under the [48-hour Neon plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md).
+
+The optional `image edition-draft` command retains original OCR and geometry, renders lowercase with contextual final sigma, and accepts only exact space insertions from a hosted or imported proposal. The new Bezae test used six folios (60v–65v, 198 supplied lines). The Basel GA 1 test used four folios (267r–268v, 152 supplied lines).
+
+| Witness | Neon edition supplied / page CER | eScriptorium + Kraken supplied / page CER |
+| --- | ---: | ---: |
+| Bezae | 4.00% / 8.18% | 74.75% / 47.60% |
+| Basel | 30.61% / 39.87% | 41.15% / 39.70% |
+
+The configured Neon API returned HTTP 402. The held-out Neon arms used Gemini 4 Neon on independently numbered contact sheets in Google AI Studio, followed by validation and rendering in LeviathanText. The original manuscript and edition text were independently aligned. Two scorers agreed on all 2,520 distances. The full CLI suite passed 703 tests with five skipped, and all 12 focused Neon transport tests passed. The geometry diagnostic matched 152 of 152 Basel body lines with Kraken BLLA and 111 with the default projection detector. The optional layout pilot's imported Kraken response could not be recovered as exact JSON.
+
+[PDF report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Editable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.docx) · [Holdout evidence and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-NT-held-out-evidence.zip)
+
 ## Codex Bezae on four pages of Matthew
 
 - [x] Freeze several verified manuscript pages, run the three OCR configurations with supplied lines and unmarked pages, independently verify CER and publish both trials in the CSNTM report.
