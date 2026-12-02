@@ -388,6 +388,21 @@ Basel-only NOMIKOS saved three supplied-line edits and seventeen full-page edits
 
 A local reranking pilot compared the three adapted NOMIKOS hypotheses using each model’s CTC forward likelihood for strings supported by all three codecs. The mixed model had 14.8671% macro strict CER on the 218 source validation lines. The best of twelve predeclared weight-and-margin settings tied it by retaining every line. The best setting that changed a line reached 14.8757%. The experiment stopped at its validation gate. [Grid, selection and replay code](Kraken-Neon-hybrid-evidence.zip)
 
+## Independent majuscule transfer on Codex Washingtonianus
+
+The local comparison used four folios of Washingtonianus, GA 032, 81r–82v, with John 11:48–12:30. The crops reproduce whole manuscript leaves from the public-domain Sanders photographic facsimile and exclude the later printed plate captions. IGNTP’s physical-line edition supplied 120 reviewed rows. All six checkpoints were fixed before revealing the exact folios. Full-page CER uses every one of the 131 automatic BLLA rows in the same order. [Smithsonian Libraries facsimile](https://library.si.edu/digital-library/book/facsimileofwashi02sand) · [IGNTP physical-line TEI](https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_032_John.xml)
+
+| Local workflow on GA 032 | Supplied strict CER (3,876 chars) | Full-page strict CER (3,992 chars) |
+| --- | ---: | ---: |
+| eScriptorium + pinned Kraken | 89.73% | 58.59% |
+| eScriptorium + Bezae-adapted Kraken | 50.77% | 40.86% |
+| LeviathanText + pinned NOMIKOS | 63.60% | 56.94% |
+| LeviathanText + Basel-only NOMIKOS | 53.97% | 51.25% |
+| LeviathanText + Bezae-only NOMIKOS | 40.74% | 37.00% |
+| LeviathanText + mixed NOMIKOS | **38.24%** | **36.10%** |
+
+The mixed model saved 97 supplied-line edits and 36 full-page edits over Bezae-only NOMIKOS. It led the same six arms on this majuscule witness. On GA 1210, Basel-only NOMIKOS led the supplied-line comparison and Basel-adapted Kraken led full pages. The two transfer tests use separate scholarly editions and capture sources. [Exact model pins and matched application receipts](Kraken-Neon-hybrid-evidence.zip)
+
 ## Paired readings
 
 These examples use the original supplied-line trial, in which each system had the reviewed line location. The Bezae example is the first line fixed for inspection. The Basel example has the largest remaining strict edit count after Neon word division. Text is quoted exactly from the benchmark archive.
