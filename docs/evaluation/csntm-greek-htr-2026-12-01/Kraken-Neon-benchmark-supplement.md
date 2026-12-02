@@ -172,6 +172,12 @@ The lower strict CER reflects a better match to the Welsby reference convention.
 
 The matched layout comparison keeps both original automatic reading orders. The adapted Kraken donor and direct BLLA output share identical ordered geometry. With the same pitch-only removal, **Kraken layout + Neon scored 13.95%**, compared with **15.29%** for projection + Neon, **38.34%** for pinned Kraken, and **10.47%** for Basel-adapted Kraken. Both offline variants made zero hosted requests. The sealed Apple Silicon CLI also reproduced the separate full Welsby result on all 99 rows, with 239 edits over 3,153 reference characters (**7.58%**). [Two-side receipt and exact pairing](Fresh-holdout-evidence.zip)
 
+### Using Kraken confidence to choose between the two drafts
+
+On the 152 supplied Basel lines, the choice of which draft to use matters after applying the five-mark convention. The reference-selected better-of-two bound used normalized Neon on 41 lines and saved 99 strict edits against adapted Kraken alone (**8.62% to 6.94%**). The source-blind blank and text-extension rules selected adapted Kraken alone on the earlier pages. [Frozen fallback rules and exact counts](Fresh-holdout-evidence.zip)
+
+A separate confidence rule used the mean character confidence saved by the pinned eScriptorium application. On the earlier 267r–268v pages, the selected cutoff of 0.95 saved two edits across ten replacements. On fresh Basel 279r–280v, the frozen rule used the normalized Neon draft below that cutoff where it contained at least eight Greek letters. It replaced **19 of 152 lines** and reduced strict CER from **8.62% to 8.03%**, saving 35 edits. Three sides improved and 279v added four edits. One side, 280v, accounted for 34 of the net edits saved. All results use the archived readings and the supplied geometry. [Native confidence, cutoff, and folio totals](Fresh-holdout-evidence.zip)
+
 ### Independent strict scoring and convention checks
 
 The Apple Silicon release's scoring assembly recomputed the strict edit counts on 1,752 reference and prediction pairs. All 96 workflow, folio and input-scope groups agreed with the independent replay. A separate sensitivity check on the same pairs removes one category at a time from both strings. It tests Unicode case and sigma folding, decomposed combining marks, punctuation, and horizontal spaces. A fifth variant applies all four. All full-page variants retain line breaks. [Release scorer counts and convention protocol](Fresh-holdout-evidence.zip)
