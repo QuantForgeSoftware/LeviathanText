@@ -290,6 +290,12 @@ A controlled CPU pilot retrained the same pinned starting recognizer with one, t
 
 The full-pool line result for Bezae here is the direct pinned Kraken 7.2 replay. The application replay reported 17.14%. The two four-side Bezae selections share two folios because its training pool has six. These are observed ranges across the two page selections. The fitting times ranged from 65 to 119 seconds for one side and 191 to 248 seconds for four, excluding staff transcription time. [Frozen selections, fit times and per-folio edit counts](Kraken-Neon-hybrid-evidence.zip)
 
+### LeviathanText’s native CTC model trained from scratch
+
+LeviathanText’s TorchSharp trainer used the same 304 Basel training lines and 152 validation lines. Four initial short runs returned only blank characters at epoch 16. A separate validation grid allowed up to 200 epochs and selected a luminance-preprocessed model at epoch 197, with **21.33%** strict validation CER.
+
+On the original Basel holdout, the frozen model scored **19.91%** on 152 supplied lines and **25.07%** on full pages with all 192 Kraken detections. The same Basel training pool gave adapted Kraken 5.54% and 10.84%, respectively. The independent replay reproduced every native supplied-line edit count. The selected CTC run took 298 seconds on the Mac’s CPU. [Validation history, checkpoint hashes and independent scoring](Kraken-Neon-hybrid-evidence.zip)
+
 Replaying the same Bezae target-leaf and header-order rules on the adapted local output lowered its page CER from 25.77% to 22.22%. On the original Basel pages, retaining the body column lowered adapted eScriptorium CER from 10.84% to 6.93%, or 5.75% after the red-ink exclusion. In Welsby style the two Basel rules yielded 5.42% for adapted eScriptorium and 3.56% for the hybrid. All rows and edits from the unfiltered comparison remain in the main table. [Region and formatting replay receipts](Kraken-Neon-hybrid-evidence.zip)
 
 ### Unseen manuscript recognition
@@ -349,6 +355,23 @@ The two checkpoints adapted on Basel were also tested on four color folios of Wa
 | LeviathanText + Basel-adapted NOMIKOS | 9.23% | 11.89% | 8.73% | **11.47%** |
 
 The adapted models led under both scoring policies. Adapted Kraken had two fewer strict edits on full pages over 3,340 reference characters. Adapted NOMIKOS had ten fewer after applying the Welsby formatting rules to both predictions. This four-folio transfer study used local inference. The photographs and scholarly transcriptions remain with their credited sources. [Frozen protocol, geometry checks and per-folio scores](Kraken-Neon-hybrid-evidence.zip)
+
+## Mixed training and independent transfer to GA 1210
+
+A single NOMIKOS checkpoint combined the earlier Basel and Bezae training pools. Every four-line update used two lines from each witness. The predeclared selector averaged strict validation CER across the two source witnesses. It selected epoch two at 14.87% and sealed the checkpoint before opening the new witness. On the original source holdouts, the mixed checkpoint improved Bezae full-page CER from 31.51% to 28.44% relative to its specialist. Basel full-page CER moved from 13.37% to 13.35%, while supplied-line CER rose from 7.27% to 8.20%.
+
+The independent witness is Sinai Greek 173, GA 1210, folios 231r–232v, covering John 19:23–20:7. Every reader used the same 88 supplied line polygons and the same 143 automatic Kraken polygons in application order. Strict and Welsby-style scoring used 2,851 supplied and 2,935 full-page reference characters. [Sinai photographs in the Library of Congress](https://www.loc.gov/item/00271078420-ms/) · [Welsby edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+| Local recognition workflow | Supplied strict CER | Full-page strict CER | Supplied Welsby style CER | Full-page Welsby style CER |
+| --- | ---: | ---: | ---: | ---: |
+| eScriptorium + pinned Kraken | 63.49% | 51.31% | 46.02% | 33.66% |
+| eScriptorium + Basel-adapted Kraken | 21.19% | **26.24%** | 21.19% | **26.03%** |
+| LeviathanText + pinned NOMIKOS | 42.20% | 49.20% | 23.25% | 31.79% |
+| LeviathanText + Basel-only NOMIKOS | **15.92%** | 27.43% | **15.26%** | 26.41% |
+| LeviathanText + Bezae-only NOMIKOS | 28.76% | 38.67% | 21.08% | 30.87% |
+| LeviathanText + mixed NOMIKOS | 16.03% | 28.01% | 15.54% | 27.22% |
+
+Basel-only NOMIKOS saved three supplied-line edits and seventeen full-page edits over the mixed checkpoint. Adapted Kraken saved another 35 edits over Basel-only NOMIKOS on full pages. The same rankings held when the Welsby rules were applied to both predictions and references. These results cover one previously unopened witness and the recorded recognition settings. [Preselection seal, exact geometry audit and per-folio counts](Kraken-Neon-hybrid-evidence.zip)
 
 ## Paired readings
 
