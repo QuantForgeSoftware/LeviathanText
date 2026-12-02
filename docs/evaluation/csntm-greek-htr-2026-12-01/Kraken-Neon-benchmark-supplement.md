@@ -837,6 +837,17 @@ Datalab’s publisher checkpoint ran unquantized on pinned `mlx-vlm` 0.8.0, usin
 
 The local pass took 20 minutes and 23 seconds and made no hosted requests. Eighteen readings reached the token ceiling and counted as empty. Both blank controls yielded text and stayed outside CER. [Exact counts, input pins and attribution](Fresh-holdout-evidence.zip)
 
+### Tesseract Ancient Greek on the same crops
+
+Tesseract 5.5.3 ran offline in single-line LSTM mode with two official Ancient Greek `grc` checkpoints. The fast checkpoint matched the Mac’s installed language file byte for byte. Both recognized the same 734 manuscript crops as the direct MLX trials, with automatic output kept in Kraken BLLA row order. [Tesseract language data](https://github.com/tesseract-ocr/tessdoc/blob/main/Data-Files.md) · [Frozen checkpoints and counts](Fresh-holdout-evidence.zip)
+
+| Checkpoint | Bezae supplied | Bezae full page | Basel supplied | Basel full page |
+| --- | ---: | ---: | ---: | ---: |
+| tessdata_fast | 89.48% | 91.74% | 79.50% | 74.86% |
+| tessdata_best | 85.90% | 84.58% | 77.99% | 74.30% |
+
+The fast and best passes took 41.8 and 47.8 seconds on the Mac, respectively. Each returned some text on both blank controls outside CER. The manuscript-adapted Kraken model had lower strict CER in all four comparisons. The local runs used no hosted requests. [Exact per-folio scores and checkpoint licenses](Fresh-holdout-evidence.zip)
+
 ## Selective Neon for a Basel edition draft
 
 A separate offline experiment replayed saved Neon readings only where two local NOMIKOS models disagreed most. Calibration on Basel 269r–270v selected 25% of rows for the Welsby edition profile. No selection rule met the strict CER gate. The selected rule was frozen before examining its results on 267r–268v.
