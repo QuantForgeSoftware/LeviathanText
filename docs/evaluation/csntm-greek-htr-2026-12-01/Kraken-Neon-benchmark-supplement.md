@@ -290,6 +290,19 @@ A controlled CPU pilot retrained the same pinned starting recognizer with one, t
 
 The full-pool line result for Bezae here is the direct pinned Kraken 7.2 replay. The application replay reported 17.14%. The two four-side Bezae selections share two folios because its training pool has six. These are observed ranges across the two page selections. The fitting times ranged from 65 to 119 seconds for one side and 191 to 248 seconds for four, excluding staff transcription time. [Frozen selections, fit times and per-folio edit counts](Kraken-Neon-hybrid-evidence.zip)
 
+### Matched labeling budgets for LeviathanText + NOMIKOS
+
+The same twelve training-side selections and disjoint validation sets were used to fit NOMIKOS for two epochs. The existing Calamari fine-tuning recipe and each subset’s training-only character inventory determined its private checkpoint. The actual LeviathanText CLI recognized all 5,226 crops across the matched runs.
+
+| Labeled training sides | Basel supplied lines | Basel full pages | Bezae supplied lines | Bezae full pages |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 14.07–14.15% | 19.54–19.70% | 49.43–53.54% | 48.44–51.19% |
+| 2 | 10.50–11.48% | 16.62–17.36% | 37.86–41.38% | 41.31–42.45% |
+| 4 | 8.97–9.04% | 14.68–14.70% | 28.96–29.82% | 35.26–35.36% |
+| Full pool (8 Basel, 6 Bezae) | 7.27% | 13.37% | 25.86% | 31.51% |
+
+With one labeled Basel side, adapted NOMIKOS beat adapted Kraken on both full-page tracks by 1.89 and 2.41 points. The two-side full-page tracks split evenly. Kraken led both four-side tracks, every matched supplied-line comparison and all Bezae full-page tracks. The NOMIKOS fit took 12–20 seconds for one side and 50–67 seconds for four before export and OCR. The engines retained their own starting weights, training recipes and CPU thread settings. [Paired subset receipts and fit verification](Kraken-Neon-hybrid-evidence.zip)
+
 ### LeviathanText’s native CTC model trained from scratch
 
 LeviathanText’s TorchSharp trainer used the same 304 Basel training lines and 152 validation lines. Four initial short runs returned only blank characters at epoch 16. A separate validation grid allowed up to 200 epochs and selected a luminance-preprocessed model at epoch 197, with **21.33%** strict validation CER.
@@ -447,6 +460,23 @@ Pinned mlx-vlm 0.8.0 ran Nemotron 3.5 Parse locally on the original 350 supplied
 | Frozen Greek LoRA | **68.63%** | **72.86%** | **63.99%** | **68.39%** |
 
 The adapter saved 1,426 Bezae full-page edits and 16 Basel full-page edits. Both versions had higher full-page CER than the pinned eScriptorium and Neon workflows. Base produced valid output on all 871 manuscript rows. The adapter completed all 350 supplied lines and 516 of 521 automatic rows. Its five truncated automatic lines count as empty readings. It also reached the 512-token cap on the two blank controls. The base blank readings were empty on white and ten characters on gray. Blank controls are outside the manuscript CER. Summed model-pass times were 50 and 71 seconds, including controls. [Paired counts, blanks and independent verifier](Kraken-Neon-hybrid-evidence.zip)
+
+### Manuscript-specific Nemotron with blank training
+
+Two new LoRA arms used 502 training lines from the same disjoint Basel and Bezae pools as the earlier local recognizer fits. Each arm saw the same training examples and optimizer updates. The blank-aware arm added an immediate stop-token objective on 126 generated blank images. The control assigned zero weight to that objective.
+
+Epoch two of the blank-aware arm passed the frozen selection gate. It stopped immediately on all 24 independently generated validation blanks and returned valid nonempty text on all 218 validation lines. Its mean strict CER across the two validation witnesses was 47.49%. The matched control’s epoch two scored 47.56% and stopped immediately on zero of the 24 blanks.
+
+| Original held-out input | Historical Greek LoRA strict CER | Manuscript-specific blank-aware LoRA strict CER |
+| --- | ---: | ---: |
+| Bezae supplied lines | 68.63% | **45.85%** |
+| Bezae full pages | 72.86% | **48.21%** |
+| Basel supplied lines | 63.99% | **46.45%** |
+| Basel full pages | 68.39% | **49.18%** |
+
+The selected model returned valid output on all 871 manuscript crops. It also emitted an immediate stop token with empty text on the two historical blank images outside training and selection. The original held-out pass took 65 seconds. The new training improved the earlier adapter and repaired its blank behavior on these controls. The original Neon hybrid and pinned eScriptorium still had lower full-page CER on both witnesses. The held-out comparison changes both training data and checkpoint, so the matched control measures the blank objective on source validation. [Source-only selection and held-out verification](Kraken-Neon-hybrid-evidence.zip)
+
+On the independent GA 1210 witness, strict CER for the new adapter was **58.33% supplied** and **60.48% full-page**. The corresponding base scores were 74.68% and 73.49%. The historical LoRA scored 73.69% and 75.20%. The new adapter produced valid outputs on all 231 crops. Basel-adapted eScriptorium led the full-page comparison at 26.24%. [GA 1210 paired transfer counts](Kraken-Neon-hybrid-evidence.zip)
 
 ## Selective Neon for a Basel edition draft
 
