@@ -2,7 +2,7 @@ using LeviathanText.Contracts;
 
 namespace LeviathanText.Formats;
 
-/// <summary>Line readings from a single OCR run, for interchange without binding them to diplomatic revisions.</summary>
+/// <summary>Machine line readings with a single model identity, for interchange without binding them to diplomatic revisions.</summary>
 public sealed record RawRecognitionText(IReadOnlyDictionary<EntityId, string> Lines, string ModelIdentity, string Credit)
 {
     internal const string MetadataId = "leviathan-raw-recognition";

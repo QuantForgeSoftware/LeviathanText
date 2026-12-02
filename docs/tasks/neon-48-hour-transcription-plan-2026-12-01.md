@@ -32,6 +32,8 @@ The Bezae engineering target was met. On the same six test folios, the edition d
 - [x] Estimate how many hosted text requests an existing-spacing threshold could avoid. [Retrospective cost replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#choosing-when-to-request-word-division)
 - [x] Test selective Neon replacement on the frozen fresh Basel review queue. [Selective replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-supplied-line-replay)
 - [x] Replay the frozen local Nemotron base and blank-aware LoRA on the fresh Bezae and Basel crops. [Fresh MLX transfer](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-direct-mlx-transfer)
+- [x] Verify which Greek marks account for the strict Basel difference and count correctly placed overlines across least-edit alignments. [Basel mark sensitivity](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-held-out-scores)
+- [x] Add a machine-reading PAGE handoff and verify that the pinned eScriptorium importer keeps an existing transcription when loading the new one. [PAGE handoff](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#page-handoff-to-an-existing-escriptorium-document)
 - [x] Verify the separate, counterbalanced review packets and the offline timing scorer.
 - [ ] Collect two independent masked reviews and report accepted-page time and critical errors. The two-reader trial awaits a future window with qualified readers.
 

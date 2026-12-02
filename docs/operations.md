@@ -321,6 +321,12 @@ results and remaining review requirements; no model was promoted.
   those records, or export a bundle to see which positioned members were omitted.
   Positioned files retain valid geometry when a current L1 pointer is invalid;
   a document comment records how many emitted lines had that reading omitted.
+- `export page <projectId> <surfaceId> --escriptorium <registered-filename> --raw-model <model-identity>`
+  exports the selected model's L0 readings on a PAGE layout previously imported into the project.
+  It restores the original PAGE IDs from the retained attachment and requires unchanged, complete
+  integer-pixel geometry. In eScriptorium, verify that the filename uniquely matches the destination
+  page and its original layout is current, then import to a new transcription with override disabled.
+  [CLI example](../README.md#send-machine-readings-back-to-escriptorium)
 - `export training` — L1-only labels, restorations excluded, uncertainty spans listed.
 - `export bundle [--images]` — zip with native JSON, training export, profile report, integrity/overlap audit,
   surface/line/fragment crosswalks, annotation CSVs, per-surface formats, searchable PDFs,

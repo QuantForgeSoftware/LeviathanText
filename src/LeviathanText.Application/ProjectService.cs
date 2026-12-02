@@ -160,7 +160,7 @@ public sealed class InterchangeService(ProjectService projects)
         var xml = File.ReadAllText(pageXmlPath);
         var captureId = NewCaptureId(project);
         var parsed = PageXml.Import(xml, captureId, UnknownChecksum());
-        var scopeToken = captureId.Suffix.Length >= 8 ? captureId.Suffix[^8..] : captureId.Suffix;
+        var scopeToken = ImportScopeToken(captureId);
         var (scopedRegions, scopedLines, scopedRevisions) =
             ScopeImportedIds(parsed.Regions, parsed.Lines, parsed.Revisions, scopeToken);
         var result = parsed with { Regions = scopedRegions, Lines = scopedLines, Revisions = scopedRevisions };
@@ -206,8 +206,7 @@ public sealed class InterchangeService(ProjectService projects)
             Revisions = result.Revisions,
         };
 
-        var sourceHash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(xml)));
+        var sourceHash = PageAttachmentHash(xml);
         var attachments = new List<NativeAttachment>();
         if (System.Text.Encoding.UTF8.GetByteCount(xml) <= TeiXml.MaxAttachmentBytes)
         {
@@ -972,12 +971,13 @@ public sealed class InterchangeService(ProjectService projects)
         return (scopedRegions, scopedLines, scopedRevisions);
     }
 
-    private static EntityId ScopeImportedId(EntityId id, string token)
+    private static EntityId ScopeImportedId(EntityId id, string token, bool legacyTruncation = false)
     {
         var suffix = ExternalIds.Sanitize(id.Suffix);
         int maxBase = 63 - token.Length - 1;
         if (suffix.Length > maxBase)
         {
+            if (legacyTruncation) return new EntityId(id.Kind, suffix[..maxBase] + "-" + token);
             // Truncation alone can erase the only distinguishing part (e.g. -l1/-l2).
             var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes(id.Suffix)))[..12];
@@ -985,6 +985,12 @@ public sealed class InterchangeService(ProjectService projects)
         }
         return new EntityId(id.Kind, suffix + "-" + token);
     }
+
+    private static string ImportScopeToken(EntityId captureId) =>
+        captureId.Suffix.Length >= 8 ? captureId.Suffix[^8..] : captureId.Suffix;
+
+    private static string PageAttachmentHash(string xml) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(xml)));
 
     private static LegacyFormat ResolveLegacyFormat(string format, string content) =>
         format.ToLowerInvariant() switch
@@ -1091,6 +1097,79 @@ public sealed class InterchangeService(ProjectService projects)
         var capture = surface.Captures[0];
         RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
         return PageXml.Export(surface, capture, surface.Revisions);
+    }
+
+    /// <summary>Transfer an imported PAGE layout's machine readings to an existing eScriptorium document.</summary>
+    public string ExportPageForEScriptorium(NativeProject project, EntityId surfaceId, string imageFilename, string rawModel)
+    {
+        if (string.IsNullOrWhiteSpace(imageFilename) || imageFilename is "." or ".."
+            || imageFilename.IndexOfAny(['/', '\\']) >= 0 || imageFilename.Any(char.IsControl))
+            throw new ArgumentException("Use the image filename registered in eScriptorium, without a directory.", nameof(imageFilename));
+        if (string.IsNullOrWhiteSpace(rawModel))
+            throw new ArgumentException("Supply the stored model identity for the machine readings.", nameof(rawModel));
+
+        var surface = FindSurface(project, surfaceId);
+        var capture = surface.Captures.FirstOrDefault()
+            ?? throw new InvalidOperationException("eScriptorium PAGE export requires a capture.");
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
+        if (capture.WidthPx is not > 0 || capture.HeightPx is not > 0)
+            throw new InvalidOperationException("eScriptorium PAGE export requires the capture's positive image dimensions.");
+
+        var owner = project.Objects.First(obj => obj.Surfaces.Any(candidate => candidate.Id == surfaceId));
+        var sourceHash = owner.Metadata.GetValueOrDefault("page:sourceSha256");
+        var source = owner.Attachments.FirstOrDefault(attachment =>
+            attachment.Role == "original-page-markup" && attachment.Sha256 == sourceHash)
+            ?? throw new InvalidOperationException("eScriptorium export requires the original PAGE attachment from import page.");
+        if (PageAttachmentHash(source.Content) != sourceHash)
+            throw new InvalidOperationException("The original PAGE attachment no longer matches its import checksum.");
+        var original = PageXml.Import(source.Content, capture.Id, capture.Frame.ImageChecksum);
+        var token = ImportScopeToken(capture.Id);
+        var originalRegions = original.Regions.ToDictionary(region => region.Id);
+        var originalLines = original.Lines.ToDictionary(line => line.Id);
+        if (original.SourceIds.Values.Any(id => id.EnumerateRunes().Count() > 128)
+            || original.SourceIds.Values.Distinct(StringComparer.Ordinal).Count() != original.SourceIds.Count
+            || surface.Regions.Count != originalRegions.Count || surface.Lines.Count != originalLines.Count)
+            throw new InvalidOperationException("eScriptorium export requires unique original PAGE IDs and the imported line and region geometry.");
+        if (surface.Regions.Any(region => !IntegerPoints(region.Polygon, 3))
+            || surface.Lines.Any(line => !IntegerPoints(line.Polygon, 3) || !IntegerPoints(line.Baseline, 2)))
+            throw new InvalidOperationException("eScriptorium export requires complete polygons and baselines in integer pixels.");
+
+        var sourceIds = MatchOriginalIds(legacyTruncation: false) ?? MatchOriginalIds(legacyTruncation: true)
+            ?? throw new InvalidOperationException("The current geometry and IDs do not match the imported PAGE attachment.");
+        foreach (var id in sourceIds.Values)
+            System.Xml.XmlConvert.VerifyNCName(id);
+        var lineIds = surface.Lines.Select(line => line.Id).ToHashSet();
+
+        var readings = surface.Revisions
+            .Where(revision => revision.Layer == TextLayer.L0RawRecognition && revision.Author.IsModel
+                && revision.Author.ModelIdentity == rawModel && lineIds.Contains(revision.ScopeId))
+            .GroupBy(revision => revision.ScopeId)
+            .ToDictionary(group => group.Key, group => group.OrderBy(revision => revision.CreatedAt).Last().Text);
+        if (readings.Count == 0)
+            throw new InvalidOperationException($"The surface has no machine readings for model '{rawModel}'.");
+
+        return PageXml.ExportRecognition(surface, capture, new RawRecognitionText(readings, rawModel, "LeviathanText"),
+            imageFilename, sourceIds);
+
+        Dictionary<EntityId, string>? MatchOriginalIds(bool legacyTruncation)
+        {
+            EntityId Scoped(EntityId id) => ScopeImportedId(id, token, legacyTruncation);
+            var unscoped = new Dictionary<EntityId, EntityId>();
+            foreach (var id in original.SourceIds.Keys)
+                if (!unscoped.TryAdd(Scoped(id), id)) return null;
+
+            if (surface.Regions.Any(region => !unscoped.TryGetValue(region.Id, out var id)
+                    || !region.Polygon.SequenceEqual(originalRegions[id].Polygon))
+                || surface.Lines.Any(line => !unscoped.TryGetValue(line.Id, out var id)
+                    || line.RegionId != Scoped(originalLines[id].RegionId)
+                    || !line.Polygon.SequenceEqual(originalLines[id].Polygon)
+                    || !line.Baseline.SequenceEqual(originalLines[id].Baseline)))
+                return null;
+            return unscoped.ToDictionary(pair => pair.Key, pair => original.SourceIds[pair.Value]);
+        }
+
+        static bool IntegerPoints(IReadOnlyList<PointD> points, int minimum) => points.Count >= minimum
+            && points.All(point => point.X >= 0 && point.Y >= 0 && double.IsInteger(point.X) && double.IsInteger(point.Y));
     }
 
     public string ExportAlto(NativeProject project, EntityId surfaceId)

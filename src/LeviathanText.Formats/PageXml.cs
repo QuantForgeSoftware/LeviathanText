@@ -36,6 +36,9 @@ public static class PageXml
 
         /// <summary>Explicit reading-order groups, including partial groups under an unordered parent.</summary>
         public IReadOnlyList<ReadingOrderGroup> ReadingOrders { get; init; } = [];
+
+        /// <summary>Source XML IDs before native sanitization.</summary>
+        public IReadOnlyDictionary<EntityId, string> SourceIds { get; init; } = new Dictionary<EntityId, string>();
     }
 
     /// <summary>A source reading-order group, with region references in declared order.</summary>
@@ -80,17 +83,20 @@ public static class PageXml
             .ToDictionary(g => g.Key ?? "", g => (int?)g.First().Attribute("index"));
         var readingOrders = ParseReadingOrders(page, Pc);
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
+        var sourceIds = new Dictionary<EntityId, string>();
 
         foreach (var region in page.Elements(Pc + "TextRegion"))
         {
             var sourceRegionId = RequireId(region, "TextRegion");
             var regionId = UniqueId(seenIds, ExternalIds.Sanitize(sourceRegionId), "TextRegion");
+            var regionEntityId = new EntityId(EntityKind.Region, regionId);
+            sourceIds.Add(regionEntityId, sourceRegionId);
             var customIndex = TryParseCustomIndex(region);
             var regionMetadata = pageMetadata.Merge(MetadataOf(region));
             var poly = ParsePoints(region.Element(Pc + "Coords")?.Attribute("points")?.Value);
             regions.Add(new NativeRegion
             {
-                Id = new EntityId(EntityKind.Region, regionId),
+                Id = regionEntityId,
                 FrameRef = frameEntity,
                 Polygon = poly,
                 LayoutSource = LayoutSource.Imported,
@@ -112,7 +118,8 @@ public static class PageXml
 
             foreach (var line in region.Elements(Pc + "TextLine"))
             {
-                var lineId = UniqueId(seenIds, ExternalIds.Sanitize(RequireId(line, "TextLine")), "TextLine");
+                var sourceLineId = RequireId(line, "TextLine");
+                var lineId = UniqueId(seenIds, ExternalIds.Sanitize(sourceLineId), "TextLine");
                 var lineMetadata = regionMetadata.Merge(MetadataOf(line));
                 var baseline = ParsePoints(line.Element(Pc + "Baseline")?.Attribute("points")?.Value);
                 var linePolygon = ParsePoints(line.Element(Pc + "Coords")?.Attribute("points")?.Value);
@@ -136,6 +143,7 @@ public static class PageXml
                 }
 
                 var lineEntityId = new EntityId(EntityKind.Line, lineId);
+                sourceIds.Add(lineEntityId, sourceLineId);
                 TextRevision? revision = null;
                 if (lineText is not null && (lineText.Length != 0 || ocrAuthor is not null))
                 {
@@ -158,7 +166,7 @@ public static class PageXml
                 lines.Add(new NativeLine
                 {
                     Id = lineEntityId,
-                    RegionId = new EntityId(EntityKind.Region, regionId),
+                    RegionId = regionEntityId,
                     FrameRef = frameEntity,
                     Baseline = baseline,
                     Polygon = linePolygon,
@@ -187,6 +195,7 @@ public static class PageXml
             WidthPx = PositiveInt((string?)page.Attribute("imageWidth")),
             HeightPx = PositiveInt((string?)page.Attribute("imageHeight")),
             ReadingOrders = readingOrders,
+            SourceIds = sourceIds,
         };
     }
 
@@ -197,26 +206,37 @@ public static class PageXml
     public static string ExportRecognition(NativeSurface surface, NativeCapture capture, RawRecognitionText recognition)
         => Write(surface, capture, [], recognition);
 
-    private static string Write(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions, RawRecognitionText? recognition)
+    /// <summary>Export machine readings under the original PAGE IDs and the recipient's registered image filename.</summary>
+    public static string ExportRecognition(NativeSurface surface, NativeCapture capture, RawRecognitionText recognition,
+        string imageFilename, IReadOnlyDictionary<EntityId, string> sourceIds)
+        => Write(surface, capture with { ImageLocation = imageFilename }, [], recognition, sourceIds);
+
+    private static string Write(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions,
+        RawRecognitionText? recognition, IReadOnlyDictionary<EntityId, string>? sourceIds = null)
     {
         var Pc = XNamespace.Get("http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15");
         var diplomatic = new PositionedDiplomaticText(revisions);
+        string XmlId(EntityId id) => sourceIds is null ? id.Suffix : sourceIds[id];
 
         IEnumerable<XElement> LinesOf(NativeRegion region) =>
             surface.Lines.Where(l => l.RegionId == region.Id).Select(line =>
             {
                 XElement? textEquiv = null;
-                var reading = recognition is null ? diplomatic.Resolve(line)?.Text : recognition.Lines[line.Id];
+                var reading = recognition is null ? diplomatic.Resolve(line)?.Text
+                    : sourceIds is null ? recognition.Lines[line.Id] : recognition.Lines.GetValueOrDefault(line.Id);
                 if (reading is not null)
                     textEquiv = new XElement(Pc + "TextEquiv", new XElement(Pc + "Unicode", reading));
 
-                var lineAttributes = new List<XAttribute> { new("id", line.Id.Suffix) };
-                if (DirectionAttribute("readingDirection", line.Direction) is { } lineDirection)
-                    lineAttributes.Add(lineDirection);
-                if (ScriptAttribute("primaryScript", line.Script) is { } lineScript)
-                    lineAttributes.Add(lineScript);
-                if (MetadataAttribute(line.Languages, line.Tags, line.Split) is { } lineMetadata)
-                    lineAttributes.Add(lineMetadata);
+                var lineAttributes = new List<XAttribute> { new("id", XmlId(line.Id)) };
+                if (sourceIds is null)
+                {
+                    if (DirectionAttribute("readingDirection", line.Direction) is { } lineDirection)
+                        lineAttributes.Add(lineDirection);
+                    if (ScriptAttribute("primaryScript", line.Script) is { } lineScript)
+                        lineAttributes.Add(lineScript);
+                    if (MetadataAttribute(line.Languages, line.Tags, line.Split) is { } lineMetadata)
+                        lineAttributes.Add(lineMetadata);
+                }
 
                 return new XElement(Pc + "TextLine", lineAttributes,
                     new XElement(Pc + "Coords", new XAttribute("points", Points(line.Polygon.Count > 0 ? line.Polygon : line.Baseline))),
@@ -225,18 +245,22 @@ public static class PageXml
             });
 
         var orderedRegions = surface.Regions.OrderBy(r => r.ReadingOrderIndex).ToList();
-        var readingOrder = new XElement(Pc + "ReadingOrder",
+        var readingOrder = sourceIds is null ? new XElement(Pc + "ReadingOrder",
             orderedRegions.Select((region, index) => new XElement(Pc + "RegionRefIndexed",
-                new XAttribute("index", index), new XAttribute("regionRef", region.Id.Suffix))));
+                new XAttribute("index", index), new XAttribute("regionRef", XmlId(region.Id))))) : null;
         var regions = orderedRegions.Select(region =>
         {
-            var regionAttributes = new List<XAttribute> { new("id", region.Id.Suffix) };
-            if (DirectionAttribute("readingDirection", region.Direction) is { } regionDirection)
-                regionAttributes.Add(regionDirection);
-            if (ScriptAttribute("primaryScript", region.Script) is { } regionScript)
-                regionAttributes.Add(regionScript);
-            if (MetadataAttribute(region.Languages, region.Tags, region.Split) is { } regionMetadata)
-                regionAttributes.Add(regionMetadata);
+            var regionAttributes = new List<XAttribute> { new("id", XmlId(region.Id)) };
+            // The receiver keeps its existing metadata and typology during a text handoff.
+            if (sourceIds is null)
+            {
+                if (DirectionAttribute("readingDirection", region.Direction) is { } regionDirection)
+                    regionAttributes.Add(regionDirection);
+                if (ScriptAttribute("primaryScript", region.Script) is { } regionScript)
+                    regionAttributes.Add(regionScript);
+                if (MetadataAttribute(region.Languages, region.Tags, region.Split) is { } regionMetadata)
+                    regionAttributes.Add(regionMetadata);
+            }
 
             return new XElement(Pc + "TextRegion", regionAttributes,
                 new XElement(Pc + "Coords", new XAttribute("points", Points(region.Polygon))),
@@ -258,6 +282,7 @@ public static class PageXml
                 new XAttribute("value", recognition.ModelIdentity)));
         var pcGts = new XElement(Pc + "PcGts",
             new XAttribute(XNamespace.Xmlns + "xsi", Xsi),
+            sourceIds is null ? null : new XAttribute(Xsi + "schemaLocation", $"{Pc} {Pc}/pagecontent.xsd"),
             metadata, page);
 
         diplomatic.AddLoss(pcGts);

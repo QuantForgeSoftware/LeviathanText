@@ -43,6 +43,8 @@ Projection matched 94 of 152 reviewed Basel body lines and emitted 110 total row
 
 Applying the Welsby convention gives Neon 5.75% supplied and 14.98% full-page CER. Pinned eScriptorium gives 20.68% and 16.18%. Basel-adapted Kraken gives 8.62% and 11.93%. This companion view uses the edition's treatment of sigma, Greek accents and breathings, and punctuation. [Welsby transcription policy, note 14](https://etheses.bham.ac.uk/id/eprint/3338/1/Welsby12PhD.pdf#page=14)
 
+On the 152 supplied Basel lines, removing only Greek accents and breathings from both sides yielded 11.79% CER for the Neon draft and 8.62% for adapted Kraken. The same reference records 42 combining overlines. Aligning the normalized base letters recovered four overlines attached to the correct base in Neon and 15 in adapted Kraken. Pinned GreekHTR and stock NOMIKOS emitted zero combining overlines on these lines. Overline attachment counts agreed across minimum-distance alignments. [Mark sensitivity and per-folio counts](Fresh-holdout-evidence.zip)
+
 Fresh optical recognition and word division used 69 metered direct Google requests. The four supplied-line runs cost an estimated $1.34 and the four full-page runs cost $1.04, or approximately $0.26 per automatic page. The text-only pass accounted for $0.56 of that combined estimate and delivered the same text as lowercasing alone. The local OCR runs incurred zero API fees. [Token receipts and prices](Fresh-holdout-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
 
 ### Two supplied-line examples
@@ -773,3 +775,19 @@ The estimates below use provider-reported input, output and thinking tokens and 
 | **Total** | **179** | **$6.076** |
 
 The metered totals sum input, output, and thinking tokens at the posted Standard rates. One development spacing attempt returned without usable usage information. [Confirmation usage reconciliation](Fresh-holdout-evidence.zip) · [Google Gemini 4 Neon rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
+
+## PAGE handoff to an existing eScriptorium document
+
+The test used the saved Neon raw reading and the saved edition draft for Basel 279r and Bezae 81v. Each of the four cases used a separate disposable project with the source photograph and supplied geometry. The two previews were loaded as machine-only inputs with distinct identities. No reference text or new model requests entered the interchange test. [Counts and format receipts](Fresh-holdout-evidence.zip)
+
+The generic LeviathanText PAGE export emitted geometry and the current diplomatic layer. The machine-only fixtures therefore produced geometry-only XML. The output referenced the local absolute image path. The pinned eScriptorium v26.10 parser looked up the exact image filename and imported zero rows from those files. It also identifies the existing lines by exact external IDs. The explicit handoff restores those IDs from the original attached PAGE, sets the registered filename, and exports a selected model’s raw readings. A saved edition preview can be carried as a distinct machine input, as in this test. [CLI handoff instructions](../../../README.md#send-machine-readings-back-to-escriptorium)
+
+| Check on four populated destination pages | Result |
+| --- | ---: |
+| Original line records, order, masks and baselines preserved | 142/142 |
+| Pre-existing separate review records preserved | 142/142 |
+| Existing line and region types preserved | 142/142 lines, 4/4 regions |
+| Case-sensitive Unicode scalars imported into the new machine transcription | 4,905/4,905 |
+| Nonempty machine transcription records imported | 140/140 |
+
+Each explicitly blank Basel row remained present in PAGE and had no machine transcription record in eScriptorium. The destination tests used override disabled and distinct new transcription names, with synthetic sentinel text in the original layer. In a second four-case trial with conflicting source types, the handoff also retained all 142 existing line types and all four region types. Directly transferring those conflicting types changed every destination type. The source PAGE 2019 XML was checked against the official schema and through the pinned upload form before import. Match a uniquely named destination photograph with the original layout or export its current PAGE again if the layout has changed. The tests measure file and record preservation. Human review timing remains open. [Counts and verification receipts](Fresh-holdout-evidence.zip) · [Official PAGE 2019 schema](https://www.primaresearch.org/schema/PAGE/gts/pagecontent/2019-07-15/pagecontent.xsd)

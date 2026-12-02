@@ -668,7 +668,15 @@ public static class Program
             case "export" when rest.Length >= 4 && rest[1] == "page":
             {
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
-                Console.WriteLine(interchange.ExportPage(project, EntityId.Parse(rest[3], EntityKind.Surface)));
+                var surfaceId = EntityId.Parse(rest[3], EntityKind.Surface);
+                var xml = rest[4..] switch
+                {
+                    [] => interchange.ExportPage(project, surfaceId),
+                    ["--escriptorium", var filename, "--raw-model", var model] =>
+                        interchange.ExportPageForEScriptorium(project, surfaceId, filename, model),
+                    _ => throw new ArgumentException("Use export page <projectId> <surfaceId> [--escriptorium <filename> --raw-model <identity>]."),
+                };
+                Console.WriteLine(xml);
                 return 0;
             }
 
@@ -2339,7 +2347,7 @@ public static class Program
               leviathan layout compare <truth.xml> <prediction.xml> --metric vertical-iou|center-distance --threshold <value>
               leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns] [--rtl-columns] [--max-pixels N] [--model <pkg>]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
-              leviathan [--store <path>] export page <projectId> <surfaceId>
+              leviathan [--store <path>] export page <projectId> <surfaceId> [--escriptorium <filename> --raw-model <identity>]
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]
               leviathan models configure-neon [--provider google|opencode] [--default] [--key-stdin]
               leviathan models install-nomikos [--models-dir <directory>] [--from <best.onnx>]

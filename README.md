@@ -188,6 +188,16 @@ leviathan image ocr page.xml draft-ocr.json --image page.jpg --model gemini-4-ne
 
 On the separately held-out Bezae sides 85v–86v, a right-edge fraction of `.90` retained all 66 matched Greek body lines and excluded 65 of 138 detected rows. The installed CLI reproduced that row selection. [Bezae target-leaf replay](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#bezae-target-leaf-replay)
 
+#### Send machine readings back to eScriptorium
+
+Start with PAGE XML from the existing eScriptorium page and import it with `leviathan import page`. Run `recognize surface` on that imported layout. Use the exact filename registered in eScriptorium and the stored identity of the model that produced the raw readings. For direct Google Neon, the command is:
+
+```sh
+leviathan export page <projectId> <surfaceId> --escriptorium page.jpg --raw-model gemini-4-neon@greek-lines-v1-google > machine.page.xml
+```
+
+Import the file into the same eScriptorium document under a new transcription name with override disabled. The filename must uniquely identify the destination page, and that page must retain the original line IDs and geometry. Start from a fresh PAGE export if the destination layout has changed. The handoff requires the retained source attachment and unchanged line and region geometry in integer pixels. It exports the latest raw reading for the selected model on each line. Explicit blank readings are retained in the XML. eScriptorium v26.10 leaves those rows without a machine transcription record. [Verified eScriptorium handoff](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#page-handoff-to-an-existing-escriptorium-document)
+
 ## End-to-end smoke
 
 ```bash
