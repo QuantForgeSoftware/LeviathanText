@@ -403,6 +403,17 @@ The local comparison used four folios of Washingtonianus, GA 032, 81r–82v, wit
 
 The mixed model saved 97 supplied-line edits and 36 full-page edits over Bezae-only NOMIKOS. It led the same six arms on this majuscule witness. On GA 1210, Basel-only NOMIKOS led the supplied-line comparison and Basel-adapted Kraken led full pages. The two transfer tests use separate scholarly editions and capture sources. [Exact model pins and matched application receipts](Kraken-Neon-hybrid-evidence.zip)
 
+### Equal-budget Washingtonianus adaptation
+
+Both engines started from their pinned released checkpoints and used the same 120 training lines on 66r–67v and 60 validation lines on 73r–73v. The original 81r–82v test shares no photographs, physical line IDs or verse milestones with either partition. Both fits used their established two-epoch recipes and froze the selected checkpoints before the new test inference.
+
+| Workflow | Supplied strict CER | Full-page strict CER |
+| --- | ---: | ---: |
+| eScriptorium + Washingtonianus-adapted Kraken | **23.99%** (930/3,876) | **26.53%** (1,059/3,992) |
+| LeviathanText + Washingtonianus-adapted NOMIKOS | 33.41% (1,295/3,876) | 31.04% (1,239/3,992) |
+
+Kraken saved 365 supplied-line edits and 180 full-page edits over NOMIKOS with equal labeled-side budgets. The NOMIKOS fit used its existing 259-symbol codec. Its CPU fitting process took 36 seconds. Kraken’s fit took 354 seconds with a different training engine and configuration. The application predictions use the identical supplied and unfiltered BLLA geometry from the transfer trial. [Paired fit locks, actual application replay and strict edit counts](Kraken-Neon-hybrid-evidence.zip)
+
 ## Paired readings
 
 These examples use the original supplied-line trial, in which each system had the reviewed line location. The Bezae example is the first line fixed for inspection. The Basel example has the largest remaining strict edit count after Neon word division. Text is quoted exactly from the benchmark archive.
@@ -465,6 +476,10 @@ Gemma 4 12B IT and Qwen2.5 14B Instruct each received the saved Neon image OCR a
 
 Qwen saved 369 edits on Bezae and 310 on Basel relative to lowercasing. The CLI used the lowercase reading for 61 invalid line proposals and three batches that returned unparseable responses. The 521 rows took 396 summed seconds of local requests. The hosted proposals were saved from the original image-sheet requests, which had access to the crops. The local requests saw only OCR text. [LM Studio native chat interface](https://lmstudio.ai/docs/developer/rest/chat) · [Frozen development selection, paired scores and replay](Kraken-Neon-hybrid-evidence.zip)
 
+## Local image OCR development check
+
+Gemma 4 12B IT ran locally on eight Bezae and Basel development pages. It received the existing BLLA crops in single-column groups of eight and returned raw and word-divided readings. The synthetic control had two edits in 31 typeset Greek characters, and both blank rows returned empty. On manuscript images, 287 of 367 row assignments passed validation, or **78.20%**, and the strict full-page CER was **58.59%** on Bezae and **71.73%** on Basel. Unparseable groups counted as empty readings. The trial stopped at the frozen development gate, which required at least 95% valid assignments and at most 55% mean strict CER across witnesses. [Exact crops manifest, model pins and application receipts](Kraken-Neon-hybrid-evidence.zip)
+
 ## Nemotron on the original Bezae and Basel scans
 
 Pinned mlx-vlm 0.8.0 ran Nemotron 3.5 Parse locally on the original 350 supplied crops and 521 unfiltered BLLA crops. A second pass applied the Greek decoder LoRA selected in the earlier cross-manuscript pilot. That checkpoint used only its original training manuscripts. Both passes used identical PNGs and the six-token Parse prompt. [Earlier Nemotron fine-tuning pilot](../nemotron-greek-lora-pilot-2026-11-30.md)
@@ -492,6 +507,8 @@ Epoch two of the blank-aware arm passed the frozen selection gate. It stopped im
 The selected model returned valid output on all 871 manuscript crops. It also emitted an immediate stop token with empty text on the two historical blank images outside training and selection. The original held-out pass took 65 seconds. The new training improved the earlier adapter and repaired its blank behavior on these controls. The original Neon hybrid and pinned eScriptorium still had lower full-page CER on both witnesses. The held-out comparison changes both training data and checkpoint, so the matched control measures the blank objective on source validation. [Source-only selection and held-out verification](Kraken-Neon-hybrid-evidence.zip)
 
 On the independent GA 1210 witness, strict CER for the new adapter was **58.33% supplied** and **60.48% full-page**. The corresponding base scores were 74.68% and 73.49%. The historical LoRA scored 73.69% and 75.20%. The new adapter produced valid outputs on all 231 crops. Basel-adapted eScriptorium led the full-page comparison at 26.24%. [GA 1210 paired transfer counts](Kraken-Neon-hybrid-evidence.zip)
+
+On the separate majuscule GA 032 witness, the model was locked before the exact test folios were disclosed. The new adapter scored **51.42% supplied** and **52.15% full-page**. The base scored 98.43% and 95.04%. The historical LoRA scored 68.45% and 70.47%. The new adapter returned valid responses on all 251 crops, including nine empty automatic readings. Its 52.15% strict full-page CER beat pinned Kraken and pinned NOMIKOS on the same BLLA rows, while mixed NOMIKOS and both relevant adapted Kraken runs had lower CER. [GA 032 crop parity and independent scores](Kraken-Neon-hybrid-evidence.zip)
 
 ## Selective Neon for a Basel edition draft
 
