@@ -83,6 +83,23 @@ LeviathanText provides an opt-in CLI profile for this presentation. [Welsby edit
 leviathan image edition-draft raw.json welsby-draft.json --edition-profile welsby-john
 ```
 
+### Formatting sensitivity on both manuscripts
+
+The archived full pages were scored under all 16 combinations of symmetric lowercasing, Greek accent and breathing removal, punctuation removal and horizontal space removal. Each transformation applied to both the reference and each saved prediction. The comparison retains line breaks, sigma forms, overlines, diaereses and iota subscripts. The strict column remains the primary result.
+
+| Manuscript | Workflow | Strict edits / reference scalars | Edits / reference scalars after all four changes |
+| --- | --- | ---: | ---: |
+| Basel | Projection + Neon | 2,428 / 6,090 | 979 / 5,093 |
+| Basel | Kraken layout + Neon | 2,194 / 6,090 | 669 / 5,093 |
+| Basel | eScriptorium + pinned Kraken | 2,418 / 6,090 | 942 / 5,093 |
+| Basel | eScriptorium + adapted Kraken | 660 / 6,090 | 498 / 5,093 |
+| Bezae | Projection + Neon | 545 / 6,662 | 470 / 5,697 |
+| Bezae | Kraken layout + Neon | 941 / 6,662 | 830 / 5,697 |
+| Bezae | eScriptorium + pinned Kraken | 3,171 / 6,662 | 2,313 / 5,697 |
+| Bezae | eScriptorium + adapted Kraken | 1,717 / 6,662 | 1,215 / 5,697 |
+
+The fully transformed rankings matched the strict rankings within each witness. Accent and breathing removal contributed the largest edit-count reduction for the two Basel Neon workflows and pinned Kraken when transformation effects were averaged across orders. Horizontal spacing contributed the largest reduction for both adapted Kraken runs and the pinned Bezae run. The two Bezae Neon drafts had fewer edits and slightly higher CER because the transformed denominator was smaller. [Exact transformations, 640 independently verified counts and attribution replay](Kraken-Neon-hybrid-evidence.zip)
+
 ## Bezae sigma formatting
 
 A separate replay converted Greek lunate sigma (ϲ or Ϲ) to standard or final sigma in Greek words. The development selection favored the narrower rule when a second candidate that also handled ASCII C tied. On the holdout, the rule improved LeviathanText’s projection-based draft. The Kraken-layout Neon draft contained ASCII c and received zero replacements under the Greek-only rule. [Unicode Greek and Coptic chart](https://www.unicode.org/Public/UCD/latest/charts/nameslist/0370/)
@@ -308,6 +325,16 @@ With one labeled Basel side, adapted NOMIKOS beat adapted Kraken on both full-pa
 LeviathanText’s TorchSharp trainer used the same 304 Basel training lines and 152 validation lines. Four initial short runs returned only blank characters at epoch 16. A separate validation grid allowed up to 200 epochs and selected a luminance-preprocessed model at epoch 197, with **21.33%** strict validation CER.
 
 On the original Basel holdout, the frozen model scored **19.91%** on 152 supplied lines and **25.07%** on full pages with all 192 Kraken detections. The same Basel training pool gave adapted Kraken 5.54% and 10.84%, respectively. The independent replay reproduced every native supplied-line edit count. The selected CTC run took 298 seconds on the Mac’s CPU. [Validation history, checkpoint hashes and independent scoring](Kraken-Neon-hybrid-evidence.zip)
+
+The next grid held the training split fixed and tried three raster heights with fourfold width reduction, two seeds per configuration, and up to 500 epochs. Source validation selected a 48-pixel, 128-hidden-unit model before any new test inference. It scored **17.06%** on the 152 validation lines. This grid changes model capacity, preprocessing resolution and training duration together.
+
+| Evaluation witness | Supplied strict CER, previous → selected | Full-page strict CER, previous → selected |
+| --- | ---: | ---: |
+| Original Basel | 19.91% → **17.08%** | 25.07% → **21.84%** |
+| GA 2372 | 43.82% → **40.59%** | 42.60% → **38.38%** |
+| GA 1210 | 59.31% → **57.63%** | 64.26% → **62.01%** |
+
+The selected model improved on the previous native model on all three witnesses. Its Basel full-page CER remained higher than adapted Kraken and adapted NOMIKOS. Every page kept the same supplied geometry or unfiltered BLLA rows. [Fitting grid, selection and transfer ledger](Kraken-Neon-hybrid-evidence.zip)
 
 Replaying the same Bezae target-leaf and header-order rules on the adapted local output lowered its page CER from 25.77% to 22.22%. On the original Basel pages, retaining the body column lowered adapted eScriptorium CER from 10.84% to 6.93%, or 5.75% after the red-ink exclusion. In Welsby style the two Basel rules yielded 5.42% for adapted eScriptorium and 3.56% for the hybrid. All rows and edits from the unfiltered comparison remain in the main table. [Region and formatting replay receipts](Kraken-Neon-hybrid-evidence.zip)
 
