@@ -336,6 +336,8 @@ The next grid held the training split fixed and tried three raster heights with 
 
 The selected model improved on the previous native model on all three witnesses. Its Basel full-page CER remained higher than adapted Kraken and adapted NOMIKOS. Every page kept the same supplied geometry or unfiltered BLLA rows. [Fitting grid, selection and transfer ledger](Kraken-Neon-hybrid-evidence.zip)
 
+An initialization check transferred the earlier native P01 model’s shared features and output classes into a model fitted on the same Basel labels. Its best strict validation CER was **30.46%**, compared with **37.57%** from scratch at the same 16-pixel architecture and expanded codec. The 48-pixel native model remained ahead at 17.06% validation CER. The P01 study stopped at its predefined source-validation gate. [Matched initialization and checkpoint receipts](Kraken-Neon-hybrid-evidence.zip)
+
 Replaying the same Bezae target-leaf and header-order rules on the adapted local output lowered its page CER from 25.77% to 22.22%. On the original Basel pages, retaining the body column lowered adapted eScriptorium CER from 10.84% to 6.93%, or 5.75% after the red-ink exclusion. In Welsby style the two Basel rules yielded 5.42% for adapted eScriptorium and 3.56% for the hybrid. All rows and edits from the unfiltered comparison remain in the main table. [Region and formatting replay receipts](Kraken-Neon-hybrid-evidence.zip)
 
 ### Unseen manuscript recognition
