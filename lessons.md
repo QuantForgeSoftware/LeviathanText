@@ -230,3 +230,7 @@ A cropped-image benchmark answers how well a recognizer reads a supplied line. F
 ### 2026-12-01 match credit checks to the provider selected for inference
 
 Check the project's prepaid balance on the provider the user funded. Google AI Studio credit and OpenCode credit are separate. Preserve the requested reserve across queued requests and record the observed token counts separately from the dashboard balance.
+
+### 2026-12-02 fix the competing workflow before testing product improvements
+
+Use stock eScriptorium and the pinned published Kraken checkpoint as the competing workflow in LeviathanText benchmarks. Spend development effort on LeviathanText’s own layout, recognition, postprocessing and review features. Freeze the competitor’s version, preprocessing, layout, recognition settings and checkpoint before each holdout. Compare its original output on the same photographs and reference, and keep the full-page candidate on LeviathanText’s native layout.

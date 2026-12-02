@@ -6,19 +6,19 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 
 ## CSNTM manuscript recognition comparison
 
-The [48-hour Neon improvement plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md) produced an opt-in lowercase and word-division draft and a held-out comparison with eScriptorium and Kraken. [Results and evidence](completed.md#neon-edition-draft-on-held-out-new-testament-pages)
+The [48-hour Neon improvement plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md) targets LeviathanText’s page detection, crop preparation, recognition and edition drafts. The fixed competing workflow uses released eScriptorium v26.10, its bundled Kraken 7.1.1 runtime and BLLA detector, and the published GreekHTR NFD recognizer checkpoint. Each application uses its own layout on unmarked scans. Score its original output against the same reference and publish supplied-line and full-page CER separately. [CSNTM comparison and evidence](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
 
-Expose locally trained NOMIKOS checkpoints through the explicit CLI package path. Verify the exported graph, base model identity, codec and adaptation provenance before recognition. Exercise both supplied and automatic BLLA geometry with the private packages used in the held-out tests. [Adaptation benchmark](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#local-nomikos-adaptation-on-the-original-basel-pages)
+Expose locally trained NOMIKOS checkpoints through the explicit CLI package path. Verify the exported graph, base model identity, codec and adaptation provenance before recognition. Evaluate the packages on reviewed lines and LeviathanText’s native automatic layout. [Adaptation benchmark](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#local-nomikos-adaptation-on-the-original-basel-pages)
 
 The New Testament comparison covers Matthew 12:26–13:15 on Codex Bezae, folios 37v–40v. The report gives strict CER on 132 supplied biblical lines and the same four unmarked pages, alongside the effect of the edition’s lowercase convention. [Results and reproducible evidence](completed.md#codex-bezae-on-four-pages-of-matthew)
 
 Compare the installed LeviathanText workflow with the planned eScriptorium and Kraken workflow on both supplied line coordinates and unmarked manuscript scans. Use the existing 72 Vienna line IDs and the first complete recto and verso, score each application's uncorrected reading order, and retain the original model-only results and cloud prices. [Application results and verified evidence](completed.md#csntm-manuscript-recognition-report)
 
-Extend the frozen Vienna, Phil. gr. 130 comparison to Kraken using Annette von Stockhausen’s GreekHTR NFD model as the primary medieval Greek checkpoint and its NFC companion as a sensitivity check. Reuse the frozen 72 images and both existing predictions. Verify all strict character distances independently and prepare a shareable report and evidence package that distinguish recognition from full-page eScriptorium use.
+Use the fixed eScriptorium + Kraken workflow for the Vienna application comparison. Use the frozen 72 images for the model screening of LeviathanText’s local and hosted recognition options. Verify strict character distances independently.
 
 Include GPT-6.2 Astra and GPT-6.2 Sol in the same comparison. Use the original eight image groups, attachment order and user prompt. Record blind responses and token usage, then apply the published Standard API rates to the observed counts.
 
-The completed evaluation also includes Grok 4.7 and the estimated price for the original Neon runs. [Shareable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Evidence and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Vienna-line-evidence.zip)
+The completed evaluation includes Grok 4.7 and the estimated price for the original Neon runs. [Shareable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Count evidence](docs/evaluation/csntm-greek-htr-2026-12-01/Stock-Kraken-comparison-evidence.zip)
 
 ### Bezae draft sigma profiles
 

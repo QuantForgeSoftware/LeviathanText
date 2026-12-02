@@ -12,7 +12,7 @@
 
 [Codex Bezae page and line results](completed.md#codex-bezae-on-four-pages-of-matthew)
 
-[CSNTM application comparison, raw model scores, cloud prices and page evidence](completed.md#csntm-manuscript-recognition-report)
+[CSNTM stock application comparison, model screening and costs](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
 
 - [x] Load private NOMIKOS adaptations through explicit CLI packages and replay all 871 verified supplied and BLLA rows with package provenance.
 
@@ -466,7 +466,7 @@ These are the active code/docs slices that do not require reviewer decisions, fr
 - [~] Compare automatic and manually supplied layout for all three tracks. Record extraction failures and preserve marks around line boundaries. Test enough real images to expose material-specific failures; a single image per track is only a smoke test. *(measured with one-to-one matching: projection P 0.403/R 0.473; learned row-logit underperforms (negative result); patch/row CNN opt-in per material reaches P 0.965/R 0.987 on M02a held-out and lowers page CER 0.971→0.942, while P01 out-of-domain degrades and the P01-trained variant is not adopted; multi-column/curved/rotated still unsupported; projection remains the default)*
 - [~] Package and run the candidate C# path on the actual target machine(s), recording native dependencies, train/inference duration, peak RAM/VRAM, pilot/development-set accuracy and unsupported accelerators. Prove high-resolution image/TIFF handling and select the imaging backend. Reserve locked test sets for acceptance after model/configuration selection. *(pilot-machine measurements recorded: 0.105 s/line training, 1614 MB allocations, CPU backend; TIFF supported through an ImageSharp fallback that still materializes a full frame; high-resolution banding remains format-dependent)*
 - [~] Choose and prove the initial-model route per track: compatible seed weights or a minimal C# training run from authorized line data. If no route works for a track, retain it as an unresolved release blocker, not assumed model availability. *(papyri + manuscripts: C#-from-scratch route proven mechanically; inscription route: unresolved blocker — no labels exist)*
-- [ ] Compare appropriate Kraken configurations externally where compatible models exist; record any missing comparator. Keep those dependencies out of LeviathanText. Establish expert/manual correction time as another baseline. *(No installed Kraken/Ketos command was found on the local path. The reference checkout weights do not establish a matched Greek comparator. See the [model migration boundary](docs/evaluation/model-migration-boundary-2026-11-04.md).)*
+- [ ] Compare LeviathanText against a fixed released eScriptorium + Kraken workflow where the material has a suitable published checkpoint. Record the release, checkpoint hash and scope, and collect expert correction time as an operational baseline. [CSNTM comparison protocol](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#comparison-protocol)
 - [ ] Review and freeze the [evaluator acceptance sheet](docs/evaluation/evaluator-acceptance-sheet.md) after eligible baselines, reviewer and custodian are assigned. Record runtime versions, owners and budgets. The [ONNX feasibility decision](docs/evaluation/onnx-crnn-feasibility-2026-11-04.md) retains native TorchSharp for production.
 
 ### Phase 1 — Greek engine, minimal training and CLI
