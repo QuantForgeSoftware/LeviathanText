@@ -169,6 +169,14 @@ leviathan image edition-draft raw.json welsby-draft.json --edition-profile welsb
 
 The profile removes grave, acute, circumflex, smooth breathing and rough breathing marks on Greek letters (U+0300, U+0301, U+0342, U+0313 and U+0314). It omits an explicit punctuation set (U+002E, U+002C, U+003B, U+003A, U+0021, U+003F, U+0027, U+0022, U+2026, U+00B7, U+0387, U+037E, U+2019, U+2018, U+201C and U+201D) and represents final sigma as σ. Hyphens, spaces, overlines, diaereses, iota subscripts and brackets are preserved. The draft records the profile and casing choice alongside the original OCR text. [Welsby’s transcription conventions](https://etheses.bham.ac.uk/id/eprint/3338/1/Welsby12PhD.pdf#page=14)
 
+#### Codex Bezae sigma drafts
+
+Use `--edition-profile bezae-sigma` with `--lowercase` to render Greek lunate sigma as σ or ς. Use `--edition-profile bezae-sigma-latin-c` for OCR output that also uses Latin `c` for the Greek glyph. The latter maps `c` inside otherwise Greek words alongside the Greek lunate form. Standalone aliases and words with other Latin letters are preserved after lowercasing. Each draft retains its original text, layout, and validated word-boundary offsets.
+
+```bash
+leviathan image edition-draft raw.json bezae-draft.json --lowercase --edition-profile bezae-sigma-latin-c
+```
+
 
 In the line editor, use **Edition draft** to preview the current raw OCR beside its lowercase draft. The optional Neon word-division action sends that line’s text to the configured provider and checks that proposed word spaces preserve the source. The provenance JSON records the source revision and boundaries. Accept the proposal to create an editorial revision.
 

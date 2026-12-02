@@ -93,6 +93,18 @@ A separate replay converted Greek lunate sigma (ϲ or Ϲ) to standard or final s
 | Kraken layout + Neon edition draft | 14.12% | 14.12% |
 | eScriptorium + Kraken | 47.60% | 47.60% |
 
+### Sigma profiles on the complete development set
+
+The eight completed Google API development outputs support selecting a profile separately for each layout. A Greek-lunate rule gave the lowest development CER for the projection workflow at 5.14%. Allowing Latin `c` as sigma inside otherwise Greek words gave the lowest development CER for the hybrid at 11.17%. The profiles were frozen before scoring their effect on the original six held-out folios.
+
+| Workflow on Bezae 60v–65v | Original full-page CER | Full-page CER with selected sigma profile |
+| --- | ---: | ---: |
+| LeviathanText projection + Neon | 8.18% | **7.02%** |
+| Kraken layout + Neon | 14.12% | 13.10% |
+| Kraken layout + Neon with the earlier target-leaf and header rules | 9.20% | 8.18% |
+
+The combined 8.18% ties the original projection result at 545 edits over 6,662 characters. Projection with its own sigma profile remains ahead by 77 edits. LeviathanText exposes the two optional lowercase draft profiles and records the selected profile alongside the unmodified OCR and word-boundary offsets. The CLI replay reproduced all 822 archived readings after applying the selected rule. [CLI profiles](../../../README.md#codex-bezae-sigma-drafts) · [Development selection, composition and replay](Kraken-Neon-hybrid-evidence.zip)
+
 ## Neon word division on local OCR
 
 Gemini 4 Neon received both local systems’ saved text for each folio and condition in Google AI Studio. LeviathanText accepted proposed spaces when reversing the insertions recovered the source exactly. The same OCR boxes and emitted row order entered all three variants.
@@ -263,6 +275,20 @@ A separate Bezae checkpoint trained on 198 supplied lines from 37v–40v and 68v
 | eScriptorium + fine-tuned Kraken | 17.14% | 25.77% |
 
 Fine-tuning reduced strict eScriptorium CER by 57.61 percentage points on supplied lines and 21.83 points on full pages. Neon led all strict configurations on the same Bezae images. The hybrid and adapted local automatic runs both retained the 329 BLLA detections, including headings and marginal content. The actual container replay took 74.69 seconds for supplied-line import and recognition and 137.05 seconds for automatic layout and recognition. The direct Kraken 7.2 replay differed by one NFC scalar on the 198 supplied lines and matched all 329 automatic rows. [Paired Bezae scores](Kraken-Neon-hybrid-evidence.zip)
+
+### How many labeled sides helped Kraken
+
+A controlled CPU pilot retrained the same pinned starting recognizer with one, two or four labeled sides from the existing disjoint training pools. Each size used two nested page selections per manuscript. The validation sets and original holdout inputs were fixed. The automatic results kept the same unfiltered BLLA rows. All scores below use strict Unicode-scalar CER.
+
+| Labeled training sides | Basel supplied lines | Basel full pages | Bezae supplied lines | Bezae full pages |
+| --- | ---: | ---: | ---: | ---: |
+| Pinned checkpoint | 41.16% | 39.70% | 74.75% | 47.60% |
+| 1 | 12.71–12.87% | 21.43–22.12% | 32.53–32.55% | 33.40–35.11% |
+| 2 | 9.34–9.47% | 16.86–17.06% | 23.67–23.91% | 30.08–30.20% |
+| 4 | 6.65–7.30% | 13.22–13.60% | 17.96–18.27% | 26.46–26.51% |
+| Full pool (8 Basel, 6 Bezae) | 5.54% | 10.84% | 17.12% | 25.77% |
+
+The full-pool line result for Bezae here is the direct pinned Kraken 7.2 replay. The application replay reported 17.14%. The two four-side Bezae selections share two folios because its training pool has six. These are observed ranges across the two page selections. The fitting times ranged from 65 to 119 seconds for one side and 191 to 248 seconds for four, excluding staff transcription time. [Frozen selections, fit times and per-folio edit counts](Kraken-Neon-hybrid-evidence.zip)
 
 Replaying the same Bezae target-leaf and header-order rules on the adapted local output lowered its page CER from 25.77% to 22.22%. On the original Basel pages, retaining the body column lowered adapted eScriptorium CER from 10.84% to 6.93%, or 5.75% after the red-ink exclusion. In Welsby style the two Basel rules yielded 5.42% for adapted eScriptorium and 3.56% for the hybrid. All rows and edits from the unfiltered comparison remain in the main table. [Region and formatting replay receipts](Kraken-Neon-hybrid-evidence.zip)
 

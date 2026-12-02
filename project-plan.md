@@ -20,6 +20,10 @@ Include GPT-6.2 Astra and GPT-6.2 Sol in the same comparison. Use the original e
 
 The completed evaluation also includes Grok 4.7 and the estimated price for the original Neon runs. [Shareable report](docs/evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Evidence and replay scripts](docs/evaluation/csntm-greek-htr-2026-12-01/Vienna-line-evidence.zip)
 
+### Bezae draft sigma profiles
+
+Use the existing CLI edition draft path to expose the two sigma rules evaluated on Bezae. Keep the word-division validator and source geometry in the same path. Use separate profile IDs for the Greek-lunate rule and for the rule that also accepts contextual Latin c. Verify the installed command against the frozen direct development and held-out drafts before reporting the option.
+
 ## NOMIKOS Greek line recognition
 
 Integrate the authors' pinned ONNX graph into the existing image, surface and project recognition paths. Keep the checkpoint separately installable, credit Astha Gupta and Krrish Agarwalla in the model picker and CLI, and retain the upstream notice and license with the weights. Verify against the publisher's runner on both manuscript cohorts and exercise the installed CLI, API and worker. [Installation and attribution](README.md#nomikos-greek-handwriting-recognition) · [Verification](completed.md#nomikos-greek-line-recognition)

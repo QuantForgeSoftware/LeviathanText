@@ -149,4 +149,38 @@ public sealed class EditionDraftCommandTests
         }
         finally { directory.Delete(recursive: true); }
     }
+
+    [Theory]
+    [InlineData("bezae-sigma", "οc λόγος· marcus rεc c δc̅")]
+    [InlineData("bezae-sigma-latin-c", "ος λόγος· marcus rεc c δς̅")]
+    public void Bezae_profiles_require_lowercase_and_keep_source_and_word_boundary_offsets(string profile, string expected)
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-bezae-edition-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var proposal = Path.Combine(directory.FullName, "proposal.json");
+            var output = Path.Combine(directory.FullName, "draft.json");
+            const string source = """{"type":"ocr","lines":[{"bbox":[1,2,3,4],"text":"ΟCΛΌΓΟϹ· MARCUS RΕC C ΔC̅"}]}""";
+            File.WriteAllText(input, source);
+            File.WriteAllText(proposal, """["ΟC ΛΌΓΟϹ· MARCUS RΕC C ΔC̅"]""");
+
+            Assert.Equal(1, Program.Main(["image", "edition-draft", input, output, "--edition-profile", profile]));
+            Assert.False(File.Exists(output));
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, output, "--lowercase", "--edition-profile", profile,
+                "--word-division-file", proposal]));
+
+            using var document = JsonDocument.Parse(File.ReadAllText(output));
+            var metadata = document.RootElement.GetProperty("editionDraft");
+            Assert.Equal(profile + "-v1", metadata.GetProperty("profile").GetString());
+            Assert.Equal("lowercase", metadata.GetProperty("casePolicy").GetString());
+            var row = document.RootElement.GetProperty("lines")[0];
+            Assert.Equal("ΟCΛΌΓΟϹ· MARCUS RΕC C ΔC̅", row.GetProperty("sourceText").GetString());
+            Assert.Equal(expected, row.GetProperty("text").GetString());
+            Assert.Equal([1, 2, 3, 4], row.GetProperty("bbox").EnumerateArray().Select(x => x.GetInt32()).ToArray());
+            Assert.Equal([2], row.GetProperty("insertedWordBoundaries").EnumerateArray().Select(x => x.GetInt32()).ToArray());
+            Assert.Equal(source, File.ReadAllText(input));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
 }

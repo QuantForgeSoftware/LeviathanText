@@ -97,6 +97,16 @@ public static class EditionDraftText
         Rune.GetUnicodeCategory(rune) is UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter
         || Rune.ToUpperInvariant(rune) != Rune.ToLowerInvariant(rune);
 
+    // Greek blocks include Coptic letters, while Greek-named letters also occur in phonetic blocks.
+    internal static bool IsGreekLetter(Rune rune) => Rune.IsLetter(rune) &&
+        rune.Value is (>= 0x0370 and <= 0x03FF and not (>= 0x03E2 and <= 0x03EF))
+            or (>= 0x1D26 and <= 0x1D2A) or (>= 0x1D66 and <= 0x1D6A)
+            or (>= 0x1F00 and <= 0x1FFF) or 0xAB65;
+
+    internal static bool IsCombiningMark(Rune rune) =>
+        Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark
+            or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+
     // Case_Ignorable includes these categories and Word_Break MidLetter, MidNumLet and Single_Quote.
     private static bool IsCaseIgnorable(Rune rune) =>
         Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.Format

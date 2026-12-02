@@ -75,7 +75,13 @@ internal static class EditionDraftCommand
         document["type"] = "edition-draft";
         var metadata = JsonSerializer.SerializeToNode(new
         {
-            profile = options.Welsby ? WelsbyJohnEditionText.Profile : EditionDraftText.Profile,
+            profile = options.EditionProfile switch
+            {
+                WelsbyJohnEditionText.Name => WelsbyJohnEditionText.Profile,
+                BezaeSigmaEditionText.Name => BezaeSigmaEditionText.Profile,
+                BezaeSigmaEditionText.ContextualLatinName => BezaeSigmaEditionText.ContextualLatinProfile,
+                _ => EditionDraftText.Profile
+            },
             sourceSha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes)),
             wordDivisionModel = options.UseProvider ? GeminiNeonSettings.ModelId : null,
             wordDivisionPrompt = options.UseProvider ? EditionDraftText.WordDivisionPrompt : null,
@@ -83,7 +89,7 @@ internal static class EditionDraftCommand
             provider,
             batches = receipts,
         }, OutputJson)!.AsObject();
-        if (options.Welsby) metadata["casePolicy"] = options.Lowercase ? "lowercase" : "preserve";
+        if (options.EditionProfile is not null) metadata["casePolicy"] = options.Lowercase ? "lowercase" : "preserve";
         document["editionDraft"] = metadata;
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var temporary = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -97,13 +103,13 @@ internal static class EditionDraftCommand
         return 0;
     }
 
-    private sealed record Options(bool Lowercase, bool Welsby, bool UseProvider, bool FailOnProviderError, string? ProposalFile);
+    private sealed record Options(bool Lowercase, string? EditionProfile, bool UseProvider, bool FailOnProviderError, string? ProposalFile);
 
     private static Options ReadOptions(string[] args)
     {
         var flags = new HashSet<string>(StringComparer.Ordinal);
         string? proposalFile = null;
-        var welsby = false;
+        string? profile = null;
         for (var i = 2; i < args.Length; i++)
         {
             var flag = args[i];
@@ -117,9 +123,9 @@ internal static class EditionDraftCommand
                 case "--word-division-file" when i + 1 < args.Length:
                     proposalFile = args[++i];
                     break;
-                case "--edition-profile" when i + 1 < args.Length && args[i + 1] == WelsbyJohnEditionText.Name:
-                    i++;
-                    welsby = true;
+                case "--edition-profile" when i + 1 < args.Length &&
+                        args[i + 1] is WelsbyJohnEditionText.Name or BezaeSigmaEditionText.Name or BezaeSigmaEditionText.ContextualLatinName:
+                    profile = args[++i];
                     break;
                 default:
                     throw Usage();
@@ -128,15 +134,15 @@ internal static class EditionDraftCommand
         var lowercase = flags.Contains("--lowercase");
         var provider = flags.Contains("--word-division");
         var failOnProviderError = flags.Contains("--fail-on-provider-error");
-        if ((!lowercase && !welsby) || (provider && proposalFile is not null) || (failOnProviderError && !provider))
+        if ((!lowercase && profile != WelsbyJohnEditionText.Name) || (provider && proposalFile is not null) || (failOnProviderError && !provider))
             throw Usage();
-        return new(lowercase, welsby, provider, failOnProviderError, proposalFile);
+        return new(lowercase, profile, provider, failOnProviderError, proposalFile);
     }
 
     private static ArgumentException Usage() => new(
-        "Use image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john] " +
+        "Use image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] " +
         "[--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]. " +
-        "Choose --lowercase, --edition-profile, or both.");
+        "Choose --lowercase, --edition-profile welsby-john, or both. The Bezae profiles require --lowercase.");
 
     private sealed record BatchReceipt(int[] LineIndices, string Status, long ElapsedMilliseconds, NeonTokenUsage? Usage, string? Detail);
 
@@ -162,11 +168,17 @@ internal static class EditionDraftCommand
         {
             row["sourceText"] = Source;
             var draft = options.Lowercase ? EditionDraftText.Lowercase(_text) : _text;
-            row["text"] = options.Welsby ? WelsbyJohnEditionText.Render(draft) : draft;
+            row["text"] = options.EditionProfile switch
+            {
+                WelsbyJohnEditionText.Name => WelsbyJohnEditionText.Render(draft),
+                BezaeSigmaEditionText.Name => BezaeSigmaEditionText.RenderLowercase(draft, includeLatinC: false),
+                BezaeSigmaEditionText.ContextualLatinName => BezaeSigmaEditionText.RenderLowercase(draft, includeLatinC: true),
+                _ => draft
+            };
             row["insertedWordBoundaries"] = JsonSerializer.SerializeToNode(_positions);
             row["wordDivisionStatus"] = Status ?? (options.UseProvider || options.ProposalFile is not null
                 ? (string.IsNullOrWhiteSpace(Source) ? "blank-source" : "oversize-source-fallback")
-                : (options.Welsby ? "format-only" : "lowercase-only"));
+                : (options.EditionProfile is not null ? "format-only" : "lowercase-only"));
         }
     }
 }

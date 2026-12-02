@@ -2,6 +2,8 @@
 
 ## Gemini 4 Neon recognition
 
+- [x] Expose and verify the opt-in Bezae sigma draft profiles on the direct Greek manuscript benchmark.
+
 [Neon setup, provenance and verification](completed.md#gemini-4-neon-manuscript-recognition)
 
 ## Greek manuscript OCR comparison
