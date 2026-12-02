@@ -2,6 +2,8 @@
 
 Corrections from the user, converted into rules for future sessions.
 
+**Show progress in the plan itself (2026-12-02).** Use Markdown checkboxes for every actionable deliverable in a plan. Update them as work is verified, and record why conditional or blocked items are still open. A schedule table can accompany the checklist.
+
 1. **Deadline = wall-clock, not subjective effort.** When the user gives a stop time
    (`until 11 AM CDT`), check the machine clock (`date`) at the start and periodically;
    do not estimate elapsed time from how much work was done. State the timezone explicitly

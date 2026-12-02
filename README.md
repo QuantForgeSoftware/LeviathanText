@@ -186,6 +186,8 @@ For a page scan with a visible edge from the opposite leaf, OCR accepts explicit
 leviathan image ocr page.xml draft-ocr.json --image page.jpg --model gemini-4-neon --format json   --target-leaf-right .95 --header-top .12
 ```
 
+On the separately held-out Bezae sides 85v–86v, a right-edge fraction of `.90` retained all 66 matched Greek body lines and excluded 65 of 138 detected rows. The installed CLI reproduced that row selection. [Bezae target-leaf replay](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#bezae-target-leaf-replay)
+
 ## End-to-end smoke
 
 ```bash

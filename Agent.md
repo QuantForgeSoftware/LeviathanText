@@ -55,7 +55,7 @@
 
 ## Task Management
 
-1. **Plan first**: Write the plan to `project-plan.md` and track actionable checkable items in `todo.md`.
+1. **Plan first**: Write the plan to `project-plan.md` and track actionable items in `todo.md`. Put Markdown checkboxes in the plan itself for every actionable deliverable, including time-boxed experiment plans. Keep the plan's checklist current as work is verified and leave conditional or blocked items unchecked with the reason.
 2. **Verify plans**: Check in before starting implementation
 3. **Track Progress**: Mark items complete as you go
 4. **Explain Changes**: High—level summary at each step

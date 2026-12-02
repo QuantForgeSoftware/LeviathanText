@@ -2,6 +2,36 @@
 
 The first change to test is an optional lowercase, word-divided edition draft. Neon already read many of the letters in Codex Bezae accurately. Its production prompt asks for the case and spacing visible in the photograph. The scholarly reference represents the same hand in lowercase and supplies word divisions. An editor should be able to inspect the image, the original recognition and the proposed edition reading together. [Current Neon recognizer](../../src/LeviathanText.Recognition/GeminiNeonRecognizer.cs) · [Parker and Houghton’s Greek edition](https://epapers.bham.ac.uk/id/eprint/2167/)
 
+## Progress as of December 2, 2026
+
+**Seven of eight checkpoints are complete.** The implementation, the original holdouts, and the CSNTM report were delivered in the 15-hour work window. The December 2 continuation froze the winning layout and scored a fresh Basel holdout. The timed review awaits two qualified readers.
+
+- [x] **0–4 h** — Fix the references, transcription policy, geometry, and comparison arms. The evidence covers six Bezae and four Basel folios, with source and protocol records. [Holdout evidence](../evaluation/csntm-greek-htr-2026-12-01/Greek-NT-held-out-evidence.zip)
+- [x] **4–10 h** — Deliver an opt-in lowercase preview and export with provenance. The Mac build keeps the raw reading and supports explicit acceptance of the edition draft. [Edition draft instructions](../../README.md#lowercase-edition-drafts)
+- [x] **10–22 h** — Add Neon word division with source-scalar offsets, exact reconstruction checks, and a lowercase fallback for rejected proposals. [Edition draft instructions](../../README.md#lowercase-edition-drafts)
+- [x] **22–30 h** — Compare LeviathanText projection with text-free Kraken PAGE geometry. Report per-folio layout issues and score both layouts with Neon. [Page geometry and scores](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#page-geometry)
+- [x] **30–42 h** — Score supplied lines and full pages on both holdouts. Complete the separate word-division control on all 20 local-reader conditions. [Paired controls and usage](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
+- [x] **30–42 h** — Complete the full paired development comparison and freeze the winner before scoring a fresh holdout. Both layouts used the same fixed direct Google routes. Projection was frozen before the four fresh Basel sides were opened and scored. [Development lock and held-out results](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#basel-layout-selection-before-the-fresh-holdout)
+- [x] **42–48 h** — Independently verify the scores and publish the report, examples, and usage evidence. Prepare the two masked editorial review packets. [CSNTM report](../evaluation/csntm-greek-htr-2026-12-01/Greek-manuscript-recognition-for-CSNTM.pdf) · [Replay and review packets](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-hybrid-evidence.zip)
+- [ ] **42–48 h, conditional on two Greek readers** — Run the timed review and report minutes per accepted page and critical errors. The packets are ready. [Timed review method](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#timed-editorial-review)
+
+The Bezae engineering target was met. On the same six test folios, the edition draft lowered strict full-page CER from **22.50% to 8.18%** with LeviathanText projection and from **28.46% to 14.12%** with Kraken layout. Both reductions exceeded the 2 percentage point target. [Lowercase-only controls](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
+
+### December 2 continuation
+
+- [x] Verify and seal four fresh Basel sides and four fresh Bezae sides against the published editions.
+- [x] Compare both Basel development layouts with the same direct Google workflow and freeze the winner. Projection led with 34.93% strict full-page CER, compared with 35.98% for BLLA.
+- [x] Score strict supplied-line and full-page CER on the fresh Basel pages against the pinned local workflows. [Held-out results](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-held-out-scores)
+- [x] Run the same direct text-only word-division control on the predefined local-reader subset. All eight reader and input conditions on the first two Basel sides completed. [Local-reader controls](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#one-fixed-text-only-control-on-local-ocr)
+- [ ] Repeat the independently selected Bezae projection workflow on the fresh Bezae pages. The contact sheets are frozen and await a fresh Google balance check.
+- [x] Compare local recognizers on the fresh Bezae sides and audit the two layouts. [Bezae baseline and layout audit](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-codex-bezae-baseline-and-layout-audit)
+- [x] Test right-edge clipping on two separate Bezae sides and verify the installed CLI selects the same rows. [Target-leaf replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#bezae-target-leaf-replay)
+- [x] Verify whether a frozen disagreement queue finds more high-error lines than a same-size random sample on fresh Bezae and Basel pages. [Review coverage](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#disagreement-based-review-queue)
+- [x] Replay the frozen local Qwen word-division route on the fresh Basel OCR. [On-device word division](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#on-device-word-division-for-saved-neon-text)
+- [x] Test selective Neon replacement on the frozen fresh Basel review queue. [Selective replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-supplied-line-replay)
+- [x] Verify the separate, counterbalanced review packets and the offline timing scorer.
+- [ ] Collect two independent masked reviews and report accepted-page time and critical errors. This checkpoint awaits two qualified readers.
+
 ## What the saved readings establish
 
 I applied Unicode lowercase to each application’s predictions on the four published Bezae pages. The reference, Unicode NFC normalization, character edit distance and line order were identical to the published trial. The transformation used the full string so that Unicode’s contextual final sigma rule applied. It inserted no spaces. The table gives strict character error rates (CER).

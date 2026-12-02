@@ -13,6 +13,60 @@ The direct Google API rerun used the same numbered sheet format, prompt, Neon se
 
 Both configurations used one completed call per folio. The validator rejected zero proposed readings. The sums of request times were 126 and 158 seconds. The independent scorer reproduced each full-page distance. [Direct replay inputs, output and receipts](Kraken-Neon-hybrid-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
 
+## Basel layout selection before the fresh holdout
+
+Both layouts used the installed CLI with source-resolution PNGs and the same direct Google endpoint, masking, prompt and contiguous groups of up to eight rows. Each layout retained its own detected lines and reading order. A separate text-only word-division request used those same groups. The development set was fixed at Basel 269r, 269v and 270r before the new run. Selection used the lowest strict full-page CER and gave first preference in a tie to the workflow with fewer paid requests.
+
+| Layout with Neon | Raw strict CER | Lowercase and validated word division | Metered calls | Metered usage estimate |
+| --- | ---: | ---: | ---: | ---: |
+| LeviathanText projection | 1,606 / 4,600 = 34.91% | **1,607 / 4,600 = 34.93%** | 25 | $0.85 |
+| Kraken BLLA | 1,666 / 4,600 = 36.22% | 1,655 / 4,600 = 35.98% | 40 | $1.41 |
+
+Projection was frozen before the fresh Basel photographs and line IDs were released. Applying Welsby's editorial conventions separately to the development drafts yielded 15.48% for projection and 7.96% for BLLA. The strict scores governed selection. One BLLA spacing attempt ended without usable output or provider usage, and its retry used the identical input. Estimates use Google's Standard rates and cover metered calls. [Selection seal, per-folio counts and usage](Fresh-holdout-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
+
+## Fresh Basel held-out scores
+
+The four new Basel GA 1 sides, 279r–280v, contain 152 supplied body lines. The verified Welsby reference has 5,879 supplied-line scalars and 6,027 full-page scalars. The full-page workflows start from the same unmarked photographs and retain their emitted order. The supplied-line condition uses reviewed polygons and matches by source line ID. Strict NFC character error rate counts case, accents, punctuation, spaces, and line breaks. [Basel catalogue](https://www.e-codices.unifr.ch/en/searchresult/list/one/ubb/AN-IV-0002) · [Welsby edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+| Workflow | Supplied-line strict CER | Full-page strict CER |
+| --- | ---: | ---: |
+| LeviathanText + Neon, raw | 1,978 / 5,879 = 33.65% | 2,317 / 6,027 = 38.44% |
+| LeviathanText + Neon, lowercase only | 1,963 / 5,879 = 33.39% | 2,313 / 6,027 = 38.38% |
+| LeviathanText + Neon, lowercase and validated word division | 1,963 / 5,879 = 33.39% | 2,313 / 6,027 = 38.38% |
+| LeviathanText + stock NOMIKOS | 2,176 / 5,879 = 37.01% | 4,029 / 6,027 = 66.85% |
+| eScriptorium + pinned Kraken GreekHTR NFD | 2,569 / 5,879 = 43.70% | 2,481 / 6,027 = 41.16% |
+| eScriptorium + earlier Basel-adapted Kraken | **507 / 5,879 = 8.62%** | **751 / 6,027 = 12.46%** |
+
+Neon made 168 fewer full-page edits than the pinned eScriptorium workflow. The adapted Kraken checkpoint made 1,562 fewer full-page edits than the Neon draft. The validator accepted zero inserted spaces across the 262 crop readings. Three proposals fell back to the lowercase reading. The lowercase and word-divided outputs were identical. [Independent CER checks and per-row status counts](Fresh-holdout-evidence.zip)
+
+Projection matched 94 of 152 reviewed Basel body lines and emitted 110 total rows, with 29 likely merges. BLLA matched all 152 and emitted 208 rows, with 13 likely merges. The historical body-column and red-ink rule would have excluded an assigned body crop on 279v. The crop contains both red rubric glyphs and dark body writing. [Frozen geometry and pigment audit](Fresh-holdout-evidence.zip)
+
+Applying the Welsby convention gives Neon 5.75% supplied and 14.98% full-page CER. Pinned eScriptorium gives 20.68% and 16.18%. Basel-adapted Kraken gives 8.62% and 11.93%. This companion view uses the edition's treatment of sigma, Greek accents and breathings, and punctuation. [Welsby transcription policy, note 14](https://etheses.bham.ac.uk/id/eprint/3338/1/Welsby12PhD.pdf#page=14)
+
+Fresh optical recognition and word division used 69 metered direct Google requests. The four supplied-line runs cost an estimated $1.34 and the four full-page runs cost $1.04, or approximately $0.26 per automatic page. The text-only pass accounted for $0.56 of that combined estimate and delivered the same text as lowercasing alone. The local OCR runs incurred zero API fees. [Token receipts and prices](Fresh-holdout-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
+
+### Two supplied-line examples
+
+| Basel line | Welsby reference | Raw Neon | Word-divided draft | Strict draft edits |
+| --- | --- | --- | --- | ---: |
+| 279r first reviewed line | σαν αυτοισ οι γονεισ αυτου και ειπον οιδαμ | σαν αὐτοῖς οἱ γονεῖς αὐτοῦ καὶ εἶπον· οἴδαμεν· | σαν αὐτοῖς οἱ γονεῖς αὐτοῦ καὶ εἶπον· οἴδαμεν· | 15 / 42 |
+| 279r line 38, largest remaining strict error | στευεισ εισ τον υιον του θυ̅ απεκριθη εκεινοσ | Empty reading | Empty reading | 45 / 45 |
+
+The first example shows added accents, punctuation, and letters beyond the end of the reference line. The boundary validator's only permitted edit is insertion of spaces. [Welsby edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
+
+### One fixed text-only control on local OCR
+
+On the first two fresh Basel sides, 279r and 279v, the same installed direct Google text-only prompt and groups of up to eight rows were used on saved stock NOMIKOS and pinned eScriptorium readings. In the automatic condition each reader retained its own layout and order. Supplied-line scoring uses 3,079 reference scalars, and full-page scoring uses 3,153. [Fixed input plan and paired scores](Fresh-holdout-evidence.zip)
+
+| Saved optical source | Input condition | Raw strict CER | Lowercase only | Lowercase plus Neon division |
+| --- | --- | ---: | ---: | ---: |
+| LeviathanText + NOMIKOS | Supplied | 38.71% | 38.42% | 37.61% |
+| LeviathanText + NOMIKOS | Full page | 72.06% | 71.36% | 70.31% |
+| eScriptorium + pinned Kraken | Supplied | 43.88% | 43.88% | 43.00% |
+| eScriptorium + pinned Kraken | Full page | 38.34% | 38.34% | 37.77% |
+
+Across the eight reader and input conditions, 118 inserted spaces passed validation and 32 proposals fell back to the lowercase reading. The 41 metered text requests cost an estimated $1.11. [Edit counts and usage receipts](Fresh-holdout-evidence.zip)
+
 ## Direct Google crop-size comparison
 
 On Basel 269r–270v, the paired experiment changed the size and arrangement of the numbered crops. The four-column sheets capped crops at 602 × 43 pixels. The two-column sheets capped crops at 1,262 × 86 pixels. Both arms used the same original Kraken polygons, order, prompt, settings and references. [Frozen sheets manifest and paired scores](Kraken-Neon-hybrid-evidence.zip)
@@ -33,6 +87,49 @@ The CLI scored **35.69% strict full-page CER**, compared with 37.08% and 36.98% 
 ### Selective original-resolution replay
 
 A separate offline replay ranked compact-sheet rows by disagreement with pinned Kraken on the same geometry. It used the Welsby profile for ranking and replaced the top fifth of each folio with the already saved original-resolution reading. It replaced 40 of 192 rows. Strict page CER moved from 37.08% to **36.68%**, versus **36.80%** in the same-size random replay and **35.69%** in the full original-resolution workflow. Welsby-style CER moved from 9.22% to **8.72%**, versus 9.01% random and 8.07% full. A production run that sends only selected rows needs its own accuracy, cost and timing measurements. [Fixed positions and random replay](Kraken-Neon-hybrid-evidence.zip)
+
+## Fresh Codex Bezae baseline and layout audit
+
+The new Bezae cohort contains four previously unused photographed Greek sides, 81v–84v. Historical development selected projection for the separate Neon sheet replay before the new inputs were opened. The Parker and Houghton edition supplies 132 reviewed body lines and 143 full-page reference rows. The full page includes Greek headings and marginal material in the edition. The facing Latin is outside the Greek reference. The reference denominators are 4,419 NFC scalars for supplied lines and 4,734 for full pages, counting line breaks. [Cambridge Digital Library](https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1) · [Parker and Houghton edition](https://epapers.bham.ac.uk/id/eprint/2167/)
+
+| Local workflow | Supplied-line strict CER | Full-page strict CER |
+| --- | ---: | ---: |
+| LeviathanText + stock NOMIKOS | 2,800 / 4,419 = 63.36% | 3,591 / 4,734 = 75.86% |
+| eScriptorium + pinned Kraken GreekHTR NFD | 2,727 / 4,419 = 61.71% | 2,481 / 4,734 = 52.41% |
+| eScriptorium + earlier Bezae-adapted Kraken | 465 / 4,419 = 10.52% | 1,220 / 4,734 = 25.77% |
+
+The adapted checkpoint had already been frozen on other Greek sides and ran in the same pinned eScriptorium container. These were local runs with no API fee. On the unmarked photographs, eScriptorium's BLLA recovered all 132 reviewed body lines and emitted 242 total rows. LeviathanText projection matched 120 body lines and emitted 127 rows, including eight likely merged crops. The fixed Bezae frame retained all 132 BLLA body matches while excluding 31 detections. The same rule excluded zero detections on the two last pages, despite visible facing Latin. Both layout observations use frozen geometric matching and actual application order.
+
+[Independent counts, exact model hashes and geometry evidence](Fresh-holdout-evidence.zip)
+
+## Local recognition on the same Kraken layout
+
+The installed LeviathanText CLI imported the actual eScriptorium BLLA polygons for both fresh cohorts. The matched-layout arms used exactly the same polygons and emitted order, with each application handling crop preprocessing. The adapted checkpoints were frozen on earlier pages. The test used four Bezae pages and four Basel pages with 4,734 and 6,027 reference scalars, respectively. These runs incurred no API fees. [CLI provenance and matched-geometry verification](Fresh-holdout-evidence.zip)
+
+| Workflow | Bezae full-page strict CER | Basel full-page strict CER |
+| --- | ---: | ---: |
+| LeviathanText projection + stock NOMIKOS | 75.86% | 66.85% |
+| Shared BLLA + stock NOMIKOS in LeviathanText | 72.33% | 43.87% |
+| Shared BLLA + manuscript-adapted NOMIKOS in LeviathanText | 30.74% | 16.23% |
+| Shared BLLA + pinned Kraken in eScriptorium | 52.41% | 41.16% |
+| Shared BLLA + manuscript-adapted Kraken in eScriptorium | **25.77%** | **12.46%** |
+
+On Bezae 81v–84v, the separate 90% right-edge replay retained 145 of 242 detections. Adapted NOMIKOS scored 24.29% and adapted Kraken scored 17.70% against the complete Greek reference. [Per-folio paired counts](Fresh-holdout-evidence.zip)
+
+## Bezae target-leaf replay
+
+The two Greek sides 85v–86v were sealed separately from the 81v–84v recognition trial. The 90% right-edge rule and a grayscale gutter detector were developed on older scans and frozen before release. The 90% rule removed 65 of 138 BLLA rows, including all 63 aligned to independently marked facing-side Latin ink. The old 95% rule removed zero rows. The grayscale gutter removed three rows, two aligned to facing ink. All three rules retained all 66 matched Greek body lines. [Geometry selection, holdout and image-role audit](Fresh-holdout-evidence.zip)
+
+In a separate local CER replay, both eScriptorium recognizers used the same BLLA rows. Removing rows preserved the emitted order, recognition text, and the Greek edition's 2,068-character full-page reference. The installed LeviathanText CLI retained the same 37 and 36 rows when supplied those BLLA polygons and a right-edge fraction of 0.90. These trials incurred no API charges. [Local score receipt](Fresh-holdout-evidence.zip) · [Parker and Houghton edition](https://epapers.bham.ac.uk/id/eprint/2167/)
+
+| eScriptorium workflow | Unfiltered | 95% right edge | 90% right edge |
+| --- | ---: | ---: | ---: |
+| Pinned Kraken GreekHTR NFD | 1,300 / 2,068 = 62.86% | 62.86% | **895 / 2,068 = 43.28%** |
+| Previously Bezae-adapted Kraken | 642 / 2,068 = 31.04% | 31.04% | **325 / 2,068 = 15.72%** |
+
+For the two evaluated scans, the 90% rule saved 405 pinned-recognizer edits and 317 adapted-recognizer edits. The right-edge parameter is opt-in. The measured cutoff applies to these scans. [Per-page counts and exact replay](Fresh-holdout-evidence.zip)
+
+The projection detector already uses an adaptive ink-valley rule to split bands. On older Bezae pages, increasing the valley fraction from 0.15 to 0.20 recovered nine body assignments and reduced likely merges from 18 to 11. It added six unmatched bands and caused regressions on two pages. The archived gate stopped that candidate before any fresh trial. [Archived projection calibration](Fresh-holdout-evidence.zip)
 
 ## Sensitivity to individual folios
 
@@ -473,6 +570,15 @@ The evidence archive includes two masked review packets. Each reader gets all te
 
 ### Disagreement-based review queue
 
+A separate queue ranked supplied lines using disagreement between the two manuscript-adapted local recognizers. It was frozen on the original pages and applied before opening the fresh scoring references. A high-error line has at least 20% strict CER in the adapted Kraken reading. The random expectation uses the same number of selected lines on each folio.
+
+| Fresh cohort | Supplied lines queued | High-error lines caught by disagreement | Caught by Kraken confidence | Expected at random |
+| --- | ---: | ---: | ---: | ---: |
+| Bezae 81v–84v | 28 / 132 | 6 / 12 | 4 / 12 | 2.55 |
+| Basel 279r–280v | 32 / 152 | 16 / 18 | 15 / 18 | 3.79 |
+
+The confidence queue put blank readings first and then ranked by eScriptorium's stored mean character confidence. The replay reproduced the saved text, geometry, and order for all 284 supplied lines. Disagreement captured 412 of 972 edits, confidence captured 387, and the random expectation was 205.37. Disagreement left eight high-error lines and 560 edits outside its queue. The evidence measures review coverage. Editor time and corrected-page quality depend on the masked trial. [Frozen rankings and independent scores](Fresh-holdout-evidence.zip)
+
 An offline check ranked the original supplied lines by disagreement between the saved Neon edition draft and the adapted eScriptorium reading. The ranking used only OCR outputs. It selected the most discrepant fifth of each folio, rounded up to 74 of 350 lines, then evaluated the queue against the scholarly references.
 
 | Scoring policy | Neon edits in selected lines | Share of edits captured | Same-size random expectation |
@@ -504,6 +610,8 @@ Gemma 4 12B IT and Qwen2.5 14B Instruct each received the saved Neon image OCR a
 | Archived Neon proposal from the crop sheets | **14.12%** | **36.03%** | **9.47%** |
 
 Qwen saved 369 edits on Bezae and 310 on Basel relative to lowercasing. The CLI used the lowercase reading for 61 invalid line proposals and three batches that returned unparseable responses. The 521 rows took 396 summed seconds of local requests. The hosted proposals were saved from the original image-sheet requests, which had access to the crops. The local requests saw only OCR text. [LM Studio native chat interface](https://lmstudio.ai/docs/developer/rest/chat) · [Frozen development selection, paired scores and replay](Kraken-Neon-hybrid-evidence.zip)
+
+On fresh Basel 279r–280v, the frozen Qwen route and Google spacing both received the same saved Neon OCR text. Qwen scored 34.21% strict CER on supplied lines and 39.11% on full pages, compared with 33.39% and 38.38% for both the lowercase-only and Google spacing drafts. Qwen inserted 95 accepted spaces, with five batch fallbacks and twenty rejected row proposals. Its 34 local requests took 343 summed seconds and incurred no API fees. [Same-source comparisons and local runtime checks](Fresh-holdout-evidence.zip)
 
 ## Local image OCR development check
 
@@ -563,6 +671,19 @@ A separate offline experiment replayed saved Neon readings only where two local 
 
 The disagreement rule saved 82 Welsby-style edits out of the 221 saved by all-Neon. It added 214 strict edits relative to all-local. Calling Neon on only those 48 rows would require a separate measurement of accuracy, spend and latency. This replay used readings from the original complete-page requests. [Frozen selection, matched-count random control and independent edit checks](Kraken-Neon-hybrid-evidence.zip)
 
+### Fresh Basel supplied-line replay
+
+On fresh Basel 279r–280v, the prior frozen disagreement queue selected 32 of 152 supplied lines from the two adapted local recognizers. The replay used saved Neon readings only for those source IDs. All arms used the same 5,879-character reference. The two applications used their own crop preprocessing on the reviewed geometry. [Frozen queue, input receipts and exact expectation](Fresh-holdout-evidence.zip)
+
+| Replacement rule | Strict CER | Welsby style CER |
+| --- | ---: | ---: |
+| All adapted Kraken | **8.62%** | 8.62% |
+| Saved Neon on 32 lines selected by disagreement | 12.25% | 7.06% |
+| Exact random expectation at the same per-folio sizes | 13.84% | 8.02% |
+| All saved Neon | 33.39% | **5.75%** |
+
+The selected rows captured 92 of the 169 edits saved by all-Neon after Welsby formatting. The strict replay added 213 edits relative to all Kraken. This offline replay used previously metered OCR from complete crop groups. [Per-line tests and model comparison](Fresh-holdout-evidence.zip)
+
 
 ## Direct Google usage for the follow-up experiments
 
@@ -578,3 +699,14 @@ The estimates below use provider-reported input, output and thinking tokens and 
 | **Total** | **135** | **$5.22** |
 
 [Google Gemini 4 Neon rates](https://aistudio.google.com/docs/pricing#gemini-4-neon) · [Usage reconciliation](Kraken-Neon-hybrid-evidence.zip)
+
+### December 2 confirmation usage
+
+| Direct Google phase | Metered calls | Estimated usage |
+| --- | ---: | ---: |
+| Paired Basel development | 65 | $2.257 |
+| Fresh Basel supplied lines and full pages | 69 | $2.385 |
+| Fixed local-reader text controls | 41 | $1.110 |
+| **Total** | **175** | **$5.753** |
+
+The metered totals sum input, output, and thinking tokens at the posted Standard rates. One development spacing attempt returned without usable usage information. [Confirmation usage reconciliation](Fresh-holdout-evidence.zip) · [Google Gemini 4 Neon rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
