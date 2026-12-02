@@ -170,7 +170,7 @@ The lower strict CER reflects a better match to the Welsby reference convention.
 | Frozen adapted-Kraken mark transfer | 31.40% | 15.57% |
 | Remove five Greek pitch and breathing marks | 15.29% | 13.95% |
 
-The matched layout comparison keeps both original automatic reading orders. The adapted Kraken donor and direct BLLA output share identical ordered geometry. With the same pitch-only removal, **Kraken layout + Neon scored 13.95%**, compared with **15.29%** for projection + Neon, **38.34%** for pinned Kraken, and **10.47%** for Basel-adapted Kraken. Both offline variants made zero hosted requests. [Two-side receipt and exact pairing](Fresh-holdout-evidence.zip)
+The matched layout comparison keeps both original automatic reading orders. The adapted Kraken donor and direct BLLA output share identical ordered geometry. With the same pitch-only removal, **Kraken layout + Neon scored 13.95%**, compared with **15.29%** for projection + Neon, **38.34%** for pinned Kraken, and **10.47%** for Basel-adapted Kraken. Both offline variants made zero hosted requests. The sealed Apple Silicon CLI also reproduced the separate full Welsby result on all 99 rows, with 239 edits over 3,153 reference characters (**7.58%**). [Two-side receipt and exact pairing](Fresh-holdout-evidence.zip)
 
 ### Independent strict scoring and convention checks
 
