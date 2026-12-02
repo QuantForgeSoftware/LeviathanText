@@ -151,6 +151,27 @@ A later verified Google balance admitted the two remaining sides of the original
 
 The Neon edition draft made 732 fewer full-page edits than the lowercase-only control and 962 fewer than adapted Kraken. It led both Kraken runs on all four sides in both conditions. The eight combined image-and-division requests cost an estimated $0.66. The exact score is tied to the Parker and Houghton reference policy for Greek case and word boundaries. [Scoring and direct Google usage](Fresh-holdout-evidence.zip)
 
+### Basel pitch and breathing on the saved Neon drafts
+
+On Basel 267r–268v, copying or clearing the selected combining marks from the adapted Kraken reading saved **1,217** strict edits across the earlier supplied and automatic conditions. Adding marks only where the recipient had none made no change. The transfer rule was frozen on those earlier sides and applied to Basel 279r–280v. It requires unambiguous adjacent equal Greek bases and changes only grave, acute, circumflex, smooth breathing, and rough breathing. The separate pitch-removal control omits those five marks from the Neon hypothesis. The fixed reference, strict scorer, base letters, punctuation, case, spaces, line breaks, and other marks are retained. [Frozen selection, transfer code and counts](Fresh-holdout-evidence.zip)
+
+| Workflow on all four Basel sides | Supplied-line strict CER | Full-page strict CER |
+| --- | ---: | ---: |
+| Saved direct Neon draft | 33.39% | 38.38% |
+| Frozen adapted-Kraken mark transfer | 12.86% | 33.48% |
+| Remove five Greek pitch and breathing marks | 11.79% | 20.86% |
+| eScriptorium + Basel-adapted Kraken | 8.62% | 12.46% |
+
+The lower strict CER reflects a better match to the Welsby reference convention. This replay edits existing output to match that convention and leaves recognition of visible accents unmeasured. The full Welsby profile additionally changes punctuation and final sigma and is scored separately above. [Exact per-folio counts](Fresh-holdout-evidence.zip)
+
+| Same two sides, 279r and 279v | Projection + Neon | Kraken BLLA + Neon |
+| --- | ---: | ---: |
+| Saved direct Neon draft | 34.51% | 35.65% |
+| Frozen adapted-Kraken mark transfer | 31.40% | 15.57% |
+| Remove five Greek pitch and breathing marks | 15.29% | 13.95% |
+
+The matched layout comparison keeps both original automatic reading orders. The adapted Kraken donor and direct BLLA output share identical ordered geometry. With the same pitch-only removal, **Kraken layout + Neon scored 13.95%**, compared with **15.29%** for projection + Neon, **38.34%** for pinned Kraken, and **10.47%** for Basel-adapted Kraken. Both offline variants made zero hosted requests. [Two-side receipt and exact pairing](Fresh-holdout-evidence.zip)
+
 ### Independent strict scoring and convention checks
 
 The Apple Silicon release's scoring assembly recomputed the strict edit counts on 1,752 reference and prediction pairs. All 96 workflow, folio and input-scope groups agreed with the independent replay. A separate sensitivity check on the same pairs removes one category at a time from both strings. It tests Unicode case and sigma folding, decomposed combining marks, punctuation, and horizontal spaces. A fifth variant applies all four. All full-page variants retain line breaks. [Release scorer counts and convention protocol](Fresh-holdout-evidence.zip)
@@ -755,6 +776,9 @@ The frozen character-context classifier trained on 198 earlier lines. A separate
 The original local classifier accepted 466 inserted spaces on the supplied lines and 477 on the automatically detected rows. Adding 198 older training lines saved a further 39 supplied-line edits and 40 full-page edits overall. The expanded classifier improved three of four sides and made more edits on 82v in both conditions. A separate clean-text calibration fixed the expanded model before it produced draft proposals. Qwen recorded one batch fallback among 37 local batches. All local methods read the saved optical text and made no hosted requests. Neon’s archived division came from the combined image-and-division call. [Training splits, per-folio counts and local runtime](Fresh-holdout-evidence.zip)
 
 On the supplied lines, 556 missing reference boundaries could be aligned unambiguously between identical neighboring base letters. Direct Neon recovered all 556 and made another 85 insertions that the alignment could not classify. The original local classifier recovered 395 eligible boundaries, inserted 68 classified false breaks, and made three unclassifiable proposals. The diagnostic folds Greek sigma forms only for the boundary alignment. Strict CER retains the published policy. [Proposed-boundary checks](Fresh-holdout-evidence.zip)
+
+
+A separate local sequence decoder tried rewarding complete words found in the frozen classifier's training vocabulary. On 66 older calibration lines, the independent classifier made 71 edits, compared with 72 for the best nonzero bonus. Calibration selected zero bonus, and the sealed replay retained the exact strict edit totals on all eight fresh folio and scope groups. [Sequence calibration and counts](Fresh-holdout-evidence.zip)
 
 ### Choosing when to request word division
 
