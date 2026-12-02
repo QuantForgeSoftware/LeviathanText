@@ -373,6 +373,8 @@ The independent witness is Sinai Greek 173, GA 1210, folios 231r–232v, coverin
 
 Basel-only NOMIKOS saved three supplied-line edits and seventeen full-page edits over the mixed checkpoint. Adapted Kraken saved another 35 edits over Basel-only NOMIKOS on full pages. The same rankings held when the Welsby rules were applied to both predictions and references. These results cover one previously unopened witness and the recorded recognition settings. [Preselection seal, exact geometry audit and per-folio counts](Kraken-Neon-hybrid-evidence.zip)
 
+A local reranking pilot compared the three adapted NOMIKOS hypotheses using each model’s CTC forward likelihood for strings supported by all three codecs. The mixed model had 14.8671% macro strict CER on the 218 source validation lines. The best of twelve predeclared weight-and-margin settings tied it by retaining every line. The best setting that changed a line reached 14.8757%. The experiment stopped at its validation gate. [Grid, selection and replay code](Kraken-Neon-hybrid-evidence.zip)
+
 ## Paired readings
 
 These examples use the original supplied-line trial, in which each system had the reviewed line location. The Bezae example is the first line fixed for inspection. The Basel example has the largest remaining strict edit count after Neon word division. Text is quoted exactly from the benchmark archive.
@@ -422,6 +424,42 @@ A retrospective check proposed a single base-letter substitution only where adap
 | Basel | 30.61% → 30.34% | 36.03% → 35.75% | 4 improved |
 
 The Basel Welsby-style score stayed at 3.90% on supplied lines and 9.47% on full pages. Bezae’s supplied-line sigma-style score moved from 2.89% to 2.92%. These are small aggregate changes, with introduced errors on Bezae. The alternate letters are suitable for review alongside the original reading. [Fixed rule and per-folio counts](Kraken-Neon-hybrid-evidence.zip)
+
+## On-device word division for saved Neon text
+
+Gemma 4 12B IT and Qwen2.5 14B Instruct each received the saved Neon image OCR as text on eight separate development pages. The source was identical for both local arms. The validator accepted a proposal only when removing the proposed spaces recovered every original character. Qwen had the lowest average strict CER across the two witnesses on development and was frozen before scoring the original ten pages.
+
+| Full-page output on the original BLLA rows | Bezae strict CER | Basel strict CER | Basel Welsby style CER |
+| --- | ---: | ---: | ---: |
+| Saved Neon OCR lowercased | 28.46% | 44.94% | 19.79% |
+| Same OCR with local Qwen word division | 22.92% | 39.85% | 13.61% |
+| Archived Neon proposal from the crop sheets | **14.12%** | **36.03%** | **9.47%** |
+
+Qwen saved 369 edits on Bezae and 310 on Basel relative to lowercasing. The CLI used the lowercase reading for 61 invalid line proposals and three batches that returned unparseable responses. The 521 rows took 396 summed seconds of local requests. The hosted proposals were saved from the original image-sheet requests, which had access to the crops. The local requests saw only OCR text. [LM Studio native chat interface](https://lmstudio.ai/docs/developer/rest/chat) · [Frozen development selection, paired scores and replay](Kraken-Neon-hybrid-evidence.zip)
+
+## Nemotron on the original Bezae and Basel scans
+
+Pinned mlx-vlm 0.8.0 ran Nemotron 3.5 Parse locally on the original 350 supplied crops and 521 unfiltered BLLA crops. A second pass applied the Greek decoder LoRA selected in the earlier cross-manuscript pilot. That checkpoint used only its original training manuscripts. Both passes used identical PNGs and the six-token Parse prompt. [Earlier Nemotron fine-tuning pilot](../nemotron-greek-lora-pilot-2026-11-30.md)
+
+| Nemotron configuration | Bezae supplied strict CER | Bezae full-page strict CER | Basel supplied strict CER | Basel full-page strict CER |
+| --- | ---: | ---: | ---: | ---: |
+| Pinned base | 97.65% | 94.27% | 65.47% | 68.65% |
+| Frozen Greek LoRA | **68.63%** | **72.86%** | **63.99%** | **68.39%** |
+
+The adapter saved 1,426 Bezae full-page edits and 16 Basel full-page edits. Both versions had higher full-page CER than the pinned eScriptorium and Neon workflows. Base produced valid output on all 871 manuscript rows. The adapter completed all 350 supplied lines and 516 of 521 automatic rows. Its five truncated automatic lines count as empty readings. It also reached the 512-token cap on the two blank controls. The base blank readings were empty on white and ten characters on gray. Blank controls are outside the manuscript CER. Summed model-pass times were 50 and 71 seconds, including controls. [Paired counts, blanks and independent verifier](Kraken-Neon-hybrid-evidence.zip)
+
+## Selective Neon for a Basel edition draft
+
+A separate offline experiment replayed saved Neon readings only where two local NOMIKOS models disagreed most. Calibration on Basel 269r–270v selected 25% of rows for the Welsby edition profile. No selection rule met the strict CER gate. The selected rule was frozen before examining its results on 267r–268v.
+
+| Full-page workflow on 192 identical BLLA rows | Strict CER | Welsby style CER |
+| --- | ---: | ---: |
+| All Basel-adapted NOMIKOS | **13.37%** | 13.10% |
+| Saved Neon on 48 rows picked by local disagreement | 16.88% | 11.76% |
+| Saved Neon on 48 random rows, mean of 256 paired replays | 18.98% | 12.18% |
+| All archived Neon | 36.03% | **9.47%** |
+
+The disagreement rule saved 82 Welsby-style edits out of the 221 saved by all-Neon. It added 214 strict edits relative to all-local. Calling Neon on only those 48 rows would require a separate measurement of accuracy, spend and latency. This replay used readings from the original complete-page requests. [Frozen selection, matched-count random control and independent edit checks](Kraken-Neon-hybrid-evidence.zip)
 
 
 ## Direct Google usage for the follow-up experiments
