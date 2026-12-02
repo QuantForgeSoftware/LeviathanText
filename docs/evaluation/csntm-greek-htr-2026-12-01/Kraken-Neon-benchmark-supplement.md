@@ -47,6 +47,19 @@ On the 152 supplied Basel lines, removing only Greek accents and breathings from
 
 Fresh optical recognition and word division used 69 metered direct Google requests. The four supplied-line runs cost an estimated $1.34 and the four full-page runs cost $1.04, or approximately $0.26 per automatic page. The text-only pass accounted for $0.56 of that combined estimate and delivered the same text as lowercasing alone. The local OCR runs incurred zero API fees. [Token receipts and prices](Fresh-holdout-evidence.zip) · [Google model rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
 
+### Additional direct Neon test on Kraken layout
+
+The follow-up ran on the first two preselected sides, 279r and 279v, before the reserve stopped further paid phases. Both workflows used the same installed direct Google reader and validator. The BLLA arm retained all 99 detected rows in eScriptorium order. Full-page scoring uses the same 3,153 NFC reference characters for each workflow. The previous four-side strict layout selection remains fixed. [Same-page counts, input pins and usage](Fresh-holdout-evidence.zip)
+
+| Automatic workflow on 279r and 279v | Strict CER | Welsby-style CER |
+| --- | ---: | ---: |
+| LeviathanText projection + Neon edition draft | 34.51% | 8.75% |
+| Kraken BLLA + Neon edition draft | 35.65% | **7.58%** |
+| eScriptorium + pinned Kraken | 38.34% | 12.27% |
+| eScriptorium + earlier Basel-adapted Kraken | **10.47%** | 9.74% |
+
+The Kraken-layout Neon draft made 36 more strict edits than the projection draft and 85 fewer than the pinned eScriptorium workflow. It had 37 fewer Welsby-style edits than the projection draft. The validator accepted zero new spaces on these two sides. The 28 metered image and spacing requests cost an estimated $0.906. The corresponding fresh Bezae BLLA sheets were staged without a provider request. The older Bezae BLLA comparison remains in the main benchmark. [Requests, scores and staged-input counts](Fresh-holdout-evidence.zip)
+
 ### Two supplied-line examples
 
 | Basel line | Welsby reference | Raw Neon | Word-divided draft | Strict draft edits |
@@ -118,6 +131,25 @@ The preselected first two Greek sides used the historical four-column projection
 | eScriptorium + earlier Bezae-adapted Kraken | 228 / 2,119 = 10.76% | 451 / 2,291 = 19.69% |
 
 Word division saved 316 supplied-line edits and 320 full-page edits from the lowercase-only control. The edition draft made 275 fewer full-page edits than adapted Kraken on the same two sides. All four combined image and division requests returned valid line records and cost an estimated $0.324. [Exact paired counts and usage](Fresh-holdout-evidence.zip)
+
+### How consistent was the direct comparison across pages?
+
+On the initially released Bezae pair, the Neon edition draft had lower strict CER than either eScriptorium workflow on both pages and in both conditions. On Basel, Neon beat pinned Kraken on all four supplied-line sets and three of four automatic pages. Basel 280v was the exception, at 44.83% for Neon and 42.99% for pinned Kraken. The adapted Basel checkpoint had lower strict CER than Neon on every page in both conditions. Removing any one Basel page kept Neon’s aggregate full-page lead over pinned Kraken, with the margin ranging from 1.29 to 4.20 percentage points. [Per-folio counts and sensitivity](Fresh-holdout-evidence.zip)
+
+### Completed direct Google comparison on Bezae 81v–84v
+
+A later verified Google balance admitted the two remaining sides of the original four-side cohort. Both new sides used the frozen order, input sheets, model, and validator. The first pair’s results and receipts were retained. Supplied scoring counts 132 lines and 4,419 reference scalars. Full-page scoring counts 143 reference rows and 4,734 scalars. [Original cohort seal and exact counts](Fresh-holdout-evidence.zip)
+
+| Workflow across the four sides | Supplied-line strict CER | Full-page strict CER |
+| --- | ---: | ---: |
+| LeviathanText + Neon, raw | 98.89% | 95.42% |
+| LeviathanText + Neon, lowercase only | 19.10% | 20.91% |
+| LeviathanText + Neon, lowercase and validated word division | **2.76%** | **5.45%** |
+| LeviathanText + stock NOMIKOS | 63.36% | 75.86% |
+| eScriptorium + pinned Kraken | 61.71% | 52.41% |
+| eScriptorium + Bezae-adapted Kraken | 10.52% | 25.77% |
+
+The Neon edition draft made 732 fewer full-page edits than the lowercase-only control and 962 fewer than adapted Kraken. It led both Kraken runs on all four sides in both conditions. The eight combined image-and-division requests cost an estimated $0.66. The exact score is tied to the Parker and Houghton reference policy for Greek case and word boundaries. [Scoring and direct Google usage](Fresh-holdout-evidence.zip)
 
 ## Local recognition on the same Kraken layout
 
@@ -396,6 +428,30 @@ The same frozen models and gap rule were tested on four sides of GA 1582 (Vatope
 
 The larger row model matched five more body lines than projection with the same total detections. Kraken found all the body lines and returned seven additional regions compared with the larger model. The low-resolution model and the Basel-selected combination lost many body rows in this transfer. These counts concern geometry on a new witness and capture type. [Frozen protocol and geometry scores](Kraken-Neon-hybrid-evidence.zip)
 
+### The same recognizer on three fresh Basel layouts
+
+The frozen 384-pixel detector also ran at its earlier threshold of 0.85 on Basel 279r–280v. The pinned eScriptorium application used the same Basel-adapted Kraken checkpoint on these rectangles, on the saved LeviathanText projection rectangles, and on native BLLA geometry. The two rectangular layouts used a horizontal baseline at 75% of rectangle height. Each kept all emitted rows in the detector’s order. [Model pins, geometry and full-page edit counts](Fresh-holdout-evidence.zip)
+
+| Layout with the same adapted local recognizer | Reviewed body lines matched | Total detections | Full-page strict CER |
+| --- | ---: | ---: | ---: |
+| LeviathanText projection | 94/152 | 110 | 65.21% |
+| LeviathanText learned layout at 384 pixels | 127/152 | 130 | 24.76% |
+| Kraken BLLA | 152/152 | 208 | **12.46%** |
+
+The learned layout produced fewer errors than BLLA on 280r and 280v and more on 279r and 279v. It emitted 38 and 37 lines on the two wins and 27 and 28 on the other pages. This difference motivates a separate, fixed count gate on later pages. [Per-folio results](Fresh-holdout-evidence.zip)
+
+### Prospective check on Basel 281r–282v
+
+Before opening the four later sides, the count gate was fixed to select the learned layout when it returned 36 to 40 rows and BLLA otherwise. The official NTVMR photographs were aligned to the Welsby edition using the indexed passages and visible boundary lines. Two independent extractions from the edition agreed on all 152 body lines. Full-page scoring counts 5,891 NFC characters including line breaks. Both layouts were run with the same adapted Kraken checkpoint, with reference text kept out of the application runs. [Basel catalogue](https://www.e-codices.unifr.ch/en/searchresult/list/one/ubb/AN-IV-0002) · [Welsby edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/) · [Frozen gate, source pins and results](Fresh-holdout-evidence.zip)
+
+| Layout with adapted Kraken | Strict full-page edits | Strict CER |
+| --- | ---: | ---: |
+| Always learned | 1,393 / 5,891 | 23.65% |
+| Frozen count gate | 695 / 5,891 | 11.80% |
+| Always BLLA | **600 / 5,891** | **10.19%** |
+
+The gate selected the 36- and 38-row learned layouts on 281r and 281v. The learned layout made 73 and 22 more edits than BLLA on those two sides. BLLA led on all four prospective pages. The count gate therefore did not pass this test for the automatic workflow. [Exact per-folio counts and recognition receipts](Fresh-holdout-evidence.zip)
+
 ## Training Kraken on earlier Basel pages
 
 The direct Kraken 7.2 pilot fine-tuned the GreekHTR NFD recognizer for two CPU epochs on 304 Basel reference lines from folios 267r–270v. The validation split was folios 271r–272v. The checkpoint was frozen before recognition on four later folios, 275r–276v. Both direct recognizers used the same label-free line geometry. The automatic comparison used identical, unfiltered BLLA detections in the order returned by eScriptorium with Kraken 7.1.1. This comparison uses later folios from the same manuscript. The primary Neon trial used 267r–268v. [GreekHTR model and terms](https://zenodo.org/records/15837901) · [Welsby’s Family 1 edition](https://itseeweb.cal.bham.ac.uk/iohannes/family1/)
@@ -526,6 +582,21 @@ Plain CTC beam search increased calibration errors at widths 3, 8 and 16 on both
 | Bezae 60v–65v | 31.51% (2,099/6,662) | **28.38% (1,891/6,662)** | 208 |
 
 Strict CER improved on all ten folios. The prior still trails adapted Kraken on both manuscripts. The test used the default crop and did not combine the prior with Basel’s tighter crop. The alternate readings remain separate from the installed recognizer. [Training and calibration receipts, per-folio results and replay](Kraken-Neon-hybrid-evidence.zip)
+
+#### Combining the frozen crop and prior on Basel
+
+An offline factorial replay combined the already selected tight rectangle with the already selected CTC beam width of 3 and trigram prior weight of 0.30. The weights, line IDs, BLLA geometry and output order were identical across arms. The earlier 192 rows reproduced all three published controls. On the 208 fresh rows, default greedy reproduced the installed CLI line for line. [Pinned inputs, per-folio counts and replay](Fresh-holdout-evidence.zip)
+
+| Adapted NOMIKOS workflow | Basel 267r–268v full-page strict CER | Basel 279r–280v full-page strict CER |
+| --- | ---: | ---: |
+| Default crop and greedy decoding | 13.37% | 16.23% |
+| Default crop with trigram decoding | **12.35%** | 15.15% |
+| Tight crop and greedy decoding | 12.92% | 15.43% |
+| Tight crop with trigram decoding | 12.46% | **14.65%** |
+
+The combined arm saved 95 edits over default on the fresh cohort and improved on both individual changes on each of its four folios. The prior alone made seven fewer edits than the combined arm on the older cohort. Manuscript-adapted Kraken scored 12.46% on the fresh cohort’s same BLLA geometry. These local results incurred no inference fees. [Counts and verification](Fresh-holdout-evidence.zip)
+
+On fresh Bezae 81v–84v, the earlier calibration retained the default crop. The frozen trigram prior reduced strict full-page CER from **30.74% to 27.55%**, saving 151 edits across the same 242 BLLA rows. Every folio improved over the installed greedy reading. Adapted Kraken scored 25.77% on the same rows. The prior left 30 blank readings, compared with 23 for greedy NOMIKOS and 13 for adapted Kraken. [Fresh Bezae replay](Fresh-holdout-evidence.zip)
 
 ## Local model transfer to GA 2372
 
@@ -658,6 +729,18 @@ Qwen saved 369 edits on Bezae and 310 on Basel relative to lowercasing. The CLI 
 
 On fresh Basel 279r–280v, the frozen Qwen route and Google spacing both received the same saved Neon OCR text. Qwen scored 34.21% strict CER on supplied lines and 39.11% on full pages, compared with 33.39% and 38.38% for both the lowercase-only and Google spacing drafts. Qwen inserted 95 accepted spaces, with five batch fallbacks and twenty rejected row proposals. Its 34 local requests took 343 summed seconds and incurred no API fees. [Same-source comparisons and local runtime checks](Fresh-holdout-evidence.zip)
 
+### Local supervised word division on fresh Bezae
+
+The frozen character-context classifier trained on 198 earlier lines. A separate calibration grid on archived optical readings from 60v–65v chose the same 0.34 threshold as clean-text calibration. The fresh validation then used the same raw Neon optical readings on 81v–84v and the installed insertion-only validator. No fitted weights or features changed. [Fixed splits, recalibration and scoring](Fresh-holdout-evidence.zip)
+
+| Word-division route on the same fresh optical reading | Strict supplied lines | Strict full pages |
+| --- | ---: | ---: |
+| Lowercase only | 19.10% | 20.91% |
+| Frozen local classifier | 10.68% | 12.67% |
+| Direct Neon word division | **2.76%** | **5.45%** |
+
+The local classifier accepted 466 inserted spaces on the supplied lines and 477 on the automatically detected rows. It saved 372 supplied-line edits and 390 full-page edits over lowercasing alone. Its source images and optical OCR were already available. The local spacing pass made no API requests. [Per-folio counts and source-preservation audit](Fresh-holdout-evidence.zip)
+
 ### Choosing when to request word division
 
 A retrospective replay selected a 75% threshold on archived development pages. It uses lowercase-only on pages where at least 75% of nonblank source rows already contain an ordinary space between Greek letters. Otherwise it retains the word-divided draft. The archived development comparison applied a strict CER guard to each page. [Threshold selection and exact edit checks](Fresh-holdout-evidence.zip)
@@ -722,6 +805,12 @@ The same frozen blank-aware Nemotron checkpoint and pinned base model processed 
 
 The two truncated automatic LoRA readings counted as empty in strict CER. On the historical gray blank control the base emitted text and the LoRA returned an empty reading. Model-pass wall times were 46 seconds for the base and 62 seconds for the LoRA. [Crop parity, controls and runtime receipts](Fresh-holdout-evidence.zip)
 
+### PaddleOCR-VL-1.6 on the same crops
+
+The unquantized publisher checkpoint ran offline using the native model implementation in pinned `mlx-vlm` 0.8.0 and the publisher’s `OCR:` prompt. It used the same 734 lossless crops and two blank controls as the Nemotron replay. Strict CER was **91.47% supplied and 100.17% full-page** on Bezae and **97.84% supplied and 89.61% full-page** on Basel. The published model supports Greek in its general OCR language list. On these manuscripts the adapted local models achieved much lower CER. [PaddleOCR-VL-1.6 model card](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6) · [Publisher language list](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/algorithm/PaddleOCR-VL/PaddleOCR-VL.en.md) · [Paired crop and score receipts](Fresh-holdout-evidence.zip)
+
+The pass took 157 seconds. Both blank controls returned empty. Thirty-eight manuscript outputs reached the 512-token ceiling and counted as empty. The same scoring policy counts a truncated line in the denominator. These tests made no hosted requests. [Run and scoring receipts](Fresh-holdout-evidence.zip)
+
 ## Selective Neon for a Basel edition draft
 
 A separate offline experiment replayed saved Neon readings only where two local NOMIKOS models disagreed most. Calibration on Basel 269r–270v selected 25% of rows for the Welsby edition profile. No selection rule met the strict CER gate. The selected rule was frozen before examining its results on 267r–268v.
@@ -771,8 +860,9 @@ The estimates below use provider-reported input, output and thinking tokens and 
 | Paired Basel development | 65 | $2.257 |
 | Fresh Basel supplied lines and full pages | 69 | $2.385 |
 | Fixed local-reader text controls | 41 | $1.110 |
-| Fresh Bezae supplied lines and full pages | 4 | $0.324 |
-| **Total** | **179** | **$6.076** |
+| Fresh Bezae supplied lines and full pages | 8 | $0.664 |
+| Additional fresh Basel BLLA optical and spacing, 279r and 279v | 28 | $0.906 |
+| **Total** | **211** | **$7.322** |
 
 The metered totals sum input, output, and thinking tokens at the posted Standard rates. One development spacing attempt returned without usable usage information. [Confirmation usage reconciliation](Fresh-holdout-evidence.zip) · [Google Gemini 4 Neon rates](https://aistudio.google.com/docs/pricing#gemini-4-neon)
 
@@ -791,3 +881,15 @@ The generic LeviathanText PAGE export emitted geometry and the current diplomati
 | Nonempty machine transcription records imported | 140/140 |
 
 Each explicitly blank Basel row remained present in PAGE and had no machine transcription record in eScriptorium. The destination tests used override disabled and distinct new transcription names, with synthetic sentinel text in the original layer. In a second four-case trial with conflicting source types, the handoff also retained all 142 existing line types and all four region types. Directly transferring those conflicting types changed every destination type. The source PAGE 2019 XML was checked against the official schema and through the pinned upload form before import. Match a uniquely named destination photograph with the original layout or export its current PAGE again if the layout has changed. The tests measure file and record preservation. Human review timing remains open. [Counts and verification receipts](Fresh-holdout-evidence.zip) · [Official PAGE 2019 schema](https://www.primaresearch.org/schema/PAGE/gts/pagecontent/2019-07-15/pagecontent.xsd)
+
+## Overline-only transfer from a local Kraken reader
+
+A fixed offline replay inserted a Kraken combining overline only when both recognizers shared the same Greek base and an adjacent matching Greek letter on every minimum-edit base alignment. It kept all other scalars, the Neon row count and row order. The model was adapted using Basel 273r–276v, with validation on 269r–270v. The table shows secondary results on three previously scored four-page cohorts. The rule saw no reference text when proposing a mark. [Fixed rule, exact counts and replay](Fresh-holdout-evidence.zip)
+
+| Supplied lines | Correct overlines, Neon → transfer | Strict CER, Neon → transfer | Welsby style, Neon → transfer |
+| --- | ---: | ---: | ---: |
+| Basel 267r–268v, 152 lines | 0 → 23 of 68 | 30.61% → 30.44% | 3.90% → 3.58% |
+| Basel 279r–280v, 152 lines | 4 → 18 of 42 | 33.39% → 33.36% | 5.75% → 5.56% |
+| GA 1582 226r–227v, 80 lines | 2 → 9 of 26 | 31.12% → 31.01% | 3.34% → 3.15% |
+
+Using the separately generated Basel page layouts, the rule added no marks in either cohort. Running the same adapted Kraken in the pinned application on the exact 110 frozen fresh Neon projection rectangles added three marks. Strict full-page CER stayed at 38.38% and Welsby-style CER moved from 14.98% to 14.95%. The donor needed a synthetic baseline within each rectangle and used Kraken’s crop rendering. On the single shared BLLA layout for GA 1582, strict full-page CER stayed at 31.35% and Welsby-style CER moved from 4.71% to 4.67%. These replays incurred no Google charges. [Full-page counts and local replay receipts](Fresh-holdout-evidence.zip)
