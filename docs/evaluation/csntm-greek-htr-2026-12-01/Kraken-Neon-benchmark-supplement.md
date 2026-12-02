@@ -509,6 +509,17 @@ Qwen saved 369 edits on Bezae and 310 on Basel relative to lowercasing. The CLI 
 
 Gemma 4 12B IT ran locally on eight Bezae and Basel development pages. It received the existing BLLA crops in single-column groups of eight and returned raw and word-divided readings. The synthetic control had two edits in 31 typeset Greek characters, and both blank rows returned empty. On manuscript images, 287 of 367 row assignments passed validation, or **78.20%**, and the strict full-page CER was **58.59%** on Bezae and **71.73%** on Basel. Unparseable groups counted as empty readings. The trial stopped at the frozen development gate, which required at least 95% valid assignments and at most 55% mean strict CER across witnesses. [Exact crops manifest, model pins and application receipts](Kraken-Neon-hybrid-evidence.zip)
 
+Qwen3-VL-8B Instruct passed the same development gate with 96.73% valid assignments and 54.03% mean strict CER. It then read all 350 supplied and 521 unfiltered BLLA crops from the original evaluation. The printed control had six edits over 31 characters and both blank readings were empty. On manuscript input, 842 of 871 row assignments passed structural validation.
+
+| Original test input | Raw strict CER | Lowercase strict CER | Lowercase plus Qwen word division |
+| --- | ---: | ---: | ---: |
+| Bezae supplied lines | 97.55% | **32.88%** | 40.08% |
+| Bezae full pages | 83.92% | **39.33%** | 42.89% |
+| Basel supplied lines | 64.24% | **62.22%** | 63.90% |
+| Basel full pages | 68.51% | **66.77%** | 67.19% |
+
+Lowercasing gave the lowest Qwen CER in each condition. Its proposed spaces raised CER even when the validator could reconstruct the original characters exactly. The separate text-only Qwen2.5 word-division trial started from Neon’s OCR and had different results. This image trial took 1,307 summed seconds in local LM Studio requests. [Frozen controls, paired scores and replay](Kraken-Neon-hybrid-evidence.zip)
+
 ## Nemotron on the original Bezae and Basel scans
 
 Pinned mlx-vlm 0.8.0 ran Nemotron 3.5 Parse locally on the original 350 supplied crops and 521 unfiltered BLLA crops. A second pass applied the Greek decoder LoRA selected in the earlier cross-manuscript pilot. That checkpoint used only its original training manuscripts. Both passes used identical PNGs and the six-token Parse prompt. [Earlier Nemotron fine-tuning pilot](../nemotron-greek-lora-pilot-2026-11-30.md)
