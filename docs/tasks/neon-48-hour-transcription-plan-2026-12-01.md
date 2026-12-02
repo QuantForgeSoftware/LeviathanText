@@ -23,14 +23,17 @@ The Bezae engineering target was met. On the same six test folios, the edition d
 - [x] Compare both Basel development layouts with the same direct Google workflow and freeze the winner. Projection led with 34.93% strict full-page CER, compared with 35.98% for BLLA.
 - [x] Score strict supplied-line and full-page CER on the fresh Basel pages against the pinned local workflows. [Held-out results](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-held-out-scores)
 - [x] Run the same direct text-only word-division control on the predefined local-reader subset. All eight reader and input conditions on the first two Basel sides completed. [Local-reader controls](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#one-fixed-text-only-control-on-local-ocr)
-- [ ] Repeat the independently selected Bezae projection workflow on the fresh Bezae pages. The contact sheets are frozen and await a fresh Google balance check.
+- [x] Repeat the independently selected Bezae projection workflow on the preselected two-page cohort admitted by the Google reserve. [Bezae 81v–82v results](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#direct-google-on-fresh-bezae-81v82v)
 - [x] Compare local recognizers on the fresh Bezae sides and audit the two layouts. [Bezae baseline and layout audit](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-codex-bezae-baseline-and-layout-audit)
+- [x] Score automatic output on frozen body-line matches and the lines recovered by both layouts. [Fresh body-line diagnosis](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-automatic-readings-matched-to-reviewed-body-lines)
 - [x] Test right-edge clipping on two separate Bezae sides and verify the installed CLI selects the same rows. [Target-leaf replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#bezae-target-leaf-replay)
 - [x] Verify whether a frozen disagreement queue finds more high-error lines than a same-size random sample on fresh Bezae and Basel pages. [Review coverage](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#disagreement-based-review-queue)
 - [x] Replay the frozen local Qwen word-division route on the fresh Basel OCR. [On-device word division](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#on-device-word-division-for-saved-neon-text)
+- [x] Estimate how many hosted text requests an existing-spacing threshold could avoid. [Retrospective cost replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#choosing-when-to-request-word-division)
 - [x] Test selective Neon replacement on the frozen fresh Basel review queue. [Selective replay](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-basel-supplied-line-replay)
+- [x] Replay the frozen local Nemotron base and blank-aware LoRA on the fresh Bezae and Basel crops. [Fresh MLX transfer](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#fresh-direct-mlx-transfer)
 - [x] Verify the separate, counterbalanced review packets and the offline timing scorer.
-- [ ] Collect two independent masked reviews and report accepted-page time and critical errors. This checkpoint awaits two qualified readers.
+- [ ] Collect two independent masked reviews and report accepted-page time and critical errors. The two-reader trial awaits a future window with qualified readers.
 
 ## What the saved readings establish
 
