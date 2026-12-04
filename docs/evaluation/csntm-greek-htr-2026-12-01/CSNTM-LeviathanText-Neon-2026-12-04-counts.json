@@ -1,0 +1,3140 @@
+{
+  "reportDate": "2026-12-04",
+  "recognizer": "gemini-4-neon",
+  "stockRuntime": {
+    "bundledModels": {
+      "blla.mlmodel": "77a638a83c9e535620827a09e410ed36391e9e8e8126d5796a0f15b978186056"
+    },
+    "device": "cpu",
+    "dockerManifest": "sha256:dfb46f560207e2d54e483d2aba928164ae543ec019b669f27631e55167b3825e",
+    "eScriptoriumTag": "v26.10",
+    "entryPoints": [
+      "imports.parsers.make_parser/parse",
+      "core.models.DocumentPart.segment",
+      "core.models.DocumentPart.transcribe"
+    ],
+    "libraries": {
+      "django": "4.2.30",
+      "kraken": "7.1.1",
+      "pillow": "13.0.0",
+      "torch": "2.14.0"
+    },
+    "modelSha256": "d6534abdd09e0570644804f8afe94e39732a7ee219a5165229d5609b39e213bf",
+    "platform": "x86_64",
+    "readDirection": "ltr",
+    "releaseSourceCommit": "51b2ee62c307bd13eb0f6bad894f124eee7265cc",
+    "textDirection": "horizontal-lr"
+  },
+  "archivedTotals": [
+    {
+      "cohort": "basel-earlier",
+      "condition": "full-page",
+      "edits": 2418,
+      "reference_scalars": 6090,
+      "scoring_pairs": 4,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "full-page",
+      "edits": 2428,
+      "reference_scalars": 6090,
+      "scoring_pairs": 4,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "full-page",
+      "edits": 2934,
+      "reference_scalars": 6090,
+      "scoring_pairs": 4,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "full-page",
+      "edits": 2935,
+      "reference_scalars": 6090,
+      "scoring_pairs": 4,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "supplied-line",
+      "edits": 2445,
+      "reference_scalars": 5942,
+      "scoring_pairs": 152,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "supplied-line",
+      "edits": 1819,
+      "reference_scalars": 5942,
+      "scoring_pairs": 152,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "supplied-line",
+      "edits": 2421,
+      "reference_scalars": 5942,
+      "scoring_pairs": 152,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "basel-earlier",
+      "condition": "supplied-line",
+      "edits": 2424,
+      "reference_scalars": 5942,
+      "scoring_pairs": 152,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "full-page",
+      "edits": 2481,
+      "reference_scalars": 6027,
+      "scoring_pairs": 4,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "full-page",
+      "edits": 2313,
+      "reference_scalars": 6027,
+      "scoring_pairs": 4,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "full-page",
+      "edits": 2313,
+      "reference_scalars": 6027,
+      "scoring_pairs": 4,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "full-page",
+      "edits": 2317,
+      "reference_scalars": 6027,
+      "scoring_pairs": 4,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "supplied-line",
+      "edits": 2569,
+      "reference_scalars": 5879,
+      "scoring_pairs": 152,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "supplied-line",
+      "edits": 1963,
+      "reference_scalars": 5879,
+      "scoring_pairs": 152,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "supplied-line",
+      "edits": 1963,
+      "reference_scalars": 5879,
+      "scoring_pairs": 152,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "basel-fresh",
+      "condition": "supplied-line",
+      "edits": 1978,
+      "reference_scalars": 5879,
+      "scoring_pairs": 152,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "full-page",
+      "edits": 3171,
+      "reference_scalars": 6662,
+      "scoring_pairs": 6,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "full-page",
+      "edits": 545,
+      "reference_scalars": 6662,
+      "scoring_pairs": 6,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "full-page",
+      "edits": 1499,
+      "reference_scalars": 6662,
+      "scoring_pairs": 6,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "full-page",
+      "edits": 6405,
+      "reference_scalars": 6662,
+      "scoring_pairs": 6,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "supplied-line",
+      "edits": 4579,
+      "reference_scalars": 6126,
+      "scoring_pairs": 198,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "supplied-line",
+      "edits": 245,
+      "reference_scalars": 6126,
+      "scoring_pairs": 198,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "supplied-line",
+      "edits": 1197,
+      "reference_scalars": 6126,
+      "scoring_pairs": 198,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "condition": "supplied-line",
+      "edits": 6081,
+      "reference_scalars": 6126,
+      "scoring_pairs": 198,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "full-page",
+      "edits": 2481,
+      "reference_scalars": 4734,
+      "scoring_pairs": 4,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "full-page",
+      "edits": 258,
+      "reference_scalars": 4734,
+      "scoring_pairs": 4,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "full-page",
+      "edits": 990,
+      "reference_scalars": 4734,
+      "scoring_pairs": 4,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "full-page",
+      "edits": 4517,
+      "reference_scalars": 4734,
+      "scoring_pairs": 4,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "supplied-line",
+      "edits": 2727,
+      "reference_scalars": 4419,
+      "scoring_pairs": 132,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "supplied-line",
+      "edits": 122,
+      "reference_scalars": 4419,
+      "scoring_pairs": 132,
+      "system": "neon-edition"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "supplied-line",
+      "edits": 844,
+      "reference_scalars": 4419,
+      "scoring_pairs": 132,
+      "system": "neon-lowercase"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "condition": "supplied-line",
+      "edits": 4370,
+      "reference_scalars": 4419,
+      "scoring_pairs": 132,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "vienna-applications",
+      "condition": "full-page",
+      "edits": 9720,
+      "reference_scalars": 13970,
+      "scoring_pairs": 2,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "vienna-applications",
+      "condition": "full-page",
+      "edits": 7763,
+      "reference_scalars": 13970,
+      "scoring_pairs": 2,
+      "system": "neon-raw"
+    },
+    {
+      "cohort": "vienna-applications",
+      "condition": "supplied-line",
+      "edits": 6596,
+      "reference_scalars": 10456,
+      "scoring_pairs": 72,
+      "system": "escriptorium-kraken"
+    },
+    {
+      "cohort": "vienna-applications",
+      "condition": "supplied-line",
+      "edits": 4374,
+      "reference_scalars": 10456,
+      "scoring_pairs": 72,
+      "system": "neon-raw"
+    }
+  ],
+  "archivedPerFolio": [
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1443",
+      "edits": "578",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1443",
+      "edits": "516",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1443",
+      "edits": "682",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1443",
+      "edits": "682",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1406",
+      "edits": "604",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1406",
+      "edits": "449",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1406",
+      "edits": "634",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1406",
+      "edits": "633",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1571",
+      "edits": "646",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1571",
+      "edits": "752",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1571",
+      "edits": "920",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1571",
+      "edits": "920",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1534",
+      "edits": "624",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1534",
+      "edits": "484",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1534",
+      "edits": "710",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "267v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1534",
+      "edits": "709",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1476",
+      "edits": "552",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1476",
+      "edits": "472",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1476",
+      "edits": "472",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1476",
+      "edits": "473",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1439",
+      "edits": "545",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1439",
+      "edits": "427",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1439",
+      "edits": "618",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1439",
+      "edits": "620",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1600",
+      "edits": "642",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1600",
+      "edits": "688",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1600",
+      "edits": "860",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1600",
+      "edits": "860",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1563",
+      "edits": "672",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1563",
+      "edits": "459",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1563",
+      "edits": "459",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-earlier",
+      "folio": "268v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1563",
+      "edits": "462",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1561",
+      "edits": "561",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1561",
+      "edits": "551",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1561",
+      "edits": "551",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1561",
+      "edits": "551",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1524",
+      "edits": "708",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1524",
+      "edits": "585",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1524",
+      "edits": "585",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1524",
+      "edits": "587",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1592",
+      "edits": "648",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1592",
+      "edits": "537",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1592",
+      "edits": "537",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1592",
+      "edits": "535",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1555",
+      "edits": "643",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1555",
+      "edits": "537",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1555",
+      "edits": "537",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "279v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1555",
+      "edits": "536",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1462",
+      "edits": "665",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1462",
+      "edits": "592",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1462",
+      "edits": "592",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1462",
+      "edits": "594",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1425",
+      "edits": "599",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1425",
+      "edits": "425",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1425",
+      "edits": "425",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1425",
+      "edits": "430",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1412",
+      "edits": "607",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1412",
+      "edits": "633",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1412",
+      "edits": "633",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1412",
+      "edits": "637",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1375",
+      "edits": "619",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1375",
+      "edits": "416",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1375",
+      "edits": "416",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "basel-fresh",
+      "folio": "280v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1375",
+      "edits": "425",
+      "scoring_pairs": "38"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1130",
+      "edits": "606",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1130",
+      "edits": "118",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1130",
+      "edits": "284",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1130",
+      "edits": "1094",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "992",
+      "edits": "678",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "992",
+      "edits": "76",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "992",
+      "edits": "214",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "60v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "992",
+      "edits": "987",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1134",
+      "edits": "501",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1134",
+      "edits": "68",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1134",
+      "edits": "238",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1134",
+      "edits": "1094",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1039",
+      "edits": "666",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1039",
+      "edits": "15",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1039",
+      "edits": "185",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "61v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1039",
+      "edits": "1037",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1184",
+      "edits": "597",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1184",
+      "edits": "140",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1184",
+      "edits": "286",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1184",
+      "edits": "1134",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1096",
+      "edits": "1027",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1096",
+      "edits": "24",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1096",
+      "edits": "203",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "62v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1096",
+      "edits": "1084",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1132",
+      "edits": "481",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1132",
+      "edits": "60",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1132",
+      "edits": "243",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1132",
+      "edits": "1088",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1047",
+      "edits": "708",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1047",
+      "edits": "29",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1047",
+      "edits": "206",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "63v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1047",
+      "edits": "1039",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1132",
+      "edits": "670",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1132",
+      "edits": "64",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1132",
+      "edits": "228",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1132",
+      "edits": "1079",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1051",
+      "edits": "885",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1051",
+      "edits": "22",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1051",
+      "edits": "185",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "64v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1051",
+      "edits": "1035",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "950",
+      "edits": "316",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "950",
+      "edits": "95",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "950",
+      "edits": "220",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "950",
+      "edits": "916",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "901",
+      "edits": "615",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "901",
+      "edits": "79",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "901",
+      "edits": "204",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-earlier",
+      "folio": "65v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "901",
+      "edits": "899",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1096",
+      "edits": "491",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1096",
+      "edits": "52",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1096",
+      "edits": "217",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1096",
+      "edits": "1045",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1005",
+      "edits": "564",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1005",
+      "edits": "12",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1005",
+      "edits": "175",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "81v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1005",
+      "edits": "993",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1195",
+      "edits": "586",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1195",
+      "edits": "124",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1195",
+      "edits": "279",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1195",
+      "edits": "1143",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1114",
+      "edits": "784",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1114",
+      "edits": "77",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1114",
+      "edits": "230",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "82v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1114",
+      "edits": "1101",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1273",
+      "edits": "730",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1273",
+      "edits": "44",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1273",
+      "edits": "259",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1273",
+      "edits": "1206",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1206",
+      "edits": "676",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1206",
+      "edits": "12",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1206",
+      "edits": "228",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "83v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1206",
+      "edits": "1192",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1170",
+      "edits": "674",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "full-page",
+      "system": "neon-edition",
+      "reference_scalars": "1170",
+      "edits": "38",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "full-page",
+      "system": "neon-lowercase",
+      "reference_scalars": "1170",
+      "edits": "235",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "1170",
+      "edits": "1123",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "1094",
+      "edits": "703",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "supplied-line",
+      "system": "neon-edition",
+      "reference_scalars": "1094",
+      "edits": "21",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "supplied-line",
+      "system": "neon-lowercase",
+      "reference_scalars": "1094",
+      "edits": "211",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "bezae-fresh",
+      "folio": "84v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "1094",
+      "edits": "1084",
+      "scoring_pairs": "33"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086r",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "7057",
+      "edits": "4882",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086r",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "7057",
+      "edits": "3869",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "614",
+      "edits": "355",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "614",
+      "edits": "238",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086v",
+      "condition": "full-page",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "6913",
+      "edits": "4838",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086v",
+      "condition": "full-page",
+      "system": "neon-raw",
+      "reference_scalars": "6913",
+      "edits": "3894",
+      "scoring_pairs": "1"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "608",
+      "edits": "407",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0086v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "608",
+      "edits": "192",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0087r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "647",
+      "edits": "421",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0087r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "647",
+      "edits": "192",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0087v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "593",
+      "edits": "395",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0087v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "593",
+      "edits": "269",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0088r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "579",
+      "edits": "372",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0088r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "579",
+      "edits": "304",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0088v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "657",
+      "edits": "446",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0088v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "657",
+      "edits": "184",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0089r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "618",
+      "edits": "423",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0089r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "618",
+      "edits": "284",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0089v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "568",
+      "edits": "404",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0089v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "568",
+      "edits": "281",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0090r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "577",
+      "edits": "390",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0090r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "577",
+      "edits": "289",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0090v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "448",
+      "edits": "265",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0090v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "448",
+      "edits": "194",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0091r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "606",
+      "edits": "358",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0091r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "606",
+      "edits": "247",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0091v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "528",
+      "edits": "383",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0091v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "528",
+      "edits": "338",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0092r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "612",
+      "edits": "383",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0092r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "612",
+      "edits": "287",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0092v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "560",
+      "edits": "372",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0092v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "560",
+      "edits": "291",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0093r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "558",
+      "edits": "342",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0093r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "558",
+      "edits": "209",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0093v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "641",
+      "edits": "404",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0093v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "641",
+      "edits": "345",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0094r",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "493",
+      "edits": "266",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0094r",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "493",
+      "edits": "114",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0094v",
+      "condition": "supplied-line",
+      "system": "escriptorium-kraken",
+      "reference_scalars": "549",
+      "edits": "210",
+      "scoring_pairs": "4"
+    },
+    {
+      "cohort": "vienna-applications",
+      "folio": "0094v",
+      "condition": "supplied-line",
+      "system": "neon-raw",
+      "reference_scalars": "549",
+      "edits": "116",
+      "scoring_pairs": "4"
+    }
+  ],
+  "independentRescore": {
+    "releaseManifestSha256": "6ee2263e4d41b78433ca0f9a9403304e1cccbf96590963ad056e895b933cb09a",
+    "scorerAssemblySha256": "69e10ce276dbc6631fd20816d83997ee2a2d07ff93e7fda175c6f10e070ad701",
+    "groupsCompared": 64,
+    "stringPairs": 1168,
+    "allPrimaryScalarCountsAgree": true,
+    "countsByGroup": {
+      "bezae|81v|supplied|historical-neon-raw": {
+        "pairs": 33,
+        "referenceScalars": 1005,
+        "scalarEdits": 993,
+        "referenceGraphemes": 1005,
+        "graphemeEdits": 993,
+        "markErrors/insertions": 2,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 144,
+        "baseErrors/substitutions": 849
+      },
+      "bezae|81v|supplied|historical-neon-lowercase": {
+        "pairs": 33,
+        "referenceScalars": 1005,
+        "scalarEdits": 175,
+        "referenceGraphemes": 1005,
+        "graphemeEdits": 175,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 1,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 0,
+        "baseErrors/deletions": 142,
+        "baseErrors/substitutions": 31
+      },
+      "bezae|81v|supplied|historical-neon-edition": {
+        "pairs": 33,
+        "referenceScalars": 1005,
+        "scalarEdits": 12,
+        "referenceGraphemes": 1005,
+        "graphemeEdits": 12,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 1,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 1,
+        "baseErrors/deletions": 4,
+        "baseErrors/substitutions": 5
+      },
+      "bezae|81v|supplied|escriptorium-kraken": {
+        "pairs": 33,
+        "referenceScalars": 1005,
+        "scalarEdits": 564,
+        "referenceGraphemes": 1005,
+        "graphemeEdits": 562,
+        "markErrors/insertions": 63,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 107,
+        "baseErrors/deletions": 97,
+        "baseErrors/substitutions": 338
+      },
+      "bezae|81v|automatic|historical-neon-raw": {
+        "pairs": 1,
+        "referenceScalars": 1096,
+        "scalarEdits": 1045,
+        "referenceGraphemes": 1096,
+        "graphemeEdits": 1045,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 3,
+        "baseErrors/deletions": 176,
+        "baseErrors/substitutions": 869
+      },
+      "bezae|81v|automatic|historical-neon-lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1096,
+        "scalarEdits": 217,
+        "referenceGraphemes": 1096,
+        "graphemeEdits": 217,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 175,
+        "baseErrors/substitutions": 34
+      },
+      "bezae|81v|automatic|historical-neon-edition": {
+        "pairs": 1,
+        "referenceScalars": 1096,
+        "scalarEdits": 52,
+        "referenceGraphemes": 1096,
+        "graphemeEdits": 52,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 35,
+        "baseErrors/substitutions": 9
+      },
+      "bezae|81v|automatic|escriptorium-kraken": {
+        "pairs": 1,
+        "referenceScalars": 1096,
+        "scalarEdits": 491,
+        "referenceGraphemes": 1096,
+        "graphemeEdits": 490,
+        "markErrors/insertions": 40,
+        "markErrors/deletions": 4,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 106,
+        "baseErrors/deletions": 132,
+        "baseErrors/substitutions": 239
+      },
+      "bezae|82v|supplied|historical-neon-raw": {
+        "pairs": 33,
+        "referenceScalars": 1114,
+        "scalarEdits": 1101,
+        "referenceGraphemes": 1114,
+        "graphemeEdits": 1101,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 157,
+        "baseErrors/substitutions": 944
+      },
+      "bezae|82v|supplied|historical-neon-lowercase": {
+        "pairs": 33,
+        "referenceScalars": 1114,
+        "scalarEdits": 230,
+        "referenceGraphemes": 1114,
+        "graphemeEdits": 230,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 157,
+        "baseErrors/substitutions": 69
+      },
+      "bezae|82v|supplied|historical-neon-edition": {
+        "pairs": 33,
+        "referenceScalars": 1114,
+        "scalarEdits": 77,
+        "referenceGraphemes": 1114,
+        "graphemeEdits": 77,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 3,
+        "baseErrors/deletions": 3,
+        "baseErrors/substitutions": 69
+      },
+      "bezae|82v|supplied|escriptorium-kraken": {
+        "pairs": 33,
+        "referenceScalars": 1114,
+        "scalarEdits": 784,
+        "referenceGraphemes": 1114,
+        "graphemeEdits": 780,
+        "markErrors/insertions": 62,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 6,
+        "baseErrors/insertions": 165,
+        "baseErrors/deletions": 66,
+        "baseErrors/substitutions": 533
+      },
+      "bezae|82v|automatic|historical-neon-raw": {
+        "pairs": 1,
+        "referenceScalars": 1195,
+        "scalarEdits": 1143,
+        "referenceGraphemes": 1195,
+        "graphemeEdits": 1143,
+        "markErrors/insertions": 2,
+        "markErrors/deletions": 8,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 7,
+        "baseErrors/deletions": 175,
+        "baseErrors/substitutions": 967
+      },
+      "bezae|82v|automatic|historical-neon-lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1195,
+        "scalarEdits": 279,
+        "referenceGraphemes": 1195,
+        "graphemeEdits": 279,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 12,
+        "baseErrors/deletions": 180,
+        "baseErrors/substitutions": 79
+      },
+      "bezae|82v|automatic|historical-neon-edition": {
+        "pairs": 1,
+        "referenceScalars": 1195,
+        "scalarEdits": 124,
+        "referenceGraphemes": 1195,
+        "graphemeEdits": 124,
+        "markErrors/insertions": 1,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 12,
+        "baseErrors/deletions": 25,
+        "baseErrors/substitutions": 79
+      },
+      "bezae|82v|automatic|escriptorium-kraken": {
+        "pairs": 1,
+        "referenceScalars": 1195,
+        "scalarEdits": 586,
+        "referenceGraphemes": 1195,
+        "graphemeEdits": 585,
+        "markErrors/insertions": 60,
+        "markErrors/deletions": 4,
+        "markErrors/substitutions": 4,
+        "baseErrors/insertions": 131,
+        "baseErrors/deletions": 140,
+        "baseErrors/substitutions": 294
+      },
+      "bezae|83v|supplied|historical-neon-raw": {
+        "pairs": 33,
+        "referenceScalars": 1206,
+        "scalarEdits": 1192,
+        "referenceGraphemes": 1206,
+        "graphemeEdits": 1192,
+        "markErrors/insertions": 3,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 187,
+        "baseErrors/substitutions": 1005
+      },
+      "bezae|83v|supplied|historical-neon-lowercase": {
+        "pairs": 33,
+        "referenceScalars": 1206,
+        "scalarEdits": 228,
+        "referenceGraphemes": 1206,
+        "graphemeEdits": 228,
+        "markErrors/insertions": 3,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 0,
+        "baseErrors/deletions": 185,
+        "baseErrors/substitutions": 40
+      },
+      "bezae|83v|supplied|historical-neon-edition": {
+        "pairs": 33,
+        "referenceScalars": 1206,
+        "scalarEdits": 12,
+        "referenceGraphemes": 1206,
+        "graphemeEdits": 12,
+        "markErrors/insertions": 3,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 4,
+        "baseErrors/substitutions": 1
+      },
+      "bezae|83v|supplied|escriptorium-kraken": {
+        "pairs": 33,
+        "referenceScalars": 1206,
+        "scalarEdits": 676,
+        "referenceGraphemes": 1206,
+        "graphemeEdits": 673,
+        "markErrors/insertions": 85,
+        "markErrors/deletions": 6,
+        "markErrors/substitutions": 2,
+        "baseErrors/insertions": 122,
+        "baseErrors/deletions": 119,
+        "baseErrors/substitutions": 411
+      },
+      "bezae|83v|automatic|historical-neon-raw": {
+        "pairs": 1,
+        "referenceScalars": 1273,
+        "scalarEdits": 1206,
+        "referenceGraphemes": 1273,
+        "graphemeEdits": 1206,
+        "markErrors/insertions": 4,
+        "markErrors/deletions": 6,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 5,
+        "baseErrors/deletions": 215,
+        "baseErrors/substitutions": 991
+      },
+      "bezae|83v|automatic|historical-neon-lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1273,
+        "scalarEdits": 259,
+        "referenceGraphemes": 1273,
+        "graphemeEdits": 259,
+        "markErrors/insertions": 3,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 1,
+        "baseErrors/deletions": 211,
+        "baseErrors/substitutions": 41
+      },
+      "bezae|83v|automatic|historical-neon-edition": {
+        "pairs": 1,
+        "referenceScalars": 1273,
+        "scalarEdits": 44,
+        "referenceGraphemes": 1273,
+        "graphemeEdits": 44,
+        "markErrors/insertions": 3,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 1,
+        "baseErrors/deletions": 31,
+        "baseErrors/substitutions": 5
+      },
+      "bezae|83v|automatic|escriptorium-kraken": {
+        "pairs": 1,
+        "referenceScalars": 1273,
+        "scalarEdits": 730,
+        "referenceGraphemes": 1273,
+        "graphemeEdits": 729,
+        "markErrors/insertions": 62,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 261,
+        "baseErrors/deletions": 134,
+        "baseErrors/substitutions": 309
+      },
+      "bezae|84v|supplied|historical-neon-raw": {
+        "pairs": 33,
+        "referenceScalars": 1094,
+        "scalarEdits": 1084,
+        "referenceGraphemes": 1094,
+        "graphemeEdits": 1084,
+        "markErrors/insertions": 8,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 162,
+        "baseErrors/substitutions": 922
+      },
+      "bezae|84v|supplied|historical-neon-lowercase": {
+        "pairs": 33,
+        "referenceScalars": 1094,
+        "scalarEdits": 211,
+        "referenceGraphemes": 1094,
+        "graphemeEdits": 210,
+        "markErrors/insertions": 8,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 3,
+        "baseErrors/deletions": 163,
+        "baseErrors/substitutions": 42
+      },
+      "bezae|84v|supplied|historical-neon-edition": {
+        "pairs": 33,
+        "referenceScalars": 1094,
+        "scalarEdits": 21,
+        "referenceGraphemes": 1094,
+        "graphemeEdits": 21,
+        "markErrors/insertions": 8,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 7,
+        "baseErrors/deletions": 3,
+        "baseErrors/substitutions": 0
+      },
+      "bezae|84v|supplied|escriptorium-kraken": {
+        "pairs": 33,
+        "referenceScalars": 1094,
+        "scalarEdits": 703,
+        "referenceGraphemes": 1094,
+        "graphemeEdits": 701,
+        "markErrors/insertions": 93,
+        "markErrors/deletions": 4,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 149,
+        "baseErrors/deletions": 127,
+        "baseErrors/substitutions": 418
+      },
+      "bezae|84v|automatic|historical-neon-raw": {
+        "pairs": 1,
+        "referenceScalars": 1170,
+        "scalarEdits": 1123,
+        "referenceGraphemes": 1170,
+        "graphemeEdits": 1123,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 2,
+        "baseErrors/deletions": 175,
+        "baseErrors/substitutions": 948
+      },
+      "bezae|84v|automatic|historical-neon-lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1170,
+        "scalarEdits": 235,
+        "referenceGraphemes": 1170,
+        "graphemeEdits": 235,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 9,
+        "baseErrors/deletions": 182,
+        "baseErrors/substitutions": 41
+      },
+      "bezae|84v|automatic|historical-neon-edition": {
+        "pairs": 1,
+        "referenceScalars": 1170,
+        "scalarEdits": 38,
+        "referenceGraphemes": 1170,
+        "graphemeEdits": 38,
+        "markErrors/insertions": 0,
+        "markErrors/deletions": 3,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 9,
+        "baseErrors/deletions": 21,
+        "baseErrors/substitutions": 5
+      },
+      "bezae|84v|automatic|escriptorium-kraken": {
+        "pairs": 1,
+        "referenceScalars": 1170,
+        "scalarEdits": 674,
+        "referenceGraphemes": 1170,
+        "graphemeEdits": 674,
+        "markErrors/insertions": 47,
+        "markErrors/deletions": 2,
+        "markErrors/substitutions": 2,
+        "baseErrors/insertions": 270,
+        "baseErrors/deletions": 101,
+        "baseErrors/substitutions": 283
+      },
+      "basel|279r|supplied|raw": {
+        "pairs": 38,
+        "referenceScalars": 1524,
+        "scalarEdits": 587,
+        "referenceGraphemes": 1513,
+        "graphemeEdits": 584,
+        "markErrors/insertions": 391,
+        "markErrors/deletions": 6,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 100,
+        "baseErrors/deletions": 101,
+        "baseErrors/substitutions": 63
+      },
+      "basel|279r|supplied|lowercase": {
+        "pairs": 38,
+        "referenceScalars": 1524,
+        "scalarEdits": 585,
+        "referenceGraphemes": 1513,
+        "graphemeEdits": 582,
+        "markErrors/insertions": 391,
+        "markErrors/deletions": 6,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 100,
+        "baseErrors/deletions": 101,
+        "baseErrors/substitutions": 61
+      },
+      "basel|279r|supplied|edition": {
+        "pairs": 38,
+        "referenceScalars": 1524,
+        "scalarEdits": 585,
+        "referenceGraphemes": 1513,
+        "graphemeEdits": 582,
+        "markErrors/insertions": 391,
+        "markErrors/deletions": 6,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 100,
+        "baseErrors/deletions": 101,
+        "baseErrors/substitutions": 61
+      },
+      "basel|279r|supplied|eScriptorium pinned GreekHTR raw": {
+        "pairs": 38,
+        "referenceScalars": 1524,
+        "scalarEdits": 708,
+        "referenceGraphemes": 1513,
+        "graphemeEdits": 704,
+        "markErrors/insertions": 332,
+        "markErrors/deletions": 10,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 208,
+        "baseErrors/deletions": 53,
+        "baseErrors/substitutions": 190
+      },
+      "basel|279r|automatic|raw": {
+        "pairs": 1,
+        "referenceScalars": 1561,
+        "scalarEdits": 551,
+        "referenceGraphemes": 1550,
+        "graphemeEdits": 551,
+        "markErrors/insertions": 395,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 86,
+        "baseErrors/deletions": 59,
+        "baseErrors/substitutions": 86
+      },
+      "basel|279r|automatic|lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1561,
+        "scalarEdits": 551,
+        "referenceGraphemes": 1550,
+        "graphemeEdits": 551,
+        "markErrors/insertions": 395,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 87,
+        "baseErrors/deletions": 60,
+        "baseErrors/substitutions": 86
+      },
+      "basel|279r|automatic|edition": {
+        "pairs": 1,
+        "referenceScalars": 1561,
+        "scalarEdits": 551,
+        "referenceGraphemes": 1550,
+        "graphemeEdits": 551,
+        "markErrors/insertions": 395,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 87,
+        "baseErrors/deletions": 60,
+        "baseErrors/substitutions": 86
+      },
+      "basel|279r|automatic|eScriptorium pinned GreekHTR raw": {
+        "pairs": 1,
+        "referenceScalars": 1561,
+        "scalarEdits": 561,
+        "referenceGraphemes": 1550,
+        "graphemeEdits": 561,
+        "markErrors/insertions": 365,
+        "markErrors/deletions": 10,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 120,
+        "baseErrors/deletions": 27,
+        "baseErrors/substitutions": 118
+      },
+      "basel|279v|supplied|raw": {
+        "pairs": 38,
+        "referenceScalars": 1555,
+        "scalarEdits": 536,
+        "referenceGraphemes": 1548,
+        "graphemeEdits": 537,
+        "markErrors/insertions": 393,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 77,
+        "baseErrors/deletions": 75,
+        "baseErrors/substitutions": 42
+      },
+      "basel|279v|supplied|lowercase": {
+        "pairs": 38,
+        "referenceScalars": 1555,
+        "scalarEdits": 537,
+        "referenceGraphemes": 1548,
+        "graphemeEdits": 538,
+        "markErrors/insertions": 393,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 76,
+        "baseErrors/deletions": 74,
+        "baseErrors/substitutions": 43
+      },
+      "basel|279v|supplied|edition": {
+        "pairs": 38,
+        "referenceScalars": 1555,
+        "scalarEdits": 537,
+        "referenceGraphemes": 1548,
+        "graphemeEdits": 538,
+        "markErrors/insertions": 393,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 76,
+        "baseErrors/deletions": 74,
+        "baseErrors/substitutions": 43
+      },
+      "basel|279v|supplied|eScriptorium pinned GreekHTR raw": {
+        "pairs": 38,
+        "referenceScalars": 1555,
+        "scalarEdits": 643,
+        "referenceGraphemes": 1548,
+        "graphemeEdits": 644,
+        "markErrors/insertions": 347,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 157,
+        "baseErrors/deletions": 84,
+        "baseErrors/substitutions": 129
+      },
+      "basel|279v|automatic|raw": {
+        "pairs": 1,
+        "referenceScalars": 1592,
+        "scalarEdits": 535,
+        "referenceGraphemes": 1585,
+        "graphemeEdits": 528,
+        "markErrors/insertions": 343,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 136,
+        "baseErrors/deletions": 51,
+        "baseErrors/substitutions": 59
+      },
+      "basel|279v|automatic|lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1592,
+        "scalarEdits": 537,
+        "referenceGraphemes": 1585,
+        "graphemeEdits": 530,
+        "markErrors/insertions": 343,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 135,
+        "baseErrors/deletions": 50,
+        "baseErrors/substitutions": 61
+      },
+      "basel|279v|automatic|edition": {
+        "pairs": 1,
+        "referenceScalars": 1592,
+        "scalarEdits": 537,
+        "referenceGraphemes": 1585,
+        "graphemeEdits": 530,
+        "markErrors/insertions": 343,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 135,
+        "baseErrors/deletions": 50,
+        "baseErrors/substitutions": 61
+      },
+      "basel|279v|automatic|eScriptorium pinned GreekHTR raw": {
+        "pairs": 1,
+        "referenceScalars": 1592,
+        "scalarEdits": 648,
+        "referenceGraphemes": 1585,
+        "graphemeEdits": 647,
+        "markErrors/insertions": 388,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 248,
+        "baseErrors/deletions": 28,
+        "baseErrors/substitutions": 77
+      },
+      "basel|280r|supplied|raw": {
+        "pairs": 38,
+        "referenceScalars": 1425,
+        "scalarEdits": 430,
+        "referenceGraphemes": 1417,
+        "graphemeEdits": 428,
+        "markErrors/insertions": 349,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 67,
+        "baseErrors/deletions": 9,
+        "baseErrors/substitutions": 42
+      },
+      "basel|280r|supplied|lowercase": {
+        "pairs": 38,
+        "referenceScalars": 1425,
+        "scalarEdits": 425,
+        "referenceGraphemes": 1417,
+        "graphemeEdits": 423,
+        "markErrors/insertions": 349,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 67,
+        "baseErrors/deletions": 9,
+        "baseErrors/substitutions": 37
+      },
+      "basel|280r|supplied|edition": {
+        "pairs": 38,
+        "referenceScalars": 1425,
+        "scalarEdits": 425,
+        "referenceGraphemes": 1417,
+        "graphemeEdits": 423,
+        "markErrors/insertions": 349,
+        "markErrors/deletions": 5,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 67,
+        "baseErrors/deletions": 9,
+        "baseErrors/substitutions": 37
+      },
+      "basel|280r|supplied|eScriptorium pinned GreekHTR raw": {
+        "pairs": 38,
+        "referenceScalars": 1425,
+        "scalarEdits": 599,
+        "referenceGraphemes": 1417,
+        "graphemeEdits": 602,
+        "markErrors/insertions": 287,
+        "markErrors/deletions": 8,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 207,
+        "baseErrors/deletions": 59,
+        "baseErrors/substitutions": 125
+      },
+      "basel|280r|automatic|raw": {
+        "pairs": 1,
+        "referenceScalars": 1462,
+        "scalarEdits": 594,
+        "referenceGraphemes": 1454,
+        "graphemeEdits": 591,
+        "markErrors/insertions": 308,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 47,
+        "baseErrors/deletions": 210,
+        "baseErrors/substitutions": 90
+      },
+      "basel|280r|automatic|lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1462,
+        "scalarEdits": 592,
+        "referenceGraphemes": 1454,
+        "graphemeEdits": 589,
+        "markErrors/insertions": 308,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 45,
+        "baseErrors/deletions": 208,
+        "baseErrors/substitutions": 87
+      },
+      "basel|280r|automatic|edition": {
+        "pairs": 1,
+        "referenceScalars": 1462,
+        "scalarEdits": 592,
+        "referenceGraphemes": 1454,
+        "graphemeEdits": 589,
+        "markErrors/insertions": 308,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 45,
+        "baseErrors/deletions": 208,
+        "baseErrors/substitutions": 87
+      },
+      "basel|280r|automatic|eScriptorium pinned GreekHTR raw": {
+        "pairs": 1,
+        "referenceScalars": 1462,
+        "scalarEdits": 665,
+        "referenceGraphemes": 1454,
+        "graphemeEdits": 664,
+        "markErrors/insertions": 338,
+        "markErrors/deletions": 7,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 310,
+        "baseErrors/deletions": 26,
+        "baseErrors/substitutions": 67
+      },
+      "basel|280v|supplied|raw": {
+        "pairs": 38,
+        "referenceScalars": 1375,
+        "scalarEdits": 425,
+        "referenceGraphemes": 1359,
+        "graphemeEdits": 422,
+        "markErrors/insertions": 342,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 5,
+        "baseErrors/insertions": 74,
+        "baseErrors/deletions": 10,
+        "baseErrors/substitutions": 45
+      },
+      "basel|280v|supplied|lowercase": {
+        "pairs": 38,
+        "referenceScalars": 1375,
+        "scalarEdits": 416,
+        "referenceGraphemes": 1359,
+        "graphemeEdits": 413,
+        "markErrors/insertions": 342,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 5,
+        "baseErrors/insertions": 68,
+        "baseErrors/deletions": 4,
+        "baseErrors/substitutions": 36
+      },
+      "basel|280v|supplied|edition": {
+        "pairs": 38,
+        "referenceScalars": 1375,
+        "scalarEdits": 416,
+        "referenceGraphemes": 1359,
+        "graphemeEdits": 413,
+        "markErrors/insertions": 342,
+        "markErrors/deletions": 11,
+        "markErrors/substitutions": 5,
+        "baseErrors/insertions": 68,
+        "baseErrors/deletions": 4,
+        "baseErrors/substitutions": 36
+      },
+      "basel|280v|supplied|eScriptorium pinned GreekHTR raw": {
+        "pairs": 38,
+        "referenceScalars": 1375,
+        "scalarEdits": 619,
+        "referenceGraphemes": 1359,
+        "graphemeEdits": 621,
+        "markErrors/insertions": 261,
+        "markErrors/deletions": 15,
+        "markErrors/substitutions": 1,
+        "baseErrors/insertions": 192,
+        "baseErrors/deletions": 60,
+        "baseErrors/substitutions": 178
+      },
+      "basel|280v|automatic|raw": {
+        "pairs": 1,
+        "referenceScalars": 1412,
+        "scalarEdits": 637,
+        "referenceGraphemes": 1396,
+        "graphemeEdits": 632,
+        "markErrors/insertions": 244,
+        "markErrors/deletions": 13,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 136,
+        "baseErrors/deletions": 238,
+        "baseErrors/substitutions": 74
+      },
+      "basel|280v|automatic|lowercase": {
+        "pairs": 1,
+        "referenceScalars": 1412,
+        "scalarEdits": 633,
+        "referenceGraphemes": 1396,
+        "graphemeEdits": 628,
+        "markErrors/insertions": 244,
+        "markErrors/deletions": 13,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 133,
+        "baseErrors/deletions": 235,
+        "baseErrors/substitutions": 69
+      },
+      "basel|280v|automatic|edition": {
+        "pairs": 1,
+        "referenceScalars": 1412,
+        "scalarEdits": 633,
+        "referenceGraphemes": 1396,
+        "graphemeEdits": 628,
+        "markErrors/insertions": 244,
+        "markErrors/deletions": 13,
+        "markErrors/substitutions": 3,
+        "baseErrors/insertions": 133,
+        "baseErrors/deletions": 235,
+        "baseErrors/substitutions": 69
+      },
+      "basel|280v|automatic|eScriptorium pinned GreekHTR raw": {
+        "pairs": 1,
+        "referenceScalars": 1412,
+        "scalarEdits": 607,
+        "referenceGraphemes": 1396,
+        "graphemeEdits": 612,
+        "markErrors/insertions": 314,
+        "markErrors/deletions": 16,
+        "markErrors/substitutions": 0,
+        "baseErrors/insertions": 248,
+        "baseErrors/deletions": 36,
+        "baseErrors/substitutions": 93
+      }
+    }
+  },
+  "offlineVerification": {
+    "fourPages": [
+      {
+        "folio": "279r",
+        "rows": 27,
+        "batches": 4
+      },
+      {
+        "folio": "279v",
+        "rows": 28,
+        "batches": 4
+      },
+      {
+        "folio": "280r",
+        "rows": 38,
+        "batches": 5
+      },
+      {
+        "folio": "280v",
+        "rows": 37,
+        "batches": 5
+      }
+    ],
+    "comparisonCountChecks": 8,
+    "cropAndRenderRows": 130,
+    "reportControls": 6,
+    "requests": 0,
+    "seconds": 13.86
+  },
+  "targetedTestsPassed": {
+    "cli": 38,
+    "layout": 36,
+    "mock-neon": 12,
+    "scoring": 78
+  },
+  "historicalDirectUsage": {
+    "fresh_bezae": [
+      {
+        "condition": "full-page",
+        "estimated_usd": "0.089349",
+        "folio": "81v"
+      },
+      {
+        "condition": "supplied-line",
+        "estimated_usd": "0.073494",
+        "folio": "81v"
+      },
+      {
+        "condition": "full-page",
+        "estimated_usd": "0.077754",
+        "folio": "82v"
+      },
+      {
+        "condition": "supplied-line",
+        "estimated_usd": "0.083244",
+        "folio": "82v"
+      },
+      {
+        "condition": "full-page",
+        "estimated_usd": "0.091329",
+        "folio": "83v"
+      },
+      {
+        "condition": "supplied-line",
+        "estimated_usd": "0.083364",
+        "folio": "83v"
+      },
+      {
+        "condition": "full-page",
+        "estimated_usd": "0.082764",
+        "folio": "84v"
+      },
+      {
+        "condition": "supplied-line",
+        "estimated_usd": "0.082629",
+        "folio": "84v"
+      }
+    ],
+    "fresh_basel": [
+      {
+        "cached": 0,
+        "condition": "full-page",
+        "estimated_usd": "0.777534",
+        "input": 115958,
+        "output": 3716,
+        "requests": 15,
+        "stage": "image",
+        "thinking": 24928
+      },
+      {
+        "cached": 0,
+        "condition": "full-page",
+        "estimated_usd": "0.264828",
+        "input": 30376,
+        "output": 3621,
+        "requests": 14,
+        "stage": "text",
+        "thinking": 7959
+      },
+      {
+        "cached": 0,
+        "condition": "supplied-line",
+        "estimated_usd": "1.049763",
+        "input": 164211,
+        "output": 4150,
+        "requests": 20,
+        "stage": "image",
+        "thinking": 32992
+      },
+      {
+        "cached": 0,
+        "condition": "supplied-line",
+        "estimated_usd": "0.293112",
+        "input": 33099,
+        "output": 4013,
+        "requests": 20,
+        "stage": "text",
+        "thinking": 8908
+      }
+    ]
+  },
+  "native384Direct": {
+    "preparedSha256": "a79d85afde89e5a96d90a7a7b0bd414b90f4e8907b8ba50ce483b9c527618218",
+    "cohort": "fresh-native384-addendum",
+    "scope": "strict full-page NFC Unicode scalar CER including case accents punctuation whitespace and newlines",
+    "referenceScalars": 6027,
+    "perFolio": [
+      {
+        "folio": "279r",
+        "referenceScalars": 1561,
+        "learnedRows": 27,
+        "edits": {
+          "native384Neon": 745,
+          "projectionNeon": 551,
+          "stockEScriptoriumKraken": 561
+        },
+        "chargedRequests": 8,
+        "estimatedUsageUsd": "0.268212",
+        "insertedWordBoundaries": 0,
+        "providerReceiptHashes": [
+          "bf0b5a5f10eb49a9e8d53071ef3d28cfe3869520f075db975eb4451b028f6249",
+          "fe737e8add5bcd8c0949971562e254b62e22de3562f165e47b8a09003317f315",
+          "f0226cf9d6b7aa5143296c107473dd26ca57876880d584d11465c018f4e26c18",
+          "56d6f3960f40ddd6ed0cec95fa1dc2d8a89bb80e2ff5a6a2377f847cb45e2679",
+          "a1b604b34ff7192e888b48fe631ab50f084a3e87bec701041ef356a030ca8cc0",
+          "e31670df8bae2206c19f8df82dbbe2dacf34ed3d5b5bead6cd0b560b0d29c9e6",
+          "fa7c8c0ae90913b1b3346f240a2cf3277e5f5baf7cb98e58d476dfe5dd5e46f3",
+          "d246242c1a27cef152e09fd220791605fb97a27196a0287a3a9ed27430078e27"
+        ]
+      },
+      {
+        "folio": "279v",
+        "referenceScalars": 1592,
+        "learnedRows": 28,
+        "edits": {
+          "native384Neon": 579,
+          "projectionNeon": 537,
+          "stockEScriptoriumKraken": 648
+        },
+        "chargedRequests": 8,
+        "estimatedUsageUsd": "0.311601",
+        "insertedWordBoundaries": 0,
+        "providerReceiptHashes": [
+          "526df2ca57156f836acbdb691455749234fddcb3ef5a1a22f59d1ba56ca0fd8c",
+          "b4a0519dd44ecfefa56f762f90f8a0231a9c96942ecd0bb0428b71526de5cccf",
+          "a113c63595e814d778f0035559bc4d4e8a37ac29fbf3dfa651113a44b9dbc102",
+          "fb48d12faf79b1858535ddd30b65f1223b1b27607d8ae08cc37aa473187b0a61",
+          "eaddbf5c8859c5d4a6f5cacf6b5129cc4bdd389ad1e8ef4ef80f944a57bec1ac",
+          "2699370d1813fe052a493a4fa3803ac5e41088f2fab5a3d477f47d1bbf262d67",
+          "a9e89121275f2dccaab0b8df2b3087d91eb2883650510c631dc38e776ffe66bf",
+          "a42ef2d00bf54cb26d50598cafb98ec150bb49a02d71fbdd47b8ccccc2e26936"
+        ]
+      },
+      {
+        "folio": "280r",
+        "referenceScalars": 1462,
+        "learnedRows": 38,
+        "edits": {
+          "native384Neon": 492,
+          "projectionNeon": 592,
+          "stockEScriptoriumKraken": 665
+        },
+        "chargedRequests": 10,
+        "estimatedUsageUsd": "0.325770",
+        "insertedWordBoundaries": 0,
+        "providerReceiptHashes": [
+          "6d74e909899c17823572b79e9249c995605d1209d87b1d950fe6432870e5b0a4",
+          "e7da52884bd4612a500a8cfa7be038c0dd4874136d910357bf29b4d8fa63e1d0",
+          "a254db40408cf4419bc753898c434ee5f52628f0979cac5d294f819ffc6d3099",
+          "d0f25933f8a70741dc1905d03df6d7b42599c2b22d32af79f71f3ce4bdda94cd",
+          "ad7b3cc739b6089edb76578bdf5ace145a6b7e2b7100ea9a8e651f509dd7bceb",
+          "f1674789d2a3d4facb0b888f0eb924820cfb582096f22ecab03836f860dc038c",
+          "767465adc45b3284cbc33c5f4168c587597eb5bdaffc3487cbaf20c099569659",
+          "97e1d5e720ab3c8308f1ccc1f37660f7b0c26a1fe997d4b2e35943d1efd6544e",
+          "9a65ed9d2cf9fc7b47727b45f5fd7daedcd0a257428a64b2dcdd0cce4a987ab0",
+          "c3bc5796234eb597ebe73cd7489d2f1e8c819abeacf0ef7457402962df4f1f61"
+        ]
+      },
+      {
+        "folio": "280v",
+        "referenceScalars": 1412,
+        "learnedRows": 37,
+        "edits": {
+          "native384Neon": 472,
+          "projectionNeon": 633,
+          "stockEScriptoriumKraken": 607
+        },
+        "chargedRequests": 10,
+        "estimatedUsageUsd": "0.326781",
+        "insertedWordBoundaries": 1,
+        "providerReceiptHashes": [
+          "9f73249b661279fca89ad1b338c2f5249a4c02d07f52f4f8c3fad50608e69234",
+          "2fbba698f440fc959099686c989584aeea4cf6f967bf5cad95e3b0d62a8383f9",
+          "4153e1b8d9604a18ed2f5bae56b578ee1c3ffdf87b080ee7852459d6737e59db",
+          "7c00dac9002629ff6b1c8f9f58e7dbb3cdf83053848d54e03a2586154b09d6a1",
+          "6170e0fb89f03abeb2d9d59a3fc33f3220f110e64b5582ebc7320026da50cb18",
+          "c405120f1a84449cef0814f7745a5c1c10f4360264982aa65dca1dfac28a90f5",
+          "40d04c91e1c007fd6ca25450f2187c93b188a461410181e525dace4b009e4ee5",
+          "505fe33c6c3434bc047bdaf38cae09ae6c1a68dcd292307e09dbbe6831601a9e",
+          "7ad05ab6094ddaccb4965892851d5509f6453882ea201d3b96b02be8d16d692e",
+          "2274aed3752f5f025879e6ee09aca08b35744cc8784e7713fb91c92bbdfccd54"
+        ]
+      }
+    ],
+    "edits": {
+      "native384Neon": 2288,
+      "projectionNeon": 2313,
+      "stockEScriptoriumKraken": 2481
+    },
+    "cer": {
+      "native384Neon": 0.3796250207400033,
+      "projectionNeon": 0.3837730214036834,
+      "stockEScriptoriumKraken": 0.4116475858636137
+    },
+    "chargedRequests": 36,
+    "estimatedUsageUsd": "1.232364",
+    "insertedWordBoundaries": 1,
+    "independentReleasedScorer": {
+      "assemblySha256": "69e10ce276dbc6631fd20816d83997ee2a2d07ff93e7fda175c6f10e070ad701",
+      "matchingFullPagePairs": 4
+    },
+    "optionalWelsbyDraftReplay": {
+      "native384Neon": {
+        "edits": 668,
+        "perFolio": [
+          {
+            "folio": "279r",
+            "referenceScalars": 1561,
+            "edits": 322
+          },
+          {
+            "folio": "279v",
+            "referenceScalars": 1592,
+            "edits": 134
+          },
+          {
+            "folio": "280r",
+            "referenceScalars": 1462,
+            "edits": 106
+          },
+          {
+            "folio": "280v",
+            "referenceScalars": 1412,
+            "edits": 106
+          }
+        ],
+        "cer": 0.11083457773353243
+      },
+      "projectionNeon": {
+        "edits": 903,
+        "perFolio": [
+          {
+            "folio": "279r",
+            "referenceScalars": 1561,
+            "edits": 118
+          },
+          {
+            "folio": "279v",
+            "referenceScalars": 1592,
+            "edits": 158
+          },
+          {
+            "folio": "280r",
+            "referenceScalars": 1462,
+            "edits": 270
+          },
+          {
+            "folio": "280v",
+            "referenceScalars": 1412,
+            "edits": 357
+          }
+        ],
+        "cer": 0.14982578397212543
+      }
+    },
+    "rawNative384Neon": {
+      "perFolio": [
+        {
+          "folio": "279r",
+          "referenceScalars": 1561,
+          "edits": 746
+        },
+        {
+          "folio": "279v",
+          "referenceScalars": 1592,
+          "edits": 579
+        },
+        {
+          "folio": "280r",
+          "referenceScalars": 1462,
+          "edits": 497
+        },
+        {
+          "folio": "280v",
+          "referenceScalars": 1412,
+          "edits": 477
+        }
+      ],
+      "edits": 2299
+    },
+    "frozenDetectorCheckpointSha256": "e2f08487575a1011ae9a5b70876470d04960954cc80cca31396af7aeee5903c1",
+    "sealedReferenceSha256": "e25f5d2d1ba0df1c44d347102c619603682fad4ed8938d5e42ed642903114368"
+  }
+}

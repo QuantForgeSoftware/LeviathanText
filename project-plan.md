@@ -6,6 +6,8 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 
 ## CSNTM manuscript recognition comparison
 
+- [x] Run Gemini 4 Neon with LeviathanText’s frozen 384-pixel detector on Basel GA 1, folios 279r–280v. Strict full-page CER was **37.96%** with the new detector, **38.38%** with projection, and **41.16%** with stock eScriptorium + Kraken. [December 4 CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf) · [Count evidence](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04-counts.json)
+
 The [48-hour Neon improvement plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md) targets LeviathanText’s page detection, crop preparation, recognition and edition drafts. The fixed competing workflow uses released eScriptorium v26.10, its bundled Kraken 7.1.1 runtime and BLLA detector, and the published GreekHTR NFD recognizer checkpoint. Each application uses its own layout on unmarked scans. Score its original output against the same reference and publish supplied-line and full-page CER separately. [CSNTM comparison and evidence](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
 
 Expose locally trained NOMIKOS checkpoints through the explicit CLI package path. Verify the exported graph, base model identity, codec and adaptation provenance before recognition. Evaluate the packages on reviewed lines and LeviathanText’s native automatic layout. [Adaptation benchmark](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#local-nomikos-adaptation-on-the-original-basel-pages)
