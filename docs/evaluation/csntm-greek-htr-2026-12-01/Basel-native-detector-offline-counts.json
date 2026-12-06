@@ -1,0 +1,706 @@
+{
+  "basel_fitted": {
+    "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+    "cer": {
+      "native384": 0.2603285216525635,
+      "projection": 0.5272938443670151
+    },
+    "evaluationSealedAt": "2026-12-02T09:37:08-06:00",
+    "exportReceiptSha256": "51533b6a90cc2c053f26fab1077ec2a7732b86ca00b27334bfdd0ea96ca94bcd",
+    "installedShimSha256": "7627414012f184b2c92aca74972a16e991405bb2012b29ee7827a03ac682e76d",
+    "model": "nomikos-basel-local",
+    "modelFrozenAt": "2026-12-01T22:55:15.565547+00:00",
+    "networkDenied": true,
+    "perFolio": [
+      {
+        "arms": {
+          "native384": {
+            "chunks": [
+              {
+                "inputSha256": "0fe6fba45072eac473bb3e3e451ed91862c4acab03dcb41b2a1ce00e02a8de01",
+                "outputSha256": "9e3793714a9e8806ceb327626876ae4c80eeb8b767f15f8bab1f6406de04dcef",
+                "rows": 8
+              },
+              {
+                "inputSha256": "adfe4475f8bfbd2569b07e3ed880a04cae524f0349622c4816d7929ff7ec829a",
+                "outputSha256": "cd72397d79fe3b337e0ad07f6d909ad6014e04c83de0ceb01203d606280fff8a",
+                "rows": 8
+              },
+              {
+                "inputSha256": "145a119bf4b2ce75313c5476ab8a86938fb57786ada7f07b86f01a42cf89800c",
+                "outputSha256": "93f4e732249cca7b918cce1c35a2baa878259b3b5aaee258e6f2dd50c147cfd2",
+                "rows": 8
+              },
+              {
+                "inputSha256": "c802bf1295aeeedc13dd82fbd5b3ca5b6e33ada7cf7b740f08f5ad25a33e857f",
+                "outputSha256": "44811d884dfa69f98d9c8bfeb9c425182771c0ec0a2372f27ec2c525e0184b7c",
+                "rows": 3
+              }
+            ],
+            "detectorRows": 27,
+            "strictEdits": 613
+          },
+          "projection": {
+            "chunks": [
+              {
+                "inputSha256": "913cf992a9cc0f2e6d4c6f82d9ffc4245c447f80f9c5f140e85bbad78ec2ca5d",
+                "outputSha256": "ddcc51dc2994a28f10afc0a2aa952cb9915ab1361e27ba9f679bb7cbbef835d6",
+                "rows": 8
+              },
+              {
+                "inputSha256": "6366ae5f85c3d5090c890feee160ac0f7a1c2763dfec346001f33cfe20a78d15",
+                "outputSha256": "392d192ccfb9d943e86e8edc8ed50cf62c7c1139d4e03cce2cf1ceffab97cd89",
+                "rows": 8
+              },
+              {
+                "inputSha256": "29e0ebbcbe9e3b671eb724e550807afd4f79e5c77a4c4a924e2e114f4bef8cb2",
+                "outputSha256": "a579c9cea84fa61738055872404fc212c1de344f9ecdb09a7bff5b8b555c3aac",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f3604d32cb4db8d813f7d819458f491515718d8f66c3ec90bfd7845315a3078c",
+                "outputSha256": "836a2908e96869230e794fda74982c44ba989d831056135fd721bb424b5a3527",
+                "rows": 1
+              }
+            ],
+            "detectorRows": 25,
+            "strictEdits": 977
+          }
+        },
+        "folio": "279r",
+        "referenceScalars": 1561
+      },
+      {
+        "arms": {
+          "native384": {
+            "chunks": [
+              {
+                "inputSha256": "55fd55d4403503cb5e93fba5871ae84643c34ff4a5858d008871dde155beeea9",
+                "outputSha256": "4e62d42bd214954cddf91af22aae92793776dd1ae737dc49fe33d676345018df",
+                "rows": 8
+              },
+              {
+                "inputSha256": "c3f5e06f7d3831675b700f71ab9460f2c768d2dc4de85f31a2e714e1d8896df8",
+                "outputSha256": "fd9efb8e45619296557bd52d27cfea84aea68609d3a944921cb7a23430ac84e3",
+                "rows": 8
+              },
+              {
+                "inputSha256": "02c5e5c2a86f05b0670caa50ad489b403de78ef7c015215f143861bb42d59ec6",
+                "outputSha256": "56511367cd843a3d5024f4c10ed1f512c53631a6df4ec070f1b84ffa8b1728a3",
+                "rows": 8
+              },
+              {
+                "inputSha256": "cb7578cc492106d330e865f9498f465eed987adfded398ebd5514bb2a8bbf87a",
+                "outputSha256": "df6c795725b0d16d183a759339284a87fbfbb2a19d6eb9241244ed0f3d971a74",
+                "rows": 4
+              }
+            ],
+            "detectorRows": 28,
+            "strictEdits": 556
+          },
+          "projection": {
+            "chunks": [
+              {
+                "inputSha256": "d6127f9ce5754921007e01bbaaeae5ffe185924aaff2e4d22499e9cc6c196f71",
+                "outputSha256": "8d46372c8e2904418afc2ca3dee243672ea9d885bc7be4d831bb6a2d2c4cf4b7",
+                "rows": 8
+              },
+              {
+                "inputSha256": "952a1c75aaa4786a2d234c8f47ee0ca0770f5382a2adb8818b7a79b75ab94983",
+                "outputSha256": "ceb9c7a4fb91c44df806901a7cb8b4143536fff5e80fa261c4c50680e1464b4a",
+                "rows": 8
+              },
+              {
+                "inputSha256": "294b69f0764a120e3ecdb7ea66c86f1ce885802e7108b4d6d43ec9af684d518c",
+                "outputSha256": "d921e0d32b5d828301bc5b4980ccc6b6c1fdf5043e2502399716123c70b95820",
+                "rows": 5
+              }
+            ],
+            "detectorRows": 21,
+            "strictEdits": 1001
+          }
+        },
+        "folio": "279v",
+        "referenceScalars": 1592
+      },
+      {
+        "arms": {
+          "native384": {
+            "chunks": [
+              {
+                "inputSha256": "f83c4d255a3caa57e020a0f5969cac77f3254686c6235bc53c9b35fc090f3dc0",
+                "outputSha256": "c5d53fe42a287a73454e7d5be9abbb0d40f21eafd2480a73d71fce3ecfd014ef",
+                "rows": 8
+              },
+              {
+                "inputSha256": "fc8befe91ec4dde7905c0e683f35fc597eb5c47e9eef991de242510b6a7ef4bb",
+                "outputSha256": "08045740fc088a79412de2514dfcb5857742da3c5ca8cdcde1792f07d7694a41",
+                "rows": 8
+              },
+              {
+                "inputSha256": "668e9f815d7fb577d04afe5a2a8112d743913d76e3a6b339bbb8ed74f6b0b077",
+                "outputSha256": "4c1da2f3e7deead96d9924ca7543e863c47642ad55c920d28b9ee1643b80eb19",
+                "rows": 8
+              },
+              {
+                "inputSha256": "2c8ae187521d5e1220e535c952815195b71f7ac42f8dffda950d65db105f212b",
+                "outputSha256": "6c969b2672dd1531c0baef290268b24733da6b844c7f6a32e314160a3e4b4a0e",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f54884b55751e52c56d5f49922a1ef5df7250179ce371c3f426f4851460b41fe",
+                "outputSha256": "2952bef7a70e787c139df6dc43ea61ab0c078bf03696ef4f159eaeec7294ae0a",
+                "rows": 6
+              }
+            ],
+            "detectorRows": 38,
+            "strictEdits": 205
+          },
+          "projection": {
+            "chunks": [
+              {
+                "inputSha256": "1c76841b55fc7c7066bb4491157cd799c2ce1a3e52adf07057d87ddf6dce7b44",
+                "outputSha256": "6015921edb27b542d319b2c1b2f4fffc15b4257fb02c518894593eab1e95cb05",
+                "rows": 8
+              },
+              {
+                "inputSha256": "792a673d6b6572a8f4da336cefddc700415f6a0dd12c465e96e68b5b4643c83b",
+                "outputSha256": "d6359f6e89ea71f8ab19299fd48def5aac93404fbb838334a63d058a361fe944",
+                "rows": 8
+              },
+              {
+                "inputSha256": "137132ea30088e256709a13eabd598823fec1b1975f24df8d9d99220c3860f81",
+                "outputSha256": "5a68ea5750c3f9592ff0bbe00a3b634f063d9a78ed9349f4f6d8a1f1728581c8",
+                "rows": 8
+              },
+              {
+                "inputSha256": "b99aeef10856dc1ce6b0b36b938a8b74f24778ef65f129b1717b46ab511a1ad1",
+                "outputSha256": "cf9451749eb3baa882ecd8ee64e0defbd069390d37c31b3080cb5200721bbc68",
+                "rows": 8
+              }
+            ],
+            "detectorRows": 32,
+            "strictEdits": 584
+          }
+        },
+        "folio": "280r",
+        "referenceScalars": 1462
+      },
+      {
+        "arms": {
+          "native384": {
+            "chunks": [
+              {
+                "inputSha256": "d2b9aa6e7de2fab07c8ea038c7c0408b2643332673c5d27e1e82d4678c73af12",
+                "outputSha256": "4ae779a060616c1a91e33a408f10639bbb49713a2e62d810050c98157b2d5efa",
+                "rows": 8
+              },
+              {
+                "inputSha256": "13b67387bf82bf76e7ab44e9c7eb203acbf729da467b2b84be0290426f1e764c",
+                "outputSha256": "72c94421d202925f5542ab52f8e40787cfca3380d0d2350237b49514b5c159eb",
+                "rows": 8
+              },
+              {
+                "inputSha256": "07221f7ebb806834e06111cb5637f9af9b9270925d0960eb097dc5094ff839c5",
+                "outputSha256": "cb23175af2c79be5e085fec8b1581ad9fd02e3e602f2c4086aeed8ebac6e59e1",
+                "rows": 8
+              },
+              {
+                "inputSha256": "8ea7e367694a850a8723672eb84abeb0fa4acb8fa423dcf25b380b5d1b75a61f",
+                "outputSha256": "bc13e714180d12dc0c0645c7287e62c97d7b6b5db873d93c19367e8e1581d56b",
+                "rows": 8
+              },
+              {
+                "inputSha256": "28f4d873d752a0f8655c71ce34fb42e0670d14c215cf1a29b77f8ea2710a0594",
+                "outputSha256": "3e0c9411b9bfcf47a8557ae7fc3fe4ca4b89fff9d3006c2cc2415085b1108e75",
+                "rows": 5
+              }
+            ],
+            "detectorRows": 37,
+            "strictEdits": 195
+          },
+          "projection": {
+            "chunks": [
+              {
+                "inputSha256": "694c6bb55993dc93ce87f77aa2392f164c84e2629f0f311126ff06d152e12de6",
+                "outputSha256": "d6cad6a10c7b582576fc0e2c70fcf4bb9f8ce7e592f44a69437a6688c1585fdf",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f715a78c41326c38a6f2100dd5874fcdc24f56fc22457d465ff4ef74e3be38f5",
+                "outputSha256": "48e0b333b31138edc0c22e4715181443041b5b33aa3dd52558ae93a36bdcbff9",
+                "rows": 8
+              },
+              {
+                "inputSha256": "1834d87d5b70f13ecf97a4f7d138b1ffa05a5a918cfb955391c6ef4c65ab6427",
+                "outputSha256": "3c2a595b11b7f21f7dce15456fd78b08fac32bdd58ae582272f7bdb0b86eabf7",
+                "rows": 8
+              },
+              {
+                "inputSha256": "5709c3a2367d7c5d94fff3342610a6d3113dc1d582029bd4504a650f0c39fdd9",
+                "outputSha256": "7c248b40de6551224c853e5476edbedd2b80f3748f73e42f3da830db85f2132b",
+                "rows": 8
+              }
+            ],
+            "detectorRows": 32,
+            "strictEdits": 616
+          }
+        },
+        "folio": "280v",
+        "referenceScalars": 1412
+      }
+    ],
+    "providerCalls": 0,
+    "referenceManifestSha256": "e25f5d2d1ba0df1c44d347102c619603682fad4ed8938d5e42ed642903114368",
+    "references": 6027,
+    "totals": {
+      "native384": 1569,
+      "projection": 3178
+    },
+    "trainingFolios": [
+      "273r",
+      "273v",
+      "274r",
+      "274v",
+      "275r",
+      "275v",
+      "276r",
+      "276v"
+    ],
+    "trainingProtocolSha256": "5fc2f5195a86e2ecc56ab958e1b94f08eb4d29b831c3c5071981da93263a5bf0",
+    "trainingReceiptSha256": "603d1f28762c9936ad171966c63e4da5eebd850166b08f88536abcb77e79fdb8",
+    "validationFolios": [
+      "269r",
+      "269v",
+      "270r",
+      "270v"
+    ],
+    "weightsSha256": "63a767b0e8680779adcb067d70fa92889ea26583ec34fa298de5253f5e165400"
+  },
+  "basel_fitted_welsby": {
+    "apiCalls": 0,
+    "perFolio": {
+      "279r": {
+        "native384": {
+          "edits": 613,
+          "referenceScalars": 1561,
+          "rows": 27
+        },
+        "projection": {
+          "edits": 975,
+          "referenceScalars": 1561,
+          "rows": 25
+        }
+      },
+      "279v": {
+        "native384": {
+          "edits": 556,
+          "referenceScalars": 1592,
+          "rows": 28
+        },
+        "projection": {
+          "edits": 992,
+          "referenceScalars": 1592,
+          "rows": 21
+        }
+      },
+      "280r": {
+        "native384": {
+          "edits": 203,
+          "referenceScalars": 1462,
+          "rows": 38
+        },
+        "projection": {
+          "edits": 578,
+          "referenceScalars": 1462,
+          "rows": 32
+        }
+      },
+      "280v": {
+        "native384": {
+          "edits": 193,
+          "referenceScalars": 1412,
+          "rows": 37
+        },
+        "projection": {
+          "edits": 612,
+          "referenceScalars": 1412,
+          "rows": 32
+        }
+      }
+    },
+    "profile": "welsby-john-v1",
+    "references": 6027,
+    "sourceCountsSha256": "c66a03d77aca15a2f2afdd0f102ef3a8e95106cc7c40137913984347e207414b",
+    "strictEdits": {
+      "native384": 1565,
+      "projection": 3157
+    }
+  },
+  "batch_reuse": {
+    "archivedDirectNeonBatchesChecked": 48,
+    "identicalBilledBatches": 0,
+    "matched": [],
+    "newOrderedBatches": 18,
+    "providerCalls": 0
+  },
+  "crop_and_renderer": {
+    "comparisonCountChecks": 8,
+    "cropAndRenderRows": 130,
+    "fourPages": [
+      {
+        "batches": 4,
+        "folio": "279r",
+        "rows": 27
+      },
+      {
+        "batches": 4,
+        "folio": "279v",
+        "rows": 28
+      },
+      {
+        "batches": 5,
+        "folio": "280r",
+        "rows": 38
+      },
+      {
+        "batches": 5,
+        "folio": "280v",
+        "rows": 37
+      }
+    ],
+    "reportControls": 6,
+    "requests": 0,
+    "seconds": 25.94
+  },
+  "frozen_detector_output_sha256": "8991c6869fd64085e2ff91e459052a6e5c3fccdb6058c8408dc194e9f8bc444b",
+  "stock": {
+    "cer": {
+      "native384": 0.5271279243404678,
+      "projection": 0.6684917869586859
+    },
+    "installedShimSha256": "7627414012f184b2c92aca74972a16e991405bb2012b29ee7827a03ac682e76d",
+    "networkDenied": true,
+    "perFolio": [
+      {
+        "arms": {
+          "native384": {
+            "archivedProjectionTextMatches": null,
+            "chunks": [
+              {
+                "inputSha256": "0fe6fba45072eac473bb3e3e451ed91862c4acab03dcb41b2a1ce00e02a8de01",
+                "outputSha256": "3d423d924765d7624fd83a66bf2a67b56cdda396fd112c2582a3cb25b931a552",
+                "rows": 8
+              },
+              {
+                "inputSha256": "adfe4475f8bfbd2569b07e3ed880a04cae524f0349622c4816d7929ff7ec829a",
+                "outputSha256": "c12e878bc49c3ac90faae9b6c5ba5f0c597fdeac4d95d04aca22580834eeae9d",
+                "rows": 8
+              },
+              {
+                "inputSha256": "145a119bf4b2ce75313c5476ab8a86938fb57786ada7f07b86f01a42cf89800c",
+                "outputSha256": "62690389ea982913f5a56b7cea1d380c20356fd22c4ebaf1ec15f5094e0c0023",
+                "rows": 8
+              },
+              {
+                "inputSha256": "c802bf1295aeeedc13dd82fbd5b3ca5b6e33ada7cf7b740f08f5ad25a33e857f",
+                "outputSha256": "031dd1bf927755521535b91ae96fbe87f8f70af1dfacb5f066eb781cc9ddeefa",
+                "rows": 3
+              }
+            ],
+            "detectorRows": 27,
+            "strictEdits": 934
+          },
+          "projection": {
+            "archivedProjectionTextMatches": true,
+            "chunks": [
+              {
+                "inputSha256": "913cf992a9cc0f2e6d4c6f82d9ffc4245c447f80f9c5f140e85bbad78ec2ca5d",
+                "outputSha256": "cf5921a6df80412153718927f9a32a0cd96bfdd1e26076fce6053bf2aa359b20",
+                "rows": 8
+              },
+              {
+                "inputSha256": "6366ae5f85c3d5090c890feee160ac0f7a1c2763dfec346001f33cfe20a78d15",
+                "outputSha256": "14046ad4d2db7323a00bc7aa6f22891b014eb7f14c8cfe31e577a0589230e1a1",
+                "rows": 8
+              },
+              {
+                "inputSha256": "29e0ebbcbe9e3b671eb724e550807afd4f79e5c77a4c4a924e2e114f4bef8cb2",
+                "outputSha256": "a7c457ac98868fd8af3a0e938b55c0fda4badbfa855da1a46c50d5884f354ede",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f3604d32cb4db8d813f7d819458f491515718d8f66c3ec90bfd7845315a3078c",
+                "outputSha256": "c8fd3895b7f88981f60839dab371ae8cd48361e7b7d52f26887dd65f0fa6a2e4",
+                "rows": 1
+              }
+            ],
+            "detectorRows": 25,
+            "strictEdits": 1117
+          }
+        },
+        "folio": "279r",
+        "referenceScalars": 1561
+      },
+      {
+        "arms": {
+          "native384": {
+            "archivedProjectionTextMatches": null,
+            "chunks": [
+              {
+                "inputSha256": "55fd55d4403503cb5e93fba5871ae84643c34ff4a5858d008871dde155beeea9",
+                "outputSha256": "3a52a3a5f2841551c4657e88f6966abcd8cdd51b81f86a092c54b774b01965a0",
+                "rows": 8
+              },
+              {
+                "inputSha256": "c3f5e06f7d3831675b700f71ab9460f2c768d2dc4de85f31a2e714e1d8896df8",
+                "outputSha256": "4e37a27c6097b46261eb338a8c2598d513da77552ea7ff25bd897bb43550d3ec",
+                "rows": 8
+              },
+              {
+                "inputSha256": "02c5e5c2a86f05b0670caa50ad489b403de78ef7c015215f143861bb42d59ec6",
+                "outputSha256": "1f8f955a959d3865a85db2a6125cbc5e32b55ce0f7154e8e3c5332b45e87f283",
+                "rows": 8
+              },
+              {
+                "inputSha256": "cb7578cc492106d330e865f9498f465eed987adfded398ebd5514bb2a8bbf87a",
+                "outputSha256": "461601b532ac034d063c38e725851e159f0c9ae9c771860a775bf0f400ab4942",
+                "rows": 4
+              }
+            ],
+            "detectorRows": 28,
+            "strictEdits": 960
+          },
+          "projection": {
+            "archivedProjectionTextMatches": true,
+            "chunks": [
+              {
+                "inputSha256": "d6127f9ce5754921007e01bbaaeae5ffe185924aaff2e4d22499e9cc6c196f71",
+                "outputSha256": "797b407646ae1bf48a3d86d357fe6bace5fc3c218289650a46cde382169c0f0c",
+                "rows": 8
+              },
+              {
+                "inputSha256": "952a1c75aaa4786a2d234c8f47ee0ca0770f5382a2adb8818b7a79b75ab94983",
+                "outputSha256": "fce82997f9c8b9f9b4383e18a83c98f2bc552e5ae0800c248b6af28e401f5075",
+                "rows": 8
+              },
+              {
+                "inputSha256": "294b69f0764a120e3ecdb7ea66c86f1ce885802e7108b4d6d43ec9af684d518c",
+                "outputSha256": "b4666e7f3be6b270bc53c4fa6b4a1429869917a617947ddb3b79da2a809be785",
+                "rows": 5
+              }
+            ],
+            "detectorRows": 21,
+            "strictEdits": 1155
+          }
+        },
+        "folio": "279v",
+        "referenceScalars": 1592
+      },
+      {
+        "arms": {
+          "native384": {
+            "archivedProjectionTextMatches": null,
+            "chunks": [
+              {
+                "inputSha256": "f83c4d255a3caa57e020a0f5969cac77f3254686c6235bc53c9b35fc090f3dc0",
+                "outputSha256": "bc25b5fd9787b55296a6e753d4c1ff6c17621f89887c113dfc78bf988c1be8a2",
+                "rows": 8
+              },
+              {
+                "inputSha256": "fc8befe91ec4dde7905c0e683f35fc597eb5c47e9eef991de242510b6a7ef4bb",
+                "outputSha256": "408c33946783dc89e71f9d27f8bdc6b41c97497aa9cde4ffd36ef7fdfa9cf828",
+                "rows": 8
+              },
+              {
+                "inputSha256": "668e9f815d7fb577d04afe5a2a8112d743913d76e3a6b339bbb8ed74f6b0b077",
+                "outputSha256": "38bfe184aa6c8c45a81bcce6615b5bcf01890a1b89678703293af1277f98c61e",
+                "rows": 8
+              },
+              {
+                "inputSha256": "2c8ae187521d5e1220e535c952815195b71f7ac42f8dffda950d65db105f212b",
+                "outputSha256": "60f17b025f85007c87fd95947a91fc1703d7b82061c7ed2b41e7f243da6a021d",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f54884b55751e52c56d5f49922a1ef5df7250179ce371c3f426f4851460b41fe",
+                "outputSha256": "a5e422b40fac4fe2cc069ef1ae5090e43a820828fd9c137301d650babb41c630",
+                "rows": 6
+              }
+            ],
+            "detectorRows": 38,
+            "strictEdits": 652
+          },
+          "projection": {
+            "archivedProjectionTextMatches": true,
+            "chunks": [
+              {
+                "inputSha256": "1c76841b55fc7c7066bb4491157cd799c2ce1a3e52adf07057d87ddf6dce7b44",
+                "outputSha256": "69b13e62281e1e8e7f97948345c6f4840ef1151655643e36176992c8bbfab077",
+                "rows": 8
+              },
+              {
+                "inputSha256": "792a673d6b6572a8f4da336cefddc700415f6a0dd12c465e96e68b5b4643c83b",
+                "outputSha256": "01712cec91dfd777a5268e95d001cd63af5e0cea304002a9b2d0aa390e600fc1",
+                "rows": 8
+              },
+              {
+                "inputSha256": "137132ea30088e256709a13eabd598823fec1b1975f24df8d9d99220c3860f81",
+                "outputSha256": "108da3a7b5499cf7aba8d3ee353ed0af724f7041c10f2e9620f763438c47cdb2",
+                "rows": 8
+              },
+              {
+                "inputSha256": "b99aeef10856dc1ce6b0b36b938a8b74f24778ef65f129b1717b46ab511a1ad1",
+                "outputSha256": "db1fe84c3c65f7413027606d12d52f4222d8c2fe1f073589a887656c624dd9f6",
+                "rows": 8
+              }
+            ],
+            "detectorRows": 32,
+            "strictEdits": 847
+          }
+        },
+        "folio": "280r",
+        "referenceScalars": 1462
+      },
+      {
+        "arms": {
+          "native384": {
+            "archivedProjectionTextMatches": null,
+            "chunks": [
+              {
+                "inputSha256": "d2b9aa6e7de2fab07c8ea038c7c0408b2643332673c5d27e1e82d4678c73af12",
+                "outputSha256": "12add0e9f0807148937d79f4ff40c175d560a8e5c3ed9387f39cec1a4c894ed9",
+                "rows": 8
+              },
+              {
+                "inputSha256": "13b67387bf82bf76e7ab44e9c7eb203acbf729da467b2b84be0290426f1e764c",
+                "outputSha256": "8b3358bb2017544292be90510bc7da57a14680639d559f9c9b89618f6e704762",
+                "rows": 8
+              },
+              {
+                "inputSha256": "07221f7ebb806834e06111cb5637f9af9b9270925d0960eb097dc5094ff839c5",
+                "outputSha256": "42c15cde3a8cf8fc5438a99868429a5abd223354783ff18ad7dc14bf93a5ad0a",
+                "rows": 8
+              },
+              {
+                "inputSha256": "8ea7e367694a850a8723672eb84abeb0fa4acb8fa423dcf25b380b5d1b75a61f",
+                "outputSha256": "87f1f79a2fb683b5138961242f8d9157a17bcf0b04d4bda596e6cd84708e729d",
+                "rows": 8
+              },
+              {
+                "inputSha256": "28f4d873d752a0f8655c71ce34fb42e0670d14c215cf1a29b77f8ea2710a0594",
+                "outputSha256": "5c2480d135e0074495685c9a5425e513502f15b2dc7e5f137ea16aa40e7485da",
+                "rows": 5
+              }
+            ],
+            "detectorRows": 37,
+            "strictEdits": 631
+          },
+          "projection": {
+            "archivedProjectionTextMatches": true,
+            "chunks": [
+              {
+                "inputSha256": "694c6bb55993dc93ce87f77aa2392f164c84e2629f0f311126ff06d152e12de6",
+                "outputSha256": "cc08ea5388cfc79d41af3a49460671fe3c7fd6c880d89d7739338ec99e0a32ad",
+                "rows": 8
+              },
+              {
+                "inputSha256": "f715a78c41326c38a6f2100dd5874fcdc24f56fc22457d465ff4ef74e3be38f5",
+                "outputSha256": "7a1ad0702b89957b3336d569c2b1ff43f2d0e302206905ac82d0fca00bcd1eec",
+                "rows": 8
+              },
+              {
+                "inputSha256": "1834d87d5b70f13ecf97a4f7d138b1ffa05a5a918cfb955391c6ef4c65ab6427",
+                "outputSha256": "2cbe71501d762ca65369a996008e1bf59a5f55362dfc75f4bd19da1d5720c444",
+                "rows": 8
+              },
+              {
+                "inputSha256": "5709c3a2367d7c5d94fff3342610a6d3113dc1d582029bd4504a650f0c39fdd9",
+                "outputSha256": "c0ba1a968a893a3c2f06d484af5e65fc6549bcb90104565d8931773042b9a505",
+                "rows": 8
+              }
+            ],
+            "detectorRows": 32,
+            "strictEdits": 910
+          }
+        },
+        "folio": "280v",
+        "referenceScalars": 1412
+      }
+    ],
+    "providerCalls": 0,
+    "referenceManifestSha256": "e25f5d2d1ba0df1c44d347102c619603682fad4ed8938d5e42ed642903114368",
+    "references": 6027,
+    "totals": {
+      "native384": 3177,
+      "projection": 4029
+    },
+    "weightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b"
+  },
+  "stock_welsby": {
+    "apiCalls": 0,
+    "perFolio": {
+      "279r": {
+        "native384": {
+          "edits": 710,
+          "referenceScalars": 1561,
+          "rows": 27
+        },
+        "projection": {
+          "edits": 1011,
+          "referenceScalars": 1561,
+          "rows": 25
+        }
+      },
+      "279v": {
+        "native384": {
+          "edits": 700,
+          "referenceScalars": 1592,
+          "rows": 28
+        },
+        "projection": {
+          "edits": 1049,
+          "referenceScalars": 1592,
+          "rows": 21
+        }
+      },
+      "280r": {
+        "native384": {
+          "edits": 368,
+          "referenceScalars": 1462,
+          "rows": 38
+        },
+        "projection": {
+          "edits": 710,
+          "referenceScalars": 1462,
+          "rows": 32
+        }
+      },
+      "280v": {
+        "native384": {
+          "edits": 346,
+          "referenceScalars": 1412,
+          "rows": 37
+        },
+        "projection": {
+          "edits": 778,
+          "referenceScalars": 1412,
+          "rows": 32
+        }
+      }
+    },
+    "profile": "welsby-john-v1",
+    "references": 6027,
+    "sourceCountsSha256": "f64d891633007a5d865a1a8a42576092df1e49b3e43d8d840078a0cf4819fa4e",
+    "strictEdits": {
+      "native384": 2124,
+      "projection": 3548
+    }
+  },
+  "targeted_tests_passed": {
+    "cli": 38,
+    "layout": 36,
+    "mock-neon": 12,
+    "scoring": 78
+  }
+}

@@ -188,6 +188,83 @@ leviathan image ocr page.xml draft-ocr.json --image page.jpg --model gemini-4-ne
 
 The CSNTM evaluation tracks LeviathanText’s native line detection against the released eScriptorium workflow. [Line-detection evidence](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#leviathantext-line-detection)
 
+#### Recover fused bands in a single-column scan
+
+Use `--recover-fused-bands` with a learned layout package to check for an unusually tall final crop before recognition. Where projection separates the fused region into smaller crops, LeviathanText uses those crops and keeps the preceding learned layout. It can also recover a clipped first line when a projection crop covers that edge.
+
+```bash
+leviathan layout detect <projectId> <surfaceId> --model <layout-package> --recover-fused-bands
+leviathan image recover-layout learned.json projection.json recovered.json
+leviathan image recover-layout learned.json projection.json checked.json --guarded
+```
+
+The second command applies the same geometry rule to two saved OCR or edition-draft JSON files. Recovery checks that the recorded capture SHA-256 digests match. For legacy files missing a capture digest, use `--allow-legacy-unverified-capture` after independently checking that both files came from the same image and coordinate frame. Any recorded image name must match in both files. Edition drafts must use the same profile and case policy. The command copies whole rows, records both input hashes and the selected row indices, and runs without an OCR call. [Basel replay and limits](docs/evaluation/csntm-greek-htr-2026-12-01/Basel-fused-band-recovery-2026-12-04.md)
+
+Use `--guarded` to try the conservative Greek-only check on saved readings. It keeps the learned layout when the replacement creates a gap longer than one median learned crop height or lacks evidence that it removes a duplicated passage. The output records the decision and preserves the text of every selected row. [CSNTM replay and limits](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf)
+
+For a fresh single-column surface, try the local experimental split rule with `--split-fused-lines`. For an existing single-column surface, use the read-only review command to locate potentially fused lines. It reports stable line IDs and their one-based positions. Open those lines in the existing geometry editor to inspect and split them with the source pixels visible.
+
+```sh
+leviathan layout detect <projectId> <surfaceId> --model <layout-package> --split-fused-lines
+leviathan layout review-fused-lines <projectId> <surfaceId>
+```
+
+`--recover-edge-lines` can be used along with `--split-fused-lines` to test local recovery at the ends of a regular run of text. It uses neighboring line spacing and local ink evidence. This is an opt-in extension to the splitter.
+
+Use `--recover-periodic-lines` together with both local layout flags to test a fallback for a page where detection left very few usable lines or fused a large part of the body. It looks for regular line spacing supported by ink across the page. The CLI lists stable IDs for retained crops that need review.
+If periodic recovery detects zero lines, you can run another layout pass on the same surface.
+
+With those three flags, add `--recover-first-line` to check immediately above the final layout for a missed first line. It can prepend one candidate based on the spacing and ink profile of the neighboring lines while retaining the existing crops.
+
+For a single-column page, add `--alternate-model <layout-package>` alongside `--model <primary-package>` to try both layouts on the same image. The CLI keeps the alternate when the new crop sequence is regular, represents the useful primary rows, and supplies evidence of missing positions. It reports the selected layout and reason. Both models use the same recovery flags. The comparison runs locally and saves only the selected geometry. [82-folio validation](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=18)
+
+With an alternate detector trained on tilted pages, add `--alternate-on-fused-slope` to try it on single-column pages with a likely fused crop and coherent writing slope. The CLI completes the requested line recovery on the primary first. It runs the alternate detector when a primary crop is more than twice the median height and the writing slope reaches one degree. To select the alternate, it requires at least as many crops and a shorter tallest crop. The CLI reports `fused-slope` when it selects the alternate. This is an experimental local option. [Paired scan evaluation](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=53)
+
+Add `--recover-body-lines` after the four local recovery flags to try a page-wide recovery pass for severely fused or missing rows. It checks one detected writing area for a long sequence with consistent spacing and ink valleys supported across the page. A successful pass replaces the chosen crop sequence before saving the layout. Review the resulting crops before transcription, especially where lines curve or cross the margins. [Evaluation on severe omissions](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=19)
+
+For a single-column scan with wide borders, try `--isolate-writing-area` to run learned line detection inside the visible writing width. The CLI compares the result with full-width detection. It keeps the full-width layout when the isolated image yields zero crops or loses at least four crops and more than 15% of the full-width count. This option runs two local detection passes per model and exports coordinates in the original image. [Writing-area isolation evaluation](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=26)
+
+In the workspace, use **Detect layout with line recovery** on the primary capture of a fresh single-column page. With a learned layout model configured for its surface kind, this runs the local split, edge, periodic, first-line and page-wide recovery passes with guarded writing-area isolation. The geometry editor reloads the saved lines and lists candidates marked for review. [Local workflow results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=27)
+
+Use `--trim-horizontal-margins` with single-column detection when wide line crops include the page edge or neighboring writing. It trims eligible crops to the detected writing area and keeps their vertical bounds and reading order. [Measured results at the ordinary image budget](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=25)
+
+For a body layout recovered at native resolution, export PAGE XML and generate a local slope manifest. This uses the original photo and the exact exported rectangles. The command writes a manifest when there is enough ink evidence for a correction.
+
+```sh
+leviathan image body-slope-manifest layout.page.xml slopes.json --image page.jpg
+leviathan image ocr layout.page.xml draft.json --image page.jpg --package /path/to/local-nomikos \
+  --format json --local-slope-manifest slopes.json
+```
+
+For an untranscribed single-column PAGE layout with several fused groups across sloping writing, try `image recover-sloped-body`. It writes a separate PAGE layout and a matching local slope manifest when the scan supports a regular sequence of distinct body lines. Review the recovered rows against the image before using the result.
+
+```sh
+leviathan image recover-sloped-body layout.page.xml recovered-body --image page.jpg
+leviathan image ocr recovered-body/layout.page.xml draft.json --image page.jpg \
+  --package /path/to/local-nomikos --format json --local-slope-manifest recovered-body/slopes.json
+```
+
+Append `--trim-facing-leaf` to `image recover-sloped-body` when the recovered crops include writing across the gutter. The option narrows the recovered crops only when the image supports a continuous gutter and a clearly wider writing body. It keeps the recovered rows, vertical bounds, and slope correction. The original command produces full-width crops by default.
+
+The project workspace also has **Review possible fused lines** beside the geometry editor. It checks the active capture and links to existing lines without changing their geometry or readings.
+
+Use the Neon batch preview with the original image, PAGE layout and a local archived run to check which ordered calls already have compatible saved readings. Set the batch size to the historical setting when checking an experiment that grouped crops before OCR. The JSON gives archive hits, misses, ambiguous hits and token estimates using the saved receipts. The preview itself makes zero provider requests.
+
+```sh
+leviathan image neon-preview layout.page.xml --image page.jpg --archive ./direct-google-confirmatory --batch-size 8
+```
+
+Add `--reuse-batches` to preview a new partition that preserves crop order while looking for more exact saved batches. This reports a mixed replay plan for the proposed partition.
+
+The preview records SHA-256 fingerprints for the current image and layout and for matched archive inputs. `archiveCoverage.compatibleBatchesForCapture` counts verified records for the current image, provider and optical contract, including duplicates and conflicts. The two uncached crop counts distinguish crops whose exact PNG is present anywhere in the compatible archive from crops absent from it. Replay requires a complete ordered request. `reusableBatches` and `ambiguousBatches` report those full requests.
+
+Use `image neon-replay` to write OCR JSON from verified saved batches and run an explicit local recognizer package for the remaining crops. Each output row records whether it came from the archive or the local model. The replay makes zero provider requests. Apply an edition profile separately when the source needs one.
+
+```sh
+leviathan image neon-replay layout.page.xml replay.json --image page.jpg --archive ./direct-google-confirmatory --package /path/to/local-nomikos --batch-size 8 --reuse-batches
+```
+
+On a future Neon OCR run, add `--neon-capture --format json` and use a new output file ending in `.neon-ocr.json` to save reusable batch receipts. Put the file in the archive directory used by preview and replay. The receipt records the request and crop fingerprints, output hash and token usage.
 #### Send machine readings back to eScriptorium
 
 Start with PAGE XML from the existing eScriptorium page and import it with `leviathan import page`. Run `recognize surface` on that imported layout. Use the exact filename registered in eScriptorium and the stored identity of the model that produced the raw readings. For direct Google Neon, the command is:

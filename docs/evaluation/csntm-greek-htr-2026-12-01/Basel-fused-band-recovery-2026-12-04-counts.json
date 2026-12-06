@@ -1,0 +1,219 @@
+{
+  "referenceScalars": 6027,
+  "edits": {
+    "learned": 2288,
+    "learnedWelsby": 668,
+    "projection": 2313,
+    "projectionWelsby": 903,
+    "recovered": 2029,
+    "recoveredWelsby": 417,
+    "stock": 2481
+  },
+  "perFolio": [
+    {
+      "folio": "279r",
+      "counts": {
+        "learned": {
+          "referenceScalars": 1561,
+          "edits": 745
+        },
+        "learnedWelsby": {
+          "referenceScalars": 1561,
+          "edits": 322
+        },
+        "projection": {
+          "referenceScalars": 1561,
+          "edits": 551
+        },
+        "projectionWelsby": {
+          "referenceScalars": 1561,
+          "edits": 118
+        },
+        "recovered": {
+          "referenceScalars": 1561,
+          "edits": 547
+        },
+        "recoveredWelsby": {
+          "referenceScalars": 1561,
+          "edits": 111
+        },
+        "stock": {
+          "referenceScalars": 1561,
+          "edits": 561
+        }
+      },
+      "recovery": {
+        "method": "patch-projection-recovery-v1",
+        "learnedSha256": "aa05ac98bdc7e8a36abdfbe5566b9c1e0cf664787eba5f9a05059576d6d80fb0",
+        "projectionSha256": "8d4cb54501d32f5781e4505e6e65f7031dfeb6c7fa66a0d336c839616600bc9b",
+        "patchPrefixCount": 20,
+        "projectionStartIndex": 17,
+        "projectionEndExclusiveIndex": 24,
+        "projectionHeadIndex": 1,
+        "recovered": true
+      },
+      "learnedRows": 27,
+      "recoveredRows": 27,
+      "learnedMedianHeight": 112,
+      "learnedTallestHeights": [
+        1137,
+        559
+      ]
+    },
+    {
+      "folio": "279v",
+      "counts": {
+        "learned": {
+          "referenceScalars": 1592,
+          "edits": 579
+        },
+        "learnedWelsby": {
+          "referenceScalars": 1592,
+          "edits": 134
+        },
+        "projection": {
+          "referenceScalars": 1592,
+          "edits": 537
+        },
+        "projectionWelsby": {
+          "referenceScalars": 1592,
+          "edits": 158
+        },
+        "recovered": {
+          "referenceScalars": 1592,
+          "edits": 518
+        },
+        "recoveredWelsby": {
+          "referenceScalars": 1592,
+          "edits": 94
+        },
+        "stock": {
+          "referenceScalars": 1592,
+          "edits": 648
+        }
+      },
+      "recovery": {
+        "method": "patch-projection-recovery-v1",
+        "learnedSha256": "d51148ed47429d2018685988c77d917ecf290cf20e944fcdf72aa75da45d32e5",
+        "projectionSha256": "7e40b26b41a279afa36357aa5fa3fda9b510b2e72ac40d542ab1fc45d71a648d",
+        "patchPrefixCount": 25,
+        "projectionStartIndex": 15,
+        "projectionEndExclusiveIndex": 19,
+        "projectionHeadIndex": null,
+        "recovered": true
+      },
+      "learnedRows": 28,
+      "recoveredRows": 29,
+      "learnedMedianHeight": 111.0,
+      "learnedTallestHeights": [
+        1290,
+        288
+      ]
+    },
+    {
+      "folio": "280r",
+      "counts": {
+        "learned": {
+          "referenceScalars": 1462,
+          "edits": 492
+        },
+        "learnedWelsby": {
+          "referenceScalars": 1462,
+          "edits": 106
+        },
+        "projection": {
+          "referenceScalars": 1462,
+          "edits": 592
+        },
+        "projectionWelsby": {
+          "referenceScalars": 1462,
+          "edits": 270
+        },
+        "recovered": {
+          "referenceScalars": 1462,
+          "edits": 492
+        },
+        "recoveredWelsby": {
+          "referenceScalars": 1462,
+          "edits": 106
+        },
+        "stock": {
+          "referenceScalars": 1462,
+          "edits": 665
+        }
+      },
+      "recovery": {
+        "method": "patch-projection-recovery-v1",
+        "learnedSha256": "cc6e409d7ff1d6919d6a715f4de500b1d80065e0a347df4ef3cfc462cb2a8a3e",
+        "projectionSha256": "a051cdf66f1513cf5d240c6f4db3f93f90ff36bb86cdc2156946305b796eecd1",
+        "patchPrefixCount": 38,
+        "projectionStartIndex": 0,
+        "projectionEndExclusiveIndex": 0,
+        "projectionHeadIndex": null,
+        "recovered": false
+      },
+      "learnedRows": 38,
+      "recoveredRows": 38,
+      "learnedMedianHeight": 111.0,
+      "learnedTallestHeights": [
+        134,
+        134
+      ]
+    },
+    {
+      "folio": "280v",
+      "counts": {
+        "learned": {
+          "referenceScalars": 1412,
+          "edits": 472
+        },
+        "learnedWelsby": {
+          "referenceScalars": 1412,
+          "edits": 106
+        },
+        "projection": {
+          "referenceScalars": 1412,
+          "edits": 633
+        },
+        "projectionWelsby": {
+          "referenceScalars": 1412,
+          "edits": 357
+        },
+        "recovered": {
+          "referenceScalars": 1412,
+          "edits": 472
+        },
+        "recoveredWelsby": {
+          "referenceScalars": 1412,
+          "edits": 106
+        },
+        "stock": {
+          "referenceScalars": 1412,
+          "edits": 607
+        }
+      },
+      "recovery": {
+        "method": "patch-projection-recovery-v1",
+        "learnedSha256": "0b4902e5494f7cf808c7bec5521a76eb3e426205080c8d0b2609b8a76bec948f",
+        "projectionSha256": "9e302185800b1201741ebf5f6201ac083561df4b633570cf10e576b26be66e80",
+        "patchPrefixCount": 37,
+        "projectionStartIndex": 0,
+        "projectionEndExclusiveIndex": 0,
+        "projectionHeadIndex": null,
+        "recovered": false
+      },
+      "learnedRows": 37,
+      "recoveredRows": 37,
+      "learnedMedianHeight": 111,
+      "learnedTallestHeights": [
+        134,
+        133
+      ]
+    }
+  ],
+  "independentPairs": 28,
+  "exactGeometryMatches": 4,
+  "neonRequests": 0,
+  "referenceSha256": "e25f5d2d1ba0df1c44d347102c619603682fad4ed8938d5e42ed642903114368",
+  "detectorSha256": "e2f08487575a1011ae9a5b70876470d04960954cc80cca31396af7aeee5903c1"
+}

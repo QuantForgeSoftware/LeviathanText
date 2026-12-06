@@ -8,6 +8,8 @@
 
 ## Greek manuscript OCR comparison
 
+- [x] Run the eight-hour offline line-recovery plan and record the geometry, OCR, cache and token results. Completed December 5 with zero Neon credits spent. [Time-boxed checklist](project-plan.md#eight-hour-offline-line-recovery-plan--december-5-2026)
+
 [Held-out edition-draft benchmark](completed.md#neon-edition-draft-on-held-out-new-testament-pages)
 
 [Codex Bezae page and line results](completed.md#codex-bezae-on-four-pages-of-matthew)
