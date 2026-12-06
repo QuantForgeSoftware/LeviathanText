@@ -25,7 +25,23 @@ public sealed record DetectedLine
     public override string ToString() => $"line[{Top}..{Bottom}] x[{Left}..{Right}] density={InkDensity:0.###}";
 }
 
-public sealed record LayoutResult(IReadOnlyList<DetectedLine> Lines, string Method, string ParametersHash);
+/// <summary>Separator at the upper and lower edges of the detector frame, with its first region's line count in reading order.</summary>
+public readonly record struct TiltedColumnSplit(double TopX, double BottomX, int FirstRegionLineCount);
+
+/// <summary>One vertical slice in detector pixels, with its number of consecutive lines in reading order.</summary>
+public readonly record struct DetectedColumn(int Left, int Right, int LineCount);
+
+public sealed record LayoutResult(IReadOnlyList<DetectedLine> Lines, string Method, string ParametersHash)
+{
+    /// <summary>Accepted gutter separator in detector image pixels.</summary>
+    public int? ColumnBoundary { get; init; }
+
+    /// <summary>Accepted tilted gutter in detector image pixels.</summary>
+    public TiltedColumnSplit? TiltedSplit { get; init; }
+
+    /// <summary>Accepted vertical slices, listed in reading order.</summary>
+    public IReadOnlyList<DetectedColumn> VerticalColumns { get; init; } = [];
+}
 
 /// <summary>
 /// Automatic layout detection, first module: horizontal projection-profile line
@@ -77,37 +93,12 @@ public static class ProjectionProfileLayout
     {
         options ??= new Options();
         var raster = new LayoutRaster(page);
-        int width = raster.Width, height = raster.Height;
+        int height = raster.Height;
         int pixelSize = raster.BytesPerPixel, rowBytes = raster.RowBytes;
-        int rowPadding = rowBytes - width * pixelSize;
+        var (area, inkThreshold) = MeasureWritingArea(raster);
+        int areaLeft = area.Left, areaRight = area.Right, areaTop = area.Top, areaBottom = area.Bottom;
 
-        // 1) Per-page Otsu binarization (fixed thresholds fail across captures).
-        int sampleStride = Math.Max(1, (width * height) / 200_000);
-        var histogram = new int[256];
-        long sampled = 0;
-        for (int p = 0; p < width * height; p += sampleStride)
-        {
-            int offset = p * pixelSize;
-            if (rowPadding != 0)
-                offset += (p / width) * rowPadding;
-            float luminance = raster.Luminance(offset);
-            histogram[(int)(luminance * 255f)]++;
-            sampled++;
-        }
-        int otsu = Otsu(histogram, (int)sampled);
-        // Paper-relative threshold (see RowFeatureExtractor): faint letters are missed by
-        // global Otsu on real scans, where the dark surround dominates the histogram.
-        float paper = RowFeatureExtractor.Percentile(histogram, (int)sampled, 0.95);
-        float inkThreshold = Math.Clamp(paper - 0.12f, 0.05f, 0.90f);
-
-        // 2) Restrict to the bright page area first (photographic scans often have a dark
-        //    surround that produces spurious bands), then trim a small inner border.
-        var (contentLeft, contentTop, contentRight, contentBottom) = RowFeatureExtractor.ContentBounds(raster);
-        int trimX = (int)((contentRight - contentLeft) * 0.02), trimY = (int)((contentBottom - contentTop) * 0.02);
-        int areaLeft = contentLeft + trimX, areaRight = contentRight - trimX;
-        int areaTop = contentTop + trimY, areaBottom = contentBottom - trimY;
-
-        // 3)–5) Row bands. Banding is a function of an x-range so the same measured
+        // Banding is a function of an x-range so the same measured
         // procedure runs over the whole page or over each side of an opt-in column gutter.
         int nextLineId = 0;
         List<DetectedLine> ExtractBands(int xLeft, int xRight)
@@ -165,7 +156,17 @@ public static class ProjectionProfileLayout
             return bands;
         }
 
-        List<DetectedLine> lines;
+        void FilterWeakBands(List<DetectedLine> bands)
+        {
+            if (!options.FilterImplausibleLines || bands.Count <= 2)
+                return;
+            // Drop bands far below this page's own median ink density.
+            var medianDensity = Median(bands.Select(line => line.InkDensity));
+            if (medianDensity > 0)
+                bands.RemoveAll(line => line.InkDensity < 0.5 * medianDensity);
+        }
+
+        List<DetectedLine>? lines = null;
         int? columnBoundary = options.DetectColumns
             ? FindColumnBoundary(raster, areaLeft, areaRight, areaTop, areaBottom, inkThreshold)
             : null;
@@ -173,31 +174,62 @@ public static class ProjectionProfileLayout
         {
             var left = ExtractBands(areaLeft, boundary);
             var right = ExtractBands(boundary, areaRight);
-            lines = left.Count >= 2 && right.Count >= 2
-                ? options.RightToLeftColumns ? [.. right, .. left] : [.. left, .. right]
-                : ExtractBands(areaLeft, areaRight);
-        }
-        else
-        {
-            lines = ExtractBands(areaLeft, areaRight);
-        }
-
-        if (options.FilterImplausibleLines && lines.Count > 2)
-        {
-            // Post-filter: drop bands far below this page's own median ink density. A page-
-            // relative rule (not an absolute threshold) keeps it usable across materials.
-            var medianDensity = Median(lines.Select(l => l.InkDensity));
-            if (medianDensity > 0)
+            if (left.Count >= 2 && right.Count >= 2)
             {
-                lines = [.. lines
-                    .Where(l => l.InkDensity >= 0.5 * medianDensity)
-                    .Select((l, index) => l with { OrderIndex = index })];
+                List<DetectedLine> split = options.RightToLeftColumns ? [.. right, .. left] : [.. left, .. right];
+                FilterWeakBands(split);
+                int leftCount = split.Count(line => line.Right <= boundary);
+                if (leftCount >= 2 && split.Count - leftCount >= 2)
+                    lines = split;
             }
         }
+        if (lines is null)
+        {
+            columnBoundary = null;
+            nextLineId = 0;
+            lines = ExtractBands(areaLeft, areaRight);
+            FilterWeakBands(lines);
+        }
+        for (int index = 0; index < lines.Count; index++)
+            if (lines[index].OrderIndex != index)
+                lines[index] = lines[index] with { OrderIndex = index };
 
         var parametersHash = HashOf(options, inkThreshold);
         var method = columnBoundary is null ? nameof(ProjectionProfileLayout) : $"{nameof(ProjectionProfileLayout)}-columns";
-        return new LayoutResult(lines, method, parametersHash);
+        return new LayoutResult(lines, method, parametersHash) { ColumnBoundary = columnBoundary };
+    }
+
+    internal static int? FindColumnBoundary(SKBitmap page)
+    {
+        var raster = new LayoutRaster(page);
+        var (area, inkThreshold) = MeasureWritingArea(raster);
+        return FindColumnBoundary(raster, area.Left, area.Right, area.Top, area.Bottom, inkThreshold);
+    }
+
+    private static (SKRectI Area, float InkThreshold) MeasureWritingArea(LayoutRaster raster)
+    {
+        int width = raster.Width, height = raster.Height, pixelSize = raster.BytesPerPixel;
+        int rowPadding = raster.RowBytes - width * pixelSize;
+        int sampleStride = Math.Max(1, (width * height) / 200_000);
+        var histogram = new int[256];
+        int sampled = 0;
+        for (int p = 0; p < width * height; p += sampleStride)
+        {
+            int offset = p * pixelSize;
+            if (rowPadding != 0)
+                offset += (p / width) * rowPadding;
+            float luminance = raster.Luminance(offset);
+            histogram[(int)(luminance * 255f)]++;
+            sampled++;
+        }
+
+        // Calibrate to the paper tone, which is more stable than Otsu in scans with dark surrounds.
+        float paper = RowFeatureExtractor.Percentile(histogram, sampled, 0.95);
+        float inkThreshold = Math.Clamp(paper - 0.12f, 0.05f, 0.90f);
+        var (left, top, right, bottom) = RowFeatureExtractor.ContentBounds(raster);
+        int trimX = (int)((right - left) * 0.02);
+        int trimY = (int)((bottom - top) * 0.02);
+        return (new SKRectI(left + trimX, top + trimY, right - trimX, bottom - trimY), inkThreshold);
     }
 
     /// <summary>

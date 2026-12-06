@@ -125,6 +125,12 @@ public sealed partial class CaptureDisplayHttpTests
         var primaryBytes = File.ReadAllBytes(primary.ImageLocation);
         using var response = await client.GetAsync($"/api/v1/lines/{line.Id}/crop");
         var payload = await response.Content.ReadAsByteArrayAsync();
+        using var scoped = await client.GetAsync($"/api/v1/projects/{project.Id}/lines/{line.Id}/crop");
+        Assert.Equal(response.StatusCode, scoped.StatusCode);
+        Assert.Equal(response.Content.Headers.ContentType?.ToString(), scoped.Content.Headers.ContentType?.ToString());
+        Assert.Equal(response.Headers.CacheControl?.ToString(), scoped.Headers.CacheControl?.ToString());
+        Assert.Equal(response.Headers.ETag?.ToString(), scoped.Headers.ETag?.ToString());
+        Assert.Equal(payload, await scoped.Content.ReadAsByteArrayAsync());
         Assert.Equal(before, Snapshot(factory, project.Id.ToString()));
         Assert.Equal(primaryBytes, File.ReadAllBytes(primary.ImageLocation));
         Assert.Equal(secondaryBytes, File.ReadAllBytes(secondaryPath));
@@ -149,5 +155,51 @@ public sealed partial class CaptureDisplayHttpTests
         using var crop = SKBitmap.Decode(payload);
         Assert.NotNull(crop);
         Assert.Equal(scenario == "primary" ? SKColors.Red : SKColors.Lime, crop.GetPixel(crop.Width / 2, crop.Height / 2));
+    }
+
+    [Fact]
+    public async Task Project_line_crop_rejects_unauthorized_or_foreign_lines()
+    {
+        using var factory = NewFactory(authenticated: true, membership: true);
+        var own = Seed(factory);
+        var other = Seed(factory);
+        var target = other.Objects[0].Surfaces[0];
+        var frame = target.Captures[0].Frame.ImageRef;
+        var region = new NativeRegion { Id = new EntityId(EntityKind.Region, "project-crop-region"), FrameRef = frame };
+        var line = new NativeLine
+        {
+            Id = new EntityId(EntityKind.Line, "project-crop-line"), RegionId = region.Id, FrameRef = frame,
+            Polygon = [new(10, 5), new(30, 5), new(30, 16), new(10, 16)],
+        };
+        string viewerId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<LocalStore>();
+            store.SaveProject(other with { Objects = [other.Objects[0] with
+                { Surfaces = [target with { Regions = [region], Lines = [line] }] }] });
+            var viewer = store.CreateUser("generated crop member", UserRole.Reader, UserKeys.Hash(MemberKey));
+            viewerId = viewer.Id;
+            store.AddProjectMember(own.Id, viewerId);
+        }
+        string beforeOwn = Snapshot(factory, own.Id.ToString()), beforeOther = Snapshot(factory, other.Id.ToString());
+        string privateRoute = $"/api/v1/projects/{other.Id}/lines/{line.Id}/crop";
+        using var client = factory.CreateClient();
+        using var anonymous = await client.GetAsync(privateRoute);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        client.DefaultRequestHeaders.Add("X-Api-Key", MemberKey);
+        using var forbidden = await client.GetAsync(privateRoute);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        using var foreign = await client.GetAsync($"/api/v1/projects/{own.Id}/lines/{line.Id}/crop");
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+            scope.ServiceProvider.GetRequiredService<LocalStore>().AddProjectMember(other.Id, viewerId);
+        using var allowed = await client.GetAsync(privateRoute);
+        using var legacy = await client.GetAsync($"/api/v1/lines/{line.Id}/crop");
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, legacy.StatusCode);
+        Assert.Equal(await legacy.Content.ReadAsByteArrayAsync(), await allowed.Content.ReadAsByteArrayAsync());
+        Assert.Equal(beforeOwn, Snapshot(factory, own.Id.ToString()));
+        Assert.Equal(beforeOther, Snapshot(factory, other.Id.ToString()));
     }
 }

@@ -113,6 +113,16 @@ describe('GeometryEditor (read-only view)', () => {
 
     expect(selected).toEqual(['ln1']);
     expect(fixture.nativeElement.querySelector('.handle')).toBeNull(); // no resize handles in view mode
+
+    fixture.componentRef.setInput('pickingColumnGutter', true);
+    fixture.detectChanges();
+    const picked: number[] = [];
+    fixture.componentInstance.columnGutterPicked.subscribe(x => picked.push(x));
+    const svg = fixture.nativeElement.querySelector('svg') as SVGSVGElement;
+    spyOn(svg, 'getScreenCTM').and.returnValue(new DOMMatrix([2, 0, 0, 2, 20, 40]));
+    svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 154, clientY: 140 }));
+    expect(picked).toEqual([67]);
+    expect(selected).toEqual(['ln1']);
   });
 });
 

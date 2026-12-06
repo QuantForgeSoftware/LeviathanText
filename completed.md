@@ -5,8 +5,12 @@ and in-progress checklist items; plan narrative and reference records (contracts
 register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule recorded in
 `lessons.md`.
 
-Archive build: 2026-11-30 (bounded Nemotron addition at `11d22e6`; prior archive run from `f6f49ff`).
-Entries preserve their original commit references and links. 503 items.
+Archive build: 2026-12-06 (ten-hour LeviathanText improvement run).
+Entries preserve their original commit references and links. 506 items.
+
+## Greek manuscript OCR comparison
+
+- [x] Complete the December 5–6 ten-hour improvement run and record the results and exact Neon spend. [Time-boxed checklist](project-plan.md#ten-hour-leviathantext-improvement-run--december-56-2026)
 
 ## Gemini 4 Neon manuscript recognition
 

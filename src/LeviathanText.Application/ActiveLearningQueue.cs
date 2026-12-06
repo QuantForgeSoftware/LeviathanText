@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
@@ -78,8 +79,8 @@ public static class ActiveLearningQueue
         foreach (var entry in entries)
             builder.Append(Escape(entry.LineId.ToString())).Append(',')
                 .Append(Escape(entry.SurfaceId.ToString())).Append(',')
-                .Append(entry.Priority.ToString("0.######")).Append(',')
-                .Append(entry.MeanConfidence?.ToString("0.######") ?? "").Append(',')
+                .Append(entry.Priority.ToString("0.######", CultureInfo.InvariantCulture)).Append(',')
+                .Append(entry.MeanConfidence?.ToString("0.######", CultureInfo.InvariantCulture) ?? "").Append(',')
                 .Append(entry.MissingL0 ? "true" : "false").Append(',')
                 .Append(entry.EmptyOutput ? "true" : "false").Append(',')
                 .Append(entry.Reviewed ? "true" : "false").Append(',')

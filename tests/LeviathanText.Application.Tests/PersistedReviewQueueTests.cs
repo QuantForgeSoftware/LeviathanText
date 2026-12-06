@@ -35,11 +35,13 @@ public sealed class PersistedReviewQueueTests
                 new GraphemeConfidenceSpan { Range = new ScalarRange(2, 3), Confidence = Confidence.Of(0.7, ConfidenceScale.RawModelProbability) },
             ],
         };
+        var sameInstant = L0("l0-same-time", "same timestamp", Confidence.None,
+            withSpans.CreatedAt.ToOffset(TimeSpan.FromHours(2)));
         var mutated = project with
         {
             Objects = [project.Objects[0] with
             {
-                Surfaces = [surface with { Revisions = [.. surface.Revisions, older, latest, withSpans] }],
+                Surfaces = [surface with { Revisions = [.. surface.Revisions, older, latest, withSpans, sameInstant] }],
             }],
         };
 

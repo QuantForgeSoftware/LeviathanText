@@ -160,6 +160,46 @@ public sealed class CaptureDisplayServiceTests : IDisposable
         var error = await Assert.ThrowsAsync<LeviathanException>(() => display.RenderAsync(project, SurfaceId, CaptureId)); Assert.Equal(ErrorCode.RejectedArchive, error.Error.Code);
     }
 
+    [Theory]
+    [InlineData(4100, 4000)]
+    [InlineData(6450, 4800)]
+    public async Task Larger_JPEG_is_decoded_at_a_bounded_scale_and_keeps_the_original_frame(int width, int height)
+    {
+        var jpeg = WithExif(Image(width, height, jpeg: true), 6);
+        var project = Project(jpeg, width, height);
+        var original = NativeJson.Save(project);
+        using var display = new CaptureDisplayService();
+        using var receipt = await display.RenderAsync(project, SurfaceId, CaptureId);
+        var descriptor = receipt.Descriptor;
+        using var preview = SKBitmap.Decode(receipt.PngBytes);
+
+        Assert.Equal((width, height), (descriptor.SourceWidth, descriptor.SourceHeight));
+        Assert.Equal((descriptor.DisplayWidth, descriptor.DisplayHeight), (preview.Width, preview.Height));
+        Assert.Equal((double)preview.Width / width, descriptor.ScaleX);
+        Assert.Equal((double)preview.Height / height, descriptor.ScaleY);
+        Assert.True(preview.Width <= CaptureDisplayService.MaxDisplayEdge && preview.Height <= CaptureDisplayService.MaxDisplayEdge);
+        Assert.True((long)preview.Width * preview.Height <= CaptureDisplayService.MaxDisplayPixels);
+        Assert.Equal("raw", descriptor.Orientation);
+        var upperLeft = preview.GetPixel(preview.Width / 4, preview.Height / 4);
+        var lowerRight = preview.GetPixel(preview.Width * 3 / 4, preview.Height * 3 / 4);
+        Assert.True(upperLeft.Red > 240 && upperLeft.Blue < 15);
+        Assert.True(lowerRight.Blue > 240 && lowerRight.Red < 15);
+        Assert.Equal(Hash(jpeg), descriptor.ObservedSourceChecksum.Digest);
+        Assert.Equal(Hash(receipt.PngBytes), descriptor.DisplayChecksum.Digest);
+        Assert.Equal(original, NativeJson.Save(project));
+    }
+
+    [Fact]
+    public async Task JPEG_above_the_source_pixel_limit_is_rejected()
+    {
+        const int width = 8100, height = 4000;
+        var project = Project(Image(width, height, jpeg: true), width, height);
+        using var display = new CaptureDisplayService();
+        var error = await Assert.ThrowsAsync<LeviathanException>(() => display.RenderAsync(project, SurfaceId, CaptureId));
+        Assert.Equal(ErrorCode.RejectedArchive, error.Error.Code);
+        Assert.Contains("32-million-source-pixel limit", error.Message);
+    }
+
     [Fact]
     public async Task Encoded_limit_cancellation_and_parallel_admission_leave_service_usable()
     {

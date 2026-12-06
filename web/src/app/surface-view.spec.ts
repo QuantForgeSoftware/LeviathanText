@@ -1,20 +1,25 @@
-import { provideWorkspaceTestAccess, readOwnedDraft } from './workspace-testing.fixture.spec';
+import { provideWorkspaceTestAccess, readOwnedDraft, TEST_WORKSPACE_OWNER } from './workspace-testing.fixture.spec';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
-import { ApiClient, RecognitionModelInfo } from './api-client';
+import { ApiClient, ProjectPayload, RecognitionModelInfo } from './api-client';
 import { SurfaceView } from './surface-view';
+import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
 
 describe('SurfaceView native AI save refresh', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  function setup(models: RecognitionModelInfo[] = [], initialLineIds = ['ln-first', 'ln-second']) {
+  type Layout = Pick<ProjectPayload['objects'][number]['surfaces'][number], 'lines' | 'regions'> & { text: string };
+
+  function setup(models: RecognitionModelInfo[] = [], initialLineIds = ['ln-first', 'ln-second'],
+    initialLayout?: Layout, access?: WorkspaceAccess) {
     const acceptance = new Subject<unknown>();
     const advisory = new Subject<unknown>();
     const revisionSave = new Subject<{ revisionId: string }>();
     const fusedReview = new Subject<{ lineId: string; position: number }[]>();
-    const detectedLayout = new Subject<{ lineCount: number; method: string; linesForReview: { lineId: string; position: number }[] }>();
+    const detectedLayout = new Subject<{ lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[] }>();
     let lineIds = initialLineIds;
+    let layout = initialLayout;
     let editorial = 'αδ';
     let annotations: { id: string; kind: string; anchoredRevisionId: string; range: { start: number; end: number }; alternativeText?: string }[] = [];
     const payload = (line: string) => {
@@ -26,17 +31,18 @@ describe('SurfaceView native AI save refresh', () => {
       touchPresence: () => of({ editor: 'fixture', editors: [] }),
       leavePresence: () => of({}), revokeSession: () => of({}), sessions: () => of([]), surfaceFragments: () => of([]),
       diplomaticExport: () => of({
-        text: lineIds.length === 0 ? '' : 'αβ\nζη',
+        text: layout?.text ?? (lineIds.length === 0 ? '' : 'αβ\nζη'),
         lossReport: { format: 'text', contractVersion: 'fixture', entries: [] },
       }),
       reviewQueue: () => of([]), models: () => of(models), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
       reviewFusedLines: jasmine.createSpy('reviewFusedLines').and.returnValue(fusedReview),
       detectLayout: jasmine.createSpy('detectLayout').and.returnValue(detectedLayout),
+      forWorkspaceRequest: jasmine.createSpy('forWorkspaceRequest'),
       recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
       loadProjectFresh: jasmine.createSpy('loadProjectFresh').and.callFake(() => of({
         id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
-          id: 'surf-fixture', kind: 'page', captures: [], regions: [{ id: 'reg-fixture' }],
-          lines: lineIds.map(id => ({ id, regionId: 'reg-fixture', frameRef: 'cap-fixture' })),
+          id: 'surf-fixture', kind: 'page', captures: [], regions: layout?.regions ?? [{ id: 'reg-fixture' }],
+          lines: layout?.lines ?? lineIds.map(id => ({ id, regionId: 'reg-fixture', frameRef: 'cap-fixture' })),
         }] }],
       })),
       line: jasmine.createSpy('line').and.callFake((line: string) => of(payload(line))),
@@ -52,7 +58,8 @@ describe('SurfaceView native AI save refresh', () => {
       addAnnotation: jasmine.createSpy('addAnnotation').and.returnValue(advisory),
       appendRevision: jasmine.createSpy('appendRevision').and.returnValue(revisionSave),
     };
-    TestBed.configureTestingModule({ imports: [SurfaceView], providers: [provideWorkspaceTestAccess({ projectId: 'col-fixture' }), { provide: ApiClient, useValue: api }] });
+    api.forWorkspaceRequest.and.returnValue(api);
+    TestBed.configureTestingModule({ imports: [SurfaceView], providers: [provideWorkspaceTestAccess({ projectId: 'col-fixture', access }), { provide: ApiClient, useValue: api }] });
     const fixture = TestBed.createComponent(SurfaceView);
     fixture.componentRef.setInput('projectId', 'col-fixture'); fixture.componentRef.setInput('surfaceId', 'surf-fixture');
     fixture.componentRef.setInput('focusLineId', 'ln-first'); fixture.detectChanges();
@@ -86,8 +93,109 @@ describe('SurfaceView native AI save refresh', () => {
     };
     return { fixture, api, acceptance, advisory, revisionSave, fusedReview, detectedLayout, propose, edit, editorText, paneText, button, click, acknowledgeAcceptance,
       setLineIds: (ids: string[]) => { lineIds = ids; },
+      setLayout: (value: Layout) => { layout = value; },
       setEditorial: (text: string) => { editorial = text; }, setAnnotations: (value: typeof annotations) => { annotations = value; } };
   }
+
+  function nativeLine(id: string, regionId: string | null): Layout['lines'][number] {
+    return { id, regionId, frameRef: 'cap-fixture', polygon: [], baseline: [] };
+  }
+
+  function twoRegions(reversed: boolean): Layout {
+    return {
+      text: reversed ? 'ζη\nαβ' : 'αβ\nζη',
+      regions: [
+        { id: 'reg-left', readingOrderIndex: reversed ? 1 : 0, direction: 'vertical-rl', script: 'Grek' },
+        { id: 'reg-right', readingOrderIndex: reversed ? 0 : 1, direction: 'rtl', script: 'Syrc' },
+      ],
+      lines: [nativeLine('ln-first', 'reg-left'), nativeLine('ln-second', 'reg-right')],
+    };
+  }
+
+  function diplomaticRows(s: ReturnType<typeof setup>): HTMLElement[] {
+    return [...(s.fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.lines .greek')];
+  }
+
+  it('opens the manuscript line shown after a region reorder and validates review positions in stored order', () => {
+    const s = setup([], [], twoRegions(true));
+    const [first, second] = diplomaticRows(s);
+    expect(first.textContent).toBe('ζη');
+    expect(first.getAttribute('dir')).toBe('rtl');
+    expect(first.title).toBe('script: Syrc');
+    expect(second.classList.contains('vertical')).toBeTrue();
+    first.click();
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-second');
+    expect(s.editorText()).toBe('ζη');
+    second.click();
+    s.fixture.detectChanges();
+    expect(s.editorText()).toBe('αβ');
+
+    showCapture(s);
+    s.click('p', 'Review possible fused lines');
+    s.fusedReview.next([{ lineId: 'ln-second', position: 2 }]);
+    s.fusedReview.complete();
+    s.fixture.detectChanges();
+    s.click('[aria-label="Possible fused lines"]', 'Line 2');
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-second');
+  });
+
+  it('keeps stored-order ties, including unknown and unranked regions', () => {
+    const s = setup([], [], {
+      text: 'ranked B\nranked A\nno rank\nunknown region\nexplicit max rank\nno region',
+      regions: [
+        { id: 'reg-a', readingOrderIndex: 0 }, { id: 'reg-b', readingOrderIndex: 0 },
+        { id: 'reg-unranked', readingOrderIndex: null }, { id: 'reg-last', readingOrderIndex: 2_147_483_647 },
+      ],
+      lines: [nativeLine('ln-unranked', 'reg-unranked'), nativeLine('ln-second', 'reg-b'),
+        nativeLine('ln-unknown', 'reg-missing'), nativeLine('ln-last', 'reg-last'),
+        nativeLine('ln-first', 'reg-a'), nativeLine('ln-none', null)],
+    });
+    const surface = s.fixture.componentInstance;
+    expect(surface['lineIdsByIndex']()).toEqual(['ln-second', 'ln-first', 'ln-unranked', 'ln-unknown', 'ln-last', 'ln-none']);
+    diplomaticRows(s)[3].click();
+    s.fixture.detectChanges();
+    expect(surface.currentLineId()).toBe('ln-unknown');
+  });
+
+  it('refreshes the mounted diplomatic order without moving a draft to a different manuscript line', () => {
+    const states = new Subject<WorkspaceAccessState>();
+    const projectId = 'col-fixture';
+    const active: WorkspaceAccessState = { status: 'active', generation: 0, reason: 'test',
+      principal: { mode: 'account', ...TEST_WORKSPACE_OWNER, role: 'Reviewer' } };
+    let state = active;
+    const access: WorkspaceAccess = {
+      state: () => state, isActive: () => state.status === 'active', owner: () => TEST_WORKSPACE_OWNER,
+      projectId: () => projectId, retry: () => {},
+      capture: () => {
+        const { status, generation } = state;
+        return status === 'active' ? { credential: 'test', projectId, generation,
+          current: () => state.status === 'active' && state.generation === generation } : null;
+      },
+      subscribe: listener => { listener(state); const sub = states.subscribe(listener); return () => sub.unsubscribe(); },
+    };
+    const s = setup([], [], twoRegions(false), access);
+    const surface = s.fixture.componentInstance;
+    const originalEditor = s.fixture.nativeElement.querySelector('app-line-editor');
+    s.edit('αβε');
+    state = { status: 'suspended', generation: 1, reason: 'test', principal: null };
+    states.next(state);
+    s.fixture.detectChanges();
+    s.setLayout(twoRegions(true));
+    state = { ...active, generation: 2 };
+    states.next(state);
+    s.fixture.detectChanges();
+
+    expect(s.api.loadProjectFresh).toHaveBeenCalledTimes(2);
+    expect(diplomaticRows(s).map(row => row.textContent)).toEqual(['ζη', 'αβ']);
+    expect(surface['lineIdsByIndex']()).toEqual(['ln-second', 'ln-first']);
+    expect(s.fixture.nativeElement.querySelector('app-line-editor')).toBe(originalEditor);
+    diplomaticRows(s)[0].click();
+    s.fixture.detectChanges();
+    expect(surface.currentLineId()).toBe('ln-first');
+    expect(s.editorText()).toBe('αβε');
+    expect(readOwnedDraft('ln-first', { projectId, surfaceId: 'surf-fixture' })?.draftText).toBe('αβε');
+  });
 
   function showCapture(s: ReturnType<typeof setup>) {
     const checksum = { algorithm: 'sha256' as const, digest: 'a'.repeat(64) };
@@ -116,7 +224,9 @@ describe('SurfaceView native AI save refresh', () => {
       action.click();
       s.fixture.detectChanges();
       expect(action.disabled).toBeTrue();
-      expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual(['surf-fixture', 'cap-fixture']);
+      expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual([
+        'surf-fixture', { mode: 'recovery', frameRef: 'cap-fixture' },
+      ]);
       if (switchFrame) surface['captureDisplay'].set({ ...frame, sourceFrameRef: 'cap-other' });
       s.setLineIds(['ln-first']);
       s.detectedLayout.next({ lineCount: 1, method: 'fixture', linesForReview: [{ lineId: 'ln-first', position: 1 }] });
@@ -126,6 +236,143 @@ describe('SurfaceView native AI save refresh', () => {
       expect(surface['fusedReview']().length).toBe(switchFrame ? 0 : 1);
     });
   }
+
+  it('allows a new layout attempt when the primary capture has no clear two-column split', () => {
+    const s = setup([], []);
+    showCapture(s);
+    const action = s.button('p', 'Detect two columns');
+    action.click();
+    s.fixture.detectChanges();
+    expect(action.disabled).toBeTrue();
+    expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual([
+      'surf-fixture', { mode: 'columns', frameRef: 'cap-fixture' },
+    ]);
+    s.detectedLayout.next({ lineCount: 0, method: 'fixture' });
+    s.detectedLayout.complete();
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance['lineIdsByIndex']()).toEqual([]);
+    expect(s.fixture.componentInstance['exportStatus']()).toContain('Could not separate two columns');
+    expect(action.disabled).toBeFalse();
+  });
+
+  it('submits an edited source-pixel gutter on the verified primary capture and allows an adjustment after abstention', () => {
+    const s = setup([], []);
+    showCapture(s);
+    s.click('p', 'Set column gutter');
+    const input = s.fixture.nativeElement.querySelector('input[type=number]') as HTMLInputElement;
+    expect(input.valueAsNumber).toBe(50);
+    input.value = '1';
+    input.dispatchEvent(new Event('input'));
+    s.fixture.detectChanges();
+    expect(s.button('p', 'Detect using gutter').disabled).toBeTrue();
+
+    input.value = '63';
+    input.dispatchEvent(new Event('input'));
+    s.fixture.detectChanges();
+    s.click('p', 'Detect using gutter');
+    expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual([
+      'surf-fixture', { mode: 'columns', frameRef: 'cap-fixture', columnGutterX: 63 },
+    ]);
+    s.detectedLayout.next({ lineCount: 0, method: 'fixture-supplied-gutter' });
+    s.detectedLayout.complete();
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance['exportStatus']()).toContain('Adjust the gutter');
+    expect(s.button('p', 'Detect using gutter').disabled).toBeFalse();
+  });
+
+  it('clears a gutter prepared on a different capture', () => {
+    const s = setup([], []);
+    const frame = showCapture(s);
+    s.click('p', 'Set column gutter');
+    const surface = s.fixture.componentInstance;
+    expect(surface['columnGutterDraft']()?.positions).toEqual([50]);
+    surface['captureDisplay'].set({ ...frame, sourceFrameRef: 'cap-other' });
+    s.fixture.detectChanges();
+    expect(surface['columnGutterDraft']()).toBeNull();
+    expect(s.api.detectLayout).not.toHaveBeenCalled();
+  });
+
+  it('requires spaced source gutters in left-to-right order before submitting a four-column layout', () => {
+    const s = setup([], []);
+    showCapture(s);
+    s.click('p', 'Set column gutter');
+    const count = s.fixture.nativeElement.querySelector('label select') as HTMLSelectElement;
+    count.value = '4';
+    count.dispatchEvent(new Event('change'));
+    s.fixture.detectChanges();
+
+    const surface = s.fixture.componentInstance;
+    surface['placeColumnGutter'](22);
+    surface['placeColumnGutter'](47);
+    surface['placeColumnGutter'](44);
+    s.fixture.detectChanges();
+    expect(s.button('p', 'Detect using gutters').disabled).toBeTrue();
+    expect(s.api.detectLayout).not.toHaveBeenCalled();
+
+    const fields = s.fixture.nativeElement.querySelectorAll('input[type=number]') as NodeListOf<HTMLInputElement>;
+    expect(Array.from(fields, field => field.valueAsNumber)).toEqual([22, 47, 44]);
+    fields[2].value = '79';
+    fields[2].dispatchEvent(new Event('input'));
+    s.fixture.detectChanges();
+    s.click('p', 'Detect using gutters');
+    expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual([
+      'surf-fixture', { mode: 'columns', frameRef: 'cap-fixture', columnGutters: [22, 47, 79] },
+    ]);
+  });
+
+  it('keeps a manual gutter placed while the optional suggestion is loading', async () => {
+    const s = setup([], []);
+    showCapture(s);
+    const surface = s.fixture.componentInstance;
+    surface['beginColumnGutter']();
+    surface['setColumnCount']('4');
+    s.fixture.detectChanges();
+    const readImage = jasmine.createSpy('gutterAnalysisImage');
+    spyOn<any>(surface, 'geometryEditor').and.returnValue({ gutterAnalysisImage: readImage, hasNavigationWork: () => false });
+
+    const suggestion = surface['suggestColumnGutters']();
+    surface['placeColumnGutter'](23);
+    await suggestion;
+
+    expect(readImage).not.toHaveBeenCalled();
+    expect(surface['columnGutterDraft']()?.positions).toEqual([23, null, null]);
+    expect(s.api.detectLayout).not.toHaveBeenCalled();
+  });
+
+  it('offers two editable suggestions for three columns and submits them only on confirmation', async () => {
+    const s = setup([], []);
+    const frame = showCapture(s);
+    const surface = s.fixture.componentInstance;
+    surface['captureDisplay'].set({ ...frame, sourceWidth: 1200 });
+    const image = new ImageData(480, 520);
+    image.data.fill(255);
+    for (let y = 50; y < 470; y++) {
+      if (y % 15 >= 6) continue;
+      for (const left of [27, 176, 325]) {
+        for (let x = left; x < left + 123; x++) {
+          const pixel = (y * image.width + x) * 4;
+          image.data.fill(0, pixel, pixel + 3);
+        }
+      }
+    }
+    const editor = { gutterAnalysisImage: () => image, hasNavigationWork: () => false };
+    spyOn<any>(surface, 'geometryEditor').and.returnValue(editor);
+
+    surface['beginColumnGutter']();
+    surface['setColumnCount']('3');
+    s.fixture.detectChanges();
+    expect(s.button('p', 'Suggest gutters').disabled).toBeFalse();
+    await surface['suggestColumnGutters']();
+    s.fixture.detectChanges();
+    const positions = surface['validatedColumnGutters']();
+    expect(positions?.length).toBe(2);
+    expect(s.api.detectLayout).not.toHaveBeenCalled();
+
+    s.click('p', 'Detect using gutters');
+    expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual([
+      'surf-fixture', { mode: 'columns', frameRef: 'cap-fixture', columnGutters: positions! },
+    ]);
+  });
 
   for (const switchFrame of [false, true]) {
     it(`handles fused-line review on the requested capture${switchFrame ? ' after a frame change' : ''}`, () => {
@@ -214,7 +461,11 @@ describe('SurfaceView native AI save refresh', () => {
     ]);
     const select = s.fixture.nativeElement.querySelector('p.tools select') as HTMLSelectElement;
     expect(select.selectedOptions[0].textContent).toContain('OpenCode Console');
+    s.api.forWorkspaceRequest.calls.reset();
     s.click('p.tools', 'Recognize surface');
+    expect(s.api.forWorkspaceRequest).toHaveBeenCalledWith(jasmine.objectContaining({
+      projectId: 'col-fixture', credential: 'generated-test-credential',
+    }));
     expect(s.api.recognizeSurface).toHaveBeenCalledWith('surf-fixture', 'gemini-4-neon');
     select.value = 'nomikos-greek-calamari';
     select.dispatchEvent(new Event('change'));

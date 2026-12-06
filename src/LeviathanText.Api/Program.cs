@@ -1241,6 +1241,33 @@ api.MapPost("models/registry/pull", async (IConfiguration configuration, IHttpCl
 });
 
 api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, ProjectService projects, IProjectStore store, ImageResolver imageResolver, string surfaceId, [FromBody] RecognizeRequest request, CancellationToken cancellationToken) =>
+    RecognizeSurface(configuration, store, imageResolver, surfaceId, request, cancellationToken,
+        surface => projects.LoadProjectForSurface(surface)
+            ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." })));
+
+api.MapPost("projects/{id}/surfaces/{surfaceId}/recognize", (IConfiguration configuration, ProjectService projects,
+    IProjectStore store, LocalStore localStore, ImageResolver imageResolver, HttpContext http, string id, string surfaceId,
+    [FromBody] RecognizeRequest request, CancellationToken cancellationToken) =>
+{
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    return RunAuthorizedWorkspaceWrite(http, localStore, configuration, projectId, () =>
+    {
+        var surface = EntityId.Parse(surfaceId, EntityKind.Surface);
+        var project = projects.Load(projectId);
+        int matches = project.Objects.SelectMany(obj => obj.Surfaces).Where(item => item.Id == surface).Take(2).Count();
+        if (matches != 1)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = matches == 0 ? ErrorCode.InputMissing : ErrorCode.StageContractViolation,
+                Scope = surfaceId,
+                Message = matches == 0 ? "Surface not found in this project." : "Surface identity is ambiguous in this project.",
+            });
+        return RecognizeSurface(configuration, store, imageResolver, surfaceId, request, cancellationToken, _ => project);
+    });
+});
+
+IResult RecognizeSurface(IConfiguration configuration, IProjectStore store, ImageResolver imageResolver,
+    string surfaceId, RecognizeRequest request, CancellationToken cancellationToken, Func<EntityId, NativeProject> resolveProject)
 {
     var root = ModelsRoot(configuration);
     if (string.IsNullOrWhiteSpace(request.Model) || request.Model.Contains('/') || request.Model.Contains('\\')
@@ -1263,8 +1290,7 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
         });
 
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
-    var project = projects.LoadProjectForSurface(surfaceEntityId)
-        ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
+    var project = resolveProject(surfaceEntityId);
 
     using var tensorScope = TorchSharp.torch.NewDisposeScope();
     using IOcrLineModel loaded = neon is null ? OcrModelLoader.Load(directory) : new GeminiNeonRecognizer(neon);
@@ -1304,7 +1330,7 @@ api.MapPost("surfaces/{surfaceId}/recognize", (IConfiguration configuration, Pro
             emptyOutput = e.EmptyOutput,
         }),
     });
-});
+}
 
 api.MapGet("projects/{id}/review-queue", (ProjectService projects, string id, string? surfaceId) =>
 {
@@ -1375,19 +1401,56 @@ api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometrySe
     });
 });
 
-api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, LayoutService layout, LayoutModelRegistry models,
+api.MapPost("surfaces/{surfaceId}/detect-layout", SubmitLayout);
+api.MapPost("projects/{id}/surfaces/{surfaceId}/detect-layout", SubmitLayout);
+
+static IResult SubmitLayout(ProjectService projects, LayoutService layout, LayoutModelRegistry models,
     HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, bool? columns, bool? rtlColumns,
-    bool? recoverMissingLines, string? frameRef) =>
+    bool? recoverMissingLines, string? frameRef, bool? requireColumnSplit, int? columnGutterX,
+    [FromQuery] int[]? columnGutters, bool? checkFourColumns)
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
-    var project = projects.LoadProjectForSurface(surfaceEntityId)
-        ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
+    if (http.Request.RouteValues["id"] is string scopedId)
+    {
+        var projectId = EntityId.Parse(scopedId, EntityKind.Collection);
+        return RunAuthorizedWorkspaceWrite(http, store, configuration, projectId, () =>
+        {
+            var project = projects.Load(projectId);
+            var matches = project.Objects.SelectMany(obj => obj.Surfaces)
+                .Where(item => item.Id == surfaceEntityId).Take(2).ToArray();
+            if (matches.Length != 1)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = matches.Length == 0 ? ErrorCode.InputMissing : ErrorCode.StageContractViolation,
+                    Scope = surfaceId,
+                    Message = matches.Length == 0 ? "Surface not found in this project." : "Surface identity is ambiguous in this project.",
+                });
+            return Detect(project, matches[0], projectScoped: true);
+        });
+    }
 
-    var surface = project.Objects.SelectMany(o => o.Surfaces).Single(s => s.Id == surfaceEntityId);
-    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
+    var legacyProject = projects.LoadProjectForSurface(surfaceEntityId)
+        ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = surfaceId, Message = "Surface not found in any project." });
+    var legacySurface = legacyProject.Objects.SelectMany(o => o.Surfaces).Single(s => s.Id == surfaceEntityId);
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, legacyProject.Id,
+        () => Detect(legacyProject, legacySurface, projectScoped: false));
+
+    IResult Detect(NativeProject project, NativeSurface surface, bool projectScoped)
     {
         var model = models.Resolve(surface.Kind);
         bool recover = recoverMissingLines == true;
+        bool searchFour = checkFourColumns == true;
+        var gutters = columnGutters is { Length: > 0 } ? columnGutters : null;
+        bool supplied = columnGutterX is not null || gutters is not null;
+        bool requireSplit = requireColumnSplit == true || supplied || searchFour;
+        if (requireSplit && columns != true)
+            return Results.BadRequest(new { message = "A required column split needs column detection." });
+        if (columnGutterX is <= 0)
+            return Results.BadRequest(new { message = "Choose a gutter inside the primary image." });
+        if (gutters is not null && (columnGutterX is not null || gutters.Length is < 2 or > 3))
+            return Results.BadRequest(new { message = "Choose either one gutter or a list of two or three gutters." });
+        if (searchFour && supplied)
+            return Results.BadRequest(new { message = "Four-column search uses automatic gutters." });
         EntityId? expectedFrame = null;
         if (recover)
         {
@@ -1399,11 +1462,37 @@ api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, Layo
                 return Results.UnprocessableEntity(new { message = "Configure a learned layout model for this surface kind to use line recovery." });
             expectedFrame = EntityId.Parse(frameRef);
         }
+        else if (requireSplit)
+        {
+            if (string.IsNullOrWhiteSpace(frameRef))
+                return Results.BadRequest(new { message = "Column detection requires the primary capture frame." });
+            if ((supplied || searchFour) && model is null)
+                return Results.UnprocessableEntity(new { message = searchFour
+                    ? "Configure a learned layout model for this surface kind to search for four columns."
+                    : "Configure a learned layout model for this surface kind to use supplied gutters." });
+            expectedFrame = EntityId.Parse(frameRef);
+        }
+        else if (projectScoped)
+        {
+            expectedFrame = string.IsNullOrWhiteSpace(frameRef)
+                ? surface.Captures.FirstOrDefault()?.Frame.ImageRef
+                : EntityId.Parse(frameRef);
+        }
 
-        var outcome = layout.Detect(project, surfaceEntityId, model: model,
-            detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false, splitFusedLines: recover,
-            recoverEdgeLines: recover, recoverPeriodicLines: recover, recoverFirstLine: recover,
-            recoverBodyLines: recover, isolateWritingArea: recover, expectedFrame: expectedFrame);
+        LayoutService.Outcome outcome;
+        try
+        {
+            outcome = layout.Detect(project, surfaceEntityId, model: model,
+                detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false, splitFusedLines: recover,
+                recoverEdgeLines: recover, recoverPeriodicLines: recover, recoverFirstLine: recover,
+                recoverBodyLines: recover, isolateWritingArea: recover, expectedFrame: expectedFrame,
+                requireColumnSplit: requireSplit, columnGutterX: columnGutterX, columnGutters: gutters,
+                recoverTiltedGutter: searchFour, checkFourColumns: searchFour);
+        }
+        catch (ArgumentOutOfRangeException ex) when (ex.ParamName is nameof(columnGutterX) or nameof(columnGutters))
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
         if (recover)
         {
             var review = outcome.LinesForReview.ToHashSet();
@@ -1423,8 +1512,8 @@ api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, Layo
             lineCount = outcome.LineCount,
             method = outcome.Method,
         });
-    });
-});
+    }
+}
 
 // Transcription writes (Phase 2): layer-respecting revisions with revision-based undo,
 // and scholarly annotations with stale-anchor rejection.
@@ -1492,9 +1581,38 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
+    return ReadLineCrop(project, imageResolver, lineEntityId);
+});
+
+api.MapGet("projects/{id}/lines/{lineId}/crop", (HttpContext http, IConfiguration configuration, LocalStore store,
+    ImageResolver imageResolver, string id, string lineId) =>
+{
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    try
+    {
+        var project = CaptureAccessPolicy.LoadAuthorized(http, store, configuration, projectId);
+        var response = ReadLineCrop(project, imageResolver, EntityId.Parse(lineId, EntityKind.Line));
+        CaptureAccessPolicy.Require(http, store, configuration, projectId);
+        return response;
+    }
+    catch (CaptureAccessDeniedException)
+    {
+        return Results.Json(new { code = "forbidden", message = "Current project read access was denied." },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+});
+
+static IResult ReadLineCrop(NativeProject project, ImageResolver imageResolver, EntityId lineEntityId)
+{
+    string lineId = lineEntityId.ToString();
     var matches = project.Objects.SelectMany(obj => obj.Surfaces)
         .SelectMany(surface => surface.Lines.Where(line => line.Id == lineEntityId)
             .Select(line => (Surface: surface, Line: line))).Take(2).ToArray();
+    if (matches.Length == 0)
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in this project.",
+        });
     if (matches.Length != 1)
         throw new LeviathanException(new LeviathanError
         {
@@ -1512,19 +1630,20 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
         });
 
     var resolved = imageResolver.EnsureLocalForFrame(project, surface.Id, line.FrameRef);
-    using var decoded = LeviathanText.Imaging.ImageDecoder.Decode(resolved.Capture.ImageLocation);
     var recorded = resolved.Capture.Frame.ImageChecksum;
-    if (string.Equals(recorded.Algorithm, "sha256", StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(recorded.Digest, decoded.SourceChecksum.Digest, StringComparison.OrdinalIgnoreCase))
-        throw new LeviathanException(new LeviathanError
-        {
-            Code = ErrorCode.ChecksumMismatch, Scope = lineId,
-            Message = "Decoded source bytes do not match the line geometry's recorded image checksum.",
-        });
-    CaptureDisplayService.ValidateObservedFrameDimensions(resolved.Project, line.FrameRef,
-        decoded.Bitmap.Width, decoded.Bitmap.Height);
     var points = geometry.Select(p => new SkiaSharp.SKPoint((float)p.X, (float)p.Y)).ToList();
-    var extracted = LeviathanText.Imaging.LineCropper.Extract(decoded.Bitmap, points);
+    var extracted = LeviathanText.Imaging.LineCropper.ExtractVerifiedCapture(resolved.Capture.ImageLocation, points,
+        observed =>
+        {
+            if (string.Equals(recorded.Algorithm, "sha256", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(recorded.Digest, observed.Digest, StringComparison.OrdinalIgnoreCase))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.ChecksumMismatch, Scope = lineId,
+                    Message = "Source bytes do not match the line geometry's recorded image checksum.",
+                });
+        },
+        (width, height) => CaptureDisplayService.ValidateObservedFrameDimensions(resolved.Project, line.FrameRef, width, height));
     try
     {
         using var image = SkiaSharp.SKImage.FromBitmap(extracted.Bitmap);
@@ -1535,7 +1654,7 @@ api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageR
     {
         extracted.Bitmap.Dispose();
     }
-});
+}
 
 api.MapPost("lines/{lineId}/revisions", (ProjectService projects, TranscriptionService transcription, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] AppendRevisionRequest request) =>
 {
@@ -1603,22 +1722,35 @@ api.MapPost("lines/{lineId}/review", (ProjectService projects, ReviewService rev
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
 
-    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
-    {
-        var (_, _, decision, correction) = reviews.Record(project, lineEntityId, MutationAttribution.Actor(http, request.Reviewer, ""),
-            request.Outcome, request.Note, request.CorrectionText,
-            string.IsNullOrWhiteSpace(request.RevisionId)
-                ? null
-                : EntityId.Parse(request.RevisionId, EntityKind.TranscriptionRevision));
-        return Results.Ok(new
-        {
-            reviewId = decision.Id,
-            outcome = decision.Outcome.ToString(),
-            revisionId = decision.RevisionId.ToString(),
-            correctedRevisionId = correction?.Id.ToString(),
-        });
-    }, requireReviewer: true);
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id,
+        () => RecordWorkspaceReview(project, reviews, http, lineEntityId, request), requireReviewer: true);
 });
+
+api.MapPost("projects/{id}/lines/{lineId}/review", (ProjectService projects, ReviewService reviews, HttpContext http,
+    LocalStore store, IConfiguration configuration, string id, string lineId, [FromBody] ReviewRequest request) =>
+{
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, projectId, () =>
+        RecordWorkspaceReview(projects.Load(projectId), reviews, http, EntityId.Parse(lineId, EntityKind.Line), request),
+        requireReviewer: true);
+});
+
+static IResult RecordWorkspaceReview(NativeProject project, ReviewService reviews, HttpContext http, EntityId lineEntityId,
+    ReviewRequest request)
+{
+    var (_, _, decision, correction) = reviews.Record(project, lineEntityId, MutationAttribution.Actor(http, request.Reviewer, ""),
+        request.Outcome, request.Note, request.CorrectionText,
+        string.IsNullOrWhiteSpace(request.RevisionId)
+            ? null
+            : EntityId.Parse(request.RevisionId, EntityKind.TranscriptionRevision));
+    return Results.Ok(new
+    {
+        reviewId = decision.Id,
+        outcome = decision.Outcome.ToString(),
+        revisionId = decision.RevisionId.ToString(),
+        correctedRevisionId = correction?.Id.ToString(),
+    });
+}
 
 api.MapGet("projects/{id}/review-summary", (ProjectService projects, ReviewService reviews, string id, string? surfaceId) =>
 {

@@ -8,6 +8,7 @@ using LeviathanText.Infrastructure;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using SkiaSharp;
+using System.Globalization;
 using System.Security.AccessControl;
 
 namespace LeviathanText.Cli;
@@ -320,6 +321,9 @@ public static class Program
     private static int Run(string[] args)
     {
         var (storePath, rest) = ExtractStore(args);
+        bool workspaceArchive = NeonBatchPreviewCommand.WorkspaceArchiveRequested(rest.Skip(2));
+        if (workspaceArchive && rest is not ["recognize", "surface", _, _, ..])
+            throw new ArgumentException("Use --neon-archive with recognize surface.");
         if (rest is ["models", "configure-neon", ..])
             return NeonOcrOptions.Configure(rest[2..]);
         if (rest is ["models", "install-nomikos", ..])
@@ -704,9 +708,10 @@ public static class Program
                 var xml = rest[4..] switch
                 {
                     [] => interchange.ExportPage(project, surfaceId),
+                    ["--standard-layout", var filename] => interchange.ExportStandardPageLayout(project, surfaceId, filename),
                     ["--escriptorium", var filename, "--raw-model", var model] =>
                         interchange.ExportPageForEScriptorium(project, surfaceId, filename, model),
-                    _ => throw new ArgumentException("Use export page <projectId> <surfaceId> [--escriptorium <filename> --raw-model <identity>]."),
+                    _ => throw new ArgumentException("Use export page <projectId> <surfaceId> [--standard-layout <filename> | --escriptorium <filename> --raw-model <identity>]."),
                 };
                 Console.WriteLine(xml);
                 return 0;
@@ -1573,6 +1578,42 @@ public static class Program
                 string? modelPath = Value("--model");
                 string? alternatePath = Value("--alternate-model");
                 bool alternateOnFusedSlope = Array.IndexOf(rest, "--alternate-on-fused-slope", 4) >= 0;
+                bool preservePrimaryRows = Array.IndexOf(rest, "--preserve-primary-rows", 4) >= 0;
+                bool detectColumns = Array.IndexOf(rest, "--columns", 4) >= 0;
+                bool recoverTiltedGutter = Array.IndexOf(rest, "--recover-tilted-gutter", 4) >= 0;
+                bool checkFourColumns = Array.IndexOf(rest, "--check-four-columns", 4) >= 0;
+                int? columnGutterX = null;
+                int[]? columnGutters = null;
+                if (Value("--column-gutter") is { } gutter)
+                {
+                    if (!int.TryParse(gutter, out int x) || x <= 0)
+                        throw new ArgumentException("--column-gutter requires a positive source-pixel x coordinate.");
+                    if (!detectColumns || modelPath is null || recoverTiltedGutter)
+                        throw new ArgumentException("--column-gutter requires --columns and --model and cannot be combined with --recover-tilted-gutter.");
+                    columnGutterX = x;
+                }
+                if (Value("--column-gutters") is { } gutters)
+                {
+                    if (!detectColumns || modelPath is null || recoverTiltedGutter || columnGutterX is not null)
+                        throw new ArgumentException("--column-gutters requires --columns and --model. Choose it alone for supplied gutters.");
+                    var positions = gutters.Split(',');
+                    if (positions.Length is < 2 or > 3)
+                        throw new ArgumentException("--column-gutters requires two or three comma-separated source-pixel x coordinates.");
+                    columnGutters = new int[positions.Length];
+                    for (int i = 0; i < positions.Length; i++)
+                    {
+                        if (!int.TryParse(positions[i], NumberStyles.None, CultureInfo.InvariantCulture, out int position) ||
+                            position <= (i == 0 ? 0 : columnGutters[i - 1]))
+                            throw new ArgumentException("Supply positive gutter positions in increasing x order.");
+                        columnGutters[i] = position;
+                    }
+                }
+                if (preservePrimaryRows && !alternateOnFusedSlope)
+                    throw new ArgumentException("--preserve-primary-rows requires --alternate-on-fused-slope.");
+                if (recoverTiltedGutter && (!detectColumns || modelPath is null))
+                    throw new ArgumentException("--recover-tilted-gutter requires --columns and --model.");
+                if (checkFourColumns && (!detectColumns || modelPath is null || columnGutterX is not null || columnGutters is not null))
+                    throw new ArgumentException("--check-four-columns requires --columns and --model with automatic gutters.");
                 if (alternateOnFusedSlope && (modelPath is null || alternatePath is null))
                     throw new ArgumentException("--alternate-on-fused-slope requires --model and --alternate-model.");
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
@@ -1582,7 +1623,7 @@ public static class Program
                 using var patchModel = modelPath is not null ? PatchLayoutModel.Load(modelPath) : null;
                 using var alternateModel = alternatePath is not null ? PatchLayoutModel.Load(alternatePath) : null;
                 var outcome = layout.Detect(project, surfaceId, maxPixels, patchModel,
-                    detectColumns: Array.IndexOf(rest, "--columns") >= 0,
+                    detectColumns: detectColumns,
                     rtlColumns: Array.IndexOf(rest, "--rtl-columns") >= 0,
                     recoverFusedBands: rest.Contains("--recover-fused-bands"),
                     splitFusedLines: rest.Contains("--split-fused-lines"),
@@ -1593,7 +1634,12 @@ public static class Program
                     recoverBodyLines: rest.Contains("--recover-body-lines"),
                     trimHorizontalMargins: rest.Contains("--trim-horizontal-margins"),
                     isolateWritingArea: rest.Contains("--isolate-writing-area"),
-                    alternateOnFusedSlope: alternateOnFusedSlope);
+                    alternateOnFusedSlope: alternateOnFusedSlope,
+                    preservePrimaryRows: preservePrimaryRows,
+                    recoverTiltedGutter: recoverTiltedGutter,
+                    columnGutterX: columnGutterX,
+                    columnGutters: columnGutters,
+                    checkFourColumns: checkFourColumns);
                 Console.WriteLine(outcome.LineCount == 0 && outcome.Surface.Regions.Count == 0
                     ? $"detected 0 lines ({outcome.Method}). {outcome.Surface.Id} is available for another layout pass."
                     : $"detected {outcome.LineCount} lines ({outcome.Method}) in region(s) of {outcome.Surface.Id}");
@@ -1812,23 +1858,32 @@ public static class Program
             {
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
                 var surfaceId = EntityId.Parse(rest[3], EntityKind.Surface);
-                var defaultPackage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
-                using var tensorScope = TorchSharp.torch.NewDisposeScope();
-                using var loaded = NeonOcrOptions.Open(rest, defaultPackage, out var localDirectory);
-
-                var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
-                var pipeline = new RecognitionPipeline(store, new ImageResolver(store, imageCache));
-                var outcome = pipeline.Run(project, surfaceId, new RecognitionPipeline.Options
+                RecognitionPipeline.SurfaceOutcome outcome;
+                if (workspaceArchive)
                 {
-                    Package = loaded,
-                    ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(localDirectory!)),
-                    ModelVersion = loaded.Version("pilot"),
-                });
+                    outcome = NeonBatchPreviewCommand.ReplayWorkspace(store, project, surfaceId, rest[4..]);
+                    Console.Error.WriteLine($"archive replay: {outcome.Lines.Count} lines, 0 provider requests");
+                }
+                else
+                {
+                    var defaultPackage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "p01-pilot");
+                    using var tensorScope = TorchSharp.torch.NewDisposeScope();
+                    using var loaded = NeonOcrOptions.Open(rest, defaultPackage, out var localDirectory);
+
+                    var imageCache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
+                    var pipeline = new RecognitionPipeline(store, new ImageResolver(store, imageCache));
+                    outcome = pipeline.Run(project, surfaceId, new RecognitionPipeline.Options
+                    {
+                        Package = loaded,
+                        ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(localDirectory!)),
+                        ModelVersion = loaded.Version("pilot"),
+                    });
+                }
 
                 foreach (var line in outcome.Lines)
                     Console.WriteLine($"{line.LineId}\t{line.L0Text}");
                 var surfaceQueueIndex = Array.IndexOf(rest, "--review-queue");
-                if (surfaceQueueIndex >= 0 && surfaceQueueIndex + 1 < rest.Length)
+                if (!workspaceArchive && surfaceQueueIndex >= 0 && surfaceQueueIndex + 1 < rest.Length)
                 {
                     var queue = ReviewQueue.Build(outcome.Lines);
                     File.WriteAllText(rest[surfaceQueueIndex + 1], ReviewQueue.ToCsv(queue));
@@ -1880,8 +1935,7 @@ public static class Program
             throw new ArgumentException("Local slope correction requires --format json and a local recognition run.");
         if (slopeManifest is not null && (Path.Exists(output) || new FileInfo(output).LinkTarget is not null))
             throw new IOException("Local slope output already exists. Choose a new path.");
-        if (captureNeon)
-            NeonOpticalArchive.ValidateOutput(output, format);
+        using var neonOutput = captureNeon ? NeonOpticalArchive.AcquireOutput(output, format) : null;
         var (content, layoutSha256) = captureNeon || slopeManifest is not null
             ? NeonOpticalArchive.ReadLayout(xmlPath)
             : (File.ReadAllText(xmlPath), string.Empty);
@@ -1944,8 +1998,9 @@ public static class Program
             slopeModel.RequireStandardGeometry();
         }
         var loaded = ordinaryModel ?? slopeModel!;
-        var batch = captureNeon ? NeonOpticalArchive.StartBatch(loaded) : loaded.StartBatch();
         var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
+        var batch = neonOutput is null ? loaded.StartBatch() : NeonOpticalArchive.StartBatch(loaded, neonOutput,
+            Path.GetFileName(imagePath), linetype, decoded.SourceChecksum.Digest, layoutSha256, boxes);
         List<object>? shiftedCrops = slopeManifest is null ? null : [];
         IReadOnlyList<RecognitionResult> results;
         try
@@ -1978,11 +2033,11 @@ public static class Program
 
             results = batch.Complete();
         }
-        catch when (captureNeon)
+        catch when (neonOutput is not null)
         {
             try
             {
-                var partial = NeonOpticalArchive.WritePartial(output, Path.GetFileName(imagePath), linetype,
+                var partial = NeonOpticalArchive.WritePartial(neonOutput, Path.GetFileName(imagePath), linetype,
                     batch, decoded.SourceChecksum.Digest, layoutSha256, boxes);
                 if (partial is not null)
                     Console.Error.WriteLine($"Saved completed Neon batches to {partial}");
@@ -2011,8 +2066,8 @@ public static class Program
                 localSlope = slopeManifest is null ? null : new { manifestSha256 = slopeManifest.Sha256, shiftedCrops },
             }, loaded)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
-        if (captureNeon)
-            NeonOpticalArchive.WriteNew(output, outputText, batch, decoded.SourceChecksum.Digest, layoutSha256);
+        if (neonOutput is not null)
+            NeonOpticalArchive.WriteCompleted(neonOutput, outputText, batch, decoded.SourceChecksum.Digest, layoutSha256);
         else
         {
             var directory = Path.GetDirectoryName(Path.GetFullPath(output));
@@ -2479,7 +2534,7 @@ public static class Program
               leviathan migrate import <existing-tree> <new-project-name> [--limit N] [--out <ledger.csv>] [--audit]
               leviathan validate tei <record.xml> [--schema <tei.xsd>] [--expect-schema-sha256 <hash>] [--strict]
               leviathan layout compare <truth.xml> <prediction.xml> --metric vertical-iou|center-distance --threshold <value>
-              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns] [--rtl-columns] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
+              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns [--rtl-columns] [[--check-four-columns] [--recover-tilted-gutter]|--column-gutter X|--column-gutters X1,X2[,X3]]] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope [--preserve-primary-rows]]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
               leviathan [--store <path>] layout review-fused-lines <projectId> <surfaceId> [--max-pixels N]
               leviathan image recover-layout <learned.json> <projection.json> <output.json> [--guarded] [--allow-legacy-unverified-capture]
               leviathan image neon-preview <layout.page.xml> --image <photo> --archive <frozen-run-dir> [--batch-size N] [--provider google|opencode] [--reuse-batches]
@@ -2487,7 +2542,7 @@ public static class Program
               leviathan image body-slope-manifest <layout.page.xml> <new-slope.json> --image <photo>
               leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
-              leviathan [--store <path>] export page <projectId> <surfaceId> [--escriptorium <filename> --raw-model <identity>]
+              leviathan [--store <path>] export page <projectId> <surfaceId> [--standard-layout <filename> | --escriptorium <filename> --raw-model <identity>]
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]
               leviathan models configure-neon [--provider google|opencode] [--default] [--key-stdin]
               leviathan models install-nomikos [--models-dir <directory>] [--from <best.onnx>]
@@ -2508,6 +2563,7 @@ public static class Program
               leviathan [--store <path>] export tei <projectId> <surfaceId>
               leviathan [--store <path>] export alto <projectId> <surfaceId>
               leviathan [--store <path>] recognize surface <projectId> <surfaceId> [--model gemini-4-neon | --package <model-package-dir>]
+              leviathan [--store <path>] recognize surface <projectId> <surfaceId> --neon-archive <local-dir> [--review-queue <new-path>]
               leviathan [--store <path>] recognize project <projectId> [--model gemini-4-neon | --package <model-package-dir>]
 
             Lossy exports print a loss report to stderr; nothing is silently flattened.

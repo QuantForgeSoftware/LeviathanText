@@ -65,6 +65,11 @@ public sealed class WorkspaceWriteCommitAuthorizationTests
     [InlineData("correct", "bootstrap")]
     [InlineData("review", "local")]
     [InlineData("correct", "local")]
+    [InlineData("scoped-correct", "downgrade")]
+    [InlineData("scoped-correct", "rotate")]
+    [InlineData("scoped-correct", "remove-membership")]
+    [InlineData("scoped-correct", "readonly")]
+    [InlineData("scoped-correct", "account")]
     [InlineData("geometry", "read-role")]
     [InlineData("line-orientation", "read-role")]
     [InlineData("region-orientation", "read-role")]
@@ -157,7 +162,8 @@ public sealed class WorkspaceWriteCommitAuthorizationTests
         try
         {
             var local = change == "local";
-            var isReview = route is "review" or "correct";
+            var isCorrection = route is "correct" or "scoped-correct";
+            var isReview = route == "review" || isCorrection;
             var bootstrap = change is "bootstrap" or "replace-bootstrap";
             var database = Path.Combine(directory.FullName, "store.db");
             using var factory = new Factory(database, local);
@@ -257,10 +263,13 @@ public sealed class WorkspaceWriteCommitAuthorizationTests
                     new { direction = "rtl", script = "Grek" }),
                 "region-orientation" => await client.PutAsJsonAsync("/api/v1/regions/reg-generated-admission/orientation",
                     new { direction = "rtl", script = "Grek" }),
-                "review" or "correct" => await client.PostAsJsonAsync("/api/v1/lines/ln-generated-admission/review", new
+                "review" or "correct" or "scoped-correct" => await client.PostAsJsonAsync(
+                    route == "scoped-correct"
+                        ? $"/api/v1/projects/{projectId}/lines/ln-generated-admission/review"
+                        : "/api/v1/lines/ln-generated-admission/review", new
                 {
-                    reviewer = "generated-author", outcome = route == "correct" ? "correct" : "accept",
-                    revisionId = "rev-generated-admission", correctionText = route == "correct" ? "changed" : null,
+                    reviewer = "generated-author", outcome = isCorrection ? "correct" : "accept",
+                    revisionId = "rev-generated-admission", correctionText = isCorrection ? "changed" : null,
                 }),
                 "annotate" => await client.PostAsJsonAsync("/api/v1/lines/ln-generated-admission/annotations", new
                 {
@@ -292,8 +301,8 @@ public sealed class WorkspaceWriteCommitAuthorizationTests
                 if (isReview)
                 {
                     var decision = Assert.Single(surface.ReviewDecisions);
-                    Assert.Equal(route == "correct" ? ReviewOutcome.Correct : ReviewOutcome.Accept, decision.Outcome);
-                    if (route == "correct") Assert.Contains(surface.Revisions, revision => revision.Text == "changed");
+                    Assert.Equal(isCorrection ? ReviewOutcome.Correct : ReviewOutcome.Accept, decision.Outcome);
+                    if (isCorrection) Assert.Contains(surface.Revisions, revision => revision.Text == "changed");
                     else Assert.Single(surface.Revisions);
                 }
                 else if (route == "detect-layout")

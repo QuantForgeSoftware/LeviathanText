@@ -8,11 +8,11 @@ import { DecimalPipe } from '@angular/common';
 import { authorId } from './identity';
 import { ApiKeyStorageKey, apiKey, apiKeyRevision, cacheCredentialGeneration } from './auth';
 import { cacheAuthorityRevision, ensureCacheAuthorityRevision } from './offline-cache-storage';
-import { EMPTY, Subscription, finalize, forkJoin, map, switchMap } from 'rxjs';
+import { EMPTY, Subscription, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { WorkspaceComponentScope, WorkspaceAccessGate, uniqueWorkspaceProject } from './workspace-component-scope';
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
-import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, ProjectPayload, RecognitionModelInfo } from './api-client';
+import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, LayoutDetectionOptions, ProjectPayload, RecognitionModelInfo } from './api-client';
 import { LineEditor } from './line-editor';
 import { ProposalSavedEvent } from './proposal-panel';
 import { DualPane } from './dual-pane';
@@ -75,7 +75,47 @@ import { FragmentPanel } from './fragment-panel';
           @if (captureDisplay()) {
             <button type="button" (click)="reviewFusedLines()" [disabled]="fusedReviewBusy() || geometryHasNavigationWork()">Review possible fused lines</button>
           }
+          @if (workspaceCanEdit() && captureDisplay() && captureIndex() === 0 && lineIdsByIndex().length === 0 && !columnGutterDraft()) {
+            <button type="button" (click)="beginColumnGutter()" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Set column gutter</button>
+          }
         </p>
+        @if (columnGutterDraft(); as gutter) {
+          <p class="tools">
+            <label>Columns
+              <select #columnCount [value]="gutter.positions.length + 1" [disabled]="layoutDetectionBusy()"
+                      (change)="setColumnCount(columnCount.value)">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            @for (position of gutter.positions; track $index) {
+              <label>{{ gutter.positions.length === 1 ? 'Gutter x' : 'Gutter ' + ($index + 1) + ' x' }} in source pixels
+                <input #gutterField type="number" [min]="gutter.minimum" [max]="gutter.display.sourceWidth - gutter.minimum" step="1"
+                       [value]="position ?? ''" [disabled]="layoutDetectionBusy()" (focus)="selectColumnGutter($index)"
+                       (input)="updateColumnGutter(gutterField.valueAsNumber, $index)" />
+              </label>
+            }
+            <button type="button" (click)="detectLayout('supplied-gutter')"
+                    [disabled]="layoutDetectionBusy() || hasNavigationWork() || validatedColumnGutters() === null">{{
+                gutter.positions.length === 1 ? 'Detect using gutter' : 'Detect using gutters' }}</button>
+            @if (gutter.positions.length >= 2 && gutter.positions.every(isUnplacedGutter)) {
+              <button type="button" (click)="suggestColumnGutters()" [disabled]="suggestingColumnGutters() || layoutDetectionBusy() || hasNavigationWork()">
+                {{ suggestingColumnGutters() ? 'Looking for gutters…' : 'Suggest gutters' }}
+              </button>
+            }
+            <button type="button" (click)="cancelColumnGutter()" [disabled]="layoutDetectionBusy()">Cancel gutter</button>
+            @if (gutter.positions.length === 1) {
+              <span class="hint">Click the gap between the columns to position the guide.</span>
+            } @else {
+              @if (columnSuggestionStatus()) {
+                <span class="hint" role="status">{{ columnSuggestionStatus() }}</span>
+              } @else {
+                <span class="hint">Click the image to place gutter {{ gutter.active + 1 }}. Place gutters from left to right.</span>
+              }
+            }
+          </p>
+        }
         @if (!geometryHasNavigationWork()) {
           @if (fusedReviewStatus()) { <p role="status">{{ fusedReviewStatus() }}</p> }
           @if (fusedReview().length > 0) {
@@ -97,6 +137,8 @@ import { FragmentPanel } from './fragment-panel';
             [imageUrl]="imageLink()"
             [readOnly]="!showGeometry() || !captureDisplay()" [structureBlocked]="lineHasNavigationWork() || layoutDetectionBusy()"
             [display]="captureDisplay()"
+            [pickingColumnGutter]="columnGutterDraft() !== null" [columnGutters]="visibleColumnGutters()"
+            (columnGutterPicked)="placeColumnGutter($event)"
             (captureSwitchBlocked)="captureSwitchBlocked.set($event)"
             (imageFailed)="onPreviewImageFailed()"
             (committedGeometry)="onCommittedGeometry($event)"
@@ -157,7 +199,9 @@ import { FragmentPanel } from './fragment-panel';
           <button type="button" (click)="downloadTraining()">Download training JSON</button>
           <button type="button" (click)="detectLayout()" [disabled]="layoutDetectionBusy() || geometryHasNavigationWork()">Detect layout</button>
           @if (workspaceCanEdit() && captureDisplay() && captureIndex() === 0 && lineIdsByIndex().length === 0) {
-            <button type="button" (click)="detectLayout(true)" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Detect layout with line recovery</button>
+            <button type="button" (click)="detectLayout('recovery')" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Detect layout with line recovery</button>
+            <button type="button" (click)="detectLayout('columns')" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Detect two columns</button>
+            <button type="button" (click)="detectLayout('automatic-columns')" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Search for two or four columns</button>
           }
           <button type="button" (click)="downloadBundle()">Download bundle (.zip)</button>
           <span class="hint" role="status">{{ layoutDetectionBusy() ? 'Detecting layout…' : exportStatus() }}</span>
@@ -245,6 +289,29 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly readingRefreshToken = signal(0);
   protected readonly imageLink = signal('');
   protected readonly captureDisplay = signal<CaptureDisplayDescriptor | null>(null);
+  private readonly selectedColumnGutter = signal<{
+    display: CaptureDisplayDescriptor; positions: (number | null)[]; active: number; minimum: number;
+  } | null>(null);
+  protected readonly columnGutterDraft = computed(() => {
+    const draft = this.selectedColumnGutter();
+    return draft && draft.display === this.captureDisplay() && this.captureIndex() === 0 && this.lineIdsByIndex().length === 0
+      ? draft : null;
+  });
+  protected readonly isUnplacedGutter = (position: number | null) => position === null;
+  protected readonly suggestingColumnGutters = signal(false);
+  protected readonly columnSuggestionStatus = signal('');
+  protected readonly visibleColumnGutters = computed(() => {
+    const draft = this.columnGutterDraft();
+    return draft?.positions.filter((x): x is number => x !== null &&
+      x >= draft.minimum && x <= draft.display.sourceWidth - draft.minimum) ?? [];
+  });
+  protected readonly validatedColumnGutters = computed(() => {
+    const draft = this.columnGutterDraft();
+    const positions = this.visibleColumnGutters();
+    if (!draft || positions.length !== draft.positions.length) return null;
+    return positions.every((x, index) => index === 0 || x - positions[index - 1] >= draft.minimum)
+      ? positions : null;
+  });
   protected readonly captureStatus = signal('');
   protected readonly captureSwitchBlocked = signal(false);
   private readonly previewRetry = signal(0);
@@ -277,6 +344,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly selectedModel = signal('');
   protected readonly recognizeStatus = signal('');
   protected readonly recognizeBusy = signal(false);
+  private recognitionAttempt = 0;
   protected readonly reviewQueue = signal<{ lineId: string; meanConfidence: number | null; emptyOutput: boolean }[]>([]);
   protected readonly fusedReview = signal<{ lineId: string; position: number }[]>([]);
   protected readonly fusedReviewStatus = signal('');
@@ -316,19 +384,24 @@ export class SurfaceView implements OnDestroy, OnChanges {
   }
 
   protected recognize(): void {
-    if (!this.workspaceCanEdit()) return;
+    const intent = this.captureExportIntent();
+    if (!intent || !this.workspaceCanEdit() || this.recognizeBusy()) return;
     const model = this.selectedModel();
     if (!model) return;
+    const attempt = ++this.recognitionAttempt;
+    const current = () => attempt === this.recognitionAttempt && intent.current();
     this.recognizeBusy.set(true);
     this.recognizeStatus.set('recognizing…');
-    this.api.recognizeSurface(this.surfaceId(), model).subscribe({
+    this.scope.request(this.baseApi, intent.projectId, current).recognizeSurface(intent.surfaceId, model).pipe(
+      finalize(() => { if (attempt === this.recognitionAttempt) this.recognizeBusy.set(false); }),
+    ).subscribe({
       next: (result) => {
-        this.recognizeBusy.set(false);
+        if (!current()) return;
         this.reviewQueue.set(result.reviewQueue ?? []);
         this.recognizeStatus.set(`${result.lines} line(s) recognized${result.skipped ? `, ${result.skipped} skipped` : ''} (L0)`);
       },
       error: (err: { error?: { message?: string } }) => {
-        this.recognizeBusy.set(false);
+        if (!current()) return;
         this.recognizeStatus.set(err.error?.message || 'recognition failed (model or surface)');
       },
     });
@@ -509,15 +582,95 @@ export class SurfaceView implements OnDestroy, OnChanges {
     });
   }
 
-  protected detectLayout(recoverMissingLines = false): void {
+  protected beginColumnGutter(): void {
+    const display = this.captureDisplay();
+    if (!display || display.sourceWidth < 2 || this.captureIndex() !== 0 || this.lineIdsByIndex().length > 0
+        || !this.workspaceCanEdit() || this.layoutDetectionBusy() || this.hasNavigationWork()) return;
+    this.selectedColumnGutter.set({ display, positions: [Math.floor(display.sourceWidth / 2)], active: 0,
+      minimum: Math.ceil(display.sourceWidth * .05) });
+    this.columnSuggestionStatus.set('');
+  }
+
+  protected setColumnCount(value: string): void {
+    const draft = this.columnGutterDraft();
+    if (!draft || this.layoutDetectionBusy() || !['2', '3', '4'].includes(value)) return;
+    this.selectedColumnGutter.set({ ...draft, positions: value === '2' ? [Math.floor(draft.display.sourceWidth / 2)]
+      : Array<number | null>(Number(value) - 1).fill(null), active: 0 });
+    this.columnSuggestionStatus.set('');
+  }
+
+  protected selectColumnGutter(index: number): void {
+    const draft = this.columnGutterDraft();
+    if (draft && !this.layoutDetectionBusy()) this.selectedColumnGutter.set({ ...draft, active: index });
+  }
+
+  protected updateColumnGutter(x: number, index: number): void {
+    const draft = this.columnGutterDraft();
+    if (!draft || !this.workspaceCanEdit() || this.layoutDetectionBusy()) return;
+    this.selectedColumnGutter.set({ ...draft, positions: draft.positions.map((position, i) =>
+      i === index ? (Number.isSafeInteger(x) ? x : null) : position) });
+    this.columnSuggestionStatus.set('');
+  }
+
+  protected placeColumnGutter(x: number): void {
+    const draft = this.columnGutterDraft();
+    if (!draft || !this.workspaceCanEdit() || this.layoutDetectionBusy()) return;
+    this.updateColumnGutter(x, draft.active);
+    if (Number.isSafeInteger(x) && x >= draft.minimum && x <= draft.display.sourceWidth - draft.minimum)
+      this.selectColumnGutter((draft.active + 1) % draft.positions.length);
+  }
+
+  protected cancelColumnGutter(): void { this.selectedColumnGutter.set(null); }
+
+  protected async suggestColumnGutters(): Promise<void> {
+    const draft = this.columnGutterDraft();
+    const intent = this.captureExportIntent();
+    if (!draft || !intent || !this.workspaceCanEdit() || this.hasNavigationWork() || this.suggestingColumnGutters()
+        || this.layoutDetectionBusy() || draft.positions.length < 2 || !draft.positions.every(this.isUnplacedGutter)) return;
+
+    const current = () => intent.current() && this.workspaceCanEdit() && !this.hasNavigationWork()
+      && !this.layoutDetectionBusy() && draft === this.columnGutterDraft();
+    const unavailable = 'Could not find clear gutters. Place the guides manually.';
+    this.suggestingColumnGutters.set(true);
+    try {
+      const { gutterAnalysisWidth, suggestColumnGutterPositions } = await import('./column-gutter-suggestion');
+      if (!current()) return;
+      const image = this.geometryEditor()?.gutterAnalysisImage(gutterAnalysisWidth);
+      const columns = draft.positions.length === 2 ? 3 : 4;
+      const positions = image ? suggestColumnGutterPositions(image, draft.display.sourceWidth, columns) : null;
+      if (positions === null) {
+        this.columnSuggestionStatus.set(unavailable);
+        return;
+      }
+      this.selectedColumnGutter.set({ ...draft, positions });
+      this.columnSuggestionStatus.set('Review the suggested positions before detecting lines.');
+    } catch {
+      if (current()) this.columnSuggestionStatus.set(unavailable);
+    } finally {
+      this.suggestingColumnGutters.set(false);
+    }
+  }
+
+  protected detectLayout(mode?: 'recovery' | 'columns' | 'automatic-columns' | 'supplied-gutter'): void {
     const intent = this.captureExportIntent();
     const frame = this.captureDisplay()?.sourceFrameRef;
     if (!intent || !this.workspaceCanEdit() || this.layoutDetectionBusy() || this.hasNavigationWork()) return;
-    if (recoverMissingLines && (!frame || this.captureIndex() !== 0 || this.lineIdsByIndex().length > 0)) return;
-    const current = () => intent.current() && (!recoverMissingLines || frame === this.captureDisplay()?.sourceFrameRef);
+    if (mode && (!frame || this.captureIndex() !== 0 || this.lineIdsByIndex().length > 0)) return;
+    let options: LayoutDetectionOptions | undefined = !mode && frame && this.captureIndex() === 0 ? { frameRef: frame } : undefined;
+    if (mode && frame) {
+      if (mode === 'supplied-gutter') {
+        const positions = this.validatedColumnGutters();
+        if (positions === null) return;
+        options = { mode: 'columns', frameRef: frame,
+          ...(positions.length === 1 ? { columnGutterX: positions[0] } : { columnGutters: positions }) };
+      } else {
+        options = { mode, frameRef: frame };
+      }
+    }
+    const current = () => intent.current() && (!options || frame === this.captureDisplay()?.sourceFrameRef);
     this.layoutDetectionBusy.set(true);
     this.exportStatus.set('');
-    this.api.detectLayout(intent.surfaceId, recoverMissingLines ? frame : undefined, intent.credential).pipe(
+    this.scope.request(this.baseApi, intent.projectId, current).detectLayout(intent.surfaceId, options, intent.credential).pipe(
       switchMap(result => current() ? forkJoin({
         data: this.api.diplomaticExport(intent.projectId, intent.surfaceId, intent.credential),
         project: this.api.loadProjectFresh(intent.projectId, intent.credential),
@@ -540,8 +693,13 @@ export class SurfaceView implements OnDestroy, OnChanges {
         const review = result.linesForReview ?? [];
         this.fusedReview.set(review.filter(line => surface.lines[line.position - 1]?.id === line.lineId
           && surface.lines[line.position - 1]?.frameRef === frame));
-        this.exportStatus.set(result.lineCount === 0 ? 'No lines detected. Try a different detection option.'
-          : `Detected ${result.lineCount} lines (${result.method}).`);
+        if (result.lineCount > 0) {
+          this.cancelColumnGutter();
+          this.exportStatus.set(`Detected ${result.lineCount} lines (${result.method}).`);
+        } else this.exportStatus.set(mode === 'supplied-gutter' ? 'Adjust the gutters to find lines in each column.'
+          : mode === 'columns' ? 'Could not separate two columns. Try a different detection option.'
+          : mode === 'automatic-columns' ? 'Could not separate columns. Place the gutters or try ordinary layout detection.'
+          : 'No lines detected. Try a different detection option.');
       },
       error: error => {
         if (current()) this.exportStatus.set(error.error?.message || 'Could not confirm layout. Reload the page before retrying.');
@@ -661,7 +819,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       error: () => this.qaProfile.set('unavailable'),
     });
 
-    // Line ids (in stored order) so clicking a rendered line opens its editor.
+    // Load the native line identities that correspond to the diplomatic export.
     this.api.loadProjectFresh(this.projectId()).subscribe(payload => {
       if (!uniqueWorkspaceProject(payload, this.projectId())) { this.identityQuarantined.set(true); this.identityReady.set(false); this.descendantAccess.refresh(); this.scope.concealNow(); return; }
       const surface = payload.objects
@@ -684,16 +842,18 @@ export class SurfaceView implements OnDestroy, OnChanges {
   }
 
   private setLayoutLines(surface: ProjectPayload['objects'][number]['surfaces'][number]): void {
-    this.lineIdsByIndex.set(surface.lines.map(line => line.id));
-    this.lineFrames.set(new Map(surface.lines.filter(line => line.frameRef).map(line => [line.id, line.frameRef!])));
     const regionsById = new Map((surface.regions ?? []).map(region => [region.id, region]));
-    this.lineOrientations.set(surface.lines.map(line => {
-      const region = line.regionId === null ? undefined : regionsById.get(line.regionId);
-      return {
-        direction: line.direction ?? region?.direction ?? null,
-        script: line.script ?? region?.script ?? null,
-      };
-    }));
+    // Match DiplomaticExport's stable sort and Int32.MaxValue fallback for unranked regions.
+    const unranked = 2_147_483_647;
+    const ordered = surface.lines
+      .map(line => ({ line, region: line.regionId === null ? undefined : regionsById.get(line.regionId) }))
+      .sort((a, b) => (a.region?.readingOrderIndex ?? unranked) - (b.region?.readingOrderIndex ?? unranked));
+    this.lineIdsByIndex.set(ordered.map(({ line }) => line.id));
+    this.lineFrames.set(new Map(surface.lines.filter(line => line.frameRef).map(line => [line.id, line.frameRef!])));
+    this.lineOrientations.set(ordered.map(({ line, region }) => ({
+      direction: line.direction ?? region?.direction ?? null,
+      script: line.script ?? region?.script ?? null,
+    })));
   }
 
   protected retryPreview(): void { if (!this.workspaceAvailable()) return; this.previewRetry.update(value => value + 1); }
@@ -735,11 +895,20 @@ export class SurfaceView implements OnDestroy, OnChanges {
       });
       return;
     }
-    this.previewRequest = this.api.captureDisplay(projectId, surfaceId, capture.id).pipe(
-      switchMap(descriptor => {
-        if (!validCaptureDisplay(descriptor, projectId, surfaceId, capture.id)) throw new Error('Invalid display descriptor');
-        return this.api.captureDisplayImage(projectId, surfaceId, capture.id, descriptor.derivativeId)
-          .pipe(map(blob => ({ descriptor, blob })));
+    const api = this.api;
+    this.previewRequest = api.captureDisplayPreview(projectId, surfaceId, capture.id).pipe(
+      switchMap(preview => {
+        if (!current()) return EMPTY;
+        const receipt = preview.descriptor ? of(preview.descriptor) : api.captureDisplay(projectId, surfaceId, capture.id);
+        return receipt.pipe(switchMap(descriptor => {
+          if (!current()) return EMPTY;
+          if (!validCaptureDisplay(descriptor, projectId, surfaceId, capture.id)) throw new Error('Invalid display descriptor');
+          if (preview.expectedDerivativeId && preview.expectedDerivativeId !== descriptor.derivativeId)
+            throw new Error('Invalid capture display identity');
+          return preview.blob ? of({ descriptor, blob: preview.blob })
+            : api.captureDisplayImage(projectId, surfaceId, capture.id, descriptor.derivativeId)
+              .pipe(map(blob => ({ descriptor, blob })));
+        }));
       }),
     ).subscribe({
       next: ({ descriptor, blob }) => {

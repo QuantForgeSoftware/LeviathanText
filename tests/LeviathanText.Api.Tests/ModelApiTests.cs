@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using LeviathanText.Contracts;
+using LeviathanText.Formats;
+using LeviathanText.Infrastructure;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 using Xunit;
 
@@ -105,11 +109,20 @@ public sealed class ModelApiTests : IDisposable
         var body = await recognized.Content.ReadAsStringAsync();
         Assert.Contains("\"lines\":1", body);
 
+        using var first = JsonDocument.Parse(await client.GetStringAsync($"/api/v1/projects/{project["id"]}"));
+        var scoped = await client.PostAsJsonAsync($"/api/v1/projects/{project["id"]}/surfaces/{surfaceId}/recognize", new { model = "tiny" });
+        Assert.Equal(HttpStatusCode.OK, scoped.StatusCode);
+        Assert.Equal(body, await scoped.Content.ReadAsStringAsync());
+
         // L0 exists and is attributed to a model.
-        using var projectJson = System.Text.Json.JsonDocument.Parse(
-            await client.GetStringAsync($"/api/v1/projects/{project["id"]}"));
-        var lineId = projectJson.RootElement.GetProperty("objects")[0].GetProperty("surfaces")[0]
-            .GetProperty("lines")[0].GetProperty("id").GetString()!;
+        using var projectJson = JsonDocument.Parse(await client.GetStringAsync($"/api/v1/projects/{project["id"]}"));
+        Assert.Equal(first.RootElement.GetProperty("version").GetInt64() + 1, projectJson.RootElement.GetProperty("version").GetInt64());
+        var savedSurface = projectJson.RootElement.GetProperty("objects")[0].GetProperty("surfaces")[0];
+        var raw = savedSurface.GetProperty("revisions").EnumerateArray().Where(r => r.GetProperty("layer").GetString() == "l0RawRecognition").ToArray();
+        Assert.Equal(2, raw.Length);
+        foreach (var field in new[] { "scopeId", "text", "author", "confidence", "graphemeConfidences" })
+            Assert.True(JsonElement.DeepEquals(raw[0].GetProperty(field), raw[1].GetProperty(field)), field);
+        var lineId = savedSurface.GetProperty("lines")[0].GetProperty("id").GetString()!;
         var crop = await client.GetAsync($"/api/v1/lines/{lineId}/crop");
         Assert.Equal(HttpStatusCode.OK, crop.StatusCode);
         Assert.Equal("image/png", crop.Content.Headers.ContentType?.MediaType);
@@ -128,6 +141,75 @@ public sealed class ModelApiTests : IDisposable
         Assert.Equal(HttpStatusCode.UnprocessableEntity, traversal.StatusCode);
         var unknown = await client.PostAsJsonAsync($"/api/v1/surfaces/{surfaceId}/recognize", new { model = "missing" });
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
+    public async Task Project_recognition_rejects_unauthorized_missing_foreign_and_ambiguous_targets()
+    {
+        const string adminKey = "generated-recognition-admin";
+        const string memberKey = "generated-recognition-annotator";
+        const string readerKey = "generated-recognition-reader";
+        using var rootFactory = new ModelFactory(_root);
+        using var factory = rootFactory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["LeviathanText:Auth:ApiKey"] = adminKey,
+                ["LeviathanText:Auth:ProjectMembership"] = "true",
+            })));
+        using var client = factory.CreateClient();
+
+        static NativeProject Seed(string suffix, params string[] surfaces) => new()
+        {
+            Id = new EntityId(EntityKind.Collection, suffix),
+            Name = suffix,
+            Objects = [new NativeObject
+            {
+                Id = new EntityId(EntityKind.PhysicalObject, suffix),
+                Surfaces = surfaces.Select(id => new NativeSurface
+                {
+                    Id = new EntityId(EntityKind.Surface, id), Kind = "page", Captures = [], Regions = [], Lines = [],
+                }).ToArray(),
+            }],
+        };
+        var own = Seed("own", "owned", "duplicate", "duplicate");
+        var other = Seed("other", "foreign");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<LocalStore>();
+            store.SaveProject(own);
+            store.SaveProject(other);
+            var member = store.CreateUser("Recognizing member", UserRole.Annotator, UserKeys.Hash(memberKey));
+            var reader = store.CreateUser("Read-only member", UserRole.Reader, UserKeys.Hash(readerKey));
+            store.AddProjectMember(own.Id, member.Id);
+            store.AddProjectMember(own.Id, reader.Id);
+        }
+
+        async Task<string> Recognize(string project, string surface, string? key, string model, HttpStatusCode expected)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/projects/{project}/surfaces/{surface}/recognize")
+            {
+                Content = JsonContent.Create(new { model }),
+            };
+            if (key is not null) request.Headers.Add("X-Api-Key", key);
+            using var response = await client.SendAsync(request);
+            Assert.Equal(expected, response.StatusCode);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+        using var admin = factory.CreateClient();
+        admin.DefaultRequestHeaders.Add("X-Api-Key", adminKey);
+        var ownedBefore = await admin.GetStringAsync("/api/v1/projects/col-own");
+        var foreignBefore = await admin.GetStringAsync("/api/v1/projects/col-other");
+        await Recognize("col-own", "surf-owned", null, "tiny", HttpStatusCode.Unauthorized);
+        await Recognize("col-own", "surf-owned", readerKey, "tiny", HttpStatusCode.Forbidden);
+        await Recognize("col-other", "surf-foreign", memberKey, "unavailable-fixture", HttpStatusCode.Forbidden);
+        Assert.Contains("inputMissing", await Recognize("col-own", "surf-foreign", memberKey, "tiny", HttpStatusCode.NotFound));
+        Assert.Contains("Surface not found in this project.", await Recognize("col-own", "surf-missing", memberKey,
+            "unavailable-fixture", HttpStatusCode.NotFound));
+        Assert.Contains("stageContractViolation", await Recognize("col-own", "surf-duplicate", memberKey, "tiny",
+            HttpStatusCode.UnprocessableEntity));
+        Assert.Equal(ownedBefore, await admin.GetStringAsync("/api/v1/projects/col-own"));
+        Assert.Equal(foreignBefore, await admin.GetStringAsync("/api/v1/projects/col-other"));
     }
 
     public void Dispose()

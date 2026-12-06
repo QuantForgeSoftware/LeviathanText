@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { capturedApiKeyContext } from './auth';
 import { cachedRequest, clearCache } from './offline-cache';
-import { Observable, EMPTY, catchError, defer, filter, throwError } from 'rxjs';
+import { Observable, EMPTY, catchError, defer, filter, switchMap, throwError } from 'rxjs';
 import type { PrincipalProfile } from './principal-profile';
 
 /**
@@ -10,6 +10,13 @@ import type { PrincipalProfile } from './principal-profile';
  * The generated client replaces this during implementation; the shapes here follow the
  * contract JSON conventions (camelCase, string enums).
  */
+
+export interface LayoutDetectionOptions {
+  mode?: 'recovery' | 'columns' | 'automatic-columns';
+  frameRef: string;
+  columnGutterX?: number;
+  columnGutters?: readonly number[];
+}
 
 export interface CaptureDisplayDescriptor {
   schemaVersion: 1;
@@ -354,6 +361,37 @@ export class ApiClient {
     });
   }
 
+  captureDisplayPreview(projectId: string, surfaceId: string, captureId: string): Observable<{
+    descriptor: CaptureDisplayDescriptor | null; blob: Blob | null; expectedDerivativeId?: string;
+  }> {
+    return this.http.get(this.captureDisplayPath(projectId, surfaceId, captureId), {
+      params: { includeImage: true }, observe: 'response', responseType: 'blob',
+    }).pipe(switchMap(async response => {
+      const blob = response.body;
+      if (!blob || blob.size === 0) throw new Error('Empty capture display');
+      const etag = response.headers.get('ETag');
+      if (blob.type.split(';', 1)[0] === 'application/json') {
+        // Older servers ignore includeImage. A large descriptor can also be delivered as JSON.
+        const descriptor = JSON.parse(await blob.text()) as CaptureDisplayDescriptor;
+        if (!descriptor || typeof descriptor !== 'object') throw new Error('Invalid capture display descriptor');
+        if (etag !== null && etag !== `"${descriptor.derivativeId}"`) throw new Error('Invalid capture display identity');
+        return { descriptor, blob: null };
+      }
+      if (blob.type !== 'image/png') throw new Error('Invalid capture display content type');
+      const encoded = response.headers.get('X-Leviathan-Capture-Display');
+      if (encoded === null) {
+        if (etag !== null && !/^"[0-9a-f]{64}"$/.test(etag)) throw new Error('Invalid capture display identity');
+        return { descriptor: null, blob: null, expectedDerivativeId: etag?.slice(1, -1) };
+      }
+      if (encoded.length === 0 || encoded.length > 4096) throw new Error('Invalid capture display receipt');
+      const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+      const descriptor = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as CaptureDisplayDescriptor;
+      if (!descriptor || typeof descriptor !== 'object') throw new Error('Invalid capture display descriptor');
+      if (etag !== null && etag !== `"${descriptor.derivativeId}"`) throw new Error('Invalid capture display identity');
+      return { descriptor, blob: etag === null ? null : blob };
+    }));
+  }
+
   private captureDisplayPath(projectId: string, surfaceId: string, captureId: string): string {
     return `/api/v1/projects/${encodeURIComponent(projectId)}/surfaces/${encodeURIComponent(surfaceId)}/captures/${encodeURIComponent(captureId)}/display`;
   }
@@ -378,7 +416,9 @@ export class ApiClient {
   }
 
   lineCrop(lineId: string): Observable<Blob> {
-    return this.http.get(`/api/v1/lines/${encodeURIComponent(lineId)}/crop`, { responseType: 'blob' });
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
+    return this.http.get(`${prefix}/lines/${encodeURIComponent(lineId)}/crop`, { responseType: 'blob' });
   }
 
   lineLayerHistory(lineId: string, layer: string): Observable<RevisionPayload[]> {
@@ -485,12 +525,21 @@ export class ApiClient {
     return this.http.post<{ lineId: string }>(`/api/v1/lines/${lineId}/merge`, { otherLineId });
   }
 
-  detectLayout(surfaceId: string, recoveryFrame?: string, credential?: string): Observable<{
+  detectLayout(surfaceId: string, options?: LayoutDetectionOptions, credential?: string): Observable<{
     lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[];
   }> {
+    const params: Record<string, string | boolean | number | readonly number[]> | undefined = options?.mode === 'recovery'
+      ? { recoverMissingLines: true, frameRef: options.frameRef }
+      : options?.mode === 'automatic-columns' ? { columns: true, frameRef: options.frameRef, checkFourColumns: true }
+      : options?.mode === 'columns' ? { columns: true, requireColumnSplit: true, frameRef: options.frameRef,
+          ...(options.columnGutterX === undefined ? {} : { columnGutterX: options.columnGutterX }),
+          ...(options.columnGutters === undefined ? {} : { columnGutters: options.columnGutters }) }
+        : options ? { frameRef: options.frameRef } : undefined;
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
     return this.http.post<{ lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[] }>(
-      `/api/v1/surfaces/${surfaceId}/detect-layout`, {}, {
-        ...(recoveryFrame === undefined ? {} : { params: { recoverMissingLines: true, frameRef: recoveryFrame } }),
+      `${prefix}/surfaces/${encodeURIComponent(surfaceId)}/detect-layout`, {}, {
+        ...(params === undefined ? {} : { params }),
         ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
       });
   }
@@ -512,8 +561,10 @@ export class ApiClient {
     correctionText?: string | null;
     revisionId?: string | null;
   }): Observable<{ reviewId: string; outcome: string; revisionId: string; correctedRevisionId: string | null }> {
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
     return this.http.post<{ reviewId: string; outcome: string; revisionId: string; correctedRevisionId: string | null }>(
-      `/api/v1/lines/${lineId}/review`, body);
+      `${prefix}/lines/${encodeURIComponent(lineId)}/review`, body);
   }
 
   retractAnnotation(annotationId: string, reviewer: string, reason?: string | null): Observable<{ retractionId: string; annotationId: string }> {
@@ -808,13 +859,15 @@ export class ApiClient {
     skipped: number;
     reviewQueue: { lineId: string; meanConfidence: number | null; emptyOutput: boolean }[];
   }> {
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
     return this.http.post<{
       surfaceId: string;
       model: string;
       lines: number;
       skipped: number;
       reviewQueue: { lineId: string; meanConfidence: number | null; emptyOutput: boolean }[];
-    }>(`/api/v1/surfaces/${surfaceId}/recognize`, { model });
+    }>(`${prefix}/surfaces/${encodeURIComponent(surfaceId)}/recognize`, { model });
   }
 
   providers(): Observable<{ providers: { configRef: string; settings: { modelId: string } }[] }> {

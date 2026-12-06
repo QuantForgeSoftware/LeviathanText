@@ -34,6 +34,25 @@ public class GeminiNeonTests
         return new { modelVersion = "gemini-4-neon", candidates = new[] { candidate } };
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Offline_crop_fingerprint_matches_the_hosted_png(bool ink)
+    {
+        using var crop = new SKBitmap(21, 9);
+        crop.Erase(SKColors.Transparent);
+        if (ink)
+            crop.SetPixel(4, 3, SKColors.DarkBlue.WithAlpha(127));
+
+        using var image = SKImage.FromBitmap(crop);
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        byte[] expected = png.ToArray();
+
+        Assert.Equal(expected, GeminiNeonRecognizer.EncodeOpticalCrop(crop));
+        Assert.Equal((Convert.ToHexStringLower(SHA256.HashData(expected)), expected.Length),
+            GeminiNeonRecognizer.FingerprintOpticalCrop(crop));
+    }
+
     [Fact]
     public async Task Word_division_sends_only_text_and_records_response_usage()
     {

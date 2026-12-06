@@ -1,3 +1,6 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
 using System.Xml.Linq;
 using LeviathanText.Contracts;
 
@@ -102,7 +105,7 @@ public static class PageXml
                 LayoutSource = LayoutSource.Imported,
                 ReadingOrderIndex = declaredOrder.GetValueOrDefault(sourceRegionId) ?? customIndex ?? regionOrder,
                 Direction = ReadDirection(region, regionId, unsupported),
-                Script = CleanScript((string?)region.Attribute("primaryScript")),
+                Script = ReadScript(region),
                 Languages = regionMetadata.Languages,
                 Tags = regionMetadata.Tags,
                 Split = regionMetadata.Split,
@@ -172,7 +175,7 @@ public static class PageXml
                     Polygon = linePolygon,
                     DiplomaticRevisionId = ocrAuthor is null ? revision?.Id : null,
                     Direction = ReadDirection(line, lineId, unsupported),
-                    Script = CleanScript((string?)line.Attribute("primaryScript")),
+                    Script = ReadScript(line),
                     Languages = lineMetadata.Languages,
                     Tags = lineMetadata.Tags,
                     Split = lineMetadata.Split,
@@ -203,6 +206,27 @@ public static class PageXml
     public static string Export(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions)
         => Write(surface, capture, revisions, null);
 
+    /// <summary>Export PAGE 2019 layout and diplomatic readings for a new receiving document.</summary>
+    public static string ExportStandardLayout(NativeSurface surface, NativeCapture capture,
+        IReadOnlyList<TextRevision> revisions, string imageFilename)
+    {
+        if (string.IsNullOrWhiteSpace(imageFilename) || imageFilename is "." or ".."
+            || imageFilename.IndexOfAny(['/', '\\']) >= 0 || imageFilename.Any(char.IsControl))
+            throw new ArgumentException("Use the image filename registered in the receiving document, without a directory.", nameof(imageFilename));
+        if (capture.WidthPx is not > 0 || capture.HeightPx is not > 0)
+            throw new InvalidDataException("PAGE layout export requires the source image dimensions.");
+
+        var regionIds = surface.Regions.Select(region => region.Id).ToHashSet();
+        if (regionIds.Count != surface.Regions.Count || surface.Lines.Select(line => line.Id).Distinct().Count() != surface.Lines.Count
+            || surface.Lines.Any(line => !regionIds.Contains(line.RegionId)))
+            throw new InvalidDataException("PAGE layout export requires unique regions and lines assigned to those regions.");
+        if (surface.Regions.Any(region => region.FrameRef != capture.Frame.ImageRef) ||
+            surface.Lines.Any(line => line.FrameRef != capture.Frame.ImageRef))
+            throw new InvalidDataException("PAGE layout export requires geometry in the source capture frame.");
+
+        return Write(surface, capture with { ImageLocation = imageFilename }, revisions, null, standardLayout: true);
+    }
+
     public static string ExportRecognition(NativeSurface surface, NativeCapture capture, RawRecognitionText recognition)
         => Write(surface, capture, [], recognition);
 
@@ -212,11 +236,16 @@ public static class PageXml
         => Write(surface, capture with { ImageLocation = imageFilename }, [], recognition, sourceIds);
 
     private static string Write(NativeSurface surface, NativeCapture capture, IReadOnlyList<TextRevision> revisions,
-        RawRecognitionText? recognition, IReadOnlyDictionary<EntityId, string>? sourceIds = null)
+        RawRecognitionText? recognition, IReadOnlyDictionary<EntityId, string>? sourceIds = null, bool standardLayout = false)
     {
         var Pc = XNamespace.Get("http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15");
         var diplomatic = new PositionedDiplomaticText(revisions);
-        string XmlId(EntityId id) => sourceIds is null ? id.Suffix : sourceIds[id];
+        string XmlId(EntityId id) => standardLayout
+            ? $"{id.Prefix}-{Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(id.ToString())))}"
+            : sourceIds is null ? id.Suffix : sourceIds[id];
+        string XmlPoints(IReadOnlyList<PointD> points, EntityId id, bool baseline = false) => standardLayout
+            ? StandardPoints(points, capture.WidthPx!.Value, capture.HeightPx!.Value, id, baseline)
+            : Points(points);
 
         IEnumerable<XElement> LinesOf(NativeRegion region) =>
             surface.Lines.Where(l => l.RegionId == region.Id).Select(line =>
@@ -232,22 +261,29 @@ public static class PageXml
                 {
                     if (DirectionAttribute("readingDirection", line.Direction) is { } lineDirection)
                         lineAttributes.Add(lineDirection);
-                    if (ScriptAttribute("primaryScript", line.Script) is { } lineScript)
+                    if (ScriptAttribute("primaryScript", standardLayout ? StandardScript(line.Script) : line.Script) is { } lineScript)
                         lineAttributes.Add(lineScript);
-                    if (MetadataAttribute(line.Languages, line.Tags, line.Split) is { } lineMetadata)
+                    if (MetadataAttribute(line.Languages, line.Tags, line.Split, standardLayout ? line.Script : null) is { } lineMetadata)
                         lineAttributes.Add(lineMetadata);
                 }
 
+                var polygon = standardLayout || line.Polygon.Count > 0 ? line.Polygon : line.Baseline;
                 return new XElement(Pc + "TextLine", lineAttributes,
-                    new XElement(Pc + "Coords", new XAttribute("points", Points(line.Polygon.Count > 0 ? line.Polygon : line.Baseline))),
-                    new XElement(Pc + "Baseline", new XAttribute("points", Points(line.Baseline))),
+                    new XElement(Pc + "Coords", new XAttribute("points", XmlPoints(polygon, line.Id))),
+                    standardLayout && line.Baseline.Count == 0 ? null :
+                        new XElement(Pc + "Baseline", new XAttribute("points", XmlPoints(line.Baseline, line.Id, baseline: true))),
                     textEquiv);
             });
 
-        var orderedRegions = surface.Regions.OrderBy(r => r.ReadingOrderIndex).ToList();
-        var readingOrder = sourceIds is null ? new XElement(Pc + "ReadingOrder",
-            orderedRegions.Select((region, index) => new XElement(Pc + "RegionRefIndexed",
-                new XAttribute("index", index), new XAttribute("regionRef", XmlId(region.Id))))) : null;
+        var orderedRegions = (standardLayout
+            ? surface.Regions.OrderBy(r => r.ReadingOrderIndex is null).ThenBy(r => r.ReadingOrderIndex)
+            : surface.Regions.OrderBy(r => r.ReadingOrderIndex)).ToArray();
+        var orderReferences = orderedRegions.Select((region, index) => new XElement(Pc + "RegionRefIndexed",
+            new XAttribute("index", index), new XAttribute("regionRef", XmlId(region.Id))));
+        var readingOrder = sourceIds is not null || (standardLayout && orderedRegions.Length == 0) ? null
+            : standardLayout ? new XElement(Pc + "ReadingOrder",
+                new XElement(Pc + "OrderedGroup", new XAttribute("id", "region-order"), orderReferences))
+            : new XElement(Pc + "ReadingOrder", orderReferences);
         var regions = orderedRegions.Select(region =>
         {
             var regionAttributes = new List<XAttribute> { new("id", XmlId(region.Id)) };
@@ -256,14 +292,14 @@ public static class PageXml
             {
                 if (DirectionAttribute("readingDirection", region.Direction) is { } regionDirection)
                     regionAttributes.Add(regionDirection);
-                if (ScriptAttribute("primaryScript", region.Script) is { } regionScript)
+                if (ScriptAttribute("primaryScript", standardLayout ? StandardScript(region.Script) : region.Script) is { } regionScript)
                     regionAttributes.Add(regionScript);
-                if (MetadataAttribute(region.Languages, region.Tags, region.Split) is { } regionMetadata)
+                if (MetadataAttribute(region.Languages, region.Tags, region.Split, standardLayout ? region.Script : null) is { } regionMetadata)
                     regionAttributes.Add(regionMetadata);
             }
 
             return new XElement(Pc + "TextRegion", regionAttributes,
-                new XElement(Pc + "Coords", new XAttribute("points", Points(region.Polygon))),
+                new XElement(Pc + "Coords", new XAttribute("points", XmlPoints(region.Polygon, region.Id))),
                 LinesOf(region));
         });
 
@@ -274,15 +310,16 @@ public static class PageXml
             readingOrder,
             regions);
         var now = DateTime.UtcNow;
-        var metadata = recognition is null ? null : new XElement(Pc + "Metadata",
-            new XElement(Pc + "Creator", recognition.Credit),
+        var metadata = recognition is null && !standardLayout ? null : new XElement(Pc + "Metadata",
+            new XElement(Pc + "Creator", recognition?.Credit ?? "LeviathanText"),
             new XElement(Pc + "Created", now),
             new XElement(Pc + "LastChange", now),
-            new XElement(Pc + "MetadataItem", new XAttribute("name", RawRecognitionText.MetadataId),
+            recognition is null ? null : new XElement(Pc + "MetadataItem", new XAttribute("name", RawRecognitionText.MetadataId),
                 new XAttribute("value", recognition.ModelIdentity)));
         var pcGts = new XElement(Pc + "PcGts",
+            standardLayout ? new XAttribute("xmlns", Pc.NamespaceName) : null,
             new XAttribute(XNamespace.Xmlns + "xsi", Xsi),
-            sourceIds is null ? null : new XAttribute(Xsi + "schemaLocation", $"{Pc} {Pc}/pagecontent.xsd"),
+            sourceIds is not null || standardLayout ? new XAttribute(Xsi + "schemaLocation", $"{Pc} {Pc}/pagecontent.xsd") : null,
             metadata, page);
 
         diplomatic.AddLoss(pcGts);
@@ -326,7 +363,7 @@ public static class PageXml
             m => ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString());
 
     private static XAttribute? MetadataAttribute(IReadOnlyList<string> languages,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> tags, string? split)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> tags, string? split, string? sourceScript = null)
     {
         var parts = new List<string>();
         foreach (var language in languages) parts.Add($"language {{type: {language};}}");
@@ -334,11 +371,42 @@ public static class PageXml
         foreach (var (key, values) in tags)
             if (key == "type")
                 foreach (var value in values) parts.Add($"structure {{type: {value};}}");
+        if (!string.IsNullOrWhiteSpace(sourceScript))
+            parts.Add($"leviathanScript {{value: {Base64Url.EncodeToString(Encoding.UTF8.GetBytes(sourceScript.Trim()))};}}");
         return parts.Count == 0 ? null : new XAttribute("custom", string.Join(' ', parts));
     }
 
     private static string Points(IReadOnlyList<PointD> points) =>
         string.Join(" ", points.Select(p => FormattableString.Invariant($"{p.X:0.###},{p.Y:0.###}")));
+
+    private static string StandardPoints(IReadOnlyList<PointD> points, int width, int height, EntityId id, bool baseline)
+    {
+        var projected = new (int X, int Y)[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            var point = points[i];
+            if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) ||
+                point.X < 0 || point.X > width || point.Y < 0 || point.Y > height)
+                throw new InvalidDataException($"The geometry for {id} extends beyond the source image.");
+            projected[i] = ((int)Math.Round(point.X, MidpointRounding.AwayFromZero),
+                (int)Math.Round(point.Y, MidpointRounding.AwayFromZero));
+        }
+        if (projected.Distinct().Count() < (baseline ? 2 : 3))
+            throw new InvalidDataException($"The geometry for {id} needs more distinct points in integer pixels.");
+        if (!baseline)
+        {
+            double area = 0;
+            for (int i = 0; i < projected.Length; i++)
+            {
+                var (x, y) = projected[i];
+                var (nextX, nextY) = projected[(i + 1) % projected.Length];
+                area += (double)x * nextY - (double)y * nextX;
+            }
+            if (area == 0)
+                throw new InvalidDataException($"The polygon for {id} has no area in integer pixels.");
+        }
+        return string.Join(' ', projected.Select(p => FormattableString.Invariant($"{p.X},{p.Y}")));
+    }
 
     private static TextDirection? ReadDirection(XElement element, string id, List<ImportIssue> unsupported)
     {
@@ -373,6 +441,31 @@ public static class PageXml
 
     private static XAttribute? ScriptAttribute(string name, string? script) =>
         string.IsNullOrWhiteSpace(script) ? null : new XAttribute(name, script.Trim());
+
+    private static string? StandardScript(string? script) => CleanScript(script) switch
+    {
+        "Grek" or "Grek - Greek" => "Grek - Greek",
+        "Latn" or "Latn - Latin" => "Latn - Latin",
+        "Copt" or "Copt - Coptic" => "Copt - Coptic",
+        _ => null,
+    };
+
+    private static string? ReadScript(XElement element)
+    {
+        var declared = (string?)element.Attribute("primaryScript");
+        var custom = (string?)element.Attribute("custom");
+        var encoded = System.Text.RegularExpressions.Regex.Match(custom ?? "", @"(?:^| )leviathanScript \{value: (?<script>[A-Za-z0-9_-]+);\}");
+        if (!encoded.Success) return CleanScript(declared);
+        try
+        {
+            return CleanScript(new UTF8Encoding(false, true).GetString(Base64Url.DecodeFromChars(encoded.Groups["script"].ValueSpan)))
+                ?? CleanScript(declared);
+        }
+        catch (Exception ex) when (ex is FormatException or DecoderFallbackException)
+        {
+            return CleanScript(declared);
+        }
+    }
 
     private static string? CleanScript(string? script) =>
         string.IsNullOrWhiteSpace(script) ? null : script.Trim();

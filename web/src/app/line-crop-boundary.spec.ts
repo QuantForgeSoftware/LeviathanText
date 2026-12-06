@@ -30,7 +30,7 @@ class CropAccess implements WorkspaceAccess {
   }
 }
 const line = 'generated-private-crop-line';
-const cropUrl = `/api/v1/lines/${line}/crop`;
+const cropUrl = `/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${line}/crop`;
 const png = () => new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO2QNZkAAAAASUVORK5CYII='), value => value.charCodeAt(0))], { type: 'image/png' });
 
 describe('line crop independent credential and blob lifetime boundary', () => {

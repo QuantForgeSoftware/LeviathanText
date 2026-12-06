@@ -33,6 +33,7 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
 {
     public const int MaxEncodedBytes = 16 * 1024 * 1024;
     public const long MaxSourcePixels = 16_000_000;
+    public const long MaxJpegSourcePixels = 32_000_000;
     public const int MaxSourceDimension = 12_000;
     public const int MaxDisplayEdge = 2048;
     public const long MaxDisplayPixels = 4_000_000;
@@ -169,25 +170,42 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
         if (codec.FrameCount > 1 || HasAnimationChunk(bytes, codec.EncodedFormat))
             throw Error(ErrorCode.StageContractViolation, "Capture display requires a single static PNG/JPEG frame.");
         var info = codec.Info;
+        long sourcePixels = (long)info.Width * info.Height;
+        bool jpeg = codec.EncodedFormat == SKEncodedImageFormat.Jpeg;
+        long sourceLimit = jpeg ? MaxJpegSourcePixels : MaxSourcePixels;
         if (info.Width <= 0 || info.Height <= 0 || info.Width > MaxSourceDimension || info.Height > MaxSourceDimension
-            || (long)info.Width * info.Height > MaxSourcePixels)
-            throw Error(ErrorCode.RejectedArchive, "Capture display source exceeds the 12000-edge or 16-million-pixel limit. Create a bounded source derivative explicitly.");
+            || sourcePixels > sourceLimit)
+            throw Error(ErrorCode.RejectedArchive, jpeg
+                ? "Capture display JPEG exceeds the 12000-edge or 32-million-source-pixel limit. Create a bounded source derivative explicitly."
+                : "Capture display PNG exceeds the 12000-edge or 16-million-pixel limit. Create a bounded source derivative explicitly.");
         ValidateObservedFrameDimensions(project, frame.ImageRef, info.Width, info.Height);
         cancellationToken.ThrowIfCancellationRequested();
-        using var bitmap = new SKBitmap(new SKImageInfo(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        var decode = new SKSizeI(info.Width, info.Height);
+        if (sourcePixels > MaxSourcePixels)
+        {
+            // Only JPEG can reach this branch. Require native scaled decoding before allocating a bitmap.
+            decode = codec.GetScaledDimensions(.75f);
+            if ((long)decode.Width * decode.Height > MaxSourcePixels)
+                decode = codec.GetScaledDimensions(.5f);
+            if (decode.Width <= 0 || decode.Height <= 0 || decode.Width > info.Width || decode.Height > info.Height
+                || (long)decode.Width * decode.Height > MaxSourcePixels)
+                throw Error(ErrorCode.RejectedArchive, "Capture display could not bound the JPEG decode. Create a bounded source derivative explicitly.");
+        }
+        using var bitmap = new SKBitmap(new SKImageInfo(decode.Width, decode.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
         // GetPixels decodes raw pixels; codec.EncodedOrigin is deliberately not
         // applied. Re-encoding strips EXIF rather than changing native geometry.
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
             throw Error(ErrorCode.RejectedArchive, "The capture image is malformed or incomplete.");
         cancellationToken.ThrowIfCancellationRequested();
         var scale = Math.Min(1, Math.Min((double)MaxDisplayEdge / info.Width,
-            Math.Min((double)MaxDisplayEdge / info.Height, Math.Sqrt((double)MaxDisplayPixels / ((long)info.Width * info.Height)))));
+            Math.Min((double)MaxDisplayEdge / info.Height, Math.Sqrt((double)MaxDisplayPixels / sourcePixels))));
         var displayWidth = Math.Max(1, (int)Math.Floor(info.Width * scale));
         var displayHeight = Math.Max(1, (int)Math.Floor(info.Height * scale));
-        using var resized = displayWidth == info.Width && displayHeight == info.Height ? null
+        bool requiresResize = displayWidth != bitmap.Width || displayHeight != bitmap.Height;
+        using var resized = !requiresResize ? null
             : bitmap.Resize(new SKImageInfo(displayWidth, displayHeight, SKColorType.Rgba8888, SKAlphaType.Premul),
                 new SKSamplingOptions(SKFilterMode.Linear));
-        if ((displayWidth != info.Width || displayHeight != info.Height) && resized is null)
+        if (requiresResize && resized is null)
             throw Error(ErrorCode.RejectedArchive, "The bounded capture preview could not be created.");
         using var image = SKImage.FromBitmap(resized ?? bitmap);
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);

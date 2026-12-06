@@ -92,6 +92,37 @@ public static class LineCropper
         return FinishCrop(derivative.Bitmap, crop, linePoints, parameters, plan.Losses);
     }
 
+    /// <summary>Verify the capture bytes and frame before extracting a source-resolution excerpt.</summary>
+    public static ExtractedLine ExtractVerifiedCapture(string path, IReadOnlyList<SKPoint> linePoints,
+        Action<Checksum> verifySource, Action<int, int> verifyFrame)
+    {
+        var snapshot = ImageDecoder.ReadVerifiedCapture(path, verifySource);
+        (int Width, int Height)? verifiedFrame = null;
+        using (var codec = ImageDecoder.OpenSnapshotJpeg(snapshot.Bytes))
+        {
+            if (codec is not null && codec.ScanlineOrder == SKCodecScanlineOrder.TopDown)
+            {
+                var info = codec.Info;
+                ImageDecoder.RequireSourceDimensions(info.Width, info.Height, path);
+                verifyFrame(info.Width, info.Height);
+                verifiedFrame = (info.Width, info.Height);
+                var plan = PlanCrop(info.Width, info.Height, linePoints);
+                using var band = ImageDecoder.TryDecodeJpegBand(codec, info, plan.Top, plan.Height);
+                if (band is not null)
+                {
+                    var derivative = DerivativeFactory.Apply(band, [new ImageTransform.Crop(plan.Left, 0, plan.Width, plan.Height)]);
+                    var crop = new ImageTransform.Crop(plan.Left, plan.Top, plan.Width, plan.Height);
+                    return FinishCrop(derivative.Bitmap, crop, linePoints, parameters: null, plan.Losses);
+                }
+            }
+        }
+
+        using var decoded = ImageDecoder.DecodeSnapshot(snapshot.Bytes, path, snapshot.Checksum);
+        if (verifiedFrame != (decoded.Bitmap.Width, decoded.Bitmap.Height))
+            verifyFrame(decoded.Bitmap.Width, decoded.Bitmap.Height);
+        return Extract(decoded.Bitmap, linePoints);
+    }
+
     /// <summary>
     /// Extract a line from a horizontal source band, avoiding a full-page decode. JPEG
     /// scanline decoding is used where available; other formats fall back to a full decode.

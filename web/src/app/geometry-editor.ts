@@ -105,6 +105,7 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
         @if (frameVerified() && rasterLoaded()) {
         <svg
           [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
+          [class.picking-gutter]="pickingColumnGutter()"
           preserveAspectRatio="none"
           role="img"
           aria-label="Surface capture with editable line boxes"
@@ -112,6 +113,10 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
           (pointermove)="onMove($event)"
           (pointerup)="onUp()"
           (pointerleave)="onUp()">
+          @for (position of columnGutters(); track $index) {
+            <line class="column-gutter" [attr.x1]="position" [attr.x2]="position"
+                  y1="0" [attr.y2]="height()" vector-effect="non-scaling-stroke" />
+          }
           @if (drawRect(); as rect) {
             <rect [attr.x]="rect.x" [attr.y]="rect.y" [attr.width]="rect.width" [attr.height]="rect.height"
                   class="draft" />
@@ -377,6 +382,8 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
     .baseline { fill: none; stroke: #dc3c28; stroke-width: 2; pointer-events: none; }
     .handle { fill: #fff; stroke: #dc7828; stroke-width: 2; cursor: nwse-resize; }
     .draft { fill: rgba(40, 160, 80, 0.2); stroke: #28a050; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
+    .column-gutter { stroke: #007461; stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
+    .picking-gutter { cursor: crosshair; }
     .link { background: none; border: none; color: #334; cursor: pointer; text-decoration: underline; padding: 0; text-align: left; }
     .tools { margin-top: 0.5rem; display: flex; gap: 0.75rem; align-items: center; }
     .hint { color: #667; font-size: 0.85rem; }
@@ -389,6 +396,9 @@ export class GeometryEditor implements OnChanges {
   readOnly = input(false);
   structureBlocked = input(false);
   display = input<CaptureDisplayDescriptor | null>(null);
+  pickingColumnGutter = input(false);
+  columnGutters = input<readonly number[]>([]);
+  columnGutterPicked = output<number>();
   captureSwitchBlocked = output<boolean>();
   imageFailed = output<void>();
   protected readonly rasterLoaded = signal(false);
@@ -839,6 +849,26 @@ export class GeometryEditor implements OnChanges {
     this.rasterLoaded.set(false); this.imageFailed.emit();
   }
 
+  gutterAnalysisImage(width: number): ImageData | null {
+    const display = this.display();
+    if (!display || !this.workspaceAvailable() || !this.frameVerified() || !this.rasterLoaded()
+        || display.sourceWidth < width) return null;
+    const image = this.element.nativeElement.querySelector<HTMLImageElement>('img[alt="surface capture"]');
+    if (!image || image.getAttribute('src') !== this.imageUrl()
+        || image.naturalWidth !== display.displayWidth || image.naturalHeight !== display.displayHeight) return null;
+
+    const height = Math.round(width * display.sourceHeight / display.sourceWidth);
+    if (height < 32 || height > 2048) return null;
+    const canvas = image.ownerDocument.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  }
+
   protected geometryPoints(points: readonly GeometryPoint[]): string {
     return points.map(point => `${point.x},${point.y}`).join('; ');
   }
@@ -872,6 +902,15 @@ export class GeometryEditor implements OnChanges {
   }
 
   protected onSvgDown(event: PointerEvent): void {
+    if (this.pickingColumnGutter()) {
+      if (this.workspaceAvailable() && this.scope.mayEdit() && !this.recoveryStorageChanged()
+          && !this.structureBlocked() && this.frameVerified() && this.rasterLoaded()
+          && event.button === 0 && event.target === event.currentTarget) {
+        const point = this.dragFor(event);
+        if (point) this.columnGutterPicked.emit(Math.round(point.startX));
+      }
+      return;
+    }
     if (!this.workspaceCanEdit()) return;
     if (this.locked() || this.changingStructure() || this.newLineDraft() || this.mode() !== 'draw' || event.target !== event.currentTarget) return;
     const point = this.dragFor(event);

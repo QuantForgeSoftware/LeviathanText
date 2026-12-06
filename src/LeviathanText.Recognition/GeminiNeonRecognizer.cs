@@ -50,6 +50,8 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
     public IOcrLineBatch StartBatch(CancellationToken cancellation = default) => new Batch(this, cancellation);
     public IOcrLineBatch StartCapturedImageBatch(CancellationToken cancellation = default) =>
         new Batch(this, cancellation, capture: true);
+    public IOcrLineBatch StartCapturedImageBatch(CancellationToken cancellation, Action<NeonOpticalCapture> onBatchCompleted) =>
+        new Batch(this, cancellation, capture: true, onBatchCompleted: onBatchCompleted);
     public void Dispose() => _http.Dispose();
 
     public static IReadOnlyList<NeonTokenUsage?>? ImageBatchUsage(IOcrLineBatch batch) =>
@@ -60,11 +62,26 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
 
     public static byte[] EncodeOpticalCrop(SKBitmap crop)
     {
-        using var image = SKImage.FromBitmap(crop);
-        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-        if (png is null || png.Size > MaxInlinePngBytes)
-            throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "A Neon line image exceeds the inline PNG limit or could not be encoded.");
+        using var png = EncodeOpticalPng(crop);
         return png.ToArray();
+    }
+
+    /// <summary>Hashes the same encoded PNG used for hosted recognition without copying its bytes.</summary>
+    public static (string Sha256, int ByteCount) FingerprintOpticalCrop(SKBitmap crop)
+    {
+        using var png = EncodeOpticalPng(crop);
+        var bytes = png.AsSpan();
+        return (Convert.ToHexStringLower(SHA256.HashData(bytes)), bytes.Length);
+    }
+
+    private static SKData EncodeOpticalPng(SKBitmap crop)
+    {
+        using var image = SKImage.FromBitmap(crop);
+        var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        if (png is not null && png.Size <= MaxInlinePngBytes)
+            return png;
+        png?.Dispose();
+        throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "A Neon line image exceeds the inline PNG limit or could not be encoded.");
     }
 
     /// <summary>Fingerprints the optical wire templates. Pair with the ordered hashes of the actual PNGs.</summary>
@@ -87,15 +104,17 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
     public static string OpticalBatchSha256(string contract, IEnumerable<string> orderedCropSha256) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(contract + "\n" + string.Join("\n", orderedCropSha256))));
 
-    private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation, bool capture = false) : IOcrLineBatch
+    private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation, bool capture = false,
+        Action<NeonOpticalCapture>? onBatchCompleted = null) : IOcrLineBatch
     {
         private readonly List<byte[]> _images = [];
         private readonly List<RecognitionResult> _results = [];
         private readonly List<NeonOpticalBatchCapture>? _successfulBatches = capture ? [] : null;
+        private readonly string? _contract = capture ? OpticalContractSha256(model._settings.Provider) : null;
         private int _bytes;
         internal List<NeonTokenUsage?> Usage { get; } = [];
         internal NeonOpticalCapture? Capture => _successfulBatches is null ? null :
-            new(model._settings.Provider, model.ModelName, OpticalContractSha256(model._settings.Provider),
+            new(model._settings.Provider, model.ModelName, _contract!,
                 _successfulBatches.ToArray(), _results.Select(line => line.Text).ToArray());
 
         public void Add(SKBitmap crop)
@@ -118,13 +137,20 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
             cancellation.ThrowIfCancellationRequested();
             if (_images.Count == 0) return;
             var result = model.ReadLinesAsync(_images, cancellation).GetAwaiter().GetResult();
+            NeonOpticalBatchCapture? completed = null;
             if (_successfulBatches is not null)
-                _successfulBatches.Add(new(_results.Count,
-                    _images.Select(png => Convert.ToHexStringLower(SHA256.HashData(png))).ToArray(), result.Usage));
+            {
+                completed = new(_results.Count, _images.Select(png => Convert.ToHexStringLower(SHA256.HashData(png))).ToArray(),
+                    result.Usage);
+                _successfulBatches.Add(completed);
+            }
             _results.AddRange(result.Lines);
             Usage.Add(result.Usage);
             _images.Clear();
             _bytes = 0;
+            if (completed is not null && onBatchCompleted is not null)
+                onBatchCompleted(new(model._settings.Provider, model.ModelName, _contract!, [completed],
+                    result.Lines.Select(line => line.Text).ToArray()));
         }
     }
 

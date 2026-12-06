@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LeviathanText.Contracts;
 
@@ -47,7 +48,7 @@ public static class ReviewQueue
         builder.AppendLine("line_id,mean_confidence,graphemes,empty_output,text");
         foreach (var entry in entries)
         {
-            var confidence = entry.MeanConfidence is { } value ? value.ToString("0.######") : "";
+            var confidence = entry.MeanConfidence is { } value ? value.ToString("0.######", CultureInfo.InvariantCulture) : "";
             builder.Append(entry.LineId).Append(',')
                 .Append(confidence).Append(',')
                 .Append(entry.GraphemeCount).Append(',')

@@ -43,16 +43,23 @@ internal static class NomikosLinePreprocessor
         double scale = (double)sourceSize / targetSize;
         double support = Math.Max(1, scale);
         var table = new (int Start, int[] Weights)[targetSize];
+        var weights = new double[sourceSize];
         for (int i = 0; i < targetSize; i++)
         {
             double center = (i + 0.5) * scale;
             int start = Math.Max(0, (int)(center - support + 0.5));
             int end = Math.Min(sourceSize, (int)(center + support + 0.5));
-            var weights = new double[end - start];
+            var fixedWeights = new int[end - start];
+            double total = 0;
             for (int j = start; j < end; j++)
-                weights[j - start] = Math.Max(0, 1 - Math.Abs((j + 0.5 - center) / support));
-            double total = weights.Sum();
-            table[i] = (start, weights.Select(w => (int)(w / total * (1 << 22) + 0.5)).ToArray());
+            {
+                double weight = Math.Max(0, 1 - Math.Abs((j + 0.5 - center) / support));
+                weights[j - start] = weight;
+                total += weight;
+            }
+            for (int j = 0; j < fixedWeights.Length; j++)
+                fixedWeights[j] = (int)(weights[j] / total * (1 << 22) + 0.5);
+            table[i] = (start, fixedWeights);
         }
         return table;
     }

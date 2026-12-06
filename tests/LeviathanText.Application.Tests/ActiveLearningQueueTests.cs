@@ -1,3 +1,4 @@
+using System.Globalization;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
@@ -67,5 +68,22 @@ public sealed class ActiveLearningQueueTests
         var csv = ActiveLearningQueue.ToCsv(ActiveLearningQueue.Build(SampleProjectBuilder.Build()));
         Assert.StartsWith("line_id,surface_id,priority,mean_confidence", csv);
         Assert.Contains("no L0", csv);
+    }
+
+    [Fact]
+    public void Csv_priority_and_confidence_use_periods_under_a_decimal_comma_culture()
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("el-GR");
+            var row = new ActiveLearningQueue.Entry(new(EntityKind.Line, "csv"), new(EntityKind.Surface, "csv"),
+                0.125, 0.5, false, false, true, false, "reviewed");
+            Assert.Contains("ln-csv,surf-csv,0.125,0.5,false,false,true,false,reviewed", ActiveLearningQueue.ToCsv([row]));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }

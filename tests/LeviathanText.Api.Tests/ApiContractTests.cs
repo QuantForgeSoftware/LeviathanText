@@ -620,6 +620,37 @@ public sealed class ApiContractTests : IClassFixture<ApiFactory>
             using var importedJson = System.Text.Json.JsonDocument.Parse(await imported.Content.ReadAsStringAsync());
             var surfaceId = importedJson.RootElement.GetProperty("surfaceId").GetString()!;
 
+            var projectRoute = $"/api/v1/projects/{project["id"]}";
+            var before = await client.GetStringAsync(projectRoute);
+            using var native = System.Text.Json.JsonDocument.Parse(before);
+            var frame = native.RootElement.GetProperty("objects")[0].GetProperty("surfaces")[0]
+                .GetProperty("captures")[0].GetProperty("id").GetString();
+            var columnsRoute = $"/api/v1/surfaces/{surfaceId}/detect-layout?columns=true&requireColumnSplit=true";
+            var stale = await client.PostAsJsonAsync($"{columnsRoute}&frameRef=cap-other", new { });
+            Assert.False(stale.IsSuccessStatusCode);
+            Assert.Contains("frameUnregistered", await stale.Content.ReadAsStringAsync());
+            var abstained = await client.PostAsJsonAsync($"{columnsRoute}&frameRef={frame}", new { });
+            abstained.EnsureSuccessStatusCode();
+            using var abstainedJson = System.Text.Json.JsonDocument.Parse(await abstained.Content.ReadAsStringAsync());
+            Assert.Equal(0, abstainedJson.RootElement.GetProperty("lineCount").GetInt32());
+            var invalidGutter = await client.PostAsJsonAsync($"{columnsRoute}&frameRef={frame}&columnGutterX=0", new { });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidGutter.StatusCode);
+            var unconfiguredGutter = await client.PostAsJsonAsync($"{columnsRoute}&frameRef={frame}&columnGutterX=100", new { });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, unconfiguredGutter.StatusCode);
+            var conflictingGutters = await client.PostAsJsonAsync(
+                $"{columnsRoute}&frameRef={frame}&columnGutterX=100&columnGutters=50&columnGutters=100", new { });
+            Assert.Equal(HttpStatusCode.BadRequest, conflictingGutters.StatusCode);
+            var unconfiguredGutters = await client.PostAsJsonAsync(
+                $"{columnsRoute}&frameRef={frame}&columnGutters=50&columnGutters=100&columnGutters=150", new { });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, unconfiguredGutters.StatusCode);
+            var incompatibleFourColumnSearch = await client.PostAsJsonAsync(
+                $"{columnsRoute}&frameRef={frame}&checkFourColumns=true&columnGutterX=100", new { });
+            Assert.Equal(HttpStatusCode.BadRequest, incompatibleFourColumnSearch.StatusCode);
+            var unconfiguredFourColumnSearch = await client.PostAsJsonAsync(
+                $"{columnsRoute}&frameRef={frame}&checkFourColumns=true", new { });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, unconfiguredFourColumnSearch.StatusCode);
+            Assert.Equal(before, await client.GetStringAsync(projectRoute));
+
             var detected = await client.PostAsJsonAsync($"/api/v1/surfaces/{surfaceId}/detect-layout", new { });
             Assert.Equal(HttpStatusCode.OK, detected.StatusCode);
             Assert.Contains("lineCount", await detected.Content.ReadAsStringAsync());

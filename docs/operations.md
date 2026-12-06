@@ -287,10 +287,15 @@ results and remaining review requirements; no model was promoted.
 
 - `export diplomatic` — plain text with a mandatory loss report on stderr.
 - `layout detect <projectId> <surfaceId> [--columns] [--rtl-columns] [--max-pixels N] [--model <pkg>]`
-  — the default is single-column projection; `--columns` accepts an opt-in two-column gutter
-  split and `--rtl-columns` orders the right column first (synthetic-test-only claim, see
-  `docs/evaluation/layout-columns.md`). The API uses
-  `POST /surfaces/{id}/detect-layout?columns=true&rtlColumns=true`.
+  uses single-column layout by default. With `--columns`, both the projection and learned
+  detectors can save two editable regions when the gutter is clear. Add `--rtl-columns` to
+  order the right column first. The API accepts `columns=true` and `rtlColumns=true`. Add
+  `requireColumnSplit=true` and the primary `frameRef` to leave the page available for another
+  layout attempt if the split fails. [Two-column evaluation](evaluation/layout-columns.md)
+- To supply a vertical gutter, use `layout detect <projectId> <surfaceId> --columns --model <pkg> --column-gutter X`. Enter an original-image x coordinate. The detector snaps it to the nearest pixel of the layout preview and maps the resulting regions back to source coordinates. You can choose the gutter in the workspace with **Set column gutter**.
+- For three or four columns, use `layout detect <projectId> <surfaceId> --columns --model <pkg> --column-gutters X1,X2[,X3]`. Enter two or three increasing source-image x coordinates. Each slice must be at least 5% of the original image width and have at least two detected rows. Regions retain the exact source gutter positions even when layout inference runs on a smaller preview. In the workspace, choose three or four columns under **Set column gutter** and click the image from left to right, enter the source positions by keyboard, or use **Suggest gutters** to fill the editable fields from the verified display image. **Detect using gutters** applies the reviewed positions.
+- Use **Search for two or four columns** on a fresh page to let the learned detector check for four columns first. The four-column check expects a single-page capture with a width-to-height ratio up to 4:3, including the bright paper area inside a dark border. It requires three regular gutters and at least eight detected rows in each proposed column. Strong gutter evidence can support one sparse column when the other three have similar row counts. If the check abstains, the workspace attempts two columns and leaves the page open for manual adjustment if it finds no split. The CLI flag `--check-four-columns` uses the existing column-mode fallback and accepts `--recover-tilted-gutter`.
+- To start a new receiving document with an existing layout, use `export page <projectId> <surfaceId> --standard-layout <registered-filename>`. Supply the registered basename of the same image. PAGE 2019 requires image dimensions and integer points. This export rounds the positioned geometry, keeps reading order, and includes current L1 readings. Use the ordinary PAGE export for subpixel OCR replay or the eScriptorium machine-reading handoff for an existing matching layout.
 - `export tei` / `export alto` / `export hocr` / `export abbyy` — bounded profiles (unsupported
   fields reported). TEI carries the facsimile/image link, line numbers, both layers and a
   machine-readable loss report (stderr plus an inline XML comment).

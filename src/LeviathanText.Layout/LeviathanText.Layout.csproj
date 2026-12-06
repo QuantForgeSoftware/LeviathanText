@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="LeviathanText.Layout.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LeviathanText.Contracts\LeviathanText.Contracts.csproj" />
     <ProjectReference Include="..\LeviathanText.Core\LeviathanText.Core.csproj" />
     <ProjectReference Include="..\LeviathanText.Imaging\LeviathanText.Imaging.csproj" />

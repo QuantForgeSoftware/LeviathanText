@@ -374,20 +374,45 @@ public static class ImageDecoder
                 Message = "Encoded image exceeds the configured size limit.",
             });
 
+        return DecodeSnapshot(bytes, path, ChecksumOf(bytes), probe);
+    }
+
+    internal static (byte[] Bytes, Checksum Checksum) ReadVerifiedCapture(string path, Action<Checksum> verifySource)
+    {
+        if (!File.Exists(path))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.InputMissing,
+                Scope = path,
+                Message = "Image file not found.",
+            });
+        byte[] bytes;
+        using (var input = File.OpenRead(path))
+        {
+            if (!input.CanSeek)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.RejectedArchive,
+                    Scope = path,
+                    Message = "Verified image decoding requires a seekable capture file.",
+                });
+            long length = input.Length;
+            if (length > MaxEncodedBytes) throw EncodedSizeRejected(path, length);
+            bytes = ReadCaptureSnapshot(input, (int)length, path);
+        }
         var checksum = ChecksumOf(bytes);
+        verifySource(checksum);
+        return (bytes, checksum);
+    }
+
+    internal static DecodedImage DecodeSnapshot(byte[] bytes, string path, Checksum checksum, BitmapConstructionProbe? probe = null)
+    {
         SKBitmap? bitmap = null;
         try
         {
             using var input = new MemoryStream(bytes, writable: false);
             using var codec = SKCodec.Create(input);
-            if (codec is not null && (codec.Info.Width > MaxDimension || codec.Info.Height > MaxDimension))
-                throw new LeviathanException(new LeviathanError
-                {
-                    Code = ErrorCode.RejectedArchive,
-                    Scope = path,
-                    Details = new Dictionary<string, string> { ["width"] = codec.Info.Width.ToString(), ["height"] = codec.Info.Height.ToString() },
-                    Message = "Image dimensions exceed the configured limit.",
-                });
+            if (codec is not null) RequireSourceDimensions(codec.Info.Width, codec.Info.Height, path);
             bitmap = SKBitmap.Decode(bytes);
         }
         catch (LeviathanException) { throw; }
@@ -410,17 +435,7 @@ public static class ImageDecoder
         {
             probe?.Invoke(BitmapConstructionStage.DestinationAllocated, bitmap, null);
             probe?.Invoke(BitmapConstructionStage.NativeInitialized, bitmap, null);
-            if (bitmap.Width > MaxDimension || bitmap.Height > MaxDimension)
-            {
-                int width = bitmap.Width, height = bitmap.Height;
-                throw new LeviathanException(new LeviathanError
-                {
-                    Code = ErrorCode.RejectedArchive,
-                    Scope = path,
-                    Details = new Dictionary<string, string> { ["width"] = width.ToString(), ["height"] = height.ToString() },
-                    Message = "Image dimensions exceed the configured limit.",
-                });
-            }
+            RequireSourceDimensions(bitmap.Width, bitmap.Height, path);
 
             var decodedResult = new DecodedImage(bitmap, checksum, bytes.Length);
             probe?.Invoke(BitmapConstructionStage.BeforePublish, bitmap, null);
@@ -428,6 +443,40 @@ public static class ImageDecoder
             return decodedResult;
         }
         finally { if (!bitmapTransferred) bitmap.Dispose(); }
+    }
+
+    internal static void RequireSourceDimensions(int width, int height, string path)
+    {
+        if (width > MaxDimension || height > MaxDimension)
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.RejectedArchive,
+                Scope = path,
+                Details = new Dictionary<string, string> { ["width"] = width.ToString(), ["height"] = height.ToString() },
+                Message = "Image dimensions exceed the configured limit.",
+            });
+    }
+
+    internal static SKCodec? OpenSnapshotJpeg(byte[] bytes)
+    {
+        if (bytes.Length < 3 || bytes[0] != 0xff || bytes[1] != 0xd8 || bytes[2] != 0xff) return null;
+        SKCodec? codec = null;
+        try
+        {
+            codec = SKCodec.Create(new MemoryStream(bytes, writable: false));
+            if (codec?.EncodedFormat == SKEncodedImageFormat.Jpeg) return codec;
+        }
+        catch (Exception) { /* Try the ordinary decoder with the same bytes. */ }
+        codec?.Dispose();
+        return null;
+    }
+
+    internal static SKBitmap? TryDecodeJpegBand(SKCodec codec, SKImageInfo info, int top, int height)
+    {
+        var alpha = info.AlphaType == SKAlphaType.Unpremul ? SKAlphaType.Premul : info.AlphaType;
+        var decodeInfo = new SKImageInfo(info.Width, info.Height, info.ColorType, alpha, info.ColorSpace);
+        var bandInfo = new SKImageInfo(info.Width, height, info.ColorType, alpha, info.ColorSpace);
+        return TryReadScanlines(codec, top, decodeInfo, bandInfo, probe: null);
     }
 
     /// <summary>
@@ -460,33 +509,9 @@ public static class ImageDecoder
                 // still only the requested band, so peak memory is width × band height.
                 var decodeInfo = new SKImageInfo(codec.Info.Width, codec.Info.Height,
                     SKColorType.Bgra8888, SKAlphaType.Premul);
-                var started = codec.StartScanlineDecode(decodeInfo);
-                if (started == SKCodecResult.Success)
-                {
-                    if (top > 0 && !codec.SkipScanlines(top))
-                    {
-                        // Fall through to the full-decode fallback.
-                    }
-                    else
-                    {
-                        var bandInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-                        var band = new SKBitmap(bandInfo);
-                        bool bandTransferred = false;
-                        try
-                        {
-                            probe?.Invoke(BitmapConstructionStage.DestinationAllocated, band, null);
-                            var rows = codec.GetScanlines(band.GetPixels(), height, band.RowBytes);
-                            probe?.Invoke(BitmapConstructionStage.NativeInitialized, band, null);
-                            if (rows == height)
-                            {
-                                probe?.Invoke(BitmapConstructionStage.BeforePublish, band, null);
-                                bandTransferred = true;
-                                return band;
-                            }
-                        }
-                        finally { if (!bandTransferred) band.Dispose(); }
-                    }
-                }
+                var bandInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                var band = TryReadScanlines(codec, top, decodeInfo, bandInfo, probe);
+                if (band is not null) return band;
             }
         }
 
@@ -503,6 +528,26 @@ public static class ImageDecoder
             return subset;
         }
         finally { if (!subsetTransferred) subset.Dispose(); }
+    }
+
+    private static SKBitmap? TryReadScanlines(SKCodec codec, int top, SKImageInfo decodeInfo, SKImageInfo bandInfo,
+        BitmapConstructionProbe? probe)
+    {
+        if (codec.StartScanlineDecode(decodeInfo) != SKCodecResult.Success || (top > 0 && !codec.SkipScanlines(top)))
+            return null;
+        var band = new SKBitmap(bandInfo);
+        bool bandTransferred = false;
+        try
+        {
+            probe?.Invoke(BitmapConstructionStage.DestinationAllocated, band, null);
+            var rows = codec.GetScanlines(band.GetPixels(), bandInfo.Height, band.RowBytes);
+            probe?.Invoke(BitmapConstructionStage.NativeInitialized, band, null);
+            if (rows != bandInfo.Height) return null;
+            probe?.Invoke(BitmapConstructionStage.BeforePublish, band, null);
+            bandTransferred = true;
+            return band;
+        }
+        finally { if (!bandTransferred) band.Dispose(); }
     }
 
     /// <summary>Read image dimensions without retaining the decoded bitmap.</summary>

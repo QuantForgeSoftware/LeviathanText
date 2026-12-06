@@ -362,6 +362,93 @@ public sealed class NeonBatchPreviewCommandTests
         finally { root.Delete(recursive: true); }
     }
 
+    [Fact]
+    public async Task Captured_batches_are_replayable_before_the_next_response_and_destination_has_one_owner()
+    {
+        var root = Directory.CreateTempSubdirectory("neon-checkpoint-");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var waitingForLastResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseLastResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<int>? capture = null;
+        try
+        {
+            const int height = 400;
+            string imagePath = Path.Combine(root.FullName, "page.png");
+            using var bitmap = new SKBitmap(32, height);
+            bitmap.Erase(SKColors.White);
+            for (int i = 0; i < 19; i++) bitmap.SetPixel(6 + i, 8 + i * 20, SKColors.Black);
+            using var image = SKImage.FromBitmap(bitmap);
+            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+            using (var stream = File.Create(imagePath)) png.SaveTo(stream);
+            int[][] boxes = Enumerable.Range(0, 19).Select(i => new[] { 3, 4 + i * 20, 29, 16 + i * 20 }).ToArray();
+            string page = WritePage(root.FullName, "page.xml", boxes, height);
+            string captured = Path.Combine(root.FullName, "scan" + NeonOpticalArchive.Suffix);
+            string[] command = ["image", "ocr", page, captured, "--image", imagePath,
+                "--model", GeminiNeonSettings.ModelId, "--format", "json", "--neon-capture"];
+            int calls = 0;
+            var handler = new MockTransport(async (_, _) =>
+            {
+                int index = Interlocked.Increment(ref calls) - 1;
+                if (index == 2)
+                {
+                    waitingForLastResponse.SetResult();
+                    await releaseLastResponse.Task.WaitAsync(timeout.Token);
+                }
+                var response = Enumerable.Range(index * 9, index == 2 ? 1 : 9).Select(i => $"λόγος {i}").ToArray();
+                var data = new
+                {
+                    candidates = new[]
+                    {
+                        new { finishReason = "STOP", content = new { parts = new[] { new { text = JsonSerializer.Serialize(response) } } } },
+                    },
+                };
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent($"data: {JsonSerializer.Serialize(data)}\n\n", Encoding.UTF8, "text/event-stream"),
+                };
+            });
+            capture = Task.Run(() => Program.ImageOcrXml(command, _ =>
+                new GeminiNeonRecognizer(new(GeminiNeonSettings.Google), handler, () => "only-the-mock-sees-this-token")));
+            await waitingForLastResponse.Task.WaitAsync(timeout.Token);
+            Assert.False(File.Exists(captured));
+            Assert.Throws<IOException>(() => Program.ImageOcrXml(command, _ =>
+                throw new InvalidOperationException("The competing capture must not open a model.")));
+            Assert.Equal(3, Volatile.Read(ref calls));
+
+            var checkpointFiles = NeonOpticalArchive.EnumerateFiles(root.FullName).Order(StringComparer.Ordinal).ToArray();
+            var checkpoints = checkpointFiles.Select(NeonOpticalArchive.Read).ToArray();
+            Assert.Equal(2, checkpoints.Length);
+            Assert.All(checkpoints, checkpoint =>
+            {
+                Assert.True(checkpoint.Receipt.PartialPage);
+                Assert.Equal(Digest(page), checkpoint.Receipt.LayoutSha256);
+                Assert.Equal(Digest(imagePath), checkpoint.Receipt.ImageSha256);
+                Assert.Equal(0, Assert.Single(checkpoint.Receipt.Batches).FirstRowZeroBased);
+            });
+            Assert.Equal(boxes[..18], checkpoints.SelectMany(checkpoint => checkpoint.Rows.Select(row => row.Bbox)));
+            using var preview = Preview(page, imagePath, root.FullName);
+            Assert.Equal(2, preview.RootElement.GetProperty("reusableBatches").GetInt32());
+            Assert.Equal(1, preview.RootElement.GetProperty("unmatchedBatches").GetInt32());
+            string unrelated = Path.Combine(Path.GetDirectoryName(checkpointFiles[0])!, "reader-notes.txt");
+            File.WriteAllText(unrelated, "unrelated notes");
+
+            releaseLastResponse.SetResult();
+            Assert.Equal(0, await capture.WaitAsync(timeout.Token));
+            Assert.Equal(captured, Assert.Single(NeonOpticalArchive.EnumerateFiles(root.FullName)));
+            Assert.Equal("unrelated notes", File.ReadAllText(unrelated));
+            var final = NeonOpticalArchive.Read(captured);
+            Assert.False(final.Receipt.PartialPage);
+            Assert.Equal([0, 9, 18], final.Receipt.Batches.Select(batch => batch.FirstRowZeroBased));
+        }
+        finally
+        {
+            releaseLastResponse.TrySetResult();
+            if (capture is not null)
+                await capture;
+            root.Delete(recursive: true);
+        }
+    }
+
     private static JsonDocument Preview(string target, string imagePath, string archive, params string[] flags)
     {
         using var writer = new StringWriter();

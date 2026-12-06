@@ -1,4 +1,5 @@
 using SkiaSharp;
+using LeviathanText.Contracts;
 
 namespace LeviathanText.Imaging.Tests;
 
@@ -101,6 +102,51 @@ public class BandedExtractionTests : IDisposable
             expected.Bitmap.Dispose();
             banded.Bitmap.Dispose();
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Verified_excerpt_preserves_pixels_and_frame_after_the_source_path_changes(bool jpeg)
+    {
+        var path = jpeg ? MakeJpeg() : Path.Combine(_dir, "line.png");
+        if (!jpeg) TestImage.RenderPage(path, 400, 200);
+        using var full = ImageDecoder.Decode(path);
+        SKPoint[] points = [new(20, 80), new(300, 82), new(300, 130), new(20, 127)];
+        var expected = LineCropper.Extract(full.Bitmap, points);
+        using var expectedBitmap = expected.Bitmap;
+        var dimensions = new List<(int, int)>();
+
+        var verified = LineCropper.ExtractVerifiedCapture(path, points, observed =>
+        {
+            Assert.Equal(full.SourceChecksum, observed);
+            File.Move(path, path + ".original");
+            File.WriteAllBytes(path, [0, 1, 2, 3]);
+        }, (width, height) => dimensions.Add((width, height)));
+        using var verifiedBitmap = verified.Bitmap;
+        using var expectedImage = SKImage.FromBitmap(expectedBitmap);
+        using var verifiedImage = SKImage.FromBitmap(verifiedBitmap);
+        using var expectedPng = expectedImage.Encode(SKEncodedImageFormat.Png, 95);
+        using var verifiedPng = verifiedImage.Encode(SKEncodedImageFormat.Png, 95);
+
+        Assert.Equal([(full.Bitmap.Width, full.Bitmap.Height)], dimensions);
+        Assert.Equal(expected.AppliedCrop, verified.AppliedCrop);
+        Assert.Equal(expected.DerivativeChecksum, verified.DerivativeChecksum);
+        Assert.Equal(expectedPng.ToArray(), verifiedPng.ToArray());
+    }
+
+    [Fact]
+    public void Verified_excerpt_checks_source_before_decoding_a_corrupt_capture()
+    {
+        var path = Path.Combine(_dir, "corrupt.jpg");
+        File.WriteAllBytes(path, [0xff, 0xd8, 0xff, 0, 0]);
+        SKPoint[] points = [new(20, 80), new(300, 82)];
+
+        var failure = Assert.Throws<LeviathanException>(() => LineCropper.ExtractVerifiedCapture(path, points,
+            _ => throw new LeviathanException(new LeviathanError { Code = ErrorCode.ChecksumMismatch, Scope = path }),
+            (_, _) => Assert.Fail("Source verification must precede frame inspection.")));
+
+        Assert.Equal(ErrorCode.ChecksumMismatch, failure.Error.Code);
     }
 
     public void Dispose()

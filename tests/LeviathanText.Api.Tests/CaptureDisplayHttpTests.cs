@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.Json;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
+using LeviathanText.Contracts.Serialization;
 using LeviathanText.Formats;
 using LeviathanText.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -112,6 +114,15 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
         var png = await response.Content.ReadAsByteArrayAsync(); Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
         Assert.Equal(Hash(png), descriptor.DisplayChecksum.Digest); Assert.Equal(Hash(File.ReadAllBytes(image)), descriptor.ObservedSourceChecksum.Digest);
         using var bitmap = SKBitmap.Decode(png); Assert.Equal((descriptor.DisplayWidth, descriptor.DisplayHeight), (bitmap.Width, bitmap.Height));
+        using var combined = await client.GetAsync(route + "?includeImage=true");
+        combined.EnsureSuccessStatusCode();
+        var receipt = Assert.Single(combined.Headers.GetValues("X-Leviathan-Capture-Display"));
+        Assert.InRange(receipt.Length, 1, 4096);
+        Assert.Equal(descriptor, JsonSerializer.Deserialize<CaptureDisplayDescriptor>(Convert.FromBase64String(receipt), ContractJson.Options));
+        Assert.Equal(response.Headers.ETag, combined.Headers.ETag);
+        Assert.Equal("image/png", combined.Content.Headers.ContentType!.MediaType);
+        Assert.True(combined.Headers.CacheControl!.NoStore);
+        Assert.Equal(png, await combined.Content.ReadAsByteArrayAsync());
         Assert.Equal(before, Snapshot(factory, id));
         using var scope = factory.Services.CreateScope(); var project = scope.ServiceProvider.GetRequiredService<LocalStore>().LoadProject(EntityId.Parse(id, EntityKind.Collection))!;
         var surface = Assert.Single(Assert.Single(project.Objects).Surfaces);
@@ -140,10 +151,11 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
     }
 
     [Theory]
-    [InlineData("membership")] [InlineData("disabled")] [InlineData("rotated-key")]
-    [InlineData("bootstrap-rotated")] [InlineData("bootstrap-cleared")]
-    [InlineData("local-activated")] [InlineData("capture-replaced")]
-    public async Task Buffered_output_rechecks_current_credential_membership_local_mode_and_native_record(string change)
+    [InlineData("membership", false)] [InlineData("disabled", false)] [InlineData("rotated-key", false)]
+    [InlineData("bootstrap-rotated", false)] [InlineData("bootstrap-cleared", false)]
+    [InlineData("local-activated", false)] [InlineData("capture-replaced", false)]
+    [InlineData("membership", true)] [InlineData("rotated-key", true)] [InlineData("capture-replaced", true)]
+    public async Task Buffered_output_rechecks_current_credential_membership_local_mode_and_native_record(string change, bool includeImage)
     {
         var gate = new Gate(); bool local = change == "local-activated";
         using var factory = NewFactory(!local, !local, gate); using var client = factory.CreateClient(); var project = Seed(factory); var surface = project.Objects[0].Surfaces[0];
@@ -155,7 +167,8 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
             using var scope = factory.Services.CreateScope(); var store = scope.ServiceProvider.GetRequiredService<LocalStore>(); actor = store.CreateUser("reader", UserRole.Reader, UserKeys.Hash(MemberKey)).Id; store.AddProjectMember(project.Id, actor);
             client.DefaultRequestHeaders.Add("X-Api-Key", MemberKey);
         }
-        var pending = client.GetAsync(Route(project.Id.ToString(), surface.Id.ToString(), surface.Captures[0].Id.ToString()));
+        var route = Route(project.Id.ToString(), surface.Id.ToString(), surface.Captures[0].Id.ToString());
+        var pending = client.GetAsync(includeImage ? route + "?includeImage=true" : route);
         await gate.Rendered.Task.WaitAsync(TimeSpan.FromSeconds(15));
         try
         {
@@ -172,11 +185,41 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
             }
             var before = Snapshot(factory, project.Id.ToString()); gate.Resume.TrySetResult(); using var result = await pending;
             Assert.Equal(change == "capture-replaced" ? HttpStatusCode.PreconditionFailed : HttpStatusCode.Forbidden, result.StatusCode);
+            Assert.False(result.Headers.Contains("X-Leviathan-Capture-Display"));
+            Assert.NotEqual("image/png", result.Content.Headers.ContentType?.MediaType);
             Assert.DoesNotContain(_root, await result.Content.ReadAsStringAsync()); Assert.Equal(before, Snapshot(factory, project.Id.ToString()));
             using var next = await factory.Services.GetRequiredService<ICaptureDisplayService>()
                 .RenderAsync(project, surface.Id, surface.Captures[0].Id).WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally { gate.Resume.TrySetResult(); }
+    }
+
+    [Fact]
+    public async Task Optional_image_representation_bounds_its_header_and_keeps_the_descriptor_available()
+    {
+        using var factory = NewFactory();
+        using var client = factory.CreateClient();
+        var project = Seed(factory, unavailable: true);
+        var obj = project.Objects[0];
+        var surface = obj.Surfaces[0];
+        var capture = surface.Captures[0];
+        var checksum = capture.Frame.ImageChecksum with { Digest = new string('x', 4096) };
+        using (var scope = factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<LocalStore>();
+            store.SaveProject(project with { Objects = [obj with { Surfaces = [surface with
+                { Captures = [capture with { Frame = capture.Frame with { ImageChecksum = checksum } }] }] }] });
+        }
+        string route = Route(project.Id.ToString(), surface.Id.ToString(), capture.Id.ToString());
+        using var reply = await client.GetAsync(route + "?includeImage=true");
+        reply.EnsureSuccessStatusCode();
+        Assert.False(reply.Headers.Contains("X-Leviathan-Capture-Display"));
+        var descriptor = (await reply.Content.ReadFromJsonAsync<CaptureDisplayDescriptor>())!;
+        Assert.Equal(checksum, descriptor.RecordedSourceChecksum);
+        using var request = ImageRequest(route, descriptor.DerivativeId);
+        using var image = await client.SendAsync(request);
+        image.EnsureSuccessStatusCode();
+        Assert.Equal(descriptor.DisplayChecksum.Digest, Hash(await image.Content.ReadAsByteArrayAsync()));
     }
 
     [Theory]

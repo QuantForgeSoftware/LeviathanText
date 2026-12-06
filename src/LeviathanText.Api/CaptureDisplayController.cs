@@ -1,5 +1,7 @@
+using System.Text.Json;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
+using LeviathanText.Contracts.Serialization;
 using LeviathanText.Formats;
 using LeviathanText.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -11,16 +13,20 @@ namespace LeviathanText.Api;
 public sealed class CaptureDisplayController(ICaptureDisplayService display, LocalStore store,
     IConfiguration configuration) : ControllerBase
 {
+    private const string DescriptorHeader = "X-Leviathan-Capture-Display";
+    private const int MaxDescriptorHeaderBytes = 4096;
+
     [HttpGet]
-    public Task<IActionResult> Describe(string projectId, string surfaceId, string captureId, CancellationToken cancellationToken) =>
-        Deliver(projectId, surfaceId, captureId, image: false, cancellationToken);
+    public Task<IActionResult> Describe(string projectId, string surfaceId, string captureId, CancellationToken cancellationToken,
+        [FromQuery] bool includeImage = false) =>
+        Deliver(projectId, surfaceId, captureId, image: false, cancellationToken, includeImage);
 
     [HttpGet("image")]
     public Task<IActionResult> Image(string projectId, string surfaceId, string captureId, CancellationToken cancellationToken) =>
         Deliver(projectId, surfaceId, captureId, image: true, cancellationToken);
 
     private async Task<IActionResult> Deliver(string projectId, string surfaceId, string captureId,
-        bool image, CancellationToken cancellationToken)
+        bool image, CancellationToken cancellationToken, bool includeImage = false)
     {
         var project = EntityId.Parse(projectId, EntityKind.Collection);
         var surface = EntityId.Parse(surfaceId, EntityKind.Surface);
@@ -47,7 +53,8 @@ public sealed class CaptureDisplayController(ICaptureDisplayService display, Loc
             RequireReadAccess(project);
             Response.Headers.CacheControl = "no-store";
             Response.Headers.ETag = etag;
-            IActionResult response = image ? File(result.PngBytes, "image/png") : Ok(result.Descriptor);
+            bool sendPng = image || includeImage && AttachDescriptor(result.Descriptor);
+            IActionResult response = sendPng ? File(result.PngBytes, "image/png") : Ok(result.Descriptor);
             var ownedResponse = new CaptureDisplayActionResult(response, result);
             buffered = null; // Execution owns admission through completed/failed output.
             return ownedResponse;
@@ -68,6 +75,15 @@ public sealed class CaptureDisplayController(ICaptureDisplayService display, Loc
             throw;
         }
         finally { buffered?.Dispose(); }
+    }
+
+    private bool AttachDescriptor(CaptureDisplayDescriptor descriptor)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(descriptor, ContractJson.Options);
+        if (json.Length > MaxDescriptorHeaderBytes / 4 * 3) return false;
+        Response.Headers[DescriptorHeader] = Convert.ToBase64String(json);
+        Response.Headers.Append("Access-Control-Expose-Headers", $"{DescriptorHeader}, ETag");
+        return true;
     }
 
     private NativeProject LoadAuthorized(EntityId projectId) =>

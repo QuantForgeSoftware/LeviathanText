@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LeviathanText.Recognition;
@@ -10,6 +11,7 @@ internal static class NeonOpticalArchive
     internal const string Suffix = ".neon-ocr.json";
     internal const string PartialSuffix = ".partial" + Suffix;
     internal const string Protocol = "leviathan-neon-optical-v1";
+    private const string CheckpointSuffix = ".neon-capture-batches";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     internal sealed record Receipt(string Protocol, string Provider, string Model, string OpticalContractSha256,
@@ -19,19 +21,116 @@ internal static class NeonOpticalArchive
     internal sealed record Row(int[] Bbox, string Text);
     internal sealed record VerifiedFile(string OutputSha256, Receipt Receipt, IReadOnlyList<Row> Rows);
 
-    internal static void ValidateOutput(string path, string format)
+    internal sealed class OutputClaim(string path, string checkpoints, FileStream owner) : IDisposable
+    {
+        private readonly List<(string Path, string Sha256)> _published = [];
+        private string? _checkpointOwner;
+
+        internal string FullPath { get; } = path;
+
+        internal void PublishCheckpoint(int firstRow, Func<string, string> write)
+        {
+            if (_checkpointOwner is null)
+            {
+                if (Path.Exists(checkpoints) || new DirectoryInfo(checkpoints).LinkTarget is not null)
+                    throw new IOException("The Neon checkpoint location is already occupied.");
+                Directory.CreateDirectory(checkpoints);
+                if (new DirectoryInfo(checkpoints).LinkTarget is not null)
+                    throw new IOException("The Neon checkpoint directory cannot be a symbolic link.");
+                string marker = Path.Combine(checkpoints, ".owner-" + Guid.NewGuid().ToString("N"));
+                using (new FileStream(marker, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+                _checkpointOwner = marker;
+            }
+            if (!OwnsCheckpointDirectory(_checkpointOwner))
+                throw new IOException("The Neon capture lost ownership of its checkpoint directory.");
+
+            string checkpoint = Path.Combine(checkpoints, $"batch-{firstRow:D6}" + PartialSuffix);
+            _published.Add((checkpoint, write(checkpoint)));
+        }
+
+        internal void RemovePublishedCheckpoints()
+        {
+            try
+            {
+                if (_checkpointOwner is not { } marker || !OwnsCheckpointDirectory(marker))
+                    return;
+                foreach (var (file, digest) in _published)
+                {
+                    if (!OwnsCheckpointDirectory(marker))
+                        return;
+                    var current = new FileInfo(file);
+                    if (current.LinkTarget is null && current.Exists && Hash(File.ReadAllBytes(file)) == digest)
+                        File.Delete(file);
+                }
+                if (!OwnsCheckpointDirectory(marker))
+                    return;
+                bool otherwiseEmpty = Directory.EnumerateFileSystemEntries(checkpoints).All(entry => entry == marker);
+                File.Delete(marker);
+                if (otherwiseEmpty)
+                    Directory.Delete(checkpoints);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine("The Neon capture was saved. Some batch checkpoints could not be removed.");
+            }
+        }
+
+        private bool OwnsCheckpointDirectory(string marker) => new DirectoryInfo(checkpoints).LinkTarget is null &&
+            new FileInfo(marker) is { LinkTarget: null, Exists: true };
+
+        public void Dispose() => owner.Dispose();
+    }
+
+    internal static OutputClaim AcquireOutput(string path, string format)
     {
         string full = NewOutputPath(path, format);
         if (full.EndsWith(PartialSuffix, StringComparison.Ordinal))
             throw new ArgumentException($"{PartialSuffix} is reserved for incomplete capture output.");
-        string partial = PartialPath(full);
-        if (Path.Exists(partial) || new FileInfo(partial).LinkTarget is not null)
-            throw new IOException("A partial Neon capture already exists for this output. Use offline replay to reuse its completed batches.");
         string directory = Path.GetDirectoryName(full)!;
         Directory.CreateDirectory(directory);
-        // Surface unwritable directories before the caller starts a hosted operation.
-        using var probe = new FileStream(Path.Combine(directory, ".neon-capture-" + Guid.NewGuid().ToString("N")),
-            FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, options: FileOptions.DeleteOnClose);
+        string stem = "." + Path.GetFileName(full)[..^Suffix.Length];
+        string lockPath = Path.Combine(directory, stem + ".neon-capture.lock");
+        if (new FileInfo(lockPath).LinkTarget is not null)
+            throw new IOException("A Neon capture lock cannot be a symbolic link.");
+        FileStream owner;
+        try { owner = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        catch (IOException ex) { throw new IOException("The Neon capture destination could not be reserved.", ex); }
+        // Leave the lock file in place so every caller locks the same file, including after an interruption.
+        try
+        {
+            NewOutputPath(full, format);
+            string partial = PartialPath(full);
+            if (Path.Exists(partial) || new FileInfo(partial).LinkTarget is not null)
+                throw new IOException("A partial Neon capture already exists for this output. Use offline replay to reuse its completed batches.");
+            string checkpoints = Path.Combine(directory, stem + CheckpointSuffix);
+            if (Path.Exists(checkpoints) || new DirectoryInfo(checkpoints).LinkTarget is not null)
+                throw new IOException("An interrupted Neon capture has checkpoints for this output. Use offline replay to reuse its completed batches.");
+            // A preexisting lock could be writable even when the directory is unwritable.
+            using var probe = new FileStream(Path.Combine(directory, ".neon-capture-" + Guid.NewGuid().ToString("N")),
+                FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, options: FileOptions.DeleteOnClose);
+            return new OutputClaim(full, checkpoints, owner);
+        }
+        catch
+        {
+            owner.Dispose();
+            throw;
+        }
+    }
+
+    internal static IEnumerable<string> EnumerateFiles(string root)
+    {
+        foreach (string file in Directory.EnumerateFiles(root, "*" + Suffix))
+            yield return file;
+        foreach (string directory in Directory.EnumerateDirectories(root, ".*" + CheckpointSuffix))
+        {
+            if (new DirectoryInfo(directory).LinkTarget is not null)
+                continue;
+            string[] files;
+            try { files = Directory.GetFiles(directory, "batch-*" + PartialSuffix); }
+            catch (DirectoryNotFoundException) { continue; } // A live capture finished and consolidated its checkpoints.
+            foreach (string file in files)
+                yield return file;
+        }
     }
 
     private static string NewOutputPath(string path, string format)
@@ -51,44 +150,61 @@ internal static class NeonOpticalArchive
         return (reader.ReadToEnd(), Hash(bytes));
     }
 
-    internal static IOcrLineBatch StartBatch(IOcrLineModel model) => model is GeminiNeonRecognizer neon
-        ? neon.StartCapturedImageBatch()
+    internal static IOcrLineBatch StartBatch(IOcrLineModel model, OutputClaim output, string image, string linetype,
+        string imageSha256, string layoutSha256, IReadOnlyList<(int Left, int Top, int Right, int Bottom)> boxes) =>
+        model is GeminiNeonRecognizer neon
+        ? neon.StartCapturedImageBatch(default, completed =>
+        {
+            var original = completed.Batches.Single();
+            var rebased = completed with { Batches = [original with { FirstRowZeroBased = 0 }] };
+            output.PublishCheckpoint(original.FirstRowZeroBased, path =>
+                WritePartialCapture(path, image, linetype, rebased, imageSha256, layoutSha256, boxes, original.FirstRowZeroBased));
+        })
         : throw new ArgumentException("--neon-capture requires a Gemini 4 Neon recognizer.");
 
-    internal static void WriteNew(string path, string opticalOutput, IOcrLineBatch batch, string imageSha256, string layoutSha256)
+    internal static void WriteCompleted(OutputClaim output, string opticalOutput, IOcrLineBatch batch, string imageSha256, string layoutSha256)
     {
         var capture = GeminiNeonRecognizer.ImageBatchCapture(batch)
             ?? throw new InvalidOperationException("Successful optical capture is unavailable.");
-        WriteNew(path, opticalOutput, capture, imageSha256, layoutSha256);
+        WriteNew(output.FullPath, opticalOutput, capture, imageSha256, layoutSha256);
+        output.RemovePublishedCheckpoints();
     }
 
-    internal static string? WritePartial(string output, string image, string linetype, IOcrLineBatch batch,
+    internal static string? WritePartial(OutputClaim output, string image, string linetype, IOcrLineBatch batch,
         string imageSha256, string layoutSha256, IReadOnlyList<(int Left, int Top, int Right, int Bottom)> boxes)
     {
         var capture = GeminiNeonRecognizer.ImageBatchCapture(batch);
         if (capture is null || capture.Batches.Count == 0)
             return null;
-        if (capture.CompletedReadings.Count > boxes.Count)
+        string path = PartialPath(output.FullPath);
+        WritePartialCapture(path, image, linetype, capture, imageSha256, layoutSha256, boxes, firstBox: 0);
+        output.RemovePublishedCheckpoints();
+        return path;
+    }
+
+    private static string WritePartialCapture(string path, string image, string linetype, NeonOpticalCapture capture,
+        string imageSha256, string layoutSha256, IReadOnlyList<(int Left, int Top, int Right, int Bottom)> boxes, int firstBox)
+    {
+        if (capture.CompletedReadings.Count > boxes.Count - firstBox)
             throw new InvalidDataException("Completed Neon readings are missing their original boxes.");
-        string path = PartialPath(Path.GetFullPath(output));
         var data = new
         {
             type = "ocr",
             image,
+            imageSha256,
             linetype,
             lines = capture.CompletedReadings.Select((text, index) =>
             {
-                var box = boxes[index];
+                var box = boxes[firstBox + index];
                 return new Row([box.Left, box.Top, box.Right, box.Bottom], text);
             }),
         };
-        WriteNew(path, JsonSerializer.Serialize(data, Json), capture, imageSha256, layoutSha256, partialPage: true);
-        return path;
+        return WriteNew(path, JsonSerializer.Serialize(data, Json), capture, imageSha256, layoutSha256, partialPage: true);
     }
 
     private static string PartialPath(string fullPath) => fullPath[..^Suffix.Length] + PartialSuffix;
 
-    private static void WriteNew(string path, string opticalOutput, NeonOpticalCapture capture, string imageSha256,
+    private static string WriteNew(string path, string opticalOutput, NeonOpticalCapture capture, string imageSha256,
         string layoutSha256, bool partialPage = false)
     {
         string full = NewOutputPath(path, "json");
@@ -112,12 +228,24 @@ internal static class NeonOpticalArchive
         document["neonArchive"] = JsonSerializer.SerializeToNode(receipt, Json);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string temporary = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var bytes = Encoding.UTF8.GetBytes(document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+        bool created = false;
         try
         {
-            File.WriteAllText(temporary, document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temporary, full);
         }
-        finally { File.Delete(temporary); }
+        finally
+        {
+            if (created)
+                File.Delete(temporary);
+        }
+        return Hash(bytes);
     }
 
     internal static VerifiedFile Read(string file)

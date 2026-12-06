@@ -127,6 +127,7 @@ within the pilot; shapes follow §2.0 and errors use the closed vocabulary.
 | --- | --- |
 | Projects | `GET/POST /projects`, `GET/DELETE /projects/{id}`, `GET /projects/{id}/stats` |
 | Ingestion | `POST /projects/{id}/import-page`, `…/import-iiif`, `…/import-image`, `…/import-legacy` |
+| Capture preview | `GET /projects/{id}/surfaces/{sid}/captures/{cid}/display` returns a JSON descriptor. `?includeImage=true` requests its bounded PNG and descriptor together. `GET …/display/image` accepts the descriptor’s quoted `derivativeId` as `If-Match`. |
 | Layout | `POST /surfaces/{id}/detect-layout`, `PUT /surfaces/{id}/reading-order`, `PUT /regions/{id}/line-order`, `POST /surfaces/{id}/lines`, `DELETE /lines/{id}`, `PUT /lines/{id}/geometry` |
 | Transcription | `GET/POST /lines/{id}/revisions`, `GET /lines/{id}` (chronological L1 `history`, all-layer `revisions`, and explicit current L1 text/ID), `GET/POST /lines/{id}/annotations` |
 | Orientation | `PUT /lines/{id}/orientation`, `PUT /regions/{id}/orientation` (direction/script; null = inherit/undeclared) |
@@ -136,6 +137,24 @@ within the pilot; shapes follow §2.0 and errors use the closed vocabulary.
 | Jobs | `POST /jobs`, `GET /jobs[?status=]`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel` |
 | AI | `GET /providers`, `POST /proposals`, `POST /proposals/{id}/accept`, bulk preview/accept |
 | Auth (opt-in) | API key via `Authorization: Bearer`, `X-Api-Key`, or `?api_key=` (SSE); `Auth:ReadOnly` blocks mutations |
+
+The combined preview carries the UTF-8 JSON descriptor as standard Base64 in
+`X-Leviathan-Capture-Display`. The header is bounded to 4,096 ASCII bytes. The
+body is `image/png`, `ETag` is the quoted `derivativeId`, and `Cache-Control`
+is `no-store`. The PNG and descriptor come from the same verified render
+within the requested project, surface and capture. If the descriptor exceeds
+the header budget, the endpoint returns its normal JSON descriptor. A server
+that ignores `includeImage` also returns that JSON representation. In either
+case the client can request the PNG using the conditional legacy endpoint.
+
+The workspace uses same-origin `/api/v1` requests, including through its
+development proxy. A separately configured cross-origin proxy must allow
+the workspace origin and expose `X-Leviathan-Capture-Display` and `ETag` to
+deliver the combined representation. A missing header can use the legacy
+descriptor and conditional image under the current capture and credential.
+If the first response exposed its `ETag`, the fallback descriptor must match it.
+An authorization failure, source failure or mismatched descriptor stops that
+preview request.
 
 ## 3. UI-facing behavior contracts (prose)
 

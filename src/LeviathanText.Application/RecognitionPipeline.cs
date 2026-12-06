@@ -37,6 +37,12 @@ public sealed class RecognitionPipeline
         /// a fresh id per run.
         /// </summary>
         public string? RunId { get; init; }
+
+        /// <summary>Require the captured bytes used by the cropper to match the verified evidence.</summary>
+        public Checksum? ExpectedCaptureChecksum { get; init; }
+
+        /// <summary>Derive a stable id from verified batch evidence and the ordered native line identities.</summary>
+        public Func<IReadOnlyList<EntityId>, string>? VerifiedRunId { get; init; }
     }
 
     public sealed record SurfaceOutcome(
@@ -171,6 +177,11 @@ public sealed class RecognitionPipeline
             using var stream = File.OpenRead(capture.ImageLocation);
             sourceChecksum = ImageDecoder.ChecksumOf(stream);
         }
+        if (options.ExpectedCaptureChecksum is { } expected && sourceChecksum != expected)
+        {
+            decoded?.Dispose();
+            throw new InvalidDataException("The capture changed before archive replay. No readings were written.");
+        }
         var stages = new List<StageRun>();
         var modelRef = new ModelRef
         {
@@ -216,7 +227,16 @@ public sealed class RecognitionPipeline
             decoded?.Dispose();
         }
 
+        if (useBanded && options.ExpectedCaptureChecksum is { } expectedBanded)
+        {
+            using var stream = File.OpenRead(capture.ImageLocation);
+            if (ImageDecoder.ChecksumOf(stream) != expectedBanded)
+                throw new InvalidDataException("The capture changed during archive replay. No readings were written.");
+        }
+
         var recognition = batch.Complete();
+        if (recognition.Count != lineImages.Count)
+            throw new InvalidDataException("Recognizer returned a different number of readings than supplied crops.");
         for (int i = 0; i < lineImages.Count; i++)
         {
             var (lineId, cropChecksum) = lineImages[i];
@@ -233,11 +253,20 @@ public sealed class RecognitionPipeline
                 IsModel = true,
                 ModelIdentity = $"{options.ModelName}@{options.ModelVersion}",
             };
-            var runId = options.RunId ?? Guid.NewGuid().ToString("N")[..10];
-            var existing = surface.Revisions.Select(r => r.Id).ToHashSet();
-            var revisionIds = AllocateRawRevisionIds(project, surface, results, runId);
-            var l0Revisions = results.Select(line =>
+            var runId = options.VerifiedRunId?.Invoke(lineImages.Select(line => line.Id).ToArray())
+                ?? options.RunId ?? Guid.NewGuid().ToString("N")[..10];
+            var revisions = AllocateRawRevisionIds(project, surface, results, runId);
+            var l0Revisions = new List<TextRevision>();
+            foreach (var line in results)
             {
+                var (revisionId, prior) = revisions[line.LineId];
+                if (prior is not null)
+                {
+                    if (options.VerifiedRunId is not null && (prior.Author != modelAuthor || prior.Text != line.L0Text))
+                        throw IdentityConflict(revisionId);
+                    continue;
+                }
+
                 var values = line.Confidence
                     .Where(c => !c.Confidence.IsNone)
                     .Select(c => c.Confidence.Value)
@@ -246,9 +275,9 @@ public sealed class RecognitionPipeline
                     ? Confidence.None
                     : Confidence.Of(values.Average(), ConfidenceScale.RawModelProbability);
 
-                return new TextRevision
+                l0Revisions.Add(new TextRevision
                 {
-                    Id = revisionIds[line.LineId],
+                    Id = revisionId,
                     ScopeId = line.LineId,
                     Layer = TextLayer.L0RawRecognition,
                     Author = modelAuthor,
@@ -263,8 +292,8 @@ public sealed class RecognitionPipeline
                             Confidence = g.Confidence,
                         }),
                     ],
-                };
-            }).Where(r => !existing.Contains(r.Id)).ToList();
+                });
+            }
 
             if (l0Revisions.Count > 0)
             {
@@ -295,12 +324,12 @@ public sealed class RecognitionPipeline
         return new SurfaceOutcome(results, stages, skippedLines);
     }
 
-    private static IReadOnlyDictionary<EntityId, EntityId> AllocateRawRevisionIds(
+    private static IReadOnlyDictionary<EntityId, (EntityId Id, TextRevision? Prior)> AllocateRawRevisionIds(
         NativeProject project, NativeSurface surface, IReadOnlyList<LineRecognition> lines, string runId)
     {
         var global = project.Objects.SelectMany(obj => obj.Surfaces).SelectMany(page => page.Revisions).ToLookup(revision => revision.Id);
         var local = surface.Revisions.ToLookup(revision => revision.Id);
-        var assigned = new Dictionary<EntityId, EntityId>();
+        var assigned = new Dictionary<EntityId, (EntityId, TextRevision?)>();
         var batch = new HashSet<EntityId>();
         foreach (var line in lines)
         {
@@ -328,7 +357,7 @@ public sealed class RecognitionPipeline
             var occupied = global[id].ToArray();
             if (line.LineId.Kind != EntityKind.Line || occupied.Length > 1
                 || occupied.Length == 1 && (!sameSource(occupied[0]) || local[id].Count() != 1)
-                || !batch.Add(id) || !assigned.TryAdd(line.LineId, id))
+                || !batch.Add(id) || !assigned.TryAdd(line.LineId, (id, occupied.SingleOrDefault())))
                 throw IdentityConflict(id);
         }
         return assigned;

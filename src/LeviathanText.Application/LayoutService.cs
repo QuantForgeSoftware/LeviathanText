@@ -10,8 +10,8 @@ namespace LeviathanText.Application;
 
 /// <summary>
 /// Automatic layout stage (todo Phase 1: layout inference; "manual line/region
-/// annotation whenever automatic layout fails"). Runs the measured projection detector
-/// on a surface's capture and creates one page region with detected lines
+/// annotation whenever automatic layout fails"). Runs layout detection on a surface's capture
+/// and creates page or column regions with detected lines
 /// (LayoutSource = Automatic, confidence none — a heuristic has no probability claim).
 ///
 /// Refuses to overwrite existing layout: detection appends only to a surface without
@@ -30,8 +30,23 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         bool recoverFusedBands = false, bool splitFusedLines = false, bool recoverEdgeLines = false,
         bool recoverPeriodicLines = false, bool recoverFirstLine = false, PatchLayoutModel? alternateModel = null,
         bool recoverBodyLines = false, bool trimHorizontalMargins = false, bool isolateWritingArea = false,
-        EntityId? expectedFrame = null, bool alternateOnFusedSlope = false)
+        EntityId? expectedFrame = null, bool alternateOnFusedSlope = false, bool preservePrimaryRows = false,
+        bool requireColumnSplit = false, bool recoverTiltedGutter = false, int? columnGutterX = null,
+        IReadOnlyList<int>? columnGutters = null, bool checkFourColumns = false)
     {
+        if (requireColumnSplit && !detectColumns)
+            throw new ArgumentException("A required column split needs column detection.");
+        if (recoverTiltedGutter && (!detectColumns || model is null))
+            throw new ArgumentException("Tilted-gutter recovery requires column detection and a learned layout model.");
+        bool suppliedGutters = columnGutterX is not null || columnGutters is not null;
+        if (checkFourColumns && (!detectColumns || model is null || suppliedGutters))
+            throw new ArgumentException("Four-column search requires a learned column layout with automatic gutters.");
+        if (suppliedGutters && (!detectColumns || model is null || recoverTiltedGutter))
+            throw new ArgumentException("Supplied gutters require a learned column layout without automatic tilted-gutter recovery.");
+        if (columnGutters is not null && (columnGutterX is not null || columnGutters.Count is < 2 or > 3))
+            throw new ArgumentOutOfRangeException(nameof(columnGutters), "Supply either one gutter or a list of two or three gutters.");
+        if (preservePrimaryRows && !alternateOnFusedSlope)
+            throw new ArgumentException("Primary row preservation requires fused-slope alternate selection.");
         if (trimHorizontalMargins && (detectColumns || rtlColumns))
             throw new ArgumentException("Horizontal margin trimming requires single-column detection.");
         if (isolateWritingArea && (detectColumns || rtlColumns))
@@ -70,7 +85,8 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
             {
                 Code = ErrorCode.FrameUnregistered,
                 Scope = surfaceId.ToString(),
-                Message = "Select the primary capture before detecting layout with line recovery.",
+                Message = requireColumnSplit || suppliedGutters ? "Select the primary capture before detecting columns."
+                    : "Select the primary capture before detecting layout with line recovery.",
             });
 
         // Remote captures (e.g. IIIF imports) are fetched once into the checksummed cache.
@@ -97,6 +113,27 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
             ImageResolver.LocalChecksumVerifier(capture));
         CaptureDisplayService.ValidateObservedFrameDimensions(project, capture.Frame.ImageRef,
             decoded.OriginalWidth, decoded.OriginalHeight);
+        int[] MapGutters(IReadOnlyList<int> sourceGutters, string parameter)
+        {
+            int minimumWidth = (int)Math.Ceiling(decoded.OriginalWidth * .05);
+            int previousSource = 0, previousPreview = 0;
+            var mapped = new int[sourceGutters.Count];
+            for (int i = 0; i < sourceGutters.Count; i++)
+            {
+                int sourceX = sourceGutters[i];
+                if (sourceX - (long)previousSource < minimumWidth || sourceX > decoded.OriginalWidth - minimumWidth)
+                    throw new ArgumentOutOfRangeException(parameter,
+                        "Place gutters from left to right and leave at least 5% of the image width in each column.");
+                int previewX = (int)Math.Round(sourceX * decoded.ScaleX, MidpointRounding.AwayFromZero);
+                if (previewX <= previousPreview || previewX >= decoded.Bitmap.Width)
+                    throw new ArgumentOutOfRangeException(parameter, "Increase the preview resolution to separate the supplied gutters.");
+                mapped[i] = previousPreview = previewX;
+                previousSource = sourceX;
+            }
+            return mapped;
+        }
+        int? previewGutter = columnGutterX is int sourceX ? MapGutters([sourceX], nameof(columnGutterX))[0] : null;
+        var previewGutters = columnGutters is null ? null : MapGutters(columnGutters, nameof(columnGutters));
         var writingArea = isolateWritingArea ? BodyProfileLineRecovery.HorizontalWritingArea(decoded.Bitmap) : null;
         using var isolated = writingArea.HasValue ? new SKBitmap() : null;
         if (isolated is not null && writingArea is { } cropArea && !decoded.Bitmap.ExtractSubset(isolated, cropArea))
@@ -104,6 +141,10 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
 
         (LayoutResult Layout, HashSet<EntityId> Review) DetectAndRecover(SKBitmap bitmap, PatchLayoutModel? detector)
         {
+            if (detector is not null && previewGutter is int suppliedBoundary)
+                return (detector.DetectColumnsAt(bitmap, suppliedBoundary, rtlColumns), []);
+            if (detector is not null && previewGutters is not null)
+                return (detector.DetectColumnsAt(bitmap, previewGutters, rtlColumns), []);
             var layout = detector is null
                 ? ProjectionProfileLayout.Detect(bitmap,
                     new ProjectionProfileLayout.Options
@@ -111,7 +152,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
                         DetectColumns = detectColumns,
                         RightToLeftColumns = rtlColumns,
                     })
-                : detector.Detect(bitmap);
+                : detectColumns ? detector.DetectColumns(bitmap, rtlColumns, recoverTiltedGutter, checkFourColumns) : detector.Detect(bitmap);
             return Recover(bitmap, layout, recoverFusedBands, splitFusedLines, recoverEdgeLines,
                 recoverPeriodicLines, recoverFirstLine);
         }
@@ -163,7 +204,9 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
                 var completed = CompleteBodyRecovery(alternate, alternateReview);
                 if (BodyProfileLineRecovery.ShortensTallestCropWithoutLosingRows(result.Lines, completed.Layout.Lines,
                     decoded.Bitmap.Width, decoded.Bitmap.Height))
-                    (result, unresolved) = completed;
+                    (result, unresolved) = preservePrimaryRows
+                        ? PreservePrimaryRows((result, unresolved), completed, decoded.Bitmap.Width, decoded.Bitmap.Height)
+                        : completed;
                 else
                     decision = new(false, completed.Layout.Lines.Count == 0 ? "empty-alternate" : "alternate-crop-coverage");
             }
@@ -183,49 +226,93 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         if (trimHorizontalMargins)
             result = BodyProfileLineRecovery.TrimHorizontalMargins(decoded.Bitmap, result);
 
-        if ((recoverPeriodicLines || alternateOnFusedSlope) && result.Lines.Count == 0)
+        if (((requireColumnSplit || suppliedGutters) && result.ColumnBoundary is null && result.TiltedSplit is null &&
+                result.VerticalColumns.Count == 0) ||
+            ((recoverPeriodicLines || alternateOnFusedSlope) && result.Lines.Count == 0))
             return new Outcome(project, surface, 0, result.Method) { AlternateModelDecision = decision };
 
         double scaleX = decoded.ScaleX, scaleY = decoded.ScaleY;
         int originalWidth = decoded.OriginalWidth, originalHeight = decoded.OriginalHeight;
 
-        var region = new NativeRegion
+        NativeRegion Region(double topLeft, double bottomLeft, double topRight, double bottomRight, int order) => new()
         {
             Id = new EntityId(EntityKind.Region, Guid.NewGuid().ToString("N")[..12]),
             FrameRef = capture.Frame.ImageRef,
             Polygon =
             [
-                new PointD(0, 0),
-                new PointD(originalWidth, 0),
-                new PointD(originalWidth, originalHeight),
-                new PointD(0, originalHeight),
+                new PointD(topLeft, 0),
+                new PointD(topRight, 0),
+                new PointD(bottomRight, originalHeight),
+                new PointD(bottomLeft, originalHeight),
             ],
             LayoutSource = LayoutSource.Automatic,
-            ReadingOrderIndex = 0,
+            ReadingOrderIndex = order,
         };
 
-        var lines = result.Lines.Select((detected, index) => new NativeLine
+        TiltedColumnSplit? split = result.TiltedSplit;
+        if (split is null && result.ColumnBoundary is { } boundary)
         {
-            Id = new EntityId(EntityKind.Line, Guid.NewGuid().ToString("N")[..12]),
-            RegionId = region.Id,
-            FrameRef = capture.Frame.ImageRef,
-            Polygon =
+            int leftCount = result.Lines.Count(line => line.Right <= boundary);
+            split = new TiltedColumnSplit(boundary, boundary, rtlColumns ? result.Lines.Count - leftCount : leftCount);
+        }
+        (NativeRegion Region, int LineCount)[] columnsWithLines;
+        if (result.VerticalColumns.Count > 0)
+        {
+            int[]? sourceEdges = columnGutters is null ? null : [0, .. columnGutters, originalWidth];
+            columnsWithLines = new (NativeRegion, int)[result.VerticalColumns.Count];
+            for (int index = 0; index < columnsWithLines.Length; index++)
+            {
+                int column = rtlColumns ? columnsWithLines.Length - 1 - index : index;
+                var vertical = result.VerticalColumns[index];
+                double left = sourceEdges is null ? vertical.Left / scaleX : sourceEdges[column];
+                double right = sourceEdges is null ? vertical.Right / scaleX : sourceEdges[column + 1];
+                columnsWithLines[index] = (Region(left, left, right, right, index), vertical.LineCount);
+            }
+        }
+        else if (split is { } columns)
+        {
+            double top = columns.TopX / scaleX, bottom = columns.BottomX / scaleX;
+            var left = Region(0, 0, top, bottom, rtlColumns ? 1 : 0);
+            var right = Region(top, bottom, originalWidth, originalWidth, rtlColumns ? 0 : 1);
+            columnsWithLines =
             [
-                new PointD(detected.Left / scaleX, detected.Top / scaleY),
-                new PointD(detected.Right / scaleX, detected.Top / scaleY),
-                new PointD(detected.Right / scaleX, detected.Bottom / scaleY),
-                new PointD(detected.Left / scaleX, detected.Bottom / scaleY),
-            ],
-            Baseline =
-            [
-                new PointD(detected.Left / scaleX, detected.Bottom / scaleY),
-                new PointD(detected.Right / scaleX, detected.Bottom / scaleY),
-            ],
-        }).ToList();
+                (rtlColumns ? right : left, columns.FirstRegionLineCount),
+                (rtlColumns ? left : right, result.Lines.Count - columns.FirstRegionLineCount),
+            ];
+        }
+        else
+        {
+            columnsWithLines = [(Region(0, 0, originalWidth, originalWidth, 0), result.Lines.Count)];
+        }
+
+        var regions = columnsWithLines.Select(column => column.Region).ToArray();
+        NativeLine Line(DetectedLine detected, NativeRegion region, double minimumX, double maximumX)
+        {
+            double left = Math.Max(detected.Left / scaleX, minimumX);
+            double right = Math.Min(detected.Right / scaleX, maximumX);
+            double top = detected.Top / scaleY, bottom = detected.Bottom / scaleY;
+            return new NativeLine
+            {
+                Id = new EntityId(EntityKind.Line, Guid.NewGuid().ToString("N")[..12]),
+                RegionId = region.Id,
+                FrameRef = capture.Frame.ImageRef,
+                Polygon = [new PointD(left, top), new PointD(right, top), new PointD(right, bottom), new PointD(left, bottom)],
+                Baseline = [new PointD(left, bottom), new PointD(right, bottom)],
+            };
+        }
+        var lines = new List<NativeLine>(result.Lines.Count);
+        foreach (var (region, lineCount) in columnsWithLines)
+        {
+            double minimumX = columnGutters is null ? double.NegativeInfinity : region.Polygon[0].X;
+            double maximumX = columnGutters is null ? double.PositiveInfinity : region.Polygon[1].X;
+            int end = lines.Count + lineCount;
+            for (int index = lines.Count; index < end; index++)
+                lines.Add(Line(result.Lines[index], region, minimumX, maximumX));
+        }
 
         var linesForReview = result.Lines.Zip(lines)
             .Where(pair => unresolved.Contains(pair.First.Id)).Select(pair => pair.Second.Id).ToArray();
-        var updated = surface with { Regions = [region], Lines = lines };
+        var updated = surface with { Regions = regions, Lines = lines };
         var withUpdated = project with
         {
             Objects = [.. project.Objects.Select(o => o.Surfaces.Any(s => s.Id == surfaceId)
@@ -242,6 +329,40 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
 
     internal static bool KeepFullWidth(int fullRows, int isolatedRows) =>
         isolatedRows == 0 || (fullRows - isolatedRows >= 4 && isolatedRows < 0.85 * fullRows);
+
+    private static (LayoutResult Layout, HashSet<EntityId> Review) PreservePrimaryRows(
+        (LayoutResult Layout, HashSet<EntityId> Review) primary,
+        (LayoutResult Layout, HashSet<EntityId> Review) alternate, int width, int height)
+    {
+        var matches = SingleColumnLayoutSelection.MatchRetainablePrimaryRows(primary.Layout.Lines, alternate.Layout.Lines);
+        if (matches.Count == 0)
+            return alternate;
+
+        var lines = alternate.Layout.Lines.ToArray();
+        var review = new HashSet<EntityId>(alternate.Review);
+        foreach (var match in matches)
+        {
+            var retained = primary.Layout.Lines[match.PrimaryIndex];
+            var replaced = lines[match.AlternateIndex];
+            // Keep the alternate sequence's IDs unique, but carry the chosen crop's review state.
+            lines[match.AlternateIndex] = retained with { Id = replaced.Id, OrderIndex = replaced.OrderIndex };
+            if (primary.Review.Contains(retained.Id))
+                review.Add(replaced.Id);
+            else
+                review.Remove(replaced.Id);
+        }
+        if (!BodyProfileLineRecovery.ShortensTallestCropWithoutLosingRows(primary.Layout.Lines, lines, width, height))
+            return alternate;
+
+        const string method = "preserved-primary-rows";
+        return (alternate.Layout with
+        {
+            Lines = lines,
+            Method = $"{alternate.Layout.Method}+{method}",
+            ParametersHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{primary.Layout.ParametersHash}:{alternate.Layout.ParametersHash}:{method}"))),
+        }, review);
+    }
 
     private static (LayoutResult Layout, HashSet<EntityId> Review) Recover(SKBitmap bitmap,
         LayoutResult result, bool recoverFusedBands, bool splitFusedLines, bool recoverEdgeLines,

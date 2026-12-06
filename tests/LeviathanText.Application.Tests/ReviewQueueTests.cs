@@ -1,3 +1,4 @@
+using System.Globalization;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
 using LeviathanText.Recognition;
@@ -42,5 +43,21 @@ public sealed class ReviewQueueTests
         var csv = ReviewQueue.ToCsv(queue);
         Assert.Contains("line_id,mean_confidence,graphemes,empty_output,text", csv);
         Assert.Contains("ln-a,0.25,1,false,\"a,b\"", csv);
+    }
+
+    [Fact]
+    public void Csv_confidence_uses_a_period_under_a_decimal_comma_culture()
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("el-GR");
+            var queue = ReviewQueue.Build([Line("ln-a", "α,β", 0.25)]);
+            Assert.Contains("ln-a,0.25,1,false,\"α,β\"", ReviewQueue.ToCsv(queue));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }

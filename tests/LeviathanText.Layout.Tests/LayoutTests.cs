@@ -236,15 +236,17 @@ public class LayoutComparisonTests
 
 public class ProjectionColumnTests
 {
-    private static SKBitmap TwoColumnPage()
+    private static SKBitmap TwoColumnPage(int rightRowCount = 4)
     {
         using var surface = SKSurface.Create(new SKImageInfo(800, 600));
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.White);
         using var paint = new SKPaint { Color = SKColors.Black };
-        foreach (var top in new[] { 80, 160, 240, 320 })
-        {
+        var tops = new[] { 80, 160, 240, 320 };
+        foreach (var top in tops)
             canvas.DrawRect(new SKRect(80, top, 340, top + 30), paint);
+        foreach (var top in tops.Take(rightRowCount))
+        {
             canvas.DrawRect(new SKRect(460, top, 720, top + 30), paint);
         }
         using var image = surface.Snapshot();
@@ -283,6 +285,48 @@ public class ProjectionColumnTests
         Assert.All(result.Lines.Take(4), line => Assert.True(line.Left > 400));
         Assert.All(result.Lines.Skip(4), line => Assert.True(line.Right < 400));
         Assert.Equal(Enumerable.Range(0, 8), result.Lines.Select(line => line.OrderIndex));
+    }
+
+    [Fact]
+    public void Unfiltered_column_order_uses_one_sequence()
+    {
+        using var page = TwoColumnPage();
+        var result = ProjectionProfileLayout.Detect(page,
+            new ProjectionProfileLayout.Options { DetectColumns = true, FilterImplausibleLines = false });
+
+        Assert.Equal(Enumerable.Range(0, 8), result.Lines.Select(line => line.OrderIndex));
+    }
+
+    [Fact]
+    public void Gutter_with_one_right_hand_row_preserves_the_single_column_layout()
+    {
+        using var page = TwoColumnPage(rightRowCount: 1);
+        var full = ProjectionProfileLayout.Detect(page);
+        var result = ProjectionProfileLayout.Detect(page,
+            new ProjectionProfileLayout.Options { DetectColumns = true });
+
+        Assert.Equal(full.Method, result.Method);
+        Assert.Equal(full.Lines, result.Lines);
+    }
+
+    [Fact]
+    public void Column_detection_requires_rows_on_both_sides_after_filtering()
+    {
+        using var page = TwoColumnPage(rightRowCount: 2);
+        using (var canvas = new SKCanvas(page))
+        using (var eraser = new SKPaint { Color = SKColors.White })
+            canvas.DrawRect(new SKRect(488, 0, 692, page.Height), eraser);
+
+        var full = ProjectionProfileLayout.Detect(page);
+        var filtered = ProjectionProfileLayout.Detect(page,
+            new ProjectionProfileLayout.Options { DetectColumns = true });
+        var unfiltered = ProjectionProfileLayout.Detect(page,
+            new ProjectionProfileLayout.Options { DetectColumns = true, FilterImplausibleLines = false });
+
+        Assert.NotNull(unfiltered.ColumnBoundary);
+        Assert.Null(filtered.ColumnBoundary);
+        Assert.Equal(full.Method, filtered.Method);
+        Assert.Equal(full.Lines, filtered.Lines);
     }
 
     [Fact]

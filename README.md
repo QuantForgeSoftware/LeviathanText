@@ -220,11 +220,23 @@ For a single-column page, add `--alternate-model <layout-package>` alongside `--
 
 With an alternate detector trained on tilted pages, add `--alternate-on-fused-slope` to try it on single-column pages with a likely fused crop and coherent writing slope. The CLI completes the requested line recovery on the primary first. It runs the alternate detector when a primary crop is more than twice the median height and the writing slope reaches one degree. To select the alternate, it requires at least as many crops and a shorter tallest crop. The CLI reports `fused-slope` when it selects the alternate. This is an experimental local option. [Paired scan evaluation](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=53)
 
+Add `--preserve-primary-rows` with `--alternate-on-fused-slope` to retain a taller primary crop when both detectors find the same ordinary writing line and the alternate cuts further into it. The alternate still supplies the recovered rows. The CLI appends `preserved-primary-rows` to the layout method when it keeps any primary crops.
+
 Add `--recover-body-lines` after the four local recovery flags to try a page-wide recovery pass for severely fused or missing rows. It checks one detected writing area for a long sequence with consistent spacing and ink valleys supported across the page. A successful pass replaces the chosen crop sequence before saving the layout. Review the resulting crops before transcription, especially where lines curve or cross the margins. [Evaluation on severe omissions](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=19)
 
 For a single-column scan with wide borders, try `--isolate-writing-area` to run learned line detection inside the visible writing width. The CLI compares the result with full-width detection. It keeps the full-width layout when the isolated image yields zero crops or loses at least four crops and more than 15% of the full-width count. This option runs two local detection passes per model and exports coordinates in the original image. [Writing-area isolation evaluation](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=26)
 
 In the workspace, use **Detect layout with line recovery** on the primary capture of a fresh single-column page. With a learned layout model configured for its surface kind, this runs the local split, edge, periodic, first-line and page-wide recovery passes with guarded writing-area isolation. The geometry editor reloads the saved lines and lists candidates marked for review. [Local workflow results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=27)
+
+For two columns with a clear gutter, use **Detect two columns** on the primary capture of a fresh page, or pass `--columns` to `layout detect`. Both the learned and projection detectors save two editable regions in reading order when they can separate the columns. Add `--rtl-columns` in the CLI to read the right column first. When the workspace cannot separate the columns, the page stays available for another layout attempt. The CLI falls back to its ordinary layout. [Two-column evaluation](docs/evaluation/layout-columns.md)
+
+If the workspace cannot separate the columns, use **Set column gutter**, position the guide on the capture, then choose **Detect using gutter**. A learned layout model must be configured for that page type. In the CLI, pass `--columns --model <package> --column-gutter X`, where `X` is measured in pixels from the left edge of the original image. Leave at least 5% of the image width on each side. The page stays available for another attempt if either side has fewer than two detected rows.
+
+For three or four columns, choose the column count and place the guides from left to right, or use **Suggest gutters** on the displayed scan. Review the suggested positions and adjust them before detecting lines. The CLI uses `--columns --model <package> --column-gutters X1,X2[,X3]`. Every column needs at least 5% of the image width and two detected rows. Add `--rtl-columns` in the CLI to reverse column order while keeping rows top to bottom.
+
+On a fresh capture, **Search for two or four columns** checks for four regular writing columns before trying the learned two-column layout, including tilted gutters. In the CLI, use `--columns --model <package> --check-four-columns --recover-tilted-gutter`.
+
+For a tilted or narrow gutter, add `--recover-tilted-gutter` alongside `--columns` and an explicit learned `--model`. This experimental fallback checks for a low-ink path through several parts of the page and keeps the split when both columns yield enough lines. [Tilted-gutter evaluation](docs/evaluation/layout-columns.md#tilted-gutters)
 
 Use `--trim-horizontal-margins` with single-column detection when wide line crops include the page edge or neighboring writing. It trims eligible crops to the detected writing area and keeps their vertical bounds and reading order. [Measured results at the ordinary image budget](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=25)
 
@@ -264,7 +276,24 @@ Use `image neon-replay` to write OCR JSON from verified saved batches and run an
 leviathan image neon-replay layout.page.xml replay.json --image page.jpg --archive ./direct-google-confirmatory --package /path/to/local-nomikos --batch-size 8 --reuse-batches
 ```
 
-On a future Neon OCR run, add `--neon-capture --format json` and use a new output file ending in `.neon-ocr.json` to save reusable batch receipts. Put the file in the archive directory used by preview and replay. The receipt records the request and crop fingerprints, output hash and token usage.
+On a future Neon OCR run, add `--neon-capture --format json` and use a new output file ending in `.neon-ocr.json` to save reusable batch receipts. Put the file in the archive directory used by preview and replay. The receipt records the request and crop fingerprints, output hash and token usage. Capture saves successful batches as they complete. If a run stops before publishing the page, use its output directory as `--archive` in `image neon-preview` or `image neon-replay` to recover verified batches before rerunning anything. A batch interrupted before its receipt is saved may still have incurred a charge.
+
+When an archive covers every placed line on the current capture, restore exact saved Google Neon readings directly into the project with `recognize surface`. The command verifies the source image and the ordered optical crops before it appends raw model readings (L0) to the existing line IDs. It preserves editorial revisions and reapplying the same verified readings adds no duplicate revisions. Replay stops if complete batch groupings disagree about any reading. This route uses the local archive and makes zero provider requests. To export a review CSV during replay, choose a new file with `--review-queue` on a local filesystem that supports hard links on macOS and Linux. If CSV publication fails after replay, the CLI confirms the saved readings. Retry the same command after resolving the export error.
+
+```sh
+leviathan recognize surface <projectId> <surfaceId> --neon-archive ./direct-google-confirmatory
+```
+
+#### Export a layout to a new receiving document
+
+Upload the source image to the receiving document and use its registered filename. The standard PAGE 2019 export includes region order, line geometry, and any current diplomatic readings (L1).
+
+```sh
+leviathan export page <projectId> <surfaceId> --standard-layout page.jpg > layout.page.xml
+```
+
+The exported points are rounded to the nearest source pixel. The document uses stable XML-compatible IDs derived from the native IDs. Keep the plain `export page` output for exact subpixel OCR replay.
+
 #### Send machine readings back to eScriptorium
 
 Start with PAGE XML from the existing eScriptorium page and import it with `leviathan import page`. Run `recognize surface` on that imported layout. Use the exact filename registered in eScriptorium and the stored identity of the model that produced the raw readings. For direct Google Neon, the command is:

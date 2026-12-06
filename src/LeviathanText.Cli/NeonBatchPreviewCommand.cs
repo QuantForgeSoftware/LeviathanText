@@ -11,7 +11,7 @@ using SkiaSharp;
 namespace LeviathanText.Cli;
 
 /// <summary>Previews exact, locally archived optical requests without constructing a hosted recognizer.</summary>
-internal static class NeonBatchPreviewCommand
+internal static partial class NeonBatchPreviewCommand
 {
     // The December direct-Google experiments pinned this recognition assembly. The route and wire
     // contract were reproduced offline using that assembly's injected transport for every batch size.
@@ -58,17 +58,14 @@ internal static class NeonBatchPreviewCommand
 
         string contract = GeminiNeonRecognizer.OpticalContractSha256(provider);
         var saved = ReadArchive(Path.GetFullPath(archive));
-        var byKey = saved.Batches.Where(b => b.Provider == provider).ToLookup(b => b.Key, StringComparer.Ordinal);
-        // Repeated calls with the same inputs can produce different valid readings.
-        var conflicts = byKey.Where(group => group.Select(m => m.TextSha256).Distinct(StringComparer.Ordinal).Skip(1).Any())
-            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        var reusable = byKey.Select(group => group.Key).Where(key => !conflicts.Contains(key)).ToHashSet(StringComparer.Ordinal);
+        var (byKey, conflicts, reusable) = IndexBatches(saved.Batches.Where(b => b.Provider == provider));
         using var decoded = ImageDecoder.Decode(image);
         byte[] layout = File.ReadAllBytes(args[0]);
         var candidate = ReadBatches(layout, decoded, maxImages);
         var fixedMisses = candidate.Where(crops => !reusable.Contains(BatchKey(contract, crops.Select(c => c.Sha256)))).ToArray();
         if (reuseBatches)
-            candidate = PartitionForReuse(candidate.SelectMany(crops => crops).ToArray(), contract, maxImages, reusable);
+            candidate = PartitionForReuse(candidate.SelectMany(crops => crops).ToArray(), contract, maxImages, reusable,
+                crop => (crop.Sha256, crop.ByteCount));
 
         if (output is not null)
             return WriteReplay(output, package!, image, decoded, Hash(layout), contract, provider, candidate,
@@ -164,7 +161,19 @@ internal static class NeonBatchPreviewCommand
     private sealed record Archive(List<SavedBatch> Batches, int Unavailable, int UnsupportedPlans,
         int VerifiedCaptures, int UnavailableCaptures);
 
-    private static List<List<Crop>> PartitionForReuse(Crop[] crops, string contract, int maxImages, IReadOnlySet<string> reusable)
+    private static (ILookup<string, SavedBatch> ByKey, HashSet<string> Conflicts, HashSet<string> Reusable)
+        IndexBatches(IEnumerable<SavedBatch> batches)
+    {
+        var byKey = batches.ToLookup(batch => batch.Key, StringComparer.Ordinal);
+        // Repeated calls with the same inputs can produce different valid readings.
+        var conflicts = byKey.Where(group => group.Select(batch => batch.TextSha256).Distinct(StringComparer.Ordinal).Skip(1).Any())
+            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        var reusable = byKey.Select(group => group.Key).Where(key => !conflicts.Contains(key)).ToHashSet(StringComparer.Ordinal);
+        return (byKey, conflicts, reusable);
+    }
+
+    private static List<List<T>> PartitionForReuse<T>(T[] crops, string contract, int maxImages,
+        IReadOnlySet<string> reusable, Func<T, (string Sha256, int ByteCount)> fingerprint)
     {
         var cost = new (int UncachedCrops, int Requests, int Batches)[crops.Length + 1];
         var next = new int[crops.Length];
@@ -175,10 +184,11 @@ internal static class NeonBatchPreviewCommand
             int bytes = 0;
             for (int end = start; end < crops.Length && hashes.Count < maxImages; end++)
             {
-                bytes += crops[end].ByteCount;
+                var (sha256, byteCount) = fingerprint(crops[end]);
+                bytes += byteCount;
                 if (bytes > GeminiNeonRecognizer.MaxInlinePngBytes)
                     break;
-                hashes.Add(crops[end].Sha256);
+                hashes.Add(sha256);
                 bool hit = reusable.Contains(BatchKey(contract, hashes));
                 var suffix = cost[end + 1];
                 var alternative = (suffix.UncachedCrops + (hit ? 0 : hashes.Count),
@@ -192,7 +202,7 @@ internal static class NeonBatchPreviewCommand
             }
             cost[start] = best;
         }
-        var partition = new List<List<Crop>>();
+        var partition = new List<List<T>>();
         for (int start = 0; start < crops.Length; start = next[start])
             partition.Add([.. crops[start..next[start]]]);
         return partition;
@@ -217,16 +227,16 @@ internal static class NeonBatchPreviewCommand
             var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToArray();
             using var crop = LineCropper.Extract(decoded.Bitmap, points,
                 polygon ? GeminiNeonRecognizer.OpticalPolygonCrop : null).Bitmap;
-            byte[] png = GeminiNeonRecognizer.EncodeOpticalCrop(crop);
-            if (current.Count == maxImages || bytes + png.Length > GeminiNeonRecognizer.MaxInlinePngBytes)
+            var (sha256, byteCount) = GeminiNeonRecognizer.FingerprintOpticalCrop(crop);
+            if (current.Count == maxImages || bytes + byteCount > GeminiNeonRecognizer.MaxInlinePngBytes)
             {
                 result.Add(current);
                 current = [];
                 bytes = 0;
             }
-            current.Add(new(page.SourceIds.GetValueOrDefault(line.Id) ?? line.Id.ToString(), Hash(png),
-                png.Length, crop.Width, crop.Height, points, polygon));
-            bytes += png.Length;
+            current.Add(new(page.SourceIds.GetValueOrDefault(line.Id) ?? line.Id.ToString(), sha256,
+                byteCount, crop.Width, crop.Height, points, polygon));
+            bytes += byteCount;
         }
         if (current.Count > 0)
             result.Add(current);
@@ -338,7 +348,7 @@ internal static class NeonBatchPreviewCommand
         return 0;
     }
 
-    private static Archive ReadArchive(string root)
+    private static Archive ReadArchive(string root, string? legacySourceSha256 = null)
     {
         var batches = new List<SavedBatch>();
         int unavailable = 0, unsupported = 0;
@@ -357,7 +367,7 @@ internal static class NeonBatchPreviewCommand
                     unsupported++;
                     continue;
                 }
-                string planHash = Hash(bytes);
+                string? planHash = null;
                 foreach (var row in rows.EnumerateArray())
                 {
                     if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("chunks", out var chunks) ||
@@ -366,9 +376,14 @@ internal static class NeonBatchPreviewCommand
                         unavailable++;
                         continue;
                     }
+                    if (legacySourceSha256 is not null &&
+                        (!row.TryGetProperty("imageSha256", out var source) ||
+                         source.ValueKind != JsonValueKind.String || !source.ValueEquals(legacySourceSha256)))
+                        continue;
+
                     foreach (var chunk in chunks.EnumerateArray())
                     {
-                        try { batches.Add(ReadSavedBatch(root, planHash, row, chunk)); }
+                        try { batches.Add(ReadSavedBatch(root, planHash ??= Hash(bytes), row, chunk)); }
                         catch (Exception ex) when (InvalidArchive(ex)) { unavailable++; }
                     }
                 }
@@ -376,7 +391,7 @@ internal static class NeonBatchPreviewCommand
             catch (Exception ex) when (InvalidArchive(ex)) { unsupported++; }
         }
         int verifiedCaptures = 0, unavailableCaptures = 0;
-        foreach (string file in Directory.EnumerateFiles(root, "*" + NeonOpticalArchive.Suffix).Order(StringComparer.Ordinal))
+        foreach (string file in NeonOpticalArchive.EnumerateFiles(root).Order(StringComparer.Ordinal))
         {
             try
             {

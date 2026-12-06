@@ -1099,6 +1099,14 @@ public sealed class InterchangeService(ProjectService projects)
         return PageXml.Export(surface, capture, surface.Revisions);
     }
 
+    public string ExportStandardPageLayout(NativeProject project, EntityId surfaceId, string imageFilename)
+    {
+        var surface = NativeImageTarget.Surface(project, surfaceId);
+        var capture = NativeImageTarget.Capture(project, surface, "PAGE layout export requires a capture.");
+        RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
+        return PageXml.ExportStandardLayout(surface, capture, surface.Revisions, imageFilename);
+    }
+
     /// <summary>Transfer an imported PAGE layout's machine readings to an existing eScriptorium document.</summary>
     public string ExportPageForEScriptorium(NativeProject project, EntityId surfaceId, string imageFilename, string rawModel)
     {

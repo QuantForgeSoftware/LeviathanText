@@ -26,13 +26,17 @@ public static class PersistedReviewQueue
         {
             if (surfaceId is { } wanted && surface.Id != wanted) continue;
 
+            var latestByLine = new Dictionary<EntityId, TextRevision>();
+            foreach (var revision in surface.Revisions)
+            {
+                if (revision.Layer != TextLayer.L0RawRecognition) continue;
+                if (!latestByLine.TryGetValue(revision.ScopeId, out var prior) || revision.CreatedAt > prior.CreatedAt)
+                    latestByLine[revision.ScopeId] = revision;
+            }
+
             foreach (var line in surface.Lines)
             {
-                var latest = surface.Revisions
-                    .Where(r => r.Layer == TextLayer.L0RawRecognition && r.ScopeId == line.Id)
-                    .OrderByDescending(r => r.CreatedAt)
-                    .FirstOrDefault();
-                if (latest is null) continue;
+                if (!latestByLine.TryGetValue(line.Id, out var latest)) continue;
 
                 var spans = latest.GraphemeConfidences
                     .Where(c => !c.Confidence.IsNone)
@@ -41,7 +45,7 @@ public static class PersistedReviewQueue
                     ? spans.Average(c => c.Confidence.Value)
                     : latest.Confidence.IsNone ? null : latest.Confidence.Value;
                 var worst = spans.Count > 0
-                    ? spans.OrderBy(c => c.Confidence.Value).First().Range
+                    ? spans.MinBy(c => c.Confidence.Value)!.Range
                     : (ScalarRange?)null;
 
                 entries.Add(new Entry(

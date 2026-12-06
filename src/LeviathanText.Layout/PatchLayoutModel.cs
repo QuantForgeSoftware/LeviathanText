@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LeviathanText.Contracts;
@@ -285,6 +288,128 @@ public sealed class PatchLayoutModel : IDisposable
             var prepared = PreparedPage.Create(page, _options, name: "(inference)");
             var probabilities = Predict(prepared);
             return DecodePrepared(page, prepared, probabilities, threshold);
+        }
+    }
+
+    /// <summary>Detect both writing columns when a clear gutter and two populated sides are present.</summary>
+    public LayoutResult DetectColumns(SKBitmap page, bool rightToLeft)
+    {
+        lock (_owner.Gate)
+        {
+            RequireAlive();
+            if (ProjectionProfileLayout.FindColumnBoundary(page) is not { } boundary)
+                return Detect(page);
+
+            string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{_modelHash}:columns:{rightToLeft}")));
+            return DetectColumnsAtBoundary(page, boundary, rightToLeft, $"patch:{ModelVersion}-columns", hash) ?? Detect(page);
+        }
+    }
+
+    /// <summary>Read both sides of an explicitly supplied vertical gutter in preview pixels.</summary>
+    public LayoutResult DetectColumnsAt(SKBitmap page, int boundary, bool rightToLeft)
+    {
+        lock (_owner.Gate)
+        {
+            RequireAlive();
+            if (boundary <= 0 || boundary >= page.Width)
+                throw new ArgumentOutOfRangeException(nameof(boundary), "The gutter must be inside the page.");
+
+            string method = $"patch:{ModelVersion}-supplied-gutter-columns";
+            string recipe = FormattableString.Invariant($"{_modelHash}:supplied-gutter:{boundary}:{rightToLeft}");
+            string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(recipe)));
+            return DetectColumnsAtBoundary(page, boundary, rightToLeft, method, hash) ?? new LayoutResult([], method, hash);
+        }
+    }
+
+    /// <summary>Read three or four columns separated by increasing vertical gutters in preview pixels.</summary>
+    public LayoutResult DetectColumnsAt(SKBitmap page, IReadOnlyList<int> boundaries, bool rightToLeft)
+    {
+        lock (_owner.Gate)
+        {
+            RequireAlive();
+            if (boundaries.Count is < 2 or > 3)
+                throw new ArgumentOutOfRangeException(nameof(boundaries), "Supply two or three gutters.");
+
+            string method = $"patch:{ModelVersion}-supplied-gutters-columns";
+            string positions = string.Join(',', boundaries.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+            string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{_modelHash}:supplied-gutters:{positions}:{rightToLeft}")));
+            var result = DetectColumnSlices(page, boundaries, rightToLeft, method, hash);
+            return result ?? new LayoutResult([], method, hash);
+        }
+    }
+
+    private LayoutResult? DetectColumnsAtBoundary(SKBitmap page, int boundary, bool rightToLeft, string method, string hash)
+    {
+        var result = DetectColumnSlices(page, [boundary], rightToLeft, method, hash);
+        return result is null ? null : result with { ColumnBoundary = boundary, VerticalColumns = [] };
+    }
+
+    private LayoutResult? DetectColumnSlices(SKBitmap page, IReadOnlyList<int> boundaries, bool rightToLeft,
+        string method, string hash)
+    {
+        int[] edges = [0, .. boundaries, page.Width];
+        for (int i = 1; i < edges.Length; i++)
+            if (edges[i] <= edges[i - 1])
+                throw new ArgumentOutOfRangeException(nameof(boundaries), "Gutters must increase from left to right inside the page.");
+
+        var columns = new List<DetectedColumn>(edges.Length - 1);
+        var lines = new List<DetectedLine>();
+        for (int position = 0; position < edges.Length - 1; position++)
+        {
+            int column = rightToLeft ? edges.Length - 2 - position : position;
+            int left = edges[column], right = edges[column + 1];
+            using var slice = new SKBitmap();
+            if (!page.ExtractSubset(slice, new SKRectI(left, 0, right, page.Height)))
+                return null;
+            var detected = Detect(slice).Lines;
+            if (detected.Count < 2)
+                return null;
+
+            columns.Add(new DetectedColumn(left, right, detected.Count));
+            foreach (var line in detected)
+                lines.Add(line with
+                {
+                    Left = line.Left + left,
+                    Right = line.Right + left,
+                    Id = new EntityId(EntityKind.Region, $"patch{lines.Count:x4}"),
+                    OrderIndex = lines.Count,
+                });
+        }
+        return new LayoutResult(lines, method, hash) { VerticalColumns = columns };
+    }
+
+    /// <summary>Try the tilted gutter only when the strict learned-column result used the full-width layout.</summary>
+    public LayoutResult DetectColumns(SKBitmap page, bool rightToLeft, bool recoverTiltedGutter)
+        => DetectColumns(page, rightToLeft, recoverTiltedGutter, checkFourColumns: false);
+
+    /// <summary>Check a four-column candidate before the ordinary two-column detection when requested.</summary>
+    public LayoutResult DetectColumns(SKBitmap page, bool rightToLeft, bool recoverTiltedGutter, bool checkFourColumns)
+    {
+        lock (_owner.Gate)
+        {
+            RequireAlive();
+            if (checkFourColumns && FourColumnGutterSearch.Propose(page) is { } nomination)
+            {
+                string positions = string.Join(',', nomination.Gutters.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+                string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                    $"{_modelHash}:four-column-search-v1:{positions}:{rightToLeft}")));
+                var four = DetectColumnSlices(page, nomination.Gutters, rightToLeft, $"patch:{ModelVersion}-four-columns", hash);
+                if (four is not null)
+                {
+                    int minimum = four.VerticalColumns.Min(column => column.LineCount);
+                    int maximum = four.VerticalColumns.Max(column => column.LineCount);
+                    bool oneSparseColumn = nomination.Score >= .75 && minimum * 5 >= maximum
+                        && four.VerticalColumns.Count(column => column.LineCount * 4 >= maximum * 3) >= 3;
+                    if (minimum >= 8 && (minimum * 4 >= maximum || oneSparseColumn))
+                        return four;
+                }
+            }
+            var strict = DetectColumns(page, rightToLeft);
+            return recoverTiltedGutter && strict.ColumnBoundary is null
+                ? TiltedGutterRecovery.Recover(page, strict, rightToLeft, Detect)
+                : strict;
         }
     }
 
