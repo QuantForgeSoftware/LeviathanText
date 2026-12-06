@@ -1313,6 +1313,26 @@ api.MapGet("projects/{id}/review-queue", (ProjectService projects, string id, st
     return Results.Ok(PersistedReviewQueue.Build(project, wanted));
 });
 
+api.MapGet("projects/{id}/surfaces/{surfaceId}/review-fused-lines", (
+    ProjectService projects, string id, string surfaceId, string frameRef) =>
+{
+    var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
+    try
+    {
+        var lines = FusedLineReview.Find(project, EntityId.Parse(surfaceId, EntityKind.Surface),
+            expectedFrame: EntityId.Parse(frameRef));
+        return Results.Ok(lines.Select(line => new { lineId = line.LineId.ToString(), line.Position }));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { message = ex.Message });
+    }
+    catch (FileNotFoundException)
+    {
+        return Results.NotFound(new { message = "Fused-line review needs a local copy of the active capture." });
+    }
+});
+
 api.MapGet("projects/{id}/stats", (ProjectService projects, string id) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
@@ -1355,7 +1375,9 @@ api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometrySe
     });
 });
 
-api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, LayoutService layout, LayoutModelRegistry models, HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, bool? columns, bool? rtlColumns) =>
+api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, LayoutService layout, LayoutModelRegistry models,
+    HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, bool? columns, bool? rtlColumns,
+    bool? recoverMissingLines, string? frameRef) =>
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     var project = projects.LoadProjectForSurface(surfaceEntityId)
@@ -1364,8 +1386,37 @@ api.MapPost("surfaces/{surfaceId}/detect-layout", (ProjectService projects, Layo
     var surface = project.Objects.SelectMany(o => o.Surfaces).Single(s => s.Id == surfaceEntityId);
     return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        var outcome = layout.Detect(project, surfaceEntityId, model: models.Resolve(surface.Kind),
-            detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false);
+        var model = models.Resolve(surface.Kind);
+        bool recover = recoverMissingLines == true;
+        EntityId? expectedFrame = null;
+        if (recover)
+        {
+            if (columns == true || rtlColumns == true)
+                return Results.BadRequest(new { message = "Line recovery requires a single-column page." });
+            if (string.IsNullOrWhiteSpace(frameRef))
+                return Results.BadRequest(new { message = "Line recovery requires the primary capture frame." });
+            if (model is null)
+                return Results.UnprocessableEntity(new { message = "Configure a learned layout model for this surface kind to use line recovery." });
+            expectedFrame = EntityId.Parse(frameRef);
+        }
+
+        var outcome = layout.Detect(project, surfaceEntityId, model: model,
+            detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false, splitFusedLines: recover,
+            recoverEdgeLines: recover, recoverPeriodicLines: recover, recoverFirstLine: recover,
+            recoverBodyLines: recover, isolateWritingArea: recover, expectedFrame: expectedFrame);
+        if (recover)
+        {
+            var review = outcome.LinesForReview.ToHashSet();
+            return Results.Ok(new
+            {
+                surfaceId = outcome.Surface.Id.ToString(),
+                lineCount = outcome.LineCount,
+                method = outcome.Method,
+                linesForReview = outcome.Surface.Lines.Select((line, index) => new { line.Id, position = index + 1 })
+                    .Where(line => review.Contains(line.Id))
+                    .Select(line => new { lineId = line.Id.ToString(), line.position }),
+            });
+        }
         return Results.Ok(new
         {
             surfaceId = outcome.Surface.Id.ToString(),
@@ -1382,6 +1433,18 @@ api.MapGet("lines/{lineId}", (ProjectService projects, TranscriptionService tran
     var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
     var project = projects.LoadProjectForLine(lineEntityId)
         ?? throw new LeviathanException(new LeviathanError { Code = ErrorCode.InputMissing, Scope = lineId, Message = "Line not found in any project." });
+    return ReadLineState(transcription, project, lineEntityId);
+});
+
+api.MapGet("projects/{id}/lines/{lineId}", (ProjectService projects, TranscriptionService transcription, string id, string lineId) =>
+{
+    var lineEntityId = EntityId.Parse(lineId, EntityKind.Line);
+    var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
+    return ReadLineState(transcription, project, lineEntityId);
+});
+
+static IResult ReadLineState(TranscriptionService transcription, NativeProject project, EntityId lineEntityId)
+{
     var (surface, lineRecord, current, all) = transcription.ReadLine(project, lineEntityId);
     var history = all.Where(revision => revision.Layer == TextLayer.L1Diplomatic);
     var reviews = surface.ReviewDecisions
@@ -1399,7 +1462,7 @@ api.MapGet("lines/{lineId}", (ProjectService projects, TranscriptionService tran
         });
     return Results.Ok(new
     {
-        line = lineId,
+        line = lineEntityId.ToString(),
         diplomatic = current?.Text,
         currentDiplomaticRevisionId = current?.Id.ToString(),
         direction = lineRecord.Direction,
@@ -1422,7 +1485,7 @@ api.MapGet("lines/{lineId}", (ProjectService projects, TranscriptionService tran
             }),
         }),
     });
-});
+}
 
 api.MapGet("lines/{lineId}/crop", (ProjectService projects, ImageResolver imageResolver, string lineId) =>
 {

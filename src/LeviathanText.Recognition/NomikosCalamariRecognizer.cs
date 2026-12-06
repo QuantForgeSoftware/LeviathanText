@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -88,31 +89,42 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
     public IReadOnlyList<RecognitionResult> Recognize(IReadOnlyList<LineImage> lines)
     {
         var results = new List<RecognitionResult>(lines.Count);
+        if (lines.Count == 0) return results;
+
         using var options = new RunOptions();
-        foreach (var line in lines)
+        float[] buffer = ArrayPool<float>.Shared.Rent(lines.Max(line => line.Pixels.Length));
+        try
         {
-            if (line.Height != LineHeight || line.BackgroundValue != 1f)
-                throw new ArgumentException("NOMIKOS expects 48-pixel grayscale lines with a white background.", nameof(lines));
-            var pixels = new float[line.Pixels.Length];
-            for (int x = 0; x < line.Width; x++)
-                for (int y = 0; y < LineHeight; y++)
-                    pixels[x * LineHeight + y] = MathF.Round(line[y, x] * 255f);
-            using var input = OrtValue.CreateTensorValueFromMemory<float>(pixels, [1, line.Width, LineHeight, 1]);
-            using var length = OrtValue.CreateTensorValueFromMemory<long>([(long)line.Width], [1]);
-            var inputs = new Dictionary<string, OrtValue> { ["image"] = input, ["image_lengths"] = length };
-            using var outputs = _session.Run(options, inputs, ["logits", "out_len"]);
-            var outputLength = outputs[1].GetTensorDataAsSpan<long>();
-            if (_isAdaptation && (outputLength.Length != 1 ||
-                outputs[0].GetTensorTypeAndShape().Shape is not [1, var time, var classes] ||
-                classes != _characters.Length || outputLength[0] < 0 || outputLength[0] > time))
-                throw new LeviathanException(new LeviathanError
-                {
-                    Code = ErrorCode.ModelIncompatible, Scope = ModelId,
-                    Message = "The adapted NOMIKOS graph returned an incompatible CTC output shape or length.",
-                });
-            int steps = checked((int)outputLength[0]);
-            var scores = outputs[0].GetTensorDataAsSpan<float>()[..checked(steps * _characters.Length)];
-            results.Add(Decode(scores));
+            foreach (var line in lines)
+            {
+                if (line.Height != LineHeight || line.BackgroundValue != 1f)
+                    throw new ArgumentException("NOMIKOS expects 48-pixel grayscale lines with a white background.", nameof(lines));
+                Memory<float> pixels = buffer.AsMemory(0, line.Pixels.Length);
+                Span<float> tensorPixels = pixels.Span;
+                for (int x = 0; x < line.Width; x++)
+                    for (int y = 0; y < LineHeight; y++)
+                        tensorPixels[x * LineHeight + y] = MathF.Round(line[y, x] * 255f);
+                using var input = OrtValue.CreateTensorValueFromMemory(OrtMemoryInfo.DefaultInstance, pixels, [1, line.Width, LineHeight, 1]);
+                using var length = OrtValue.CreateTensorValueFromMemory<long>([(long)line.Width], [1]);
+                var inputs = new Dictionary<string, OrtValue> { ["image"] = input, ["image_lengths"] = length };
+                using var outputs = _session.Run(options, inputs, ["logits", "out_len"]);
+                var outputLength = outputs[1].GetTensorDataAsSpan<long>();
+                if (_isAdaptation && (outputLength.Length != 1 ||
+                    outputs[0].GetTensorTypeAndShape().Shape is not [1, var time, var classes] ||
+                    classes != _characters.Length || outputLength[0] < 0 || outputLength[0] > time))
+                    throw new LeviathanException(new LeviathanError
+                    {
+                        Code = ErrorCode.ModelIncompatible, Scope = ModelId,
+                        Message = "The adapted NOMIKOS graph returned an incompatible CTC output shape or length.",
+                    });
+                int steps = checked((int)outputLength[0]);
+                var scores = outputs[0].GetTensorDataAsSpan<float>()[..checked(steps * _characters.Length)];
+                results.Add(Decode(scores));
+            }
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(buffer, clearArray: true);
         }
         return results;
     }

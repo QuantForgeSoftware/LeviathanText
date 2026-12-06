@@ -119,6 +119,56 @@ public sealed class LocalCaptureChecksumAdmissionTests : IDisposable
         Assert.False(Directory.Exists(Cache));
     }
 
+    [Fact]
+    public void Layout_rejects_a_substituted_nonimage_under_the_recorded_checksum()
+    {
+        using var store = new LocalStore(Database);
+        var project = Seed(store, "matching");
+        var surface = Assert.Single(Assert.Single(project.Objects).Surfaces);
+        var original = ReadNative(project.Id);
+        var replacement = "replacement capture"u8.ToArray();
+        File.WriteAllBytes(Image, replacement);
+
+        var error = Assert.Throws<LeviathanException>(() => new LayoutService(store).Detect(project, surface.Id));
+
+        Assert.Equal(ErrorCode.ChecksumMismatch, error.Error.Code);
+        Assert.Equal(Image, error.Error.Scope);
+        Assert.Equal(original, ReadNative(project.Id));
+        Assert.Equal(replacement, File.ReadAllBytes(Image));
+    }
+
+    [Theory]
+    [InlineData("matching", ErrorCode.StageContractViolation)]
+    [InlineData("mismatch", ErrorCode.ChecksumMismatch)]
+    [InlineData("malformed", ErrorCode.ChecksumMismatch)]
+    public void Layout_preserves_checksum_priority_when_the_pixel_budget_is_invalid(string checksum, ErrorCode code)
+    {
+        using var store = new LocalStore(Database);
+        var project = Seed(store, checksum);
+        var surface = Assert.Single(Assert.Single(project.Objects).Surfaces);
+        var original = ReadNative(project.Id);
+
+        var error = Assert.Throws<LeviathanException>(() => new LayoutService(store).Detect(project, surface.Id, maxPixels: 0));
+
+        Assert.Equal(code, error.Error.Code);
+        Assert.Equal(original, ReadNative(project.Id));
+    }
+
+    [Fact]
+    public void Layout_with_a_verified_capture_retains_the_project_version_check()
+    {
+        using var store = new LocalStore(Database);
+        var project = Seed(store, "matching");
+        var surface = Assert.Single(Assert.Single(project.Objects).Surfaces);
+        store.SaveProject(project with { Name = "Concurrent rename" });
+        var concurrent = ReadNative(project.Id);
+
+        var error = Assert.Throws<LeviathanException>(() => new LayoutService(store).Detect(project, surface.Id));
+
+        Assert.Equal(ErrorCode.RevisionConflict, error.Error.Code);
+        Assert.Equal(concurrent, ReadNative(project.Id));
+    }
+
     private sealed class ReachedLabelFactory : Exception;
 
     [Theory]

@@ -24,6 +24,8 @@ internal static class EditionDraftCommand
         var document = JsonNode.Parse(sourceBytes) as JsonObject;
         if (document?["type"]?.GetValue<string>() != "ocr" || document["lines"] is not JsonArray lines)
             throw new InvalidDataException("An edition draft requires a raw image OCR JSON document.");
+        if (RecoverImageLayoutCommand.ReadCaptureSha256(document) is { } imageSha256)
+            document["imageSha256"] = imageSha256;
 
         var rows = new List<DraftLine>(lines.Count);
         foreach (var line in lines)

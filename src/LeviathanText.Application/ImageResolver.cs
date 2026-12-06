@@ -116,11 +116,17 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
         updatedProject = updatedProject with { Version = store.SaveProject(updatedProject) };
         return new Result(updatedProject, updatedSurface, updatedCapture);
     }
-    internal static void VerifyLocalChecksum(NativeCapture capture)
+    internal static void VerifyLocalChecksum(NativeCapture capture, string? observedSha256 = null)
     {
         var expected = DeclaredSha256(capture);
         if (expected is not null)
-            VerifySha256(expected, HashFile(capture.ImageLocation), capture.ImageLocation);
+            VerifySha256(expected, observedSha256 ?? HashFile(capture.ImageLocation), capture.ImageLocation);
+    }
+
+    internal static Action<Checksum>? LocalChecksumVerifier(NativeCapture capture)
+    {
+        var expected = DeclaredSha256(capture);
+        return expected is null ? null : observed => VerifySha256(expected, observed.Digest, capture.ImageLocation);
     }
 
     // Verify only a declared known algorithm. Legacy opaque checksums retain

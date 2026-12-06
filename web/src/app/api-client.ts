@@ -280,11 +280,12 @@ export type LineTextImportResult = {
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private workspaceCurrent: (() => boolean) | undefined;
+  private workspaceProjectId: string | null | undefined;
   constructor(private readonly http: HttpClient) {}
 
   /** Per-intent transport. It never grants access or persists credentials.
    * Call capture() again for every action; identity/project probes use the root client. */
-  forWorkspaceRequest(intent: { credential: string; current(): boolean }): ApiClient {
+  forWorkspaceRequest(intent: { credential: string; projectId?: string | null; current(): boolean }): ApiClient {
     const upstream = this.http;
     const scoped = new ApiClient(new HttpClient({ handle: request => defer(() => {
       if (!intent.current()) return EMPTY;
@@ -307,6 +308,7 @@ export class ApiClient {
       );
     }) }));
     scoped.workspaceCurrent = () => intent.current();
+    scoped.workspaceProjectId = intent.projectId;
     return scoped;
   }
 
@@ -356,13 +358,16 @@ export class ApiClient {
     return `/api/v1/projects/${encodeURIComponent(projectId)}/surfaces/${encodeURIComponent(surfaceId)}/captures/${encodeURIComponent(captureId)}/display`;
   }
 
-  diplomaticExport(projectId: string, surfaceId: string): Observable<DiplomaticExport> {
+  diplomaticExport(projectId: string, surfaceId: string, credential?: string): Observable<DiplomaticExport> {
     return this.http.get<DiplomaticExport>(
-      `/api/v1/projects/${projectId}/surfaces/${surfaceId}/diplomatic`);
+      `/api/v1/projects/${projectId}/surfaces/${surfaceId}/diplomatic`,
+      credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
   }
 
   lineFresh(lineId: string): Observable<LinePayload> {
-    return this.http.get<LinePayload>(`/api/v1/lines/${encodeURIComponent(lineId)}`, {
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
+    return this.http.get<LinePayload>(`${prefix}/lines/${encodeURIComponent(lineId)}`, {
       headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
     });
   }
@@ -480,8 +485,14 @@ export class ApiClient {
     return this.http.post<{ lineId: string }>(`/api/v1/lines/${lineId}/merge`, { otherLineId });
   }
 
-  detectLayout(surfaceId: string): Observable<{ lineCount: number; method: string }> {
-    return this.http.post<{ lineCount: number; method: string }>(`/api/v1/surfaces/${surfaceId}/detect-layout`, {});
+  detectLayout(surfaceId: string, recoveryFrame?: string, credential?: string): Observable<{
+    lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[];
+  }> {
+    return this.http.post<{ lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[] }>(
+      `/api/v1/surfaces/${surfaceId}/detect-layout`, {}, {
+        ...(recoveryFrame === undefined ? {} : { params: { recoverMissingLines: true, frameRef: recoveryFrame } }),
+        ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
+      });
   }
 
   appendRevision(lineId: string, layer: string, text: string, authorId: string,
@@ -676,6 +687,14 @@ export class ApiClient {
     return this.http.get<{
       lineId: string; revisionId: string; meanConfidence: number | null; emptyOutput: boolean; text: string;
     }[]>(`/api/v1/projects/${projectId}/review-queue`, { params: { surfaceId } });
+  }
+
+  reviewFusedLines(projectId: string, surfaceId: string, frameRef: string, credential: string):
+    Observable<{ lineId: string; position: number }[]> {
+    return this.http.get<{ lineId: string; position: number }[]>(
+      `/api/v1/projects/${projectId}/surfaces/${surfaceId}/review-fused-lines`,
+      { params: { frameRef }, headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+        context: capturedApiKeyContext(credential) });
   }
 
   stats(projectId: string, credential?: string): Observable<{

@@ -183,7 +183,9 @@ describe('GeometryEditor guarded geometry saves', () => {
   }
 
   it('submits the exact loaded base and preserves the draft on 409', async () => {
-    const { component, http } = await setup();
+    const { component, fixture, http } = await setup();
+    const committed = jasmine.createSpy('committedGeometry');
+    fixture.componentInstance.committedGeometry.subscribe(committed);
     const draft = moved(first, 5);
     component.lines.set([draft, second]);
     component.selectedId.set(first.id);
@@ -198,11 +200,14 @@ describe('GeometryEditor guarded geometry saves', () => {
     expect(component.lines()[0]).toEqual(draft);
     expect(component.dirty()).toBe(true);
     expect(component.actionStatus()).toContain('draft');
+    expect(committed).not.toHaveBeenCalled();
     http.verify();
   });
 
   it('acknowledges only the submitted line state and keeps concurrent local drafts', async () => {
-    const { component, http } = await setup();
+    const { component, fixture, http } = await setup();
+    const committed = jasmine.createSpy('committedGeometry');
+    fixture.componentInstance.committedGeometry.subscribe(committed);
     const submitted = moved(first, 5);
     const later = moved(first, 8);
     const other = moved(second, 3);
@@ -210,11 +215,13 @@ describe('GeometryEditor guarded geometry saves', () => {
     component.selectedId.set(first.id);
     await component.saveGeometry();
     const firstSave = http.expectOne('/api/v1/projects/col1/surfaces/surf1/captures/cap1/lines/ln1/geometry');
+    expect(committed).not.toHaveBeenCalled();
 
     component.lines.set([later, other]);
     component.selectedId.set(second.id);
     firstSave.flush({ frameRef: 'cap1', lineId: first.id, ...points(submitted) });
 
+    expect(committed).toHaveBeenCalledOnceWith({ projectId: 'col1', surfaceId: 'surf1', sourceFrameRef: 'cap1' });
     expect(component.lines()).toEqual([later, other]);
     expect(component.dirty()).toBe(true);
     await component.saveGeometry();
@@ -300,7 +307,9 @@ describe('GeometryEditor guarded geometry saves', () => {
   }
 
   it('keeps line-order edits made while a save is pending', async () => {
-    const { component, http } = await setup();
+    const { component, fixture, http } = await setup();
+    const committed = jasmine.createSpy('committedGeometry');
+    fixture.componentInstance.committedGeometry.subscribe(committed);
     component.moveLine(first.id, 1);
     await component.saveLineOrder();
     expect((component as unknown as { lineOrderRecoveryStatus(): string }).lineOrderRecoveryStatus()).toContain('intent preserved');
@@ -310,6 +319,7 @@ describe('GeometryEditor guarded geometry saves', () => {
     component.moveLine(first.id, -1);
     save.flush({ regionId: 'reg1', lineIds: save.request.body.lineIds });
 
+    expect(committed).toHaveBeenCalledOnceWith({ projectId: 'col1', surfaceId: 'surf1', sourceFrameRef: 'cap1' });
     expect(component.lineOrderDirty()).toBe(true);
     await component.saveLineOrder();
     expect((component as unknown as { lineOrderRecoveryStatus(): string }).lineOrderRecoveryStatus()).toContain('intent preserved');

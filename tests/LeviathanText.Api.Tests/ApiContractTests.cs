@@ -635,6 +635,62 @@ public sealed class ApiContractTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Fused_line_review_returns_existing_ids_without_changing_project_or_image()
+    {
+        using var client = NewClient();
+        var created = await client.PostAsJsonAsync("/api/v1/projects", new { name = "fused-line-review" });
+        var project = await created.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        var id = project!["id"];
+        var folder = Directory.CreateTempSubdirectory("lt-fused-review-api-");
+        try
+        {
+            var imagePath = Path.Combine(folder.FullName, "scan.png");
+            using (var canvas = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(200, 280)))
+            {
+                canvas.Canvas.Clear(SkiaSharp.SKColors.White);
+                using var paint = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black };
+                for (int y = 8; y < 258; y += 23)
+                    canvas.Canvas.DrawRect(new SkiaSharp.SKRect(22, y, 178, y + 11), paint);
+                using var snapshot = canvas.Snapshot();
+                using var data = snapshot.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(imagePath, data.ToArray());
+            }
+            var xmlPath = Path.Combine(folder.FullName, "lines.xml");
+            var rows = Enumerable.Range(0, 7).Select(i => (Top: i * 23, Bottom: i * 23 + 19))
+                .Append((Top: 159, Bottom: 241))
+                .Select((box, i) => $"""<TextLine id="line{i}"><Coords points="20,{box.Top} 180,{box.Top} 180,{box.Bottom} 20,{box.Bottom}"/><TextEquiv><Unicode>δοκιμή</Unicode></TextEquiv></TextLine>""");
+            File.WriteAllText(xmlPath, $"""
+                <PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15">
+                <Page imageFilename="scan.png" imageWidth="200" imageHeight="280">
+                <TextRegion id="body"><Coords points="0,0 200,0 200,280 0,280"/>{string.Concat(rows)}</TextRegion>
+                </Page></PcGts>
+                """);
+            var imported = await client.PostAsJsonAsync($"/api/v1/projects/{id}/import-page", new { pageXmlPath = xmlPath });
+            imported.EnsureSuccessStatusCode();
+            var before = await client.GetStringAsync($"/api/v1/projects/{id}");
+            var imageBefore = File.ReadAllBytes(imagePath);
+            using var payload = System.Text.Json.JsonDocument.Parse(before);
+            var native = payload.RootElement.GetProperty("objects")[0].GetProperty("surfaces")[0];
+            var surface = native.GetProperty("id").GetString();
+            var frame = native.GetProperty("regions")[0].GetProperty("frameRef").GetString();
+            var expected = native.GetProperty("lines")[7].GetProperty("id").GetString();
+            var route = $"/api/v1/projects/{id}/surfaces/{surface}/review-fused-lines";
+
+            var result = await client.GetAsync($"{route}?frameRef={frame}");
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            using var review = System.Text.Json.JsonDocument.Parse(await result.Content.ReadAsStringAsync());
+            var flagged = Assert.Single(review.RootElement.EnumerateArray());
+            Assert.Equal(expected, flagged.GetProperty("lineId").GetString());
+            Assert.Equal(8, flagged.GetProperty("position").GetInt32());
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await client.GetAsync($"{route}?frameRef=cap-wrong")).StatusCode);
+            Assert.Equal(before, await client.GetStringAsync($"/api/v1/projects/{id}"));
+            Assert.Equal(imageBefore, File.ReadAllBytes(imagePath));
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task Manual_line_can_be_added_then_deleted_but_transcribed_lines_are_protected()
     {
         var client = NewClient();

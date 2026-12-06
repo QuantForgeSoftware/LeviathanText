@@ -249,7 +249,7 @@ describe('workspace independent actual cached-ack composition', () => {
     ] }, { ownerSha256: '0'.repeat(64), authorityRevision: ensureCacheAuthorityRevision()! });
     const fixture = TestBed.createComponent(LineEditor); fixture.componentRef.setInput('lineId', lineId);
     fixture.componentRef.setInput('surfaceId', TEST_WORKSPACE_SURFACE_ID); fixture.componentRef.setInput('authorId', 'generated'); fixture.detectChanges();
-    backend.expectOne(`/api/v1/lines/${lineId}`).flush({ line: lineId, diplomatic: 'OLD CACHED BASE', history: [
+    backend.expectOne(`/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${lineId}`).flush({ line: lineId, diplomatic: 'OLD CACHED BASE', history: [
       { id: 'generated-pre-save-revision', text: 'OLD CACHED BASE', author: 'generated', at: '' },
     ] });
     flushMicrotasks(); backend.expectOne(`/api/v1/lines/${lineId}/annotations`).flush([]); fixture.detectChanges();
@@ -258,7 +258,7 @@ describe('workspace independent actual cached-ack composition', () => {
     const input = document.createElement('input'); input.value = 'ACKNOWLEDGED SUBMISSION';
     component.onEdit({ target: input } as unknown as Event); component.save();
     backend.expectOne(`/api/v1/lines/${lineId}/revisions`).flush({ revisionId: 'rev-generated-real-ack', surfaceId: TEST_WORKSPACE_SURFACE_ID, layer: 'L1Diplomatic', merged: false });
-    backend.expectOne(`/api/v1/lines/${lineId}`).error(new ProgressEvent('generated-refresh-network-loss'));
+    backend.expectOne(`/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${lineId}`).error(new ProgressEvent('generated-refresh-network-loss'));
     flushMicrotasks(); fixture.detectChanges();
     // A buggy cached refresh may issue annotations after adopting OLD BASE.
     for (const pending of backend.match(`/api/v1/lines/${lineId}/annotations`)) pending.flush([]);

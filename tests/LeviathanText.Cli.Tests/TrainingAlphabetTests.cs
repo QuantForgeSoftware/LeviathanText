@@ -90,7 +90,7 @@ public sealed class TrainingAlphabetTests : IDisposable
     public void PAGE_sources_keep_distinct_document_and_line_ids_without_changing_old_line_JSON()
     {
         string data = Data(unknownDev: true);
-        var snapshot = P01LineDataset.Load(data);
+        var snapshot = P01LineDataset.LoadPartitions(data, DatasetPartitionAccess.TrainDevAndLocked);
         Assert.Equal("2.xml#d1", Assert.Single(snapshot.Train).SourceId);
         Assert.Equal(new[] { "1.xml#d1", "1.xml#d2" }, snapshot.Dev.Select(line => line.SourceId));
         Assert.Equal("0.xml#d1", Assert.Single(snapshot.TestLocked).SourceId);

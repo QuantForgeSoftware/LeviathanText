@@ -32,15 +32,10 @@ public static class RowFeatureExtractor
         int rowBytes = raster.RowBytes, pixelSize = raster.BytesPerPixel;
         int stride = Math.Max(1, Math.Min(width, height) / 400); // subsample rows/cols
 
-        var luminance = new float[height, width];
         double total = 0;
         for (int y = 0; y < height; y += stride)
             for (int x = 0; x < width; x += stride)
-            {
-                float l = raster.Luminance(y * rowBytes + x * pixelSize);
-                luminance[y, x] = l;
-                total += l;
-            }
+                total += raster.Luminance(y * rowBytes + x * pixelSize);
         int samples = ((height + stride - 1) / stride) * ((width + stride - 1) / stride);
         float mean = (float)(total / Math.Max(1, samples));
 
@@ -48,8 +43,7 @@ public static class RowFeatureExtractor
         for (int y = 0; y < height; y += stride)
             for (int x = 0; x < width; x += stride)
             {
-                if (luminance[y, x] <= mean) continue;
-                // only count bright pixels well inside a bright neighborhood (avoid glare specks)
+                if (raster.Luminance(y * rowBytes + x * pixelSize) <= mean) continue;
                 if (y < top) top = y;
                 if (y > bottom) bottom = y;
                 if (x < left) left = x;

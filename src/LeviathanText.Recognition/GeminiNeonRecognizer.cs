@@ -4,6 +4,7 @@ using System.Net.ServerSentEvents;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LeviathanText.Contracts;
 using LeviathanText.Core.Unicode;
 using LeviathanText.Imaging;
@@ -14,8 +15,10 @@ namespace LeviathanText.Recognition;
 /// <summary>Hosted Greek line OCR on lossless, original-resolution crops using Gemini generateContent.</summary>
 public sealed class GeminiNeonRecognizer : IOcrLineModel
 {
-    private const int MaxImages = 9;
-    private const int MaxPngBytes = 12 * 1024 * 1024; // <= 16 MiB of inline base64 before the JSON envelope
+    public const int MaxImagesPerRequest = 9;
+    public const int MaxInlinePngBytes = 12 * 1024 * 1024; // <= 16 MiB of inline base64 before the JSON envelope
+    public const int MaxOutputTokens = 8192;
+    public const string ThinkingLevel = "LOW";
     private const int MaxResponseBytes = 1024 * 1024;
     private const string Instructions = "Transcribe each supplied image in attachment order. Each image shows one line of handwritten Greek. Preserve case, accents, breathings, punctuation and spaces. Render abbreviations as written. Use the visible text of each line.";
     private readonly GeminiNeonSettings _settings;
@@ -39,32 +42,67 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
     public string Attribution => _settings.DisplayName;
     public string InputContractHash { get; } = Convert.ToHexStringLower(SHA256.HashData(
         Encoding.UTF8.GetBytes("neon-greek-lines-v1;png;low;ordered-json-array;" + Instructions)));
-    public LineCropper.CropParameters PolygonCrop { get; } = new() { WhiteOutsidePolygon = true };
+    public static LineCropper.CropParameters OpticalPolygonCrop { get; } = new() { WhiteOutsidePolygon = true };
+    public LineCropper.CropParameters PolygonCrop => OpticalPolygonCrop;
     public string TransformDescription => "original-resolution-png";
     public string Version(string legacyFallback) => $"greek-lines-v1-{_settings.Provider}";
     public void RequireStandardGeometry() { } // consumes ordinary line crops
     public IOcrLineBatch StartBatch(CancellationToken cancellation = default) => new Batch(this, cancellation);
+    public IOcrLineBatch StartCapturedImageBatch(CancellationToken cancellation = default) =>
+        new Batch(this, cancellation, capture: true);
     public void Dispose() => _http.Dispose();
 
     public static IReadOnlyList<NeonTokenUsage?>? ImageBatchUsage(IOcrLineBatch batch) =>
         batch is Batch hosted ? hosted.Usage : null;
 
-    private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation) : IOcrLineBatch
+    public static NeonOpticalCapture? ImageBatchCapture(IOcrLineBatch batch) =>
+        batch is Batch hosted ? hosted.Capture : null;
+
+    public static byte[] EncodeOpticalCrop(SKBitmap crop)
+    {
+        using var image = SKImage.FromBitmap(crop);
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        if (png is null || png.Size > MaxInlinePngBytes)
+            throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "A Neon line image exceeds the inline PNG limit or could not be encoded.");
+        return png.ToArray();
+    }
+
+    /// <summary>Fingerprints the optical wire templates. Pair with the ordered hashes of the actual PNGs.</summary>
+    public static string OpticalContractSha256(string provider)
+    {
+        if (provider is not (GeminiNeonSettings.Google or GeminiNeonSettings.OpenCode))
+            throw new ArgumentException("Unknown Neon provider.", nameof(provider));
+        var endpoint = new GeminiNeonSettings(provider).Endpoint;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        for (int count = 1; count <= MaxImagesPerRequest; count++)
+        {
+            var emptyPngs = Enumerable.Repeat(Array.Empty<byte>(), count).ToArray();
+            using var content = RequestContent(ImageParts(emptyPngs));
+            var template = JsonNode.Parse(content.ReadAsByteArrayAsync().GetAwaiter().GetResult())!.ToJsonString();
+            hash.AppendData(Encoding.UTF8.GetBytes($"{provider}\n{GeminiNeonSettings.ModelId}\n{endpoint}\n{template}\n"));
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    public static string OpticalBatchSha256(string contract, IEnumerable<string> orderedCropSha256) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(contract + "\n" + string.Join("\n", orderedCropSha256))));
+
+    private sealed class Batch(GeminiNeonRecognizer model, CancellationToken cancellation, bool capture = false) : IOcrLineBatch
     {
         private readonly List<byte[]> _images = [];
         private readonly List<RecognitionResult> _results = [];
+        private readonly List<NeonOpticalBatchCapture>? _successfulBatches = capture ? [] : null;
         private int _bytes;
         internal List<NeonTokenUsage?> Usage { get; } = [];
+        internal NeonOpticalCapture? Capture => _successfulBatches is null ? null :
+            new(model._settings.Provider, model.ModelName, OpticalContractSha256(model._settings.Provider),
+                _successfulBatches.ToArray(), _results.Select(line => line.Text).ToArray());
 
         public void Add(SKBitmap crop)
         {
             cancellation.ThrowIfCancellationRequested();
-            using var image = SKImage.FromBitmap(crop);
-            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-            if (png is null || png.Size > MaxPngBytes)
-                throw GeminiNeonSettings.Error(ErrorCode.StageContractViolation, "A Neon line image exceeds the inline PNG limit or could not be encoded.");
-            if (_images.Count == MaxImages || _bytes + png.Size > MaxPngBytes) Flush();
-            var data = png.ToArray();
+            var data = EncodeOpticalCrop(crop);
+            if (_images.Count == MaxImagesPerRequest || _bytes + data.Length > MaxInlinePngBytes) Flush();
             _images.Add(data);
             _bytes += data.Length;
         }
@@ -80,6 +118,9 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
             cancellation.ThrowIfCancellationRequested();
             if (_images.Count == 0) return;
             var result = model.ReadLinesAsync(_images, cancellation).GetAwaiter().GetResult();
+            if (_successfulBatches is not null)
+                _successfulBatches.Add(new(_results.Count,
+                    _images.Select(png => Convert.ToHexStringLower(SHA256.HashData(png))).ToArray(), result.Usage));
             _results.AddRange(result.Lines);
             Usage.Add(result.Usage);
             _images.Clear();
@@ -89,10 +130,7 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
 
     private async Task<(RecognitionResult[] Lines, NeonTokenUsage? Usage)> ReadLinesAsync(IReadOnlyList<byte[]> images, CancellationToken cancellation)
     {
-        var parts = new List<object>(images.Count + 1);
-        foreach (var png in images) parts.Add(new { inlineData = new { mimeType = "image/png", data = png } });
-        parts.Add(new { text = $"{Instructions} Return only a JSON array of exactly {images.Count} strings in attachment order, one transcription per image. Use an empty string for an unreadable line." });
-        var batch = await ReadBatchAsync(parts, images.Count, cancellation).ConfigureAwait(false);
+        var batch = await ReadBatchAsync(ImageParts(images), images.Count, cancellation).ConfigureAwait(false);
         var lines = batch.Lines.Select(line =>
         {
             var spans = Graphemes.Enumerate(line).Select(g => new GraphemeConfidence(
@@ -101,6 +139,21 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
         }).ToArray();
         return (lines, batch.Usage);
     }
+
+    private static List<object> ImageParts(IReadOnlyList<byte[]> images)
+    {
+        var parts = new List<object>(images.Count + 1);
+        foreach (var png in images) parts.Add(new { inlineData = new { mimeType = "image/png", data = png } });
+        parts.Add(new { text = $"{Instructions} Return only a JSON array of exactly {images.Count} strings in attachment order, one transcription per image. Use an empty string for an unreadable line." });
+        return parts;
+    }
+
+    private static JsonContent RequestContent(IReadOnlyList<object> parts) => JsonContent.Create(new
+    {
+        contents = new[] { new { role = "user", parts } },
+        generationConfig = new { maxOutputTokens = MaxOutputTokens, thinkingConfig = new { thinkingLevel = ThinkingLevel }, responseMimeType = "application/json",
+            responseSchema = new { type = "ARRAY", items = new { type = "STRING" } } },
+    });
 
     /// <summary>Returns proposals in source order. The caller validates each proposed edit.</summary>
     public Task<NeonTextBatch> ProposeWordDivisionsAsync(IReadOnlyList<string> lines, string wordDivisionRule,
@@ -118,12 +171,7 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, _settings.Endpoint)
         {
-            Content = JsonContent.Create(new
-            {
-                contents = new[] { new { role = "user", parts } },
-                generationConfig = new { maxOutputTokens = 8192, thinkingConfig = new { thinkingLevel = "LOW" }, responseMimeType = "application/json",
-                    responseSchema = new { type = "ARRAY", items = new { type = "STRING" } } },
-            }),
+            Content = RequestContent(parts),
         };
         var key = _credential();
         request.Headers.Add("x-goog-api-key", key);
@@ -227,3 +275,8 @@ public sealed class GeminiNeonRecognizer : IOcrLineModel
 public sealed record NeonTextBatch(IReadOnlyList<string> Lines, NeonTokenUsage? Usage);
 
 public sealed record NeonTokenUsage(int? InputTokens, int? OutputTokens, int? ThinkingTokens, int? CachedInputTokens, int? TotalTokens);
+
+public sealed record NeonOpticalBatchCapture(int FirstRowZeroBased, IReadOnlyList<string> OrderedCropSha256, NeonTokenUsage? Usage);
+
+public sealed record NeonOpticalCapture(string Provider, string Model, string OpticalContractSha256,
+    IReadOnlyList<NeonOpticalBatchCapture> Batches, IReadOnlyList<string> CompletedReadings);

@@ -15,6 +15,8 @@ import type { LineGeometryRecoveryObservation, LineGeometryRecoveryStore } from 
 import type { LineCreationRecoveryObservation, LineCreationRecoveryStore } from './line-creation-recovery';
 import type { LineRestructureRecoveryObservation, LineRestructureRecoveryStore, LineRestructureRecoverySubmission } from './line-restructure-recovery';
 
+export type CommittedGeometry = Pick<CaptureDisplayDescriptor, 'projectId' | 'surfaceId' | 'sourceFrameRef'>;
+
 const RECOVERY_STORAGE_PREFIXES = [
   'leviathan:line-geometry-recovery:v1:',
   'leviathan:line-creation-recovery:v1:',
@@ -416,6 +418,11 @@ export class GeometryEditor implements OnChanges {
   });
   protected readonly locked = computed(() => !this.workspaceCanEdit() || this.readOnly() || !this.frameVerified() || !this.rasterLoaded() || this.discarding());
   lineSelected = output<string>();
+  committedGeometry = output<CommittedGeometry>();
+
+  private emitCommittedGeometry({ projectId, surfaceId, sourceFrameRef }: CommittedGeometry): void {
+    this.committedGeometry.emit({ projectId, surfaceId, sourceFrameRef });
+  }
 
   protected readonly lines = signal<GeometryLine[]>([]);
   protected readonly regions = signal<GeometryRegion[]>([]);
@@ -1143,6 +1150,7 @@ export class GeometryEditor implements OnChanges {
           this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
           this.newLineDraft.set(null);
           this.actionStatus.set('line added');
+          this.emitCommittedGeometry(draft.display);
           this.reload(true);
         },
         error: error => {
@@ -1228,7 +1236,9 @@ export class GeometryEditor implements OnChanges {
             ? 'Split acknowledgement preserved.' : 'Line was split, but its acknowledgement could not be preserved.');
           this.refreshRecoveredLineRestructures(false);
           this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
-          this.actionStatus.set('line split'); this.selectedId.set(null); this.reload(true);
+          this.actionStatus.set('line split'); this.selectedId.set(null);
+          this.emitCommittedGeometry(display);
+          this.reload(true);
         },
         error: error => {
           if (!current()) return;
@@ -1324,7 +1334,9 @@ export class GeometryEditor implements OnChanges {
             ? 'Merge acknowledgement preserved.' : 'Lines were merged, but the acknowledgement could not be preserved.');
           this.refreshRecoveredLineRestructures(false);
           this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
-          this.actionStatus.set('lines merged'); this.selectedId.set(null); this.reload(true);
+          this.actionStatus.set('lines merged'); this.selectedId.set(null);
+          this.emitCommittedGeometry(display);
+          this.reload(true);
         },
         error: error => {
           if (!current()) return;
@@ -1350,7 +1362,8 @@ export class GeometryEditor implements OnChanges {
   protected deleteSelected(): void {
     if (!this.workspaceCanEdit()) return;
     const id = this.selectedId();
-    if (!id) return;
+    const display = this.workingDisplay();
+    if (!id || !display) return;
     if (!this.beginStructureChange()) return;
     const generation = this.loadGeneration;
     const scopeVersion = this.scopeVersion;
@@ -1362,6 +1375,7 @@ export class GeometryEditor implements OnChanges {
         this.pendingStructureWrite = null; this.uncertainStructure.set(false); this.changingStructure.set(false);
         this.actionStatus.set('line deleted');
         this.selectedId.set(null);
+        this.emitCommittedGeometry(display);
         this.reload(true);
       },
       error: error => { if (current()) this.structureError(generation, 'deletion refused (line has transcribed text)', error); },
@@ -1369,6 +1383,10 @@ export class GeometryEditor implements OnChanges {
         if (current() && this.pendingStructureWrite) this.unconfirmedStructureReply(generation);
       },
     });
+  }
+
+  refreshAfterLayout(): void {
+    if (this.workspaceAvailable() && !this.hasNavigationWork()) this.reload();
   }
 
   private reload(preserveRecoveryStatus = false): void {
@@ -1530,6 +1548,7 @@ export class GeometryEditor implements OnChanges {
             this.actionStatus.set('text line placed');
             this.loadHistory();
           }
+          this.emitCommittedGeometry(display);
           this.adoptCurrentDisplayIfIdle();
         },
         error: onError,
@@ -1969,6 +1988,7 @@ export class GeometryEditor implements OnChanges {
           this.originalOrder.set(submitted);
           this.loadedSurfaceRegionOrder = full;
           this.actionStatus.set('reading order saved');
+          this.emitCommittedGeometry(display);
         },
         error: onError,
         complete: () => { if (current() && this.pendingOrderWrite) onError({ status: 0 }); },
@@ -2285,6 +2305,7 @@ export class GeometryEditor implements OnChanges {
             return ids.map(id => byId.get(id)!);
           });
           this.actionStatus.set('line order saved');
+          this.emitCommittedGeometry(display);
         },
         error: onError,
         complete: () => { if (current() && this.pendingLineOrderWrite) onError({ status: 0 }); },

@@ -57,7 +57,7 @@ public sealed class LearnedLayoutIntegrationTests : IDisposable
     }
 
     [FittingFact]
-    public void Learned_detector_can_be_selected_for_layout_detection()
+    public void Learned_detector_can_retry_after_empty_opt_in_recovery()
     {
         var training = new List<LayoutTrainingPage>();
         for (int variant = 0; variant < 4; variant++)
@@ -65,7 +65,7 @@ public sealed class LearnedLayoutIntegrationTests : IDisposable
             var bands = new (int, int)[] { (20 + variant * 3, 50 + variant * 3), (140, 175), (250 + variant, 285 + variant) };
             training.Add(new LayoutTrainingPage($"p{variant}", WritePage($"p{variant}", bands), bands));
         }
-        var model = PatchLayoutModel.Train(training, new PatchLayoutOptions
+        using var model = PatchLayoutModel.Train(training, new PatchLayoutOptions
         {
             Epochs = 40, BatchSize = 2, InputHeight = 160, MaxInputWidth = 200, Seed = 11,
         });
@@ -75,8 +75,25 @@ public sealed class LearnedLayoutIntegrationTests : IDisposable
         var store = new InMemoryStore();
         store.SaveProject(project);
 
-        var outcome = new LayoutService(store).Detect(project, surfaceId, model: model);
+        var service = new LayoutService(store);
+        var before = store.LoadProject(project.Id)!;
+        using var emptyDetector = model.WithThreshold(float.PositiveInfinity);
+        var empty = service.Detect(before, surfaceId, model: emptyDetector,
+            splitFusedLines: true, recoverEdgeLines: true, recoverPeriodicLines: true);
+        Assert.Equal(0, empty.LineCount);
+        Assert.Empty(empty.Surface.Regions);
+        Assert.Empty(empty.Surface.Lines);
+        var unchanged = store.LoadProject(project.Id)!;
+        Assert.Equal(NativeJson.Save(before), NativeJson.Save(unchanged));
 
+        var abstained = service.Detect(unchanged, surfaceId, model: emptyDetector,
+            alternateModel: model, alternateOnFusedSlope: true);
+        Assert.Equal(0, abstained.LineCount);
+        Assert.Empty(abstained.Surface.Regions);
+        Assert.Equal(new SingleColumnLayoutSelection.Decision(false, "no-fused-slope"), abstained.AlternateModelDecision);
+        Assert.Equal(NativeJson.Save(before), NativeJson.Save(store.LoadProject(project.Id)!));
+
+        var outcome = service.Detect(unchanged, surfaceId, model: model);
         Assert.True(outcome.LineCount > 0);
         Assert.StartsWith("patch:", outcome.Method);
         Assert.Equal(LayoutSource.Automatic, outcome.Surface.Regions[0].LayoutSource);
@@ -93,6 +110,16 @@ public sealed class LearnedLayoutIntegrationTests : IDisposable
         var outcome = new LayoutService(store).Detect(project, surfaceId);
 
         Assert.StartsWith("ProjectionProfileLayout", outcome.Method);
+    }
+
+    [Theory]
+    [InlineData(38, 32, true)]
+    [InlineData(38, 33, false)]
+    [InlineData(20, 17, false)]
+    [InlineData(3, 0, true)]
+    public void Isolation_keeps_the_full_width_after_a_substantial_row_loss(int fullRows, int isolatedRows, bool preserve)
+    {
+        Assert.Equal(preserve, LayoutService.KeepFullWidth(fullRows, isolatedRows));
     }
 
     public void Dispose()

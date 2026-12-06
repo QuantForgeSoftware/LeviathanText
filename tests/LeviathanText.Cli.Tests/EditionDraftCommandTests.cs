@@ -1,10 +1,41 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LeviathanText.AI;
 
 namespace LeviathanText.Cli.Tests;
 
 public sealed class EditionDraftCommandTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Edition_preserves_the_explicit_capture_digest_from_raw_or_historical_receipts(bool fromReceipt)
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-edition-capture-");
+        try
+        {
+            const string sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var output = Path.Combine(directory.FullName, "draft.json");
+            var raw = new JsonObject
+            {
+                ["type"] = "ocr",
+                ["lines"] = new JsonArray(new JsonObject { ["text"] = "λόγος" }),
+            };
+            if (fromReceipt)
+                raw["neonArchive"] = new JsonObject { ["imageSha256"] = sha256 };
+            else
+                raw["imageSha256"] = sha256;
+            File.WriteAllText(input, raw.ToJsonString());
+
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, output, "--lowercase"]));
+
+            using var draft = JsonDocument.Parse(File.ReadAllText(output));
+            Assert.Equal(sha256, draft.RootElement.GetProperty("imageSha256").GetString());
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     [Fact]
     public void Lowercase_export_keeps_geometry_and_source_and_refuses_an_existing_output()
     {

@@ -8,7 +8,7 @@ import { DecimalPipe } from '@angular/common';
 import { authorId } from './identity';
 import { ApiKeyStorageKey, apiKey, apiKeyRevision, cacheCredentialGeneration } from './auth';
 import { cacheAuthorityRevision, ensureCacheAuthorityRevision } from './offline-cache-storage';
-import { Subscription, map, switchMap } from 'rxjs';
+import { EMPTY, Subscription, finalize, forkJoin, map, switchMap } from 'rxjs';
 import { WorkspaceComponentScope, WorkspaceAccessGate, uniqueWorkspaceProject } from './workspace-component-scope';
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
@@ -16,7 +16,7 @@ import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, ProjectPayload, 
 import { LineEditor } from './line-editor';
 import { ProposalSavedEvent } from './proposal-panel';
 import { DualPane } from './dual-pane';
-import { GeometryEditor } from './geometry-editor';
+import { CommittedGeometry, GeometryEditor } from './geometry-editor';
 import { SessionPanel } from './session-panel';
 import { FragmentPanel } from './fragment-panel';
 
@@ -72,7 +72,20 @@ import { FragmentPanel } from './fragment-panel';
           <button type="button" (click)="toggleGeometry()">
             {{ showGeometry() ? 'View only' : 'Edit geometry / reading order' }}
           </button>
+          @if (captureDisplay()) {
+            <button type="button" (click)="reviewFusedLines()" [disabled]="fusedReviewBusy() || geometryHasNavigationWork()">Review possible fused lines</button>
+          }
         </p>
+        @if (!geometryHasNavigationWork()) {
+          @if (fusedReviewStatus()) { <p role="status">{{ fusedReviewStatus() }}</p> }
+          @if (fusedReview().length > 0) {
+            <ul class="queue" aria-label="Possible fused lines">
+              @for (item of fusedReview(); track item.lineId) {
+                <li><button type="button" class="link" (click)="selectFusedReviewLine(item.lineId)">Line {{ item.position }}</button></li>
+              }
+            </ul>
+          }
+        }
         @if (captures().length > 0) {
           <p role="status">{{ captureStatus() }}</p>
           <button type="button" (click)="retryPreview()">Retry image</button>
@@ -82,10 +95,11 @@ import { FragmentPanel } from './fragment-panel';
             [projectId]="projectId()"
             [surfaceId]="surfaceId()"
             [imageUrl]="imageLink()"
-            [readOnly]="!showGeometry() || !captureDisplay()" [structureBlocked]="lineHasNavigationWork()"
+            [readOnly]="!showGeometry() || !captureDisplay()" [structureBlocked]="lineHasNavigationWork() || layoutDetectionBusy()"
             [display]="captureDisplay()"
             (captureSwitchBlocked)="captureSwitchBlocked.set($event)"
             (imageFailed)="onPreviewImageFailed()"
+            (committedGeometry)="onCommittedGeometry($event)"
             (lineSelected)="selectLineId($event)" />
         }
 
@@ -141,9 +155,12 @@ import { FragmentPanel } from './fragment-panel';
           <button type="button" (click)="downloadWordBoundaries()">Download word boundaries</button>
           <button type="button" (click)="downloadEditionHtml()">Download edition HTML</button>
           <button type="button" (click)="downloadTraining()">Download training JSON</button>
-          <button type="button" (click)="detectLayout()">Detect layout</button>
+          <button type="button" (click)="detectLayout()" [disabled]="layoutDetectionBusy() || geometryHasNavigationWork()">Detect layout</button>
+          @if (workspaceCanEdit() && captureDisplay() && captureIndex() === 0 && lineIdsByIndex().length === 0) {
+            <button type="button" (click)="detectLayout(true)" [disabled]="layoutDetectionBusy() || hasNavigationWork()">Detect layout with line recovery</button>
+          }
           <button type="button" (click)="downloadBundle()">Download bundle (.zip)</button>
-          <span class="hint">{{ exportStatus() }}</span>
+          <span class="hint" role="status">{{ layoutDetectionBusy() ? 'Detecting layout…' : exportStatus() }}</span>
         </p>
 
         <app-fragment-panel [surfaceId]="surfaceId()" />
@@ -182,6 +199,8 @@ export class SurfaceView implements OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['projectId'] || changes['surfaceId']) {
       this.exportScopeVersion++;
+      this.clearFusedReview();
+      this.reviewLineSelection.set(null);
       if (this.initialized && this.hasNavigationWork()) this.identityQuarantined.set(true);
       this.identityReady.set(false); this.descendantAccess.refresh();
       if (this.initialized && this.scope.active() && !this.identityQuarantined()) this.loadSurface();
@@ -214,6 +233,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected workspaceCanEdit(): boolean { return this.workspaceAvailable() && this.scope.mayEdit(); }
   protected selectLineId(id: string): void {
     if (!this.workspaceAvailable() || id === this.editingLineId() || this.hasNavigationWork() || !this.lineIdsByIndex().includes(id)) return;
+    this.reviewLineSelection.set(null);
     this.editingLineId.set(id);
   }
 
@@ -230,10 +250,13 @@ export class SurfaceView implements OnDestroy, OnChanges {
   private readonly previewRetry = signal(0);
   private readonly storageEpoch = signal(0);
   private readonly lineFrames = signal(new Map<string, string>());
+  private readonly reviewLineSelection = signal<{ id: string; frame: string } | null>(null);
   protected readonly selectedLineImageLink = computed(() => {
     const descriptor = this.captureDisplay();
-    return descriptor && this.lineFrames().get(this.editingLineId() ?? '') === descriptor.sourceFrameRef
-      ? this.imageLink() : '';
+    const id = this.editingLineId();
+    const reviewed = this.reviewLineSelection();
+    const frame = reviewed && reviewed.id === id ? reviewed.frame : this.lineFrames().get(id ?? '');
+    return descriptor && frame === descriptor.sourceFrameRef ? this.imageLink() : '';
   });
   private previewRequest: Subscription | null = null;
   private previewGeneration = 0;
@@ -246,6 +269,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly captureIndex = signal(0);
   protected readonly showGeometry = signal(false);
   protected readonly exportStatus = signal('');
+  protected readonly layoutDetectionBusy = signal(false);
   protected readonly qaProfile = signal('');
   protected readonly qaFlagged = signal(0);
   protected readonly qaIssues = signal<{ lineId: string; scalarOffset: number; category: string; scalar: string }[]>([]);
@@ -254,6 +278,11 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly recognizeStatus = signal('');
   protected readonly recognizeBusy = signal(false);
   protected readonly reviewQueue = signal<{ lineId: string; meanConfidence: number | null; emptyOutput: boolean }[]>([]);
+  protected readonly fusedReview = signal<{ lineId: string; position: number }[]>([]);
+  protected readonly fusedReviewStatus = signal('');
+  protected readonly fusedReviewBusy = signal(false);
+  private fusedReviewAttempt = 0;
+  private fusedReviewRequest: Subscription | null = null;
   protected readonly editorName = authorId();
   protected readonly presence = signal<string[]>([]);
   protected readonly sessionNode = signal('');
@@ -304,7 +333,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       },
     });
   }
-  private readonly lineIdsByIndex = signal<string[]>([]);
+  protected readonly lineIdsByIndex = signal<string[]>([]);
   protected readonly lineOrientations = signal<{ direction?: string | null; script?: string | null }[]>([]);
 
   protected lineDirection(index: number): string | null {
@@ -323,7 +352,69 @@ export class SurfaceView implements OnDestroy, OnChanges {
     if (!this.workspaceAvailable()) { (event.target as HTMLSelectElement).value = String(this.captureIndex()); return; }
     const index = Number((event.target as HTMLSelectElement).value);
     if (this.hasNavigationWork()) { (event.target as HTMLSelectElement).value = String(this.captureIndex()); return; }
-    if (Number.isInteger(index) && index >= 0 && index < this.captures().length) this.captureIndex.set(index);
+    if (Number.isInteger(index) && index >= 0 && index < this.captures().length && index !== this.captureIndex()) {
+      this.clearFusedReview();
+      this.captureIndex.set(index);
+    }
+  }
+
+  private clearFusedReview(): void {
+    this.fusedReviewAttempt++;
+    this.fusedReviewRequest?.unsubscribe();
+    this.fusedReviewRequest = null;
+    this.fusedReviewBusy.set(false);
+    this.fusedReviewStatus.set('');
+    this.fusedReview.set([]);
+  }
+
+  protected onCommittedGeometry(event: CommittedGeometry): void {
+    if (!this.workspaceAvailable() || event.projectId !== this.projectId() || event.surfaceId !== this.surfaceId()
+      || event.sourceFrameRef !== this.captureDisplay()?.sourceFrameRef) return;
+    this.clearFusedReview();
+  }
+
+  protected selectFusedReviewLine(id: string): void {
+    const frame = this.captureDisplay()?.sourceFrameRef;
+    if (!this.workspaceAvailable() || !frame || this.hasNavigationWork()
+      || !this.fusedReview().some(line => line.lineId === id)) return;
+    this.reviewLineSelection.set({ id, frame });
+    this.editingLineId.set(id);
+  }
+
+  protected reviewFusedLines(): void {
+    const intent = this.captureExportIntent();
+    const frame = this.captureDisplay()?.sourceFrameRef;
+    if (!intent || !frame || this.fusedReviewBusy() || this.geometryHasNavigationWork()) return;
+    this.clearFusedReview();
+    const attempt = this.fusedReviewAttempt;
+    const current = () => attempt === this.fusedReviewAttempt && intent.current()
+      && frame === this.captureDisplay()?.sourceFrameRef;
+    this.fusedReviewBusy.set(true);
+    this.fusedReviewRequest = this.api.reviewFusedLines(intent.projectId, intent.surfaceId, frame, intent.credential).pipe(
+      switchMap(lines => current() ? this.api.loadProjectFresh(intent.projectId, intent.credential)
+        .pipe(map(project => ({ lines, project }))) : EMPTY),
+      finalize(() => { if (attempt === this.fusedReviewAttempt) this.fusedReviewBusy.set(false); }),
+    ).subscribe({
+      next: ({ lines, project }) => {
+        if (!current()) return;
+        // Diplomatic rows retain the line order from their own export. Validate review rows independently.
+        const surface = uniqueWorkspaceProject(project, intent.projectId) ? project.objects
+          .flatMap(object => object.surfaces).find(item => item.id === intent.surfaceId) : undefined;
+        if (!surface || lines.some(line => {
+          const candidate = surface.lines[line.position - 1];
+          return candidate?.id !== line.lineId || candidate?.frameRef !== frame;
+        })) {
+          this.fusedReviewStatus.set('The line layout changed during review. Run the review again.');
+          return;
+        }
+        this.fusedReview.set(lines);
+        this.fusedReviewStatus.set(lines.length === 0 ? 'No possible fused lines flagged.' : `${lines.length} possible fused line(s).`);
+      },
+      error: error => {
+        if (!current()) return;
+        this.fusedReviewStatus.set(error.error?.message || 'Could not review fused lines for the active capture.');
+      },
+    });
   }
 
   protected toggleGeometry(): void {
@@ -331,7 +422,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     this.showGeometry.update(v => !v);
   }
 
-  /** Export-only intent: it neither grants project access nor changes draft ownership. */
+  /** Capture scope and credential before starting a request. Writes still require edit authority. */
   private captureExportIntent() {
     if (this.destroyed || !this.workspaceAvailable()) return null;
     const authority = ensureCacheAuthorityRevision();
@@ -418,17 +509,43 @@ export class SurfaceView implements OnDestroy, OnChanges {
     });
   }
 
-  protected detectLayout(): void {
-    if (!this.workspaceCanEdit()) return;
-    this.api.detectLayout(this.surfaceId()).subscribe({
-      next: (result: { lineCount: number; method: string }) => {
-        this.exportStatus.set(`detected ${result.lineCount} lines (${result.method})`);
-        this.api.diplomaticExport(this.projectId(), this.surfaceId()).subscribe(data => {
-          this.exportData.set(data);
-          this.totalScalars.set(scalarCount(data.text));
-        });
+  protected detectLayout(recoverMissingLines = false): void {
+    const intent = this.captureExportIntent();
+    const frame = this.captureDisplay()?.sourceFrameRef;
+    if (!intent || !this.workspaceCanEdit() || this.layoutDetectionBusy() || this.hasNavigationWork()) return;
+    if (recoverMissingLines && (!frame || this.captureIndex() !== 0 || this.lineIdsByIndex().length > 0)) return;
+    const current = () => intent.current() && (!recoverMissingLines || frame === this.captureDisplay()?.sourceFrameRef);
+    this.layoutDetectionBusy.set(true);
+    this.exportStatus.set('');
+    this.api.detectLayout(intent.surfaceId, recoverMissingLines ? frame : undefined, intent.credential).pipe(
+      switchMap(result => current() ? forkJoin({
+        data: this.api.diplomaticExport(intent.projectId, intent.surfaceId, intent.credential),
+        project: this.api.loadProjectFresh(intent.projectId, intent.credential),
+      }).pipe(map(refreshed => ({ result, ...refreshed }))) : EMPTY),
+      finalize(() => this.layoutDetectionBusy.set(false)),
+    ).subscribe({
+      next: ({ result, data, project }) => {
+        if (!current()) return;
+        const surface = uniqueWorkspaceProject(project, intent.projectId) ? project.objects
+          .flatMap(object => object.surfaces).find(item => item.id === intent.surfaceId) : undefined;
+        if (!surface) {
+          this.exportStatus.set('Reload the page to verify the saved layout.');
+          return;
+        }
+        this.setLayoutLines(surface);
+        this.exportData.set(data);
+        this.totalScalars.set(scalarCount(data.text));
+        this.geometryEditor()?.refreshAfterLayout();
+        this.clearFusedReview();
+        const review = result.linesForReview ?? [];
+        this.fusedReview.set(review.filter(line => surface.lines[line.position - 1]?.id === line.lineId
+          && surface.lines[line.position - 1]?.frameRef === frame));
+        this.exportStatus.set(result.lineCount === 0 ? 'No lines detected. Try a different detection option.'
+          : `Detected ${result.lineCount} lines (${result.method}).`);
       },
-      error: () => this.exportStatus.set('layout detection refused (existing layout is never overwritten)'),
+      error: error => {
+        if (current()) this.exportStatus.set(error.error?.message || 'Could not confirm layout. Reload the page before retrying.');
+      },
     });
   }
 
@@ -446,7 +563,10 @@ export class SurfaceView implements OnDestroy, OnChanges {
     } finally { URL.revokeObjectURL(url); }
   }
 
-  protected readonly lines = computed(() => (this.exportData()?.text ?? '').split('\n'));
+  protected readonly lines = computed(() => {
+    const text = this.exportData()?.text ?? '';
+    return text.length > 0 || this.lineIdsByIndex().length > 0 ? text.split('\n') : [];
+  });
 
   private readonly baseApi: ApiClient;
   private readonly scope: WorkspaceComponentScope;
@@ -503,6 +623,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
 
   private loadSurface(): void {
     if (!this.scope.active() || this.identityQuarantined()) return;
+    this.clearFusedReview();
     this.api.diplomaticExport(this.projectId(), this.surfaceId())
       .subscribe({
         next: (data) => {
@@ -550,16 +671,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
         this.identityQuarantined.set(true); this.identityReady.set(false); this.descendantAccess.refresh(); this.scope.concealNow(); return;
       }
       this.validatedProject = this.projectId(); this.validatedSurface = this.surfaceId();
-      this.lineIdsByIndex.set(surface.lines.map(l => l.id));
-      this.lineFrames.set(new Map((surface?.lines ?? []).filter(line => line.frameRef).map(line => [line.id, line.frameRef!])));
-      const regionsById = new Map((surface?.regions ?? []).map(r => [r.id, r]));
-      this.lineOrientations.set(surface?.lines.map(l => {
-        const region = l.regionId === null ? undefined : regionsById.get(l.regionId);
-        return {
-          direction: l.direction ?? region?.direction ?? null,
-          script: l.script ?? region?.script ?? null,
-        };
-      }) ?? []);
+      this.setLayoutLines(surface);
       // Captures (views) are listed; the selected view drives overlays and links.
       const captureList = (surface?.captures ?? []).map(c => ({ id: c.id, imageLocation: c.imageLocation }));
       this.captures.set(captureList);
@@ -569,6 +681,19 @@ export class SurfaceView implements OnDestroy, OnChanges {
       this.startPresence();
 
     });
+  }
+
+  private setLayoutLines(surface: ProjectPayload['objects'][number]['surfaces'][number]): void {
+    this.lineIdsByIndex.set(surface.lines.map(line => line.id));
+    this.lineFrames.set(new Map(surface.lines.filter(line => line.frameRef).map(line => [line.id, line.frameRef!])));
+    const regionsById = new Map((surface.regions ?? []).map(region => [region.id, region]));
+    this.lineOrientations.set(surface.lines.map(line => {
+      const region = line.regionId === null ? undefined : regionsById.get(line.regionId);
+      return {
+        direction: line.direction ?? region?.direction ?? null,
+        script: line.script ?? region?.script ?? null,
+      };
+    }));
   }
 
   protected retryPreview(): void { if (!this.workspaceAvailable()) return; this.previewRetry.update(value => value + 1); }
@@ -581,6 +706,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
 
   private clearPreview(): number {
     const generation = ++this.previewGeneration;
+    this.clearFusedReview();
     this.previewRequest?.unsubscribe(); this.previewRequest = null;
     this.imageLink.set(''); this.captureDisplay.set(null);
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);

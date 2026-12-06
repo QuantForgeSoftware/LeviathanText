@@ -54,7 +54,8 @@ describe('line crop independent credential and blob lifetime boundary', () => {
     fixture.detectChanges();
     const payload = { line, diplomatic: 'GENERATED SOURCE', history: [{ id: 'generated-crop-parent', text: 'GENERATED SOURCE', author: 'generated', at: '' }] };
     function metadata() {
-      for (const request of backend.match(`/api/v1/lines/${line}`)) if (!request.cancelled) request.flush(payload);
+      for (const request of backend.match(`/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${line}`))
+        if (!request.cancelled) request.flush(payload);
       for (const request of backend.match(`/api/v1/lines/${line}/annotations`)) if (!request.cancelled) request.flush([]);
       fixture.detectChanges();
       for (const request of backend.match('/api/v1/providers')) if (!request.cancelled) request.flush({ providers: [] });

@@ -36,6 +36,12 @@ public static class ImageDecoder
     }
 
     public static ScaledImage DecodeBounded(string path, long maxPixels = 12_000_000)
+        => DecodeBounded(path, maxPixels, verifySource: null);
+
+    /// <summary>
+    /// Verify the checksum of the encoded snapshot before handing those bytes to an image codec.
+    /// </summary>
+    public static ScaledImage DecodeBounded(string path, long maxPixels, Action<Checksum>? verifySource)
     {
         var file = new FileInfo(path);
         if (!file.Exists)
@@ -45,23 +51,80 @@ public static class ImageDecoder
                 Scope = path,
                 Message = "Image file not found.",
             });
+        if (verifySource is not null)
+            return DecodeVerifiedSnapshot(path, maxPixels, verifySource);
         ValidatePixelBudget(maxPixels, path);
         if (file.Length > MaxEncodedBytes)
-            throw new LeviathanException(new LeviathanError
-            {
-                Code = ErrorCode.RejectedArchive,
-                Scope = path,
-                Details = new Dictionary<string, string> { ["bytes"] = file.Length.ToString(), ["max"] = MaxEncodedBytes.ToString() },
-                Message = "Encoded image exceeds the configured size limit.",
-            });
+            throw EncodedSizeRejected(path, file.Length);
 
-        return DecodeBounded(File.ReadAllBytes(path), path, maxPixels);
+        return DecodeBoundedCore(File.ReadAllBytes(path), path, maxPixels, probe: null);
     }
+
+    private static ScaledImage DecodeVerifiedSnapshot(string path, long maxPixels, Action<Checksum> verifySource)
+    {
+        byte[] bytes;
+        using (var stream = File.OpenRead(path))
+        {
+            if (!stream.CanSeek)
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.RejectedArchive,
+                    Scope = path,
+                    Message = "Verified image decoding requires a seekable capture file.",
+                });
+            long length = stream.Length;
+            // Maintain checksum priority when budget or size admission rejects a declared capture.
+            if (maxPixels <= 0 || length > MaxEncodedBytes)
+                verifySource(ChecksumOf(stream));
+            ValidatePixelBudget(maxPixels, path);
+            if (length > MaxEncodedBytes)
+                throw EncodedSizeRejected(path, length);
+            bytes = ReadCaptureSnapshot(stream, (int)length, path);
+        }
+
+        return DecodeBoundedBytes(bytes, path, maxPixels, probe: null, verifySource);
+    }
+
+    private static byte[] ReadCaptureSnapshot(Stream stream, int length, string path)
+    {
+        var bytes = GC.AllocateUninitializedArray<byte>(length);
+        try
+        {
+            stream.ReadExactly(bytes);
+        }
+        catch (EndOfStreamException)
+        {
+            throw CaptureSizeChanged(path);
+        }
+        if (stream.ReadByte() != -1 || stream.Length != length)
+            throw CaptureSizeChanged(path);
+        return bytes;
+    }
+
+    private static LeviathanException EncodedSizeRejected(string path, long length) => new(new LeviathanError
+    {
+        Code = ErrorCode.RejectedArchive,
+        Scope = path,
+        Details = new Dictionary<string, string> { ["bytes"] = length.ToString(), ["max"] = MaxEncodedBytes.ToString() },
+        Message = "Encoded image exceeds the configured size limit.",
+    });
+
+    private static LeviathanException CaptureSizeChanged(string path) => new(new LeviathanError
+    {
+        Code = ErrorCode.RejectedArchive,
+        Scope = path,
+        Details = new Dictionary<string, string> { ["reason"] = "capture-size-changed" },
+        Message = "Encoded image size changed while reading the capture.",
+    });
 
     public static ScaledImage DecodeBounded(byte[] bytes, string path, long maxPixels = 12_000_000)
         => DecodeBoundedCore(bytes, path, maxPixels, null);
 
     internal static ScaledImage DecodeBoundedCore(byte[] bytes, string path, long maxPixels, BitmapConstructionProbe? probe)
+        => DecodeBoundedBytes(bytes, path, maxPixels, probe, verifySource: null);
+
+    private static ScaledImage DecodeBoundedBytes(byte[] bytes, string path, long maxPixels,
+        BitmapConstructionProbe? probe, Action<Checksum>? verifySource)
     {
         ValidatePixelBudget(maxPixels, path);
         if (bytes.LongLength > MaxEncodedBytes)
@@ -72,6 +135,7 @@ public static class ImageDecoder
                 Message = "Encoded image exceeds the configured size limit.",
             });
         var checksum = ChecksumOf(bytes);
+        verifySource?.Invoke(checksum);
 
         try
         {

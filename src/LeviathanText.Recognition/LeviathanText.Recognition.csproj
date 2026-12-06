@@ -13,6 +13,7 @@
     <PackageReference Include="libtorch-cpu-osx-arm64" Version="2.10.0" Condition="'$(RuntimeIdentifier)' == 'osx-arm64' Or ('$(RuntimeIdentifier)' == '' And '$(NETCoreSdkPortableRuntimeIdentifier)' == 'osx-arm64')" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="LeviathanText.Cli.Tests" />
     <InternalsVisibleTo Include="LeviathanText.ML.Tests" />
   </ItemGroup>
 </Project>

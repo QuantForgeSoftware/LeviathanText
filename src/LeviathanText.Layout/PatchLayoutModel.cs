@@ -179,6 +179,8 @@ public sealed class PatchLayoutModel : IDisposable
                     while (j < order.Count && j - i < options.BatchSize && prepared[order[j]].Width == width) j++;
                     var batch = order.GetRange(i, j - i);
                     i = j;
+                    // Release activations and other temporary tensors after each optimizer step.
+                    using var batchScope = NewDisposeScope();
                     Tensor input, target;
                     if (options.AugmentTraining)
                     {
@@ -621,23 +623,23 @@ public sealed class PatchLayoutModel : IDisposable
             }
 
             var info = resized.Info;
-            var bytes = resized.Bytes;
+            var bytes = resized.GetPixelSpan();
             int count = inputWidth * options.InputHeight;
-            var raw = new float[count];
+            var pixels = new float[count];
             double sum = 0;
             for (int i = 0; i < count; i++)
             {
                 int b = i * info.BytesPerPixel;
                 float luminance = (0.299f * bytes[b + 2] + 0.587f * bytes[b + 1] + 0.114f * bytes[b]) / 255f;
-                raw[i] = 1f - luminance; // ink high
-                sum += raw[i];
+                pixels[i] = 1f - luminance; // ink high
+                sum += pixels[i];
             }
+            GC.KeepAlive(resized);
             double mean = sum / count;
             double variance = 0;
-            for (int i = 0; i < count; i++) variance += (raw[i] - mean) * (raw[i] - mean);
+            for (int i = 0; i < count; i++) variance += (pixels[i] - mean) * (pixels[i] - mean);
             double std = Math.Max(1e-3, Math.Sqrt(variance / count));
-            var pixels = new float[count];
-            for (int i = 0; i < count; i++) pixels[i] = (float)((raw[i] - mean) / std);
+            for (int i = 0; i < count; i++) pixels[i] = (float)((pixels[i] - mean) / std);
 
             var mask = new float[options.InputHeight];
             if (bands is not null)

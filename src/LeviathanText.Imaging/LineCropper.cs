@@ -134,8 +134,9 @@ public static class LineCropper
 
     public static Checksum ChecksumOfBitmap(SKBitmap bitmap)
     {
-        var bytes = bitmap.Bytes;
-        var hash = System.Security.Cryptography.SHA256.HashData(bytes);
-        return new Checksum { Algorithm = "sha256", Digest = Convert.ToHexStringLower(hash) };
+        var checksum = ImageDecoder.ChecksumOf(bitmap.GetPixelSpan());
+        // The span borrows native pixels owned by the bitmap.
+        GC.KeepAlive(bitmap);
+        return checksum;
     }
 }

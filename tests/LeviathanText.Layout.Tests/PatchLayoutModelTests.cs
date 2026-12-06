@@ -1,5 +1,6 @@
 using LeviathanText.TestSupport;
 using SkiaSharp;
+using TorchSharp;
 
 namespace LeviathanText.Layout.Tests;
 
@@ -88,6 +89,30 @@ public sealed class PatchLayoutModelTests : IDisposable
         var result = model.Detect(target);
         Assert.NotEmpty(result.Lines);
         Assert.True(result.Lines.Count <= 4);
+    }
+
+    [FittingTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Training_releases_temporary_tensors_between_epochs(bool augment)
+    {
+        using var image = Page(96, 96, (20, 32), (60, 72));
+        string path = SavePage("lifetime", image);
+        var liveTensors = new List<long>();
+
+        using var model = PatchLayoutModel.Train(
+            [new("lifetime", path, [(20, 32), (60, 72)])],
+            new PatchLayoutOptions
+            {
+                Epochs = 20,
+                InputHeight = 64,
+                MaxInputWidth = 64,
+                AugmentTraining = augment,
+            },
+            _ => liveTensors.Add(DisposeScopeManager.Statistics.ThreadTotalLiveCount));
+
+        Assert.Equal(2, liveTensors.Count);
+        Assert.Equal(liveTensors[0], liveTensors[1]);
     }
 
     [FittingFact]

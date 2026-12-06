@@ -1,6 +1,8 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LeviathanText.Contracts;
 using LeviathanText.Imaging;
 using LeviathanText.Recognition;
@@ -97,6 +99,38 @@ public class GeminiNeonTests
         Assert.Equal(results[0].Text, results[9].Text);
         Assert.All(results[0].Graphemes, g => Assert.True(g.Confidence.IsNone));
         Assert.Empty(results[0].RawIndices);
+    }
+
+    [Fact]
+    public void Offline_optical_key_matches_the_route_and_body_used_for_every_live_batch_size()
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int requests = 0;
+        var handler = new Handler(async (request, cancellation) =>
+        {
+            requests++;
+            var input = JsonNode.Parse(await request.Content!.ReadAsByteArrayAsync(cancellation))!;
+            var parts = input["contents"]![0]!["parts"]!.AsArray();
+            int count = parts.Count - 1;
+            Assert.Equal(requests, count);
+            foreach (var part in parts.Take(count))
+                part!["inlineData"]!["data"] = "";
+            hash.AppendData(Encoding.UTF8.GetBytes($"google\n{GeminiNeonSettings.ModelId}\n{request.RequestUri}\n{input.ToJsonString()}\n"));
+            return Events(Chunk(JsonSerializer.Serialize(Enumerable.Repeat("", count)), "STOP"));
+        });
+        var planned = GeminiNeonRecognizer.OpticalContractSha256(GeminiNeonSettings.Google);
+        Assert.Equal(0, requests);
+        using var model = new GeminiNeonRecognizer(new("google"), handler, () => Key);
+        using var crop = new SKBitmap(20, 12);
+        for (int count = 1; count <= GeminiNeonRecognizer.MaxImagesPerRequest; count++)
+        {
+            var batch = model.StartBatch();
+            for (int i = 0; i < count; i++)
+                batch.Add(crop);
+            Assert.Equal(count, batch.Complete().Count);
+        }
+        Assert.Equal(planned, Convert.ToHexStringLower(hash.GetHashAndReset()));
+        Assert.NotEqual(planned, GeminiNeonRecognizer.OpticalContractSha256(GeminiNeonSettings.OpenCode));
     }
 
     [Theory]

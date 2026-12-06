@@ -114,6 +114,28 @@ public class ImageDecoderTests : IDisposable
 
 public class LineCropperTests
 {
+    [Theory]
+    [InlineData(SKColorType.Bgra8888)]
+    [InlineData(SKColorType.Rgba8888)]
+    [InlineData(SKColorType.Gray8)]
+    public void Crop_checksum_preserves_the_byte_digest_of_padded_rows_and_subsets(SKColorType colorType)
+    {
+        var info = new SKImageInfo(17, 13, colorType);
+        using var padded = new SKBitmap(info, info.RowBytes + 32);
+        padded.Erase(SKColors.DarkRed);
+        padded.SetPixel(3, 5, SKColors.White);
+        using var subset = new SKBitmap();
+        Assert.True(padded.ExtractSubset(subset, new SKRectI(2, 2, 13, 9)));
+
+        foreach (var bitmap in new[] { padded, subset })
+        {
+            Assert.True(bitmap.RowBytes > bitmap.Info.RowBytes);
+            byte[] originalBytes = bitmap.Bytes;
+            Assert.Equal(originalBytes.Length, bitmap.GetPixelSpan().Length);
+            Assert.Equal(ImageDecoder.ChecksumOf(originalBytes), LineCropper.ChecksumOfBitmap(bitmap));
+        }
+    }
+
     private static SKBitmap Page(int width = 400, int height = 200)
     {
         using var surface = SKSurface.Create(new SKImageInfo(width, height));

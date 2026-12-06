@@ -20,6 +20,32 @@ describe('workspace per-intent transport', () => {
   function scoped(credential = 'generated-captured') {
     return TestBed.inject(ApiClient).forWorkspaceRequest({ credential, current: () => active });
   }
+  it('scopes a fresh line read to the captured project and credential', () => {
+    const api = TestBed.inject(ApiClient);
+    const controller = TestBed.inject(HttpTestingController);
+    const intent = { projectId: 'generated-project:1', credential: 'generated-captured', current: () => active };
+    const workspace = api.forWorkspaceRequest(intent);
+    workspace.lineFresh('generated-line:1').subscribe();
+    const request = controller.expectOne('/api/v1/projects/generated-project%3A1/lines/generated-line%3A1');
+    expect(request.request.headers.get('X-Api-Key')).toBe('generated-captured');
+    expect(request.request.headers.get('Cache-Control')).toBe('no-cache, no-store');
+    request.flush({ line: 'generated-line:1' });
+
+    api.lineFresh('generated-line:1').subscribe();
+    controller.expectOne('/api/v1/lines/generated-line%3A1').flush({ line: 'generated-line:1' });
+  });
+
+  it('keeps the captured project when the intent object later carries a different project', () => {
+    const api = TestBed.inject(ApiClient);
+    const intent = { projectId: 'generated-project-a', credential: 'generated-captured', current: () => active };
+    const workspace = api.forWorkspaceRequest(intent);
+    const read = workspace.lineFresh('generated-line');
+    intent.projectId = 'generated-project-b';
+    read.subscribe();
+    const controller = TestBed.inject(HttpTestingController);
+    controller.expectOne('/api/v1/projects/generated-project-a/lines/generated-line').flush({ line: 'generated-line' });
+    controller.expectNone('/api/v1/projects/generated-project-b/lines/generated-line');
+  });
   for (const credential of ['generated-captured', '']) {
     it(`pins ${credential ? 'captured' : 'anonymous'} mutations even when a scheduling interceptor changes the global key`, () => {
       boundary = () => localStorage.setItem(ApiKeyStorageKey, 'generated-other');

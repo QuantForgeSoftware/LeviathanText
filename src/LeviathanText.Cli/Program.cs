@@ -382,11 +382,43 @@ public static class Program
         if (rest is ["layout", "compare", ..])
             return LayoutCompareCommand.Run(rest[2..]);
 
+        if (rest is ["layout", "review-fused-lines", ..])
+        {
+            const string usage = "Use layout review-fused-lines <projectId> <surfaceId> [--max-pixels N].";
+            if (rest.Length is not (4 or 6) ||
+                (rest.Length == 6 && (rest[4] != "--max-pixels" || !long.TryParse(rest[5], out _))))
+                throw new ArgumentException(usage);
+            long maxPixels = rest.Length == 6 ? long.Parse(rest[5]) : 12_000_000;
+            using var reviewStore = LocalStore.OpenExisting(storePath, readOnly: true);
+            var reviewProject = new ProjectService(reviewStore).Load(EntityId.Parse(rest[2], EntityKind.Collection));
+            var reviewSurface = EntityId.Parse(rest[3], EntityKind.Surface);
+            var review = FusedLineReview.Find(reviewProject, reviewSurface, maxPixels);
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(
+                review.Select(item => new { lineId = item.LineId.ToString(), item.Position }),
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true }));
+            return 0;
+        }
+
         if (rest is ["import", "line-text", _, _, ..])
             return ImportLineText(storePath, rest);
 
         if (rest is ["image", "edition-draft", ..])
             return EditionDraftCommand.Run(rest[2..]);
+
+        if (rest is ["image", "recover-layout", ..])
+            return RecoverImageLayoutCommand.Run(rest[2..]);
+
+        if (rest is ["image", "neon-preview", ..])
+            return NeonBatchPreviewCommand.Run(rest[2..]);
+
+        if (rest is ["image", "neon-replay", ..])
+            return NeonBatchPreviewCommand.Run(rest[2..], replay: true);
+
+        if (rest is ["image", "body-slope-manifest", ..])
+            return LocalSlopeManifest.WriteFromRecoveredBody(rest[2..]);
+
+        if (rest is ["image", "recover-sloped-body", ..])
+            return LocalSlopeManifest.WriteFromSlopedBody(rest[2..]);
 
         using var store = new LocalStore(storePath);
         var projects = new ProjectService(store);
@@ -1524,20 +1556,51 @@ public static class Program
 
             case "layout" when rest.Length >= 4 && rest[1] == "detect":
             {
+                string? Value(string flag)
+                {
+                    int index = Array.IndexOf(rest, flag, 4);
+                    if (index < 0)
+                        return null;
+                    if (index + 1 >= rest.Length || string.IsNullOrWhiteSpace(rest[index + 1]) ||
+                        rest[index + 1].StartsWith("--", StringComparison.Ordinal) || Array.LastIndexOf(rest, flag) != index)
+                        throw new ArgumentException($"{flag} requires one value.");
+                    return rest[index + 1];
+                }
+
+                long maxPixels = 12_000_000;
+                if (Value("--max-pixels") is { } pixels && (!long.TryParse(pixels, out maxPixels) || maxPixels <= 0))
+                    throw new ArgumentException("--max-pixels requires a positive integer.");
+                string? modelPath = Value("--model");
+                string? alternatePath = Value("--alternate-model");
+                bool alternateOnFusedSlope = Array.IndexOf(rest, "--alternate-on-fused-slope", 4) >= 0;
+                if (alternateOnFusedSlope && (modelPath is null || alternatePath is null))
+                    throw new ArgumentException("--alternate-on-fused-slope requires --model and --alternate-model.");
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
                 var surfaceId = EntityId.Parse(rest[3], EntityKind.Surface);
                 var cache = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storePath))!, "images");
                 var layout = new LayoutService(store, new ImageResolver(store, cache));
-                var maxIndex = Array.IndexOf(rest, "--max-pixels");
-                var maxPixels = maxIndex >= 0 && maxIndex + 1 < rest.Length ? long.Parse(rest[maxIndex + 1]) : 12_000_000;
-                var modelIndex = Array.IndexOf(rest, "--model");
-                using PatchLayoutModel? patchModel = modelIndex >= 0 && modelIndex + 1 < rest.Length
-                    ? PatchLayoutModel.Load(rest[modelIndex + 1])
-                    : null;
+                using var patchModel = modelPath is not null ? PatchLayoutModel.Load(modelPath) : null;
+                using var alternateModel = alternatePath is not null ? PatchLayoutModel.Load(alternatePath) : null;
                 var outcome = layout.Detect(project, surfaceId, maxPixels, patchModel,
                     detectColumns: Array.IndexOf(rest, "--columns") >= 0,
-                    rtlColumns: Array.IndexOf(rest, "--rtl-columns") >= 0);
-                Console.WriteLine($"detected {outcome.LineCount} lines ({outcome.Method}) in region(s) of {outcome.Surface.Id}");
+                    rtlColumns: Array.IndexOf(rest, "--rtl-columns") >= 0,
+                    recoverFusedBands: rest.Contains("--recover-fused-bands"),
+                    splitFusedLines: rest.Contains("--split-fused-lines"),
+                    recoverEdgeLines: rest.Contains("--recover-edge-lines"),
+                    recoverPeriodicLines: rest.Contains("--recover-periodic-lines"),
+                    recoverFirstLine: rest.Contains("--recover-first-line"),
+                    alternateModel: alternateModel,
+                    recoverBodyLines: rest.Contains("--recover-body-lines"),
+                    trimHorizontalMargins: rest.Contains("--trim-horizontal-margins"),
+                    isolateWritingArea: rest.Contains("--isolate-writing-area"),
+                    alternateOnFusedSlope: alternateOnFusedSlope);
+                Console.WriteLine(outcome.LineCount == 0 && outcome.Surface.Regions.Count == 0
+                    ? $"detected 0 lines ({outcome.Method}). {outcome.Surface.Id} is available for another layout pass."
+                    : $"detected {outcome.LineCount} lines ({outcome.Method}) in region(s) of {outcome.Surface.Id}");
+                if (outcome.AlternateModelDecision is { } decision)
+                    Console.WriteLine($"kept {(decision.UseAlternate ? "alternate" : "primary")} layout ({decision.Reason})");
+                foreach (var lineId in outcome.LinesForReview)
+                    Console.WriteLine($"review possibly fused line {lineId}");
                 return 0;
             }
 
@@ -1797,7 +1860,7 @@ public static class Program
         return 0;
     }
 
-    private static int ImageOcrXml(string[] args)
+    internal static int ImageOcrXml(string[] args, Func<string[], IOcrLineModel>? openModel = null)
     {
         string? Flag(string name) =>
             Array.IndexOf(args, name) is var index && index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
@@ -1811,17 +1874,31 @@ public static class Program
         if (format is not ("text" or "json"))
             throw new ArgumentException($"XML OCR supports --format text or json (not '{format}').");
 
-        var content = File.ReadAllText(xmlPath);
+        bool captureNeon = args.Contains("--neon-capture");
+        var slopeManifest = LocalSlopeManifest.ReadOption(args);
+        if (slopeManifest is not null && (captureNeon || format != "json"))
+            throw new ArgumentException("Local slope correction requires --format json and a local recognition run.");
+        if (slopeManifest is not null && (Path.Exists(output) || new FileInfo(output).LinkTarget is not null))
+            throw new IOException("Local slope output already exists. Choose a new path.");
+        if (captureNeon)
+            NeonOpticalArchive.ValidateOutput(output, format);
+        var (content, layoutSha256) = captureNeon || slopeManifest is not null
+            ? NeonOpticalArchive.ReadLayout(xmlPath)
+            : (File.ReadAllText(xmlPath), string.Empty);
         var kind = LegacyFormats.Detect(content);
+        if (slopeManifest is not null && kind != LegacyFormat.Page)
+            throw new ArgumentException("Local slope correction requires PAGE XML.");
         (IReadOnlyList<NativeRegion> Regions, IReadOnlyList<NativeLine> Lines,
             IReadOnlyList<TextRevision> Revisions, IReadOnlyList<PageXml.ImportIssue> Unsupported) parsed;
         string? declaredImage = null;
+        IReadOnlyDictionary<EntityId, string>? pageSourceIds = null;
         switch (kind)
         {
             case LegacyFormat.Page:
                 var page = PageXml.Import(content, new EntityId(EntityKind.Capture, "xml"), new Checksum { Algorithm = "unavailable", Digest = "pending" });
                 parsed = (page.Regions, page.Lines, page.Revisions, page.Unsupported);
                 declaredImage = page.ImageFilename;
+                pageSourceIds = page.SourceIds;
                 break;
             case LegacyFormat.Alto:
                 var alto = AltoXml.Import(content, new EntityId(EntityKind.Capture, "xml"), new Checksum { Algorithm = "unavailable", Digest = "pending" });
@@ -1850,38 +1927,72 @@ public static class Program
             });
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        using var loaded = NeonOcrOptions.Open(args);
-        loaded.RequireStandardGeometry();
+        IOcrLineModel OpenModel() => openModel is null ? NeonOcrOptions.Open(args) : openModel(args);
+        using var ordinaryModel = slopeManifest is null ? OpenModel() : null;
+        ordinaryModel?.RequireStandardGeometry();
         using var decoded = ImageDecoder.Decode(imagePath);
         IReadOnlyList<NativeLine> selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
         var inputLines = selected.Count;
         if (layoutOptions is not null)
             selected = layoutOptions.Apply(selected, decoded.Bitmap.Width, decoded.Bitmap.Height, ImageLayoutOptions.Bounds);
-        var batch = loaded.StartBatch();
-        var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
-        foreach (var line in selected)
+        var corrections = slopeManifest?.Bind(layoutSha256, decoded.SourceChecksum,
+            decoded.Bitmap.Width, decoded.Bitmap.Height, selected, pageSourceIds!);
+        using var slopeModel = slopeManifest is not null ? OpenModel() : null;
+        if (slopeModel is not null)
         {
-            var geometry = linetype == "baselines" ? line.Baseline
-                : linetype == "bbox" ? line.Polygon
-                : line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
-            if (geometry.Count < 2) continue;
-            var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToArray();
-            var cropOptions = linetype != "baselines" && line.Polygon.Count >= 3 ? loaded.PolygonCrop : null;
-            var extracted = LineCropper.Extract(decoded.Bitmap, points, cropOptions);
+            LocalSlopeManifest.RequireNomikos(slopeModel);
+            slopeModel.RequireStandardGeometry();
+        }
+        var loaded = ordinaryModel ?? slopeModel!;
+        var batch = captureNeon ? NeonOpticalArchive.StartBatch(loaded) : loaded.StartBatch();
+        var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
+        List<object>? shiftedCrops = slopeManifest is null ? null : [];
+        IReadOnlyList<RecognitionResult> results;
+        try
+        {
+            foreach (var line in selected)
+            {
+                var geometry = linetype == "baselines" ? line.Baseline
+                    : linetype == "bbox" ? line.Polygon
+                    : line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
+                if (geometry.Count < 2) continue;
+                var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToArray();
+                var cropOptions = linetype != "baselines" && line.Polygon.Count >= 3 ? loaded.PolygonCrop : null;
+                var shifted = corrections is not null && corrections.TryGetValue(line.Id, out var correction)
+                    ? LineSlopeCropper.TryExtract(decoded.Bitmap, points, correction) : null;
+                var extracted = shifted ?? LineCropper.Extract(decoded.Bitmap, points, cropOptions);
+                try
+                {
+                    batch.Add(extracted.Bitmap);
+                    if (shifted is not null)
+                        shiftedCrops!.Add(new { sourceLineId = pageSourceIds![line.Id], cropSha256 = shifted.DerivativeChecksum.Digest });
+                    boxes.Add((
+                        (int)Math.Floor(points.Min(p => p.X)), (int)Math.Floor(points.Min(p => p.Y)),
+                        (int)Math.Ceiling(points.Max(p => p.X)), (int)Math.Ceiling(points.Max(p => p.Y))));
+                }
+                finally
+                {
+                    extracted.Bitmap.Dispose();
+                }
+            }
+
+            results = batch.Complete();
+        }
+        catch when (captureNeon)
+        {
             try
             {
-                batch.Add(extracted.Bitmap);
-                boxes.Add((
-                    (int)Math.Floor(points.Min(p => p.X)), (int)Math.Floor(points.Min(p => p.Y)),
-                    (int)Math.Ceiling(points.Max(p => p.X)), (int)Math.Ceiling(points.Max(p => p.Y))));
+                var partial = NeonOpticalArchive.WritePartial(output, Path.GetFileName(imagePath), linetype,
+                    batch, decoded.SourceChecksum.Digest, layoutSha256, boxes);
+                if (partial is not null)
+                    Console.Error.WriteLine($"Saved completed Neon batches to {partial}");
             }
-            finally
+            catch (Exception)
             {
-                extracted.Bitmap.Dispose();
+                Console.Error.WriteLine("Could not save the completed Neon batches.");
             }
+            throw;
         }
-
-        var results = batch.Complete();
         var entries = results.Select((result, i) => new
         {
             bbox = new[] { boxes[i].Left, boxes[i].Top, boxes[i].Right, boxes[i].Bottom },
@@ -1892,15 +2003,33 @@ public static class Program
             {
                 type = "ocr",
                 image = Path.GetFileName(imagePath),
+                imageSha256 = decoded.SourceChecksum.Digest,
                 linetype,
                 lines = entries,
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
+                localSlope = slopeManifest is null ? null : new { manifestSha256 = slopeManifest.Sha256, shiftedCrops },
             }, loaded)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
-        var directory = Path.GetDirectoryName(Path.GetFullPath(output));
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        File.WriteAllText(output, outputText);
+        if (captureNeon)
+            NeonOpticalArchive.WriteNew(output, outputText, batch, decoded.SourceChecksum.Digest, layoutSha256);
+        else
+        {
+            var directory = Path.GetDirectoryName(Path.GetFullPath(output));
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            if (slopeManifest is null)
+                File.WriteAllText(output, outputText);
+            else
+            {
+                string temporary = Path.GetFullPath(output) + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    File.WriteAllText(temporary, outputText);
+                    File.Move(temporary, output);
+                }
+                finally { File.Delete(temporary); }
+            }
+        }
         Console.WriteLine($"recognized: {output} ({entries.Length} XML line(s), {format}, {linetype})");
         return 0;
     }
@@ -1962,6 +2091,10 @@ public static class Program
         var output = args[3];
         if (Flag("--input-format") == "xml" || input.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
             return ImageOcrXml(args);
+        if (args.Contains("--neon-capture"))
+            throw new ArgumentException("--neon-capture requires PAGE or ALTO input.");
+        if (args.Contains(LocalSlopeManifest.Option))
+            throw new ArgumentException("Local slope correction requires PAGE XML.");
         var mode = Flag("--mode") ?? "segment";
         var format = Flag("--format") ?? "text";
         var layoutOptions = ImageLayoutOptions.Read(args);
@@ -2091,6 +2224,7 @@ public static class Program
             {
                 type = "ocr",
                 image = Path.GetFileName(input),
+                imageSha256 = decoded.SourceChecksum.Digest,
                 mode,
                 lines = entries.Select(entry => new
                 {
@@ -2333,7 +2467,7 @@ public static class Program
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
               leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
-              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json]
+              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>
@@ -2345,7 +2479,13 @@ public static class Program
               leviathan migrate import <existing-tree> <new-project-name> [--limit N] [--out <ledger.csv>] [--audit]
               leviathan validate tei <record.xml> [--schema <tei.xsd>] [--expect-schema-sha256 <hash>] [--strict]
               leviathan layout compare <truth.xml> <prediction.xml> --metric vertical-iou|center-distance --threshold <value>
-              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns] [--rtl-columns] [--max-pixels N] [--model <pkg>]
+              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns] [--rtl-columns] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
+              leviathan [--store <path>] layout review-fused-lines <projectId> <surfaceId> [--max-pixels N]
+              leviathan image recover-layout <learned.json> <projection.json> <output.json> [--guarded] [--allow-legacy-unverified-capture]
+              leviathan image neon-preview <layout.page.xml> --image <photo> --archive <frozen-run-dir> [--batch-size N] [--provider google|opencode] [--reuse-batches]
+              leviathan image neon-replay <layout.page.xml> <output.json> --image <photo> --archive <frozen-run-dir> --package <local-package> [--batch-size N] [--provider google|opencode] [--reuse-batches]
+              leviathan image body-slope-manifest <layout.page.xml> <new-slope.json> --image <photo>
+              leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId> [--escriptorium <filename> --raw-model <identity>]
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]

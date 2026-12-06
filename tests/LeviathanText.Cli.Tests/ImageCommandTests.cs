@@ -1,7 +1,9 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Xml.Linq;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
+using LeviathanText.Infrastructure;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using SkiaSharp;
@@ -196,6 +198,8 @@ public sealed class ImageCommandTests : IDisposable
         Assert.Equal(0, Run("image", "ocr", input, jsonPath, "--package", package, "--mode", "segment", "--format", "json"));
         using var json = JsonDocument.Parse(File.ReadAllText(jsonPath));
         Assert.Equal("ocr", json.RootElement.GetProperty("type").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(input))),
+            json.RootElement.GetProperty("imageSha256").GetString());
         Assert.True(json.RootElement.GetProperty("lines").GetArrayLength() > 0);
 
         Assert.Equal(0, Run("image", "ocr", input, pagePath, "--package", package, "--mode", "segment", "--format", "page"));
@@ -246,6 +250,8 @@ public sealed class ImageCommandTests : IDisposable
         using var json = JsonDocument.Parse(File.ReadAllText(output));
         Assert.Equal(2, json.RootElement.GetProperty("lines").GetArrayLength());
         Assert.Equal("auto", json.RootElement.GetProperty("linetype").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(image))),
+            json.RootElement.GetProperty("imageSha256").GetString());
 
         Assert.Equal(0, Run("image", "ocr", xml, output, "--package", package,
             "--linetype", "baselines", "--format", "json"));
@@ -265,6 +271,64 @@ public sealed class ImageCommandTests : IDisposable
         using var json = JsonDocument.Parse(File.ReadAllText(output));
         Assert.True(json.RootElement.GetProperty("lines").GetArrayLength() > 0);
         Assert.Equal("ocr", json.RootElement.GetProperty("type").GetString());
+    }
+
+    [Theory]
+    [InlineData("--max-pixels")]
+    [InlineData("--model")]
+    [InlineData("--alternate-model")]
+    [InlineData("--max-pixels -1")]
+    [InlineData("--max-pixels 20000 --max-pixels 30000")]
+    [InlineData("--model --isolate-writing-area")]
+    [InlineData("--alternate-on-fused-slope")]
+    [InlineData("--model missing-package --alternate-on-fused-slope")]
+    public void Incomplete_or_invalid_layout_values_leave_the_fresh_surface_available(string options)
+    {
+        var image = PathOf("layout-input.png");
+        WritePageWithBars(image);
+        var capture = new EntityId(EntityKind.Capture, "generated");
+        var surface = new EntityId(EntityKind.Surface, "generated");
+        var project = new NativeProject
+        {
+            Id = new(EntityKind.Collection, "generated"),
+            Name = "Layout flag test",
+            Objects = [new NativeObject
+            {
+                Id = new(EntityKind.PhysicalObject, "generated"),
+                Surfaces = [new NativeSurface
+                {
+                    Id = surface,
+                    Kind = "page",
+                    Regions = [],
+                    Lines = [],
+                    Captures = [new NativeCapture
+                    {
+                        Id = capture,
+                        Frame = new CoordinateFrame
+                        {
+                            ImageRef = capture,
+                            ImageChecksum = new Checksum
+                            {
+                                Algorithm = "sha256",
+                                Digest = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(image))),
+                            },
+                        },
+                        ImageLocation = image,
+                    }],
+                }],
+            }],
+        };
+        using var store = new LocalStore(PathOf("store.db"));
+        var version = store.SaveProject(project);
+
+        Assert.Equal(1, Run(["layout", "detect", project.Id.ToString(), surface.ToString(),
+            "--isolate-writing-area", .. options.Split(' ')]));
+
+        var unchanged = Assert.IsType<NativeProject>(store.LoadProject(project.Id));
+        Assert.Equal(version, unchanged.Version);
+        var unchangedSurface = Assert.Single(Assert.Single(unchanged.Objects).Surfaces);
+        Assert.Empty(unchangedSurface.Regions);
+        Assert.Empty(unchangedSurface.Lines);
     }
 
     [Fact]

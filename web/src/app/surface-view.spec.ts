@@ -8,10 +8,13 @@ describe('SurfaceView native AI save refresh', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  function setup(models: RecognitionModelInfo[] = []) {
+  function setup(models: RecognitionModelInfo[] = [], initialLineIds = ['ln-first', 'ln-second']) {
     const acceptance = new Subject<unknown>();
     const advisory = new Subject<unknown>();
     const revisionSave = new Subject<{ revisionId: string }>();
+    const fusedReview = new Subject<{ lineId: string; position: number }[]>();
+    const detectedLayout = new Subject<{ lineCount: number; method: string; linesForReview: { lineId: string; position: number }[] }>();
+    let lineIds = initialLineIds;
     let editorial = 'αδ';
     let annotations: { id: string; kind: string; anchoredRevisionId: string; range: { start: number; end: number }; alternativeText?: string }[] = [];
     const payload = (line: string) => {
@@ -22,13 +25,20 @@ describe('SurfaceView native AI save refresh', () => {
       createSession: () => of({ id: 'session-fixture', nodeId: 'node-fixture' }),
       touchPresence: () => of({ editor: 'fixture', editors: [] }),
       leavePresence: () => of({}), revokeSession: () => of({}), sessions: () => of([]), surfaceFragments: () => of([]),
-      diplomaticExport: () => of({ text: 'αβ\nζη', lossReport: { format: 'text', contractVersion: 'fixture', entries: [] } }),
+      diplomaticExport: () => of({
+        text: lineIds.length === 0 ? '' : 'αβ\nζη',
+        lossReport: { format: 'text', contractVersion: 'fixture', entries: [] },
+      }),
       reviewQueue: () => of([]), models: () => of(models), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
+      reviewFusedLines: jasmine.createSpy('reviewFusedLines').and.returnValue(fusedReview),
+      detectLayout: jasmine.createSpy('detectLayout').and.returnValue(detectedLayout),
       recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
-      loadProjectFresh: () => of({ id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
-        id: 'surf-fixture', kind: 'page', captures: [], regions: [{ id: 'reg-fixture' }],
-        lines: ['ln-first', 'ln-second'].map(id => ({ id, regionId: 'reg-fixture' })),
-      }] }] }),
+      loadProjectFresh: jasmine.createSpy('loadProjectFresh').and.callFake(() => of({
+        id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
+          id: 'surf-fixture', kind: 'page', captures: [], regions: [{ id: 'reg-fixture' }],
+          lines: lineIds.map(id => ({ id, regionId: 'reg-fixture', frameRef: 'cap-fixture' })),
+        }] }],
+      })),
       line: jasmine.createSpy('line').and.callFake((line: string) => of(payload(line))),
       annotations: jasmine.createSpy('annotations').and.callFake(() => of(annotations)),
       lineLayerHistory: jasmine.createSpy('lineLayerHistory').and.callFake((line: string) => of([
@@ -74,9 +84,128 @@ describe('SurfaceView native AI save refresh', () => {
           range: proposal.request.range, task: proposal.request.task },
       });
     };
-    return { fixture, api, acceptance, advisory, revisionSave, propose, edit, editorText, paneText, button, click, acknowledgeAcceptance,
+    return { fixture, api, acceptance, advisory, revisionSave, fusedReview, detectedLayout, propose, edit, editorText, paneText, button, click, acknowledgeAcceptance,
+      setLineIds: (ids: string[]) => { lineIds = ids; },
       setEditorial: (text: string) => { editorial = text; }, setAnnotations: (value: typeof annotations) => { annotations = value; } };
   }
+
+  function showCapture(s: ReturnType<typeof setup>) {
+    const checksum = { algorithm: 'sha256' as const, digest: 'a'.repeat(64) };
+    const frame = {
+      schemaVersion: 1 as const, projectId: 'col-fixture', surfaceId: 'surf-fixture',
+      captureId: 'cap-fixture', sourceFrameRef: 'cap-fixture', recordedSourceChecksum: checksum,
+      recordedChecksumStatus: 'verified' as const, observedSourceChecksum: checksum,
+      sourceWidth: 100, sourceHeight: 100, displayWidth: 100, displayHeight: 100, scaleX: 1, scaleY: 1,
+      orientation: 'raw' as const, mediaType: 'image/png' as const, derivativeId: 'der-fixture',
+      displayChecksum: checksum,
+    };
+    s.fixture.componentInstance['captureDisplay'].set(frame);
+    s.fixture.detectChanges();
+    return frame;
+  }
+
+  for (const switchFrame of [false, true]) {
+    it(`handles optional line recovery on a fresh page${switchFrame ? ' after changing capture' : ''}`, () => {
+      const s = setup([], []);
+      const surface = s.fixture.componentInstance;
+      const frame = showCapture(s);
+      const content = s.fixture.nativeElement as HTMLElement;
+      expect(content.querySelector('.next-step')?.textContent).toContain('This page has no text lines yet.');
+      expect(content.querySelector('.lines')?.children.length).toBe(0);
+      const action = s.button('p', 'Detect layout with line recovery');
+      action.click();
+      s.fixture.detectChanges();
+      expect(action.disabled).toBeTrue();
+      expect(s.api.detectLayout.calls.mostRecent().args.slice(0, 2)).toEqual(['surf-fixture', 'cap-fixture']);
+      if (switchFrame) surface['captureDisplay'].set({ ...frame, sourceFrameRef: 'cap-other' });
+      s.setLineIds(['ln-first']);
+      s.detectedLayout.next({ lineCount: 1, method: 'fixture', linesForReview: [{ lineId: 'ln-first', position: 1 }] });
+      s.detectedLayout.complete();
+      s.fixture.detectChanges();
+      expect(surface['lineIdsByIndex']()).toEqual(switchFrame ? [] : ['ln-first']);
+      expect(surface['fusedReview']().length).toBe(switchFrame ? 0 : 1);
+    });
+  }
+
+  for (const switchFrame of [false, true]) {
+    it(`handles fused-line review on the requested capture${switchFrame ? ' after a frame change' : ''}`, () => {
+      const s = setup();
+      const surface = s.fixture.componentInstance;
+      const frame = showCapture(s);
+      s.click('p', 'Review possible fused lines');
+      expect(s.api.reviewFusedLines.calls.mostRecent().args.slice(0, 3))
+        .toEqual(['col-fixture', 'surf-fixture', 'cap-fixture']);
+      if (switchFrame) surface['captureDisplay'].set({ ...frame, sourceFrameRef: 'cap-other' });
+      s.fusedReview.next([{ lineId: 'ln-second', position: 2 }]);
+      s.fixture.detectChanges();
+      const list = s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]');
+      if (switchFrame) {
+        expect(list).toBeNull();
+      } else {
+        (list.querySelector('button') as HTMLButtonElement).click();
+        s.fixture.detectChanges();
+        expect(s.editorText()).toBe('ζη');
+      }
+    });
+  }
+
+  it('invalidates only the matching geometry review and preserves the open text draft', () => {
+    const s = setup();
+    const surface = s.fixture.componentInstance;
+    const frame = showCapture(s);
+    s.click('p', 'Review possible fused lines');
+    s.fusedReview.next([{ lineId: 'ln-second', position: 2 }]);
+    s.fusedReview.complete();
+    s.fixture.detectChanges();
+    s.edit('αβε');
+    surface['onCommittedGeometry']({ ...frame, sourceFrameRef: 'cap-other' });
+    s.fixture.detectChanges();
+    expect(s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]')).not.toBeNull();
+
+    surface['onCommittedGeometry'](frame);
+    s.fixture.detectChanges();
+    expect(s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]')).toBeNull();
+    expect(s.editorText()).toBe('αβε');
+    expect(surface.currentLineId()).toBe('ln-first');
+    expect(s.api.loadProjectFresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops a response started before a geometry commit and accepts a new id from the fresh line order', () => {
+    const s = setup();
+    const surface = s.fixture.componentInstance;
+    const frame = showCapture(s);
+    s.click('p', 'Review possible fused lines');
+    surface['onCommittedGeometry'](frame);
+    s.setLineIds(['ln-first', 'ln-split', 'ln-second']);
+    s.fusedReview.next([{ lineId: 'ln-second', position: 2 }]);
+    s.fixture.detectChanges();
+    expect(s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]')).toBeNull();
+    expect(s.api.loadProjectFresh).toHaveBeenCalledTimes(1);
+
+    const refreshed = new Subject<{ lineId: string; position: number }[]>();
+    s.api.reviewFusedLines.and.returnValue(refreshed);
+    s.click('p', 'Review possible fused lines');
+    refreshed.next([{ lineId: 'ln-split', position: 2 }]);
+    refreshed.complete();
+    s.fixture.detectChanges();
+    const list = s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]');
+    (list.querySelector('button') as HTMLButtonElement).click();
+    s.fixture.detectChanges();
+    expect(surface.currentLineId()).toBe('ln-split');
+    expect(surface['lineIdsByIndex']()).toEqual(['ln-first', 'ln-second']);
+  });
+
+  it('rejects a review when its positions disagree with the fresh surface order', () => {
+    const s = setup();
+    showCapture(s);
+    s.setLineIds(['ln-first', 'ln-split', 'ln-second']);
+    s.click('p', 'Review possible fused lines');
+    s.fusedReview.next([{ lineId: 'ln-second', position: 2 }]);
+    s.fusedReview.complete();
+    s.fixture.detectChanges();
+    expect(s.fixture.nativeElement.querySelector('[aria-label="Possible fused lines"]')).toBeNull();
+    expect(s.fixture.nativeElement.textContent).toContain('The line layout changed during review.');
+  });
 
   it('shows and uses the preferred recognizer and honors a manual switch to a local model', () => {
     const s = setup([

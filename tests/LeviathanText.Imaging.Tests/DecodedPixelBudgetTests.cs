@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using LeviathanText.Contracts;
@@ -134,6 +135,70 @@ public sealed class DecodedPixelBudgetTests : IDisposable
     {
         var error = Assert.Throws<LeviathanException>(() => ImageDecoder.DecodeBounded(Path.Combine(_root, "missing.png"), 0));
         Assert.Equal(ErrorCode.InputMissing, error.Error.Code);
+    }
+
+    [Fact]
+    public void File_verification_receives_the_decoded_snapshot_once_even_if_the_path_is_replaced()
+    {
+        var bytes = Encode(16, 12, "png");
+        var path = Save(bytes, "png");
+        var observed = new List<Checksum>();
+        using var baseline = ImageDecoder.DecodeBounded(path, 48);
+        using var verified = ImageDecoder.DecodeBounded(path, 48, checksum =>
+        {
+            observed.Add(checksum);
+            File.WriteAllBytes(path, "replacement made during verification"u8.ToArray());
+        });
+
+        Assert.Equal(verified.SourceChecksum, Assert.Single(observed));
+        AssertIdentity(verified, bytes, 16, 12);
+        AssertPixels(baseline.Bitmap, verified.Bitmap);
+    }
+
+    [Fact]
+    public void File_verification_can_reject_nonimage_bytes_before_format_decoding()
+    {
+        var bytes = Encoding.ASCII.GetBytes("generated replacement");
+        var path = Save(bytes, "png");
+        var rejection = new InvalidDataException("verification rejected the capture");
+
+        var error = Assert.Throws<InvalidDataException>(() => ImageDecoder.DecodeBounded(path, 48, observed =>
+        {
+            Assert.Equal(ImageDecoder.ChecksumOf(bytes), observed);
+            throw rejection;
+        }));
+
+        Assert.Same(rejection, error);
+    }
+
+    [Fact]
+    public void Verified_file_preserves_oversize_rejection_before_allocating_an_encoded_image()
+    {
+        var path = Save([], "png");
+        using (var file = File.OpenWrite(path))
+            file.SetLength(ImageDecoder.MaxEncodedBytes + 1);
+        var observed = new List<Checksum>();
+
+        var error = Assert.Throws<LeviathanException>(() => ImageDecoder.DecodeBounded(path, 48, observed.Add));
+
+        Assert.Equal(ErrorCode.RejectedArchive, error.Error.Code);
+        Assert.Equal((ImageDecoder.MaxEncodedBytes + 1).ToString(), error.Error.Details!["bytes"]);
+        Assert.Equal(64, Assert.Single(observed).Digest.Length);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void Verified_snapshot_rejects_a_stream_that_shrank_or_grew_after_size_admission(int actualSize)
+    {
+        var read = typeof(ImageDecoder).GetMethod("ReadCaptureSnapshot", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<Stream, int, string, byte[]>>();
+        using var stream = new MemoryStream(new byte[actualSize]);
+
+        var error = Assert.Throws<LeviathanException>(() => read(stream, 4, "generated"));
+
+        Assert.Equal(ErrorCode.RejectedArchive, error.Error.Code);
+        Assert.Equal("capture-size-changed", error.Error.Details!["reason"]);
     }
 
     private static byte[] Pgm() => Encoding.ASCII.GetBytes("P2\n8 2\n255\n" + string.Join(' ', Enumerable.Repeat("17", 16)) + "\n");

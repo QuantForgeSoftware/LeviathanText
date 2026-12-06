@@ -99,6 +99,37 @@ public sealed class LayoutModelApiTests : IDisposable
         Assert.Contains("ProjectionProfileLayout", await otherDetected.Content.ReadAsStringAsync());
     }
 
+    [FittingFact]
+    public async Task Optional_line_recovery_checks_primary_frame_and_preserves_existing_layout()
+    {
+        using var factory = new LayoutFactory(_package);
+        var client = factory.CreateClient();
+        var project = await (await client.PostAsJsonAsync("/api/v1/projects", new { name = "line-recovery-api" }))
+            .Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        var image = WritePage("recovery", (50, 85), (180, 215));
+        var imported = await client.PostAsJsonAsync($"/api/v1/projects/{project!["id"]}/import-image",
+            new { imagePath = image, kind = "codex-page" });
+        var target = (await imported.Content.ReadFromJsonAsync<Dictionary<string, string>>())!;
+        var request = $"/api/v1/surfaces/{target["surfaceId"]}/detect-layout?recoverMissingLines=true";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(request, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(
+            request + $"&frameRef={target["captureId"]}&columns=true", new { })).StatusCode);
+        var stale = await client.PostAsJsonAsync(request + "&frameRef=cap-stale", new { });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, stale.StatusCode);
+        Assert.Contains("primary capture", await stale.Content.ReadAsStringAsync());
+
+        var correct = request + $"&frameRef={target["captureId"]}";
+        var detected = await client.PostAsJsonAsync(correct, new { });
+        Assert.Equal(HttpStatusCode.OK, detected.StatusCode);
+        using var result = System.Text.Json.JsonDocument.Parse(await detected.Content.ReadAsStringAsync());
+        Assert.True(result.RootElement.GetProperty("lineCount").GetInt32() > 0);
+        Assert.Equal(System.Text.Json.JsonValueKind.Array, result.RootElement.GetProperty("linesForReview").ValueKind);
+        var saved = await client.GetStringAsync($"/api/v1/projects/{project["id"]}");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync(correct, new { })).StatusCode);
+        Assert.Equal(saved, await client.GetStringAsync($"/api/v1/projects/{project["id"]}"));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
