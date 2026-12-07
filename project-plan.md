@@ -8,6 +8,18 @@ Reproduce the missing user workflows of eScriptorium v26.10 in LeviathanText's i
 
 Expose Neon in the same image, XML, surface and project OCR workflows as the local recognizers. Send original-resolution line crops in ordered batches, retain the returned Unicode as L0 with model provenance and absent confidence, and keep credentials on the host. Verify the protocol with failure fixtures, exercise a public manuscript line on the installed Mac, then push the reviewed changes.
 
+## Greek New Testament passage identification
+
+- [x] Bundle all 7,958 verses of the public-domain Patriarchal Greek New Testament. Identify likely chapter and verse ranges from explicit hints and abstain on weak or ambiguous readings. [Reference provenance](data/new-testament/README.md)
+- [x] Compare the observed reading with the identified passage and return possible additions, omissions, and substitutions with their exact text. Preserve OCR and saved readings.
+- [x] Expose the opt-in workflow on saved surface readings and CLI input. Test exact, variant, ambiguous, and no-match cases. Identify Matthew 12:26–35 after offline OCR on Bezae f. 37v with supplied line geometry and verify all 33 unaltered output rows. The same photograph with default projection preserved 30 rows and returned no reliable passage.
+
+### Unseen-manuscript lookup evaluation
+
+- [x] Freeze saved OCR, independent verse boundaries, and 29 variant loci from six witnesses outside the initial lookup test. Keep stock eScriptorium + Kraken unchanged.
+- [x] Replay the frozen inputs offline. Find overlapping passages on ten of 23 sides, with six exact boundary pairs. Verify exact OCR preservation and distinguish readable variants from full or partial lookup flags.
+- [x] Record the evaluation, source hashes, and limitations. Verify the .NET and browser suites and the evidence totals. [Unseen-manuscript evaluation](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
+
 ## CSNTM manuscript recognition comparison
 
 - [x] Run Gemini 4 Neon with LeviathanText’s frozen 384-pixel detector on Basel GA 1, folios 279r–280v. Strict full-page CER was **37.96%** with the new detector, **38.38%** with projection, and **41.16%** with stock eScriptorium + Kraken. [December 4 CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf) · [Count evidence](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04-counts.json)

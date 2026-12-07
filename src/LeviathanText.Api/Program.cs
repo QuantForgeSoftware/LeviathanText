@@ -168,7 +168,7 @@ if (!string.IsNullOrWhiteSpace(webRoot) && Directory.Exists(webRoot))
 }
 
 // Shared-deployment guard (opt-in). Authentication is required when an admin bootstrap key
-// or any user accounts exist. Roles: reader (GET only), annotator (mutations), reviewer
+// or any user accounts exist. Roles: reader (read operations), annotator (mutations), reviewer
 // (+ review decisions), admin (+ user management and project deletion). The configured key is
 // an admin bootstrap credential; user keys are stored only as SHA-256 hashes. SSE clients may
 // pass ?api_key= because EventSource cannot set headers. Without any credential the server is
@@ -182,6 +182,8 @@ app.Use(async (context, next) =>
 {
     // Apply before authentication, including denied /me responses and aliases.
     if (PrincipalDescriptor.IsMePath(context.Request.Path)) PrincipalDescriptor.ApplyNoStore(context.Response);
+    bool passageLookup = context.GetEndpoint()?.Metadata.GetMetadata<NewTestamentEndpoint.ReadOnlyLookup>() is not null;
+    if (passageLookup) context.Response.Headers.CacheControl = "no-store";
     if (!context.Request.Path.StartsWithSegments("/api/v1"))
     {
         await next();
@@ -251,7 +253,7 @@ app.Use(async (context, next) =>
         return;
     }
 
-    bool readOnlyRequest = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+    bool readOnlyRequest = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) || passageLookup;
     if (authReadOnly && !readOnlyRequest)
     {
         store.AppendAuthAudit(AuditOf(context, principal, "denied", StatusCodes.Status403Forbidden));
@@ -1555,6 +1557,10 @@ api.MapGet("projects/{id}/search", (ProjectService projects, string id, string q
 });
 
 api.MapGet("search/current-diplomatic", WorkspaceSearchEndpoint.Search);
+api.MapPost("projects/{id}/surfaces/{surfaceId}/identify-new-testament", NewTestamentEndpoint.IdentifyInProject)
+    .WithMetadata(new NewTestamentEndpoint.ReadOnlyLookup());
+api.MapPost("surfaces/{surfaceId}/identify-new-testament", NewTestamentEndpoint.IdentifySurface)
+    .WithMetadata(new NewTestamentEndpoint.ReadOnlyLookup());
 
 api.MapGet("projects/{id}/profile-report", (ProjectService projects, string id) =>
 {

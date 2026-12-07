@@ -339,6 +339,10 @@ public static class Program
             return NeonOcrOptions.Configure(rest[2..]);
         if (rest is ["models", "install-nomikos", ..])
             return InstallNomikosCommand.Run(rest[2..]);
+        if (rest is ["new-testament", ..])
+            return NewTestamentCommand.Run(rest[1..]);
+        if (rest.Skip(4).Contains(NewTestamentCommand.OcrOption) && rest is not ["image", ("ocr" or "segment-ocr"), _, _, ..])
+            throw new ArgumentException($"Use {NewTestamentCommand.OcrOption} with image ocr and --format json.");
 
         // Standalone visual benchmarks never open or mutate the transcription store.
         if (rest.Length > 0 && rest[0] == "benchmark")
@@ -1987,7 +1991,7 @@ public static class Program
         var xmlPath = args[2];
         var output = args[3];
         var linetype = Flag("--linetype") ?? "auto";
-        var format = Flag("--format") ?? "text";
+        var (format, identifyNewTestament) = NewTestamentCommand.ReadOcrOptions(args, Flag("--format"));
         var layoutOptions = ImageLayoutOptions.Read(args);
         if (linetype is not ("auto" or "baselines" or "bbox"))
             throw new ArgumentException($"Unsupported --linetype '{linetype}'; use auto, baselines or bbox.");
@@ -2168,6 +2172,7 @@ public static class Program
                 imageSha256 = decoded.SourceChecksum.Digest,
                 linetype,
                 lines = entries,
+                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.text)) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
                 localSlope = slopeManifest is null ? null : new { manifestSha256 = slopeManifest.Sha256, shiftedCrops },
@@ -2266,7 +2271,7 @@ public static class Program
         if (args.Contains(SuppliedBaselineManifest.Option))
             throw new ArgumentException("Reviewed baseline rectification requires PAGE XML.");
         var mode = Flag("--mode") ?? "segment";
-        var format = Flag("--format") ?? "text";
+        var (format, identifyNewTestament) = NewTestamentCommand.ReadOcrOptions(args, Flag("--format"));
         var layoutOptions = ImageLayoutOptions.Read(args);
         if (mode is not ("line" or "segment"))
             throw new ArgumentException($"Unsupported --mode '{mode}'; use line or segment.");
@@ -2401,6 +2406,7 @@ public static class Program
                     bbox = new[] { entry.Left, entry.Top, entry.Right, entry.Bottom },
                     text = entry.Text,
                 }).ToArray(),
+                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.Text)) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = layoutReceipt,
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
             }, loaded),
@@ -2637,6 +2643,8 @@ public static class Program
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
               leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json> | --local-word-division <model.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
+              Add --new-testament to image OCR for JSON with a passage and possible variants.
+              leviathan new-testament identify <greek-text-file>
               leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>|--rectify-supplied-baselines <file>]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]

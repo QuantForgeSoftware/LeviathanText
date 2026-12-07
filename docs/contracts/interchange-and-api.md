@@ -149,10 +149,13 @@ within the pilot; shapes follow §2.0 and errors use the closed vocabulary.
 | Orientation | `PUT /lines/{id}/orientation`, `PUT /regions/{id}/orientation` (direction/script; null = inherit/undeclared) |
 | Exports | `GET /projects/{id}/surfaces/{sid}/{diplomatic,tei,alto,hocr}`, `GET /projects/{id}/{training-export,bundle,lines.csv,annotations.csv}`, and the capture-scoped PAGE layout export below |
 | Search/QA | `GET /projects/{id}/search?q=&mode=literal|base`, `GET /projects/{id}/profile-report` |
+| Greek New Testament lookup | `POST /projects/{id}/surfaces/{sid}/identify-new-testament` or `POST /surfaces/{sid}/identify-new-testament` for a uniquely resolved surface |
 | Models | `GET /models` (packages under a configured directory), `POST /surfaces/{id}/recognize` (name only, verified package) |
 | Jobs | `POST /jobs`, `GET /jobs[?status=]`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel` |
 | AI | `GET /providers`, `POST /proposals`, `POST /proposals/{id}/accept`, bulk preview/accept |
 | Auth (opt-in) | API key via `Authorization: Bearer`, `X-Api-Key`, or `?api_key=` (SSE); `Auth:ReadOnly` blocks mutations |
+
+New Testament lookup accepts `{"reading":"diplomatic"}` for current L1 or `{"reading":"raw"}` for latest L0. It requires project read access and compares the longest contiguous saved reading against the bundled Greek reference. The response gives `reference`, `reading`, `hasText`, `analyzedLines`, `totalLines` and `match`. Weak, ambiguous and insufficient readings return `match: null`. A match gives `start`, `end`, `similarity`, `referenceExcerpt` and `variants`. Each variant gives a `kind` of `addition`, `omission` or `substitution`, exact `observed` and `reference` excerpts, and a half-open `observedStart` / `observedEnd` range in UTF-16 code units of the analyzed reading joined by LF. The similarity score uses Greek base letters. The lookup leaves project text and geometry unchanged.
 
 `POST /projects/{id}/surfaces/{sid}/detect-layout?columns=true&checkThreeColumns=true&checkFourColumns=true&frameRef=…&preview=true` compares a proposed column layout with the displayed source. Set `normalizeLayoutContrast=true` for the contrast-adjusted route. With project write access and the primary capture available locally, the response supplies `surfaceId`, `frameRef`, `lineCount`, `method` and `previewPolygons` in original-image coordinates. The project version remains unchanged. To apply the chosen mode, submit the same parameters without `preview`.
 

@@ -19,6 +19,11 @@ https://huggingface.co/nomikos-project/greek-htr-calamari.
 LeviathanText provides the .NET adapter. The optional installer preserves
 the authors' notice and project license alongside the original ONNX weights.
 
+The bundled Greek passage reference is the 1904 Patriarchal Greek New
+Testament distributed by eBible.org as GRCBYZ, with 20 later corrections.
+The reference is public domain. Source and provenance are recorded at
+https://ebible.org/find/details.php?id=grcbyz and in data/new-testament/README.md.
+
 The Angular CLI development toolchain includes
 @isaacs/nonrecursive-glob-match 1.0.3, licensed under Blue Oak Model
 License 1.0.0: https://blueoakcouncil.org/license/1.0.0.

@@ -13,6 +13,7 @@ import { WorkspaceComponentScope, WorkspaceAccessGate, uniqueWorkspaceProject } 
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
 import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, GeometryPoint, LayoutDetectionOptions, LayoutProfile, PageUploadIssue, ProjectPayload, RecognitionModelInfo } from './api-client';
+import type { NewTestamentIdentification, NewTestamentReading } from './api-client';
 import { changedDiplomaticRows, confirmDiplomaticBatch, orderedSurfaceLines, previewDiplomaticBatch } from './diplomatic-batch';
 import type { DiplomaticBatchPreview } from './diplomatic-batch';
 import { LineEditor } from './line-editor';
@@ -255,6 +256,54 @@ interface ColumnPreview {
           }
         </p>
 
+        <details class="new-testament">
+          <summary>Identify a New Testament passage</summary>
+          <p>Use this for a surface believed to contain Greek New Testament text.</p>
+          <label>Reading to compare
+            <select #passageReading [value]="newTestamentReading()" (change)="selectNewTestamentReading(passageReading.value)">
+              <option value="diplomatic">Saved diplomatic text (L1)</option>
+              <option value="raw">Saved OCR text (L0)</option>
+            </select>
+          </label>
+          <button type="button" (click)="identifyNewTestament()"
+                  [disabled]="newTestamentBusy() || (newTestamentReading() === 'raw' && recognizeBusy())">Find passage</button>
+          @if (newTestamentBusy()) { <p role="status">Comparing the selected reading…</p> }
+          @else if (newTestamentStatus()) { <p role="status">{{ newTestamentStatus() }}</p> }
+          @if (newTestamentResult(); as result) {
+            @if (result.hasText && result.analyzedLines < result.totalLines) {
+              <p>Compared {{ result.analyzedLines }} of {{ result.totalLines }} surface lines from the selected layer.</p>
+            }
+            @if (result.match; as match) {
+              <p role="status"><strong>Likely passage</strong> {{ match.start }}@if (match.end !== match.start) { – {{ match.end }} }
+                <span class="hint">({{ match.similarity * 100 | number:'1.0-0' }}% text similarity)</span>
+              </p>
+              <p>Reference edition {{ result.reference }}</p>
+              @if (match.referenceExcerpt) {
+                <details>
+                  <summary>Reference excerpt</summary>
+                  <p lang="grc">{{ match.referenceExcerpt }}</p>
+                </details>
+              }
+              @if (match.variants.length) {
+                <h3>Possible textual variants</h3>
+                <p>Verify these differences against the manuscript image.</p>
+                <table class="batch-readings">
+                  <thead><tr><th scope="col">Difference</th><th scope="col">Saved reading</th><th scope="col">Reference reading</th></tr></thead>
+                  <tbody>
+                    @for (variant of match.variants; track $index) {
+                      <tr><th scope="row">{{ variant.kind }}</th>
+                        <td>@if (variant.observed) { <span lang="grc">{{ variant.observed }}</span> } @else { Absent }</td>
+                        <td>@if (variant.reference) { <span lang="grc">{{ variant.reference }}</span> } @else { Absent }</td></tr>
+                    }
+                  </tbody>
+                </table>
+              } @else { <p>No differences flagged.</p> }
+            } @else {
+              <p role="status">{{ result.hasText ? 'No reliable passage match for the selected reading.' : 'The selected layer has no saved text on this surface.' }}</p>
+            }
+          }
+        </details>
+
         @if (reviewQueue().length > 0 || reviewQueueCompleteness() !== 'complete') {
           <p class="hint">OCR review queue, lowest confidence first</p>
           @if (canFilterReviewQueue()) {
@@ -427,6 +476,7 @@ interface ColumnPreview {
     .lines { line-height: 2; }
     .batch-readings { text-align: start; margin-bottom: .55rem; }
     .batch-readings td { white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: .75rem; }
+    .new-testament { margin-block: .65rem; }
   `],
   imports: [LineEditor, DualPane, GeometryEditor, DecimalPipe, SessionPanel, FragmentPanel, WitnessAlignmentPanel],
 })
@@ -439,6 +489,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
       this.exportScopeVersion++;
       this.diplomaticLoadVersion++;
       this.clearFusedReview();
+      this.clearNewTestament();
       this.resetLayoutProfiles();
       this.reviewQueueLoadVersion++;
       this.reviewQueue.set([]);
@@ -601,6 +652,11 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly recognizeStatus = signal('');
   protected readonly recognizeBusy = signal(false);
   private recognitionAttempt = 0;
+  protected readonly newTestamentReading = signal<NewTestamentReading>('diplomatic');
+  protected readonly newTestamentBusy = signal(false);
+  protected readonly newTestamentStatus = signal('');
+  protected readonly newTestamentResult = signal<NewTestamentIdentification | null>(null);
+  private newTestamentRequest: Subscription | null = null;
   protected readonly reviewQueuePreviewSize = 10;
   protected readonly reviewQueue = signal<{ lineId: string; meanConfidence: number | null; emptyOutput: boolean }[]>([]);
   protected readonly reviewQueueCompleteness = signal<'complete' | 'preview' | 'loading' | 'failed'>('complete');
@@ -705,6 +761,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     ).subscribe({
       next: (result) => {
         if (!current()) return;
+        if (this.newTestamentReading() === 'raw') this.clearNewTestament();
         this.reviewQueueLoadVersion++;
         this.reviewQueue.set(result.reviewQueue ?? []);
         this.reviewQueueCompleteness.set('preview');
@@ -717,6 +774,39 @@ export class SurfaceView implements OnDestroy, OnChanges {
         this.recognizeStatus.set(err.error?.message || 'recognition failed (model or surface)');
       },
     });
+  }
+
+  protected selectNewTestamentReading(reading: string): void {
+    if (!this.workspaceAvailable() || (reading !== 'diplomatic' && reading !== 'raw')) return;
+    if (reading === this.newTestamentReading()) return;
+    this.clearNewTestament();
+    this.newTestamentReading.set(reading);
+  }
+
+  protected identifyNewTestament(): void {
+    const intent = this.captureExportIntent();
+    const reading = this.newTestamentReading();
+    if (!intent || this.newTestamentBusy() || (reading === 'raw' && this.recognizeBusy())) return;
+    this.clearNewTestament();
+    this.newTestamentBusy.set(true);
+    this.newTestamentRequest = this.scope.request(this.baseApi, intent.projectId, intent.current)
+      .identifyNewTestament(intent.surfaceId, reading).pipe(finalize(() => this.newTestamentBusy.set(false))).subscribe({
+        next: result => {
+          if (!intent.current()) return;
+          if (result.reading === reading) this.newTestamentResult.set(result);
+          else this.newTestamentStatus.set('The returned passage does not match the selected reading.');
+        },
+        error: error => {
+          if (intent.current()) this.newTestamentStatus.set(error.error?.message || 'Could not identify a New Testament passage.');
+        },
+      });
+  }
+
+  private clearNewTestament(): void {
+    this.newTestamentRequest?.unsubscribe();
+    this.newTestamentRequest = null;
+    this.newTestamentResult.set(null);
+    this.newTestamentStatus.set('');
   }
 
   protected toggleCompleteReviewQueue(): void {
@@ -794,6 +884,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     if (!this.workspaceAvailable() || event.projectId !== this.projectId() || event.surfaceId !== this.surfaceId()
       || event.sourceFrameRef !== this.captureDisplay()?.sourceFrameRef) return;
     this.clearFusedReview();
+    this.clearNewTestament();
     this.pageImportSource.set(null);
   }
 
@@ -1507,6 +1598,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   }
   private onWorkspaceState(state: WorkspaceAccessState): void {
     this.stopPresence(); this.clearPreview();
+    this.clearNewTestament();
     if (state.status !== 'active') {
       this.identityReady.set(false); this.descendantAccess.refresh();
       this.sessionId = null; this.sessionNode.set(''); this.recognizeBusy.set(false);
@@ -1553,6 +1645,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   ngOnInit(): void { this.initialized = true; if (this.scope.active()) this.loadSurface(); }
 
   private loadDiplomaticOverview(refresh = false): void {
+    if (refresh && this.newTestamentReading() === 'diplomatic') this.clearNewTestament();
     const version = ++this.diplomaticLoadVersion;
     const current = () => !this.destroyed && version === this.diplomaticLoadVersion;
     this.api.diplomaticExport(this.projectId(), this.surfaceId()).subscribe({
@@ -1635,6 +1728,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
   }
 
   private setLayoutLines(surface: ProjectPayload['objects'][number]['surfaces'][number]): void {
+    this.clearNewTestament();
     if (surface.lines.length > 0 || (surface.regions?.length ?? 0) > 0) this.pageImportSource.set(null);
     const ordered = orderedSurfaceLines(surface);
     this.lineIdsByIndex.set(ordered.map(({ line }) => line.id));
@@ -1738,6 +1832,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     this.destroyed = true;
     globalThis.removeEventListener('storage', this.storageChanged);
     this.clearPreview();
+    this.clearNewTestament();
     this.stopPresence();
     this.descendantAccess.destroy();
     if (!this.scope.active() || !this.scope.mayEdit()) return;

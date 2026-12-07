@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ApiClient, DiplomaticExport, ProjectPayload, RecognitionModelInfo } from './api-client';
+import type { NewTestamentIdentification } from './api-client';
 import { setApiKey } from './auth';
 import { LineEditor } from './line-editor';
 import { SurfaceView } from './surface-view';
@@ -46,6 +47,7 @@ describe('SurfaceView native AI save refresh', () => {
       standardPageLayout: jasmine.createSpy('standardPageLayout'),
       forWorkspaceRequest: jasmine.createSpy('forWorkspaceRequest'),
       recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
+      identifyNewTestament: jasmine.createSpy('identifyNewTestament'),
       loadProjectFresh: jasmine.createSpy('loadProjectFresh').and.callFake(() => of({
         id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
           id: 'surf-fixture', kind: 'page', captures: [], regions: layout?.regions ?? [{ id: 'reg-fixture' }],
@@ -715,6 +717,70 @@ describe('SurfaceView native AI save refresh', () => {
     select.dispatchEvent(new Event('change'));
     s.click('p.tools', 'Recognize surface');
     expect(s.api.recognizeSurface).toHaveBeenCalledWith('surf-fixture', 'nomikos-greek-calamari');
+  });
+
+  it('uses the requested layer and shows identification and textual variants without changing the saved reading', () => {
+    const s = setup();
+    const panel = s.fixture.nativeElement.querySelector('.new-testament') as HTMLDetailsElement;
+    expect(panel.open).toBeFalse();
+    expect(s.api.identifyNewTestament).not.toHaveBeenCalled();
+    const select = panel.querySelector('select')!;
+    panel.open = true;
+    select.value = 'raw';
+    select.dispatchEvent(new Event('change'));
+    s.api.identifyNewTestament.and.returnValue(of<NewTestamentIdentification>({
+      reference: 'Greek New Testament reference', reading: 'raw', hasText: true, analyzedLines: 1, totalLines: 2,
+      match: { start: 'John 1:1', end: 'John 1:2', similarity: 0.89, referenceExcerpt: 'Ἐν ἀρχῇ ἦν ὁ λόγος', variants: [
+        { kind: 'substitution', observed: 'λόγος', reference: 'θεός', observedStart: 0, observedEnd: 5 },
+        { kind: 'addition', observed: 'καὶ', reference: '', observedStart: 6, observedEnd: 9 },
+        { kind: 'omission', observed: '', reference: 'ἦν', observedStart: 9, observedEnd: 9 },
+      ] },
+    }));
+    s.click('.new-testament', 'Find passage');
+    expect(s.api.identifyNewTestament).toHaveBeenCalledOnceWith('surf-fixture', 'raw');
+    expect(panel.textContent).toMatch(/Likely passage\s+John 1:1\s*–\s*John 1:2/);
+    expect(panel.textContent).toContain('89% text similarity');
+    expect(panel.textContent).toContain('Greek New Testament reference');
+    expect(panel.textContent).toContain('Compared 1 of 2 surface lines');
+    expect(panel.textContent).toContain('Ἐν ἀρχῇ ἦν ὁ λόγος');
+    expect([...panel.querySelectorAll('tbody tr')].map(row => row.textContent!.trim().replace(/\s+/g, ' '))).toEqual([
+      jasmine.stringMatching(/substitution\s*λόγος\s*θεός/),
+      jasmine.stringMatching(/addition\s*καὶ\s*Absent/),
+      jasmine.stringMatching(/omission\s*Absent\s*ἦν/),
+    ]);
+    expect(s.editorText()).toBe('αβ');
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    expect(s.api.recognizeSurface).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes missing diplomatic text from a reading with no reliable passage', () => {
+    const s = setup();
+    const reading = { reference: 'Greek New Testament reference', reading: 'diplomatic', totalLines: 2, match: null };
+    s.api.identifyNewTestament.and.returnValues(of({ ...reading, hasText: false, analyzedLines: 0 }), of({ ...reading, hasText: true, analyzedLines: 2 }));
+    s.click('.new-testament', 'Find passage');
+    const panel = s.fixture.nativeElement.querySelector('.new-testament') as HTMLDetailsElement;
+    expect(s.api.identifyNewTestament).toHaveBeenCalledWith('surf-fixture', 'diplomatic');
+    expect(panel.textContent).toContain('The selected layer has no saved text on this surface.');
+    s.click('.new-testament', 'Find passage');
+    expect(panel.textContent).toContain('No reliable passage match for the selected reading.');
+  });
+
+  it('does not show a stale passage response after the selected layer changes', () => {
+    const s = setup();
+    const pending = new Subject<NewTestamentIdentification>();
+    s.api.identifyNewTestament.and.returnValue(pending);
+    s.click('.new-testament', 'Find passage');
+    expect(s.button('.new-testament', 'Find passage').disabled).toBeTrue();
+    const panel = s.fixture.nativeElement.querySelector('.new-testament') as HTMLDetailsElement;
+    const select = panel.querySelector('select')!;
+    select.value = 'raw';
+    select.dispatchEvent(new Event('change'));
+    pending.next({ reference: 'Greek New Testament reference', reading: 'diplomatic', hasText: true, analyzedLines: 2, totalLines: 2,
+      match: { start: 'John 1:1', end: 'John 1:1', similarity: 1, variants: [] } });
+    pending.complete();
+    s.fixture.detectChanges();
+    expect(s.button('.new-testament', 'Find passage').disabled).toBeFalse();
+    expect(panel.textContent).not.toContain('John 1:1');
   });
 
   for (const key of ['Enter', ' ']) {

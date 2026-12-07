@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="LeviathanText.Application.Tests" />
+    <EmbeddedResource Include="../../data/new-testament/patriarchal-1904.tsv" LogicalName="PatriarchalGreekNewTestament.tsv" />
   </ItemGroup>
 
 </Project>

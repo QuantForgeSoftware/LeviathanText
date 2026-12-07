@@ -1,0 +1,1305 @@
+{
+  "formatVersion": 1,
+  "date": "2026-12-07",
+  "lookupSourceSha256": {
+    "src/LeviathanText.Application/NewTestamentPassageFinder.cs": "cc8fd5f13bffdb006465f186ddd9445fc0f556a14fb20eaecf33cafe691d3ec9",
+    "src/LeviathanText.Cli/NewTestamentCommand.cs": "9d2ecd57184a28ec06c91e466795e0246481b80ea44256c6b851fd6774f7ee65"
+  },
+  "frozenInputSha256": "85ce187c5fead6f22d8970f5b4de7fcc8e546bcc971e1da00f97cab66c8694a5",
+  "stockSha256": "29f43d14f6893eec9a7d9c1d03c5472c7430e1cb3c5694ab1627e92838b693cf",
+  "referenceSha256": "2b4c19d9880b0af19130fb1c60cfdc3e69c52b682c8f72d453a0a2bac7d3bad0",
+  "cliSha256": "9460d0f0665ade2a41d845b36311097e41d9ad641e44478e1c4840bfccc63b5b",
+  "applicationSha256": "4ca3b8dee77cb05e52f900672eeb22759c6a06829941aea3febccf0074919d56",
+  "hostedInferenceRequests": 0,
+  "newOcrRequests": 0,
+  "neonUsd": 0,
+  "frozenAndReviewReceiptsSha256": {
+    "frozenPassageGold": "2128a3b9945e96246dbd3eb0dbb094dc63dc18207fe5746a130d6b6eb697eba4",
+    "frozenNumberingAndAdditionalVariantGold": "22f038405dbe8fd80731b1d5f4733c816a3ea315921f38edf6ca6e404c2a3d06",
+    "frozenSinaiticusGold": "7f8731bffcb05c7988bd3ad352396eacf26ce45722f8e70676e44931b518eb25",
+    "frozenGA1241AndWashingtonianusGold": "0476c9e29ea209e57b9c74a6afde77beeb56dcf13e29839d487548dafd9836aa",
+    "frozenEparchosControls": "4e53eab305fa637633ac826d741ba730116d39eb32d805cd1a761a9a917555f9",
+    "sinaiticusVariantReview": "181ff3c0b2cd3e511fe7fbd17e616d6749ef6ebb5dbbd414d57b7825a5b25f0d",
+    "ga1241AndWashingtonianusVariantReview": "563c37ca01cb685d7a01085d231c3e850d91bf0f7dc6bc55e7aa79bf9e4f0cf7",
+    "ga02GA1219GA1320VariantReview": "f850b0c17477ae09a8f293202323015947e9e6c174357d5f66dc63193be449ac",
+    "ga1241AndWashingtonianusKnownWindowDiagnostic": "da8fb68fcdfaca647781ec60cbab0fb9f853451f7bc3bb0b788ff7db188970f6"
+  },
+  "totals": {
+    "primary": {
+      "inputs": 23,
+      "rows": 1541,
+      "exactOriginalTexts": 23,
+      "passedRanges": 10,
+      "boundaryExact": 6,
+      "withinOneVerse": 7,
+      "abstained": 13,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 1579
+    },
+    "paired": {
+      "inputs": 3,
+      "rows": 106,
+      "exactOriginalTexts": 3,
+      "passedRanges": 1,
+      "boundaryExact": 0,
+      "withinOneVerse": 0,
+      "abstained": 2,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 42
+    },
+    "control": {
+      "inputs": 6,
+      "rows": 114,
+      "exactOriginalTexts": 6,
+      "passedRanges": 0,
+      "boundaryExact": 0,
+      "withinOneVerse": 0,
+      "abstained": 6,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 0
+    }
+  },
+  "observedUtf16SpansVerified": 1621,
+  "diagnostic": {
+    "case": "ga1241-100r",
+    "manuscriptLetters": 1621,
+    "rawLetters": 1482,
+    "manuscriptEdits": 305,
+    "editionWindowSimilarity": 0.72992,
+    "editionWindowResult": [
+      "John 7:18",
+      "John 7:38"
+    ]
+  },
+  "variants": {
+    "loci": 29,
+    "savedOcr": {
+      "identifiable": 11,
+      "unadjudicable": 10,
+      "corrupted": 7,
+      "not-recovered": 1
+    },
+    "lookupFlags": {
+      "none": 24,
+      "partial": 3,
+      "full": 2
+    },
+    "identifiableAndFlagged": {
+      "none": 7,
+      "partial": 2,
+      "full": 2
+    },
+    "agreementControl": [
+      {
+        "case": "ga1241-091v",
+        "locus": "ga1241-091v:John 1:18",
+        "kind": "control",
+        "anchorRatios": [
+          0.0,
+          0.167
+        ],
+        "lookup": "out-of-range",
+        "raw": "unadjudicable"
+      },
+      {
+        "case": "ga1241-091v-mixed",
+        "locus": "ga1241-091v:John 1:18",
+        "kind": "control",
+        "anchorRatios": [
+          0.0,
+          0.0
+        ],
+        "lookup": "out-of-range",
+        "raw": "unadjudicable"
+      }
+    ],
+    "rows": [
+      {
+        "case": "ga01-250v",
+        "citation": "John 6:47",
+        "kind": "addition",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga01-250v",
+        "citation": "John 6:47",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga01-250v",
+        "citation": "John 6:51",
+        "kind": "substitution",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga01-254r",
+        "citation": "John 11:19",
+        "kind": "substitution",
+        "savedOcr": "identifiable",
+        "lookupFlag": "partial",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga01-255v",
+        "citation": "John 13:10",
+        "kind": "omission",
+        "savedOcr": "identifiable",
+        "lookupFlag": "partial",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga01-258v",
+        "citation": "John 19:6",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga02-66v",
+        "citation": "John 1:39",
+        "lookupEditionCitation": "John 1:40",
+        "kind": "substitution",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga02-67r",
+        "citation": "John 2:12",
+        "lookupEditionCitation": "John 2:12",
+        "kind": "substitution",
+        "savedOcr": "identifiable",
+        "lookupFlag": "full",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga02-75r",
+        "citation": "John 11:39",
+        "lookupEditionCitation": "John 11:39",
+        "kind": "substitution",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga02-75r",
+        "citation": "John 11:44",
+        "lookupEditionCitation": "John 11:44",
+        "kind": "transposition",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga02-75r",
+        "citation": "John 11:50",
+        "lookupEditionCitation": "John 11:50",
+        "kind": "substitution",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-81r",
+        "citation": "John 11:51",
+        "kind": "substitution",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-81r",
+        "citation": "John 11:54",
+        "kind": "substitution",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-81v",
+        "citation": "John 12:1",
+        "kind": "omission",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-81v",
+        "citation": "John 12:7",
+        "kind": "substitution",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-82r",
+        "citation": "John 12:13",
+        "kind": "substitution",
+        "savedOcr": "not-recovered",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga032-82v",
+        "citation": "John 12:29",
+        "kind": "addition",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1219-208v",
+        "citation": "John 6:11",
+        "lookupEditionCitation": "John 6:11",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "partial",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga1219-215r",
+        "citation": "John 8:10",
+        "lookupEditionCitation": "John 8:10",
+        "kind": "addition",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1219-215r",
+        "citation": "John 8:11",
+        "lookupEditionCitation": "John 8:11",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1219-225v",
+        "citation": "John 12:13",
+        "lookupEditionCitation": "John 12:13",
+        "kind": "addition",
+        "savedOcr": "identifiable",
+        "lookupFlag": "full",
+        "pageAbstained": false
+      },
+      {
+        "case": "ga1241-094r",
+        "citation": "John 3:18",
+        "kind": "substitution",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-094r",
+        "citation": "John 3:20",
+        "kind": "addition",
+        "savedOcr": "corrupted",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-094r",
+        "citation": "John 3:28",
+        "kind": "addition",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-094r",
+        "citation": "John 3:31",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-100r",
+        "citation": "John 7:20",
+        "kind": "omission",
+        "savedOcr": "unadjudicable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-100r",
+        "citation": "John 7:26",
+        "kind": "omission",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1241-100r",
+        "citation": "John 7:29",
+        "kind": "addition",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      },
+      {
+        "case": "ga1320-248r",
+        "citation": "John 18:7",
+        "lookupEditionCitation": "John 18:7",
+        "kind": "substitution",
+        "savedOcr": "identifiable",
+        "lookupFlag": "none",
+        "pageAbstained": true
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "ga02-66v",
+      "witness": "Codex Alexandrinus (GA 02)",
+      "surface": "66v",
+      "gold": [
+        "John 1:19",
+        "John 1:45"
+      ],
+      "goldPublished": [
+        "John 1:19",
+        "John 1:44"
+      ],
+      "source": ".artifacts/experiments/neon-6h-2026-12-06/optics/alexandrinus-contrast-transfer/66v-current-12000000/adapted.private.json",
+      "sourceSha256": "66d9093305bfbd8752b3f3362e33019da218e9369b291f129d48812acac25cbf",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_02_John.xml",
+      "catalogue": "https://collections.csntm.org/manuscripts/MNTGRCGA02",
+      "goldSourceSha256": "6b6d22a00a6774212f95821144e586f367a1f5146ce19259b5cbfbf4fa3bb78f",
+      "sourceScope": "original 12MP native geometry + established Alexandrinus adapted NOMIKOS",
+      "imageSha256": "b07922c11a1e2c010c33a53a5d13990f1534bb71b02a099029287829a2e87991",
+      "scope": "primary",
+      "rows": 102,
+      "sourceTextSha256": "ab36ee3df9fc8778b6bda2b73e7a7b3842b7f03126baeab5af0c3e979d50d514",
+      "predicted": {
+        "start": "John 1:19",
+        "end": "John 1:45",
+        "similarity": 0.7416,
+        "candidateDifferences": 289
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "cf1296006ece42ddbdb190d687294b6c250a9bccb2a8df558c9da3724a55bdd9",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga02-67r",
+      "witness": "Codex Alexandrinus (GA 02)",
+      "surface": "67r",
+      "gold": [
+        "John 1:46",
+        "John 2:18"
+      ],
+      "goldPublished": [
+        "John 1:45",
+        "John 2:18"
+      ],
+      "source": ".artifacts/experiments/neon-6h-2026-12-06/optics/alexandrinus-contrast-transfer/67r-current-12000000/adapted.private.json",
+      "sourceSha256": "617de6df055a9336dce03d54f5f93d9e3282d9af0cb2a3273096a80b08c36b07",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_02_John.xml",
+      "catalogue": "https://collections.csntm.org/manuscripts/MNTGRCGA02",
+      "goldSourceSha256": "6b6d22a00a6774212f95821144e586f367a1f5146ce19259b5cbfbf4fa3bb78f",
+      "sourceScope": "original 12MP native geometry + established Alexandrinus adapted NOMIKOS",
+      "imageSha256": "117874568286483bc5c9f5422d09ff4d2509be7c156a27c006aac86f689e48ac",
+      "scope": "primary",
+      "rows": 99,
+      "sourceTextSha256": "3b07015e1bb603ea8246b4e4b0dba276742856b4b1d5ed6b8338e1cf31b79e30",
+      "predicted": {
+        "start": "John 1:46",
+        "end": "John 2:18",
+        "similarity": 0.7692,
+        "candidateDifferences": 293
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "ec88244d5b49a189ab7e2c14657ddbfd469650fbd4b30023844741547b7f261f",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga02-68r",
+      "witness": "Codex Alexandrinus (GA 02)",
+      "surface": "68r",
+      "gold": [
+        "John 3:20",
+        "John 4:13"
+      ],
+      "goldPublished": [
+        "John 3:20",
+        "John 4:13"
+      ],
+      "source": ".artifacts/experiments/neon-6h-2026-12-06/optics/alexandrinus-contrast-transfer/68r-current-12000000/adapted.private.json",
+      "sourceSha256": "e8b22c7cb32f0b6a0adbaaa65c151722029c93ba3c959a7c6b0821888169f965",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_02_John.xml",
+      "catalogue": "https://collections.csntm.org/manuscripts/MNTGRCGA02",
+      "goldSourceSha256": "6b6d22a00a6774212f95821144e586f367a1f5146ce19259b5cbfbf4fa3bb78f",
+      "sourceScope": "original 12MP native geometry + established Alexandrinus adapted NOMIKOS",
+      "imageSha256": "691645c901cb176ac1cb28a11b2c1de8c4372cc03a177343dd2d3979eea39536",
+      "scope": "primary",
+      "rows": 78,
+      "sourceTextSha256": "12e1127238ba0e9a01923eeaae6f83c4c4eec43458578a98cdc35444c6a6b444",
+      "predicted": {
+        "start": "John 3:26",
+        "end": "John 4:13",
+        "similarity": 0.7923,
+        "candidateDifferences": 206
+      },
+      "kind": "overlap",
+      "startDeltaVerses": 6,
+      "endDeltaVerses": 0,
+      "withinOneVerse": false,
+      "outputSha256": "6693ac719c22372cea1efb2203d3d9a8aca260fb6e3a557b56ea23547e9e30df",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga02-75r",
+      "witness": "Codex Alexandrinus (GA 02)",
+      "surface": "75r",
+      "gold": [
+        "John 11:30",
+        "John 11:57"
+      ],
+      "goldPublished": [
+        "John 11:30",
+        "John 11:57"
+      ],
+      "source": ".artifacts/experiments/neon-6h-2026-12-06/optics/alexandrinus-contrast-transfer/75r-current-12000000/adapted.private.json",
+      "sourceSha256": "80c02bb41e3ceb97e0b4116cf8c65a1a5144448b88a259a1b0c01c8ba7ab01ea",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_02_John.xml",
+      "catalogue": "https://collections.csntm.org/manuscripts/MNTGRCGA02",
+      "goldSourceSha256": "6b6d22a00a6774212f95821144e586f367a1f5146ce19259b5cbfbf4fa3bb78f",
+      "sourceScope": "original 12MP native geometry + established Alexandrinus adapted NOMIKOS",
+      "imageSha256": "3ffd98b7baae4c86b8ab2ea5cb055f6c863bf5713bd6410b089ea0095420f3b4",
+      "scope": "primary",
+      "rows": 95,
+      "sourceTextSha256": "a67f7cd914ab14fdb94343c9e5bde56d74748f5be954722a9006eeaada13b37f",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "624c2d26059b2165cf73ae4e02c6a1d2278b3122189b24ff4fd8512d65bdbd68",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1219-201r",
+      "witness": "GA 1219",
+      "surface": "201r",
+      "gold": [
+        "John 3:2",
+        "John 3:10"
+      ],
+      "goldPublished": [
+        "John 3:2",
+        "John 3:10"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1219-201r/isolateBody/raw.private.json",
+      "sourceSha256": "075922e07ce6a56118c37df34fb532caab04007bf173a800b8ad4ed329965d93",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31219&format=json&detail=10",
+      "goldSourceSha256": "2e93fceb208f117c0c085ee700016bf2ae4bc17234463e5e4f02c4be7f95975a",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "2c93bfb06260b78af2edf5fa48253633e6d5e6848e35564581c2d5320ae39848",
+      "scope": "primary",
+      "rows": 24,
+      "sourceTextSha256": "1b1e394855f41ba86d5bf8d38c2733351a8336d5bd935db693024d8e2318a405",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "5074695114c864871a09c2e728eb74277ff7111d92e434e5752f64a278b77a03",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1219-208v",
+      "witness": "GA 1219",
+      "surface": "208v",
+      "gold": [
+        "John 6:7",
+        "John 6:15"
+      ],
+      "goldPublished": [
+        "John 6:7",
+        "John 6:15"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1219-208v/isolateBody/raw.private.json",
+      "sourceSha256": "97afb58a489243e60873bcbb299d60d437fc58b15f37288d1767c7b4dee8903a",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31219&format=json&detail=10",
+      "goldSourceSha256": "2e93fceb208f117c0c085ee700016bf2ae4bc17234463e5e4f02c4be7f95975a",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "97c2a8b2764d641a27e284fdfda0d677c4e1ac3e2f0d9f8c5807a39c80ceaa5f",
+      "scope": "primary",
+      "rows": 22,
+      "sourceTextSha256": "1ddad6d67049d830aa19696ac8958e398c8bdccf56317ab41409576bd21364ef",
+      "predicted": {
+        "start": "John 6:7",
+        "end": "John 6:15",
+        "similarity": 0.8634,
+        "candidateDifferences": 32
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "6539a1d36b963464e8f7b33f99a08842f18950ba506dc9c316ff46471580d234",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1219-215r",
+      "witness": "GA 1219",
+      "surface": "215r",
+      "gold": [
+        "John 8:10",
+        "John 8:19"
+      ],
+      "goldPublished": [
+        "John 8:10",
+        "John 8:19"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1219-215r/isolateBody/raw.private.json",
+      "sourceSha256": "293e1a0f01f14d11a9cd7cfc2d844700c283570cc09776d19d39583f5bf20fd7",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31219&format=json&detail=10",
+      "goldSourceSha256": "2e93fceb208f117c0c085ee700016bf2ae4bc17234463e5e4f02c4be7f95975a",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "1ed21090b9696d2774fb8288ba86cdad4760230c99dc85c5dcc727236d60b0a5",
+      "scope": "primary",
+      "rows": 23,
+      "sourceTextSha256": "aa86cccd0eb94eba565b547877de7bb98b8f2dfec22f5a80080db1d7f8e9b2a6",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "0e9fb979712a4045252ab4023617fd61b9709464d1d997d7cc174c509df48c99",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1219-225v",
+      "witness": "GA 1219",
+      "surface": "225v",
+      "gold": [
+        "John 12:7",
+        "John 12:16"
+      ],
+      "goldPublished": [
+        "John 12:7",
+        "John 12:16"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1219-225v/isolateBody/raw.private.json",
+      "sourceSha256": "04fa33e8e7efc11670b937127b7c6bed6d6407a07941419dab67bc6982c6140b",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31219&format=json&detail=10",
+      "goldSourceSha256": "2e93fceb208f117c0c085ee700016bf2ae4bc17234463e5e4f02c4be7f95975a",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "bf96e268fbfc4703537dbdd34472a87398b8d8d82d5ed25bd0771c5722b0eb4d",
+      "scope": "primary",
+      "rows": 24,
+      "sourceTextSha256": "eb93dd328b6526c239b80b45d61793310c933fa239b8505ca319c684c6c4597b",
+      "predicted": {
+        "start": "John 12:7",
+        "end": "John 12:16",
+        "similarity": 0.8622,
+        "candidateDifferences": 35
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "71cd609889ae51ca2f2d3e781d48185973d94295a4ab5134a5a0e424625bb1dc",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1320-206r",
+      "witness": "GA 1320",
+      "surface": "206r",
+      "gold": [
+        "John 3:19",
+        "John 3:27"
+      ],
+      "goldPublished": [
+        "John 3:19",
+        "John 3:27"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1320-206r/isolateBody/raw.private.json",
+      "sourceSha256": "e5876a5909255822d992d244093a75a916e0f6a53d8423d93e63866684e61440",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31320&format=json&detail=10",
+      "goldSourceSha256": "3461e036873798b850c2c8fce2b213b44c0ed982aaa7ee8b34caf982d5ea3e3f",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "5c7326239126fb073983c76e3bf65d5f3cc45039a8e463fc42cc3b014e8d8d20",
+      "scope": "primary",
+      "rows": 17,
+      "sourceTextSha256": "c19f48cbaf9994a347683c93bec74397f3de26a470677b030205eabc3d0a80b5",
+      "predicted": {
+        "start": "John 3:19",
+        "end": "John 3:25",
+        "similarity": 0.8251,
+        "candidateDifferences": 22
+      },
+      "kind": "overlap",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": -2,
+      "withinOneVerse": false,
+      "outputSha256": "712901bf9db61412918eb8f70028f898069de4b8ffa6dc1de8cc8daf3abe8c70",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1320-219v",
+      "witness": "GA 1320",
+      "surface": "219v",
+      "gold": [
+        "John 7:26",
+        "John 7:33"
+      ],
+      "goldPublished": [
+        "John 7:26",
+        "John 7:33"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1320-219v/isolateBody/raw.private.json",
+      "sourceSha256": "d63db9e71d84cbab1f1572bfe7ba8325607a38dd3b603884efd1a011285f8e2b",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31320&format=json&detail=10",
+      "goldSourceSha256": "3461e036873798b850c2c8fce2b213b44c0ed982aaa7ee8b34caf982d5ea3e3f",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "d1f035408211a0a59ff4c2392063e3ed686a92a26103c5cf8dc923753b8d792b",
+      "scope": "primary",
+      "rows": 20,
+      "sourceTextSha256": "2d9bc8a701db585f5505d2645919e89b3416b9685046d81184e81ea1738857be",
+      "predicted": {
+        "start": "John 7:26",
+        "end": "John 7:32",
+        "similarity": 0.7612,
+        "candidateDifferences": 24
+      },
+      "kind": "overlap",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": -1,
+      "withinOneVerse": true,
+      "outputSha256": "87779bf5a73a159ead01fe1f44e7d64c1e7ee92cb935d345f7599358491e31c8",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1320-236r",
+      "witness": "GA 1320",
+      "surface": "236r",
+      "gold": [
+        "John 12:27",
+        "John 12:35"
+      ],
+      "goldPublished": [
+        "John 12:27",
+        "John 12:35"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1320-236r/isolateBody/raw.private.json",
+      "sourceSha256": "f232a89a7d48c42a9021e7404e66445c25672e8657a92140bc6402ad214021c3",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31320&format=json&detail=10",
+      "goldSourceSha256": "3461e036873798b850c2c8fce2b213b44c0ed982aaa7ee8b34caf982d5ea3e3f",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "acf2d120ca27d009c9f5f663ae2864ae1434746b7c168fa5a356a30245c5979f",
+      "scope": "primary",
+      "rows": 21,
+      "sourceTextSha256": "eeeb5577f7a0f033b2b112af9a7c029bcdc03b82762ac94d2abeb835c1f5da17",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "455b47fa81c9ddec79cabdb48691454bcfe702f62317a87db42d11edbccc07e1",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1320-248r",
+      "witness": "GA 1320",
+      "surface": "248r",
+      "gold": [
+        "John 18:1",
+        "John 18:10"
+      ],
+      "goldPublished": [
+        "John 18:1",
+        "John 18:10"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/unseen-mixed-adaptation/layout-followup/ga1320-248r/isolateBody/raw.private.json",
+      "sourceSha256": "0bac3246468c9b31e7f561ecaf6d3950171fd4c330beb244ffe141ffc5b7356f",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "catalogue": "https://ntvmr.uni-muenster.de/community/vmr/api/metadata/manuscript/get/?docID=31320&format=json&detail=10",
+      "goldSourceSha256": "3461e036873798b850c2c8fce2b213b44c0ed982aaa7ee8b34caf982d5ea3e3f",
+      "sourceScope": "fixed optional writing-area isolation with balanced cross-witness NOMIKOS, same arm for all eight pages",
+      "imageSha256": "ef1e4ffc13b1205fa66a1dc090fd4aa91f9cd6fee006925f3c5d0806ec3e6509",
+      "scope": "primary",
+      "rows": 22,
+      "sourceTextSha256": "1f3f5529f0cd9b16c34a2a407579074471727a58d2b58f4e8ef5b8455bc496cf",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "e2a1b10a85c2aac4b4dd167bde841f80a630fef35812e228b312f40cd08f549d",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga01-250v",
+      "witness": "Codex Sinaiticus (GA 01)",
+      "surface": "250v",
+      "gold": [
+        "John 6:23",
+        "John 6:54"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/mixed-mark-transfer/sinaiticus/250v.private.json",
+      "sourceSha256": "ee0f55c0b6c102faf99f81e2e34cb8920bc8c067fb4fdf378746bbddc5820bf4",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "646ad33e2112d8b630c8be5b7d5b3e99545c15a22d487417683ca36b20cca908",
+      "catalogue": "https://searcharchives.bl.uk/catalog/041-002481772",
+      "imageSha256": "f3902ad87474e200644ce79e7457f49c31b5450fc3be2216f222f4112b93cc48",
+      "sourceScope": "archived mixed mark-aware NOMIKOS with native layout",
+      "scope": "primary",
+      "rows": 191,
+      "sourceTextSha256": "36952e72f83d138b4ab9ce51403f797fda0567821b9f0cc8d96b71bb911f35f6",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "30efb6c0dc9be73c911653c26f2d8e84c2ec4e82c6eed707d46c2c21ce9b223e",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga01-254r",
+      "witness": "Codex Sinaiticus (GA 01)",
+      "surface": "254r",
+      "gold": [
+        "John 10:40",
+        "John 11:32"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/mixed-mark-transfer/sinaiticus/254r.private.json",
+      "sourceSha256": "cf6ab45ad3e629d96f673d81d2ecb22bcd8c510add9d1f11b539377927711d90",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "646ad33e2112d8b630c8be5b7d5b3e99545c15a22d487417683ca36b20cca908",
+      "catalogue": "https://searcharchives.bl.uk/catalog/041-002481772",
+      "imageSha256": "c5a26781bb2179d47f43b7edc19b9d6ea216de45d8624060d481ceda3f7a862c",
+      "sourceScope": "archived mixed mark-aware NOMIKOS with native layout",
+      "scope": "primary",
+      "rows": 193,
+      "sourceTextSha256": "5d5f2545cc3cfbd04522fcbfc0a8d97edd17d394da84195e46ea21be8c377eb7",
+      "predicted": {
+        "start": "John 10:40",
+        "end": "John 11:32",
+        "similarity": 0.7596,
+        "candidateDifferences": 309
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "36d9634a9cd7eca3fbd1a027fdd7c9e1f2655a7ae79a75de6c7d80cf292245bd",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga01-255v",
+      "witness": "Codex Sinaiticus (GA 01)",
+      "surface": "255v",
+      "gold": [
+        "John 12:38",
+        "John 13:20"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/mixed-mark-transfer/sinaiticus/255v.private.json",
+      "sourceSha256": "7095e73c4521bfcfcc6b6a08083742c2e6f88360abaf37d433eca68a38b55f2d",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "646ad33e2112d8b630c8be5b7d5b3e99545c15a22d487417683ca36b20cca908",
+      "catalogue": "https://searcharchives.bl.uk/catalog/041-002481772",
+      "imageSha256": "ec7f0be4eb3d4d39d3064dd9aa6c92610369e801601096ebad117ab0d69f7e75",
+      "sourceScope": "archived mixed mark-aware NOMIKOS with native layout",
+      "scope": "primary",
+      "rows": 192,
+      "sourceTextSha256": "0a09c3d6c08c51f54b689834ad2320fb14ad20b8e18ecabce512a95b303220e1",
+      "predicted": {
+        "start": "John 12:38",
+        "end": "John 13:20",
+        "similarity": 0.7667,
+        "candidateDifferences": 327
+      },
+      "kind": "exact",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": 0,
+      "withinOneVerse": true,
+      "outputSha256": "29110c80819553c8f539ba714d4b11022b7ca04f9023f2c6fdfc0ab648f18605",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga01-258v",
+      "witness": "Codex Sinaiticus (GA 01)",
+      "surface": "258v",
+      "gold": [
+        "John 18:25",
+        "John 19:13"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/mixed-mark-transfer/sinaiticus/258v.private.json",
+      "sourceSha256": "d35e7c63e5d71edddd58b1de551d66e39f9965b610d62c4208c98c751da64a6b",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "646ad33e2112d8b630c8be5b7d5b3e99545c15a22d487417683ca36b20cca908",
+      "catalogue": "https://searcharchives.bl.uk/catalog/041-002481772",
+      "imageSha256": "9f8757a8bcb7325c252448b296396460f938d2492f6c1edad884f44a72dda124",
+      "sourceScope": "archived mixed mark-aware NOMIKOS with native layout",
+      "scope": "primary",
+      "rows": 190,
+      "sourceTextSha256": "26f66584e0ffdf92141a3aab4731afb615d9b0d2329779d946314a194ac6245a",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "d6bb910da881ec458d3a90f0c578fee27f8192dcd245c96c7e2f222883445154",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-091v",
+      "witness": "GA1241",
+      "surface": "091v",
+      "gold": [
+        "John 1:1",
+        "John 1:18"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-091v.json",
+      "sourceSha256": "f3ab02c01a16870502fbd819519a0224a731128443c6afdf92a6b9207296b930",
+      "rowsPath": [
+        "results",
+        1
+      ],
+      "textPath": [],
+      "sourceScope": "ga1241-private",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "7a6a37f3b704f37cb006cb2a35fb0291df28c10db6f2517a691d5d3406e3a893",
+      "rows": 30,
+      "sourceTextSha256": "70e66827e0070de2ef6ff2ca4c2ee140bbc205d6b55b5746c5fa8402e04d7bc8",
+      "predicted": {
+        "start": "John 1:1",
+        "end": "John 1:16",
+        "similarity": 0.8943,
+        "candidateDifferences": 42
+      },
+      "kind": "overlap",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": -2,
+      "withinOneVerse": false,
+      "outputSha256": "41ca16a8d726a1cf4439f2291e0f45d049cd916f45b3e11a983e9703829f20f5",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-091v-mixed",
+      "witness": "GA1241",
+      "surface": "091v",
+      "gold": [
+        "John 1:1",
+        "John 1:18"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-091v.json",
+      "sourceSha256": "f3ab02c01a16870502fbd819519a0224a731128443c6afdf92a6b9207296b930",
+      "rowsPath": [
+        "results",
+        0
+      ],
+      "textPath": [],
+      "sourceScope": "mixed",
+      "scope": "paired",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "7a6a37f3b704f37cb006cb2a35fb0291df28c10db6f2517a691d5d3406e3a893",
+      "rows": 30,
+      "sourceTextSha256": "e3e5ac6f4a0d34e69049bc51a185401f293b385363efdbffc69fd6d6d77085ae",
+      "predicted": {
+        "start": "John 1:1",
+        "end": "John 1:16",
+        "similarity": 0.8289,
+        "candidateDifferences": 42
+      },
+      "kind": "overlap",
+      "startDeltaVerses": 0,
+      "endDeltaVerses": -2,
+      "withinOneVerse": false,
+      "outputSha256": "24e7bade70c341166edaaf045a96ab4c9bfff3f14e6f2d9764228941c3faa331",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-094r",
+      "witness": "GA1241",
+      "surface": "094r",
+      "gold": [
+        "John 3:14",
+        "John 3:32"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-094r.json",
+      "sourceSha256": "18b3db6941b3573a784768b86be4eac251c42ebe9eab3160148ea9272b4e03cc",
+      "rowsPath": [
+        "results",
+        1
+      ],
+      "textPath": [],
+      "sourceScope": "ga1241-private",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "758baff64030d1145672283d1e6c6bfe32e2ee59cf81124358e0f3b5e90c3c72",
+      "rows": 36,
+      "sourceTextSha256": "51b7b8baaa2ac2b7291ae3c09aec3f0a7255fefc9c42efb6fef416504355d4e1",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "820185cc0d106d516f115a73562ca954b5b4a740cfc98be577f4cb98f8ed483b",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-094r-mixed",
+      "witness": "GA1241",
+      "surface": "094r",
+      "gold": [
+        "John 3:14",
+        "John 3:32"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-094r.json",
+      "sourceSha256": "18b3db6941b3573a784768b86be4eac251c42ebe9eab3160148ea9272b4e03cc",
+      "rowsPath": [
+        "results",
+        0
+      ],
+      "textPath": [],
+      "sourceScope": "mixed",
+      "scope": "paired",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "758baff64030d1145672283d1e6c6bfe32e2ee59cf81124358e0f3b5e90c3c72",
+      "rows": 36,
+      "sourceTextSha256": "92be8198a76771a9a74509d4e3351e33b35f38860343b39359691f1ddb1cc02f",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "9f4767276e886dc68c374374df2f4d006b8932574b58812ea872c11ffac57eea",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-100r",
+      "witness": "GA1241",
+      "surface": "100r",
+      "gold": [
+        "John 7:18",
+        "John 7:38"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-100r.json",
+      "sourceSha256": "0c17e5b2a574011496d47b745a3220d6d4a2352f7aa2b0efcc88c195357d31ba",
+      "rowsPath": [
+        "results",
+        1
+      ],
+      "textPath": [],
+      "sourceScope": "ga1241-private",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "88d95a4350df5703d21b500c18ab3959da40dd36e79a95b0ac3826c1c620b40f",
+      "rows": 40,
+      "sourceTextSha256": "41e170e7887efc5e1c42bc76a08c2d379e120fb680cb1047e2546a928d70b928",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "dbd5a83f0206a440cd56ab56b8393effaf529b5b8199ac566eec545630c5ea35",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga1241-100r-mixed",
+      "witness": "GA1241",
+      "surface": "100r",
+      "gold": [
+        "John 7:18",
+        "John 7:38"
+      ],
+      "source": ".artifacts/experiments/neon-8h-2026-12-06/ga1241-local-adaptation/paired-private/ga1241-100r.json",
+      "sourceSha256": "0c17e5b2a574011496d47b745a3220d6d4a2352f7aa2b0efcc88c195357d31ba",
+      "rowsPath": [
+        "results",
+        0
+      ],
+      "textPath": [],
+      "sourceScope": "mixed",
+      "scope": "paired",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/download.html",
+      "goldSourceSha256": "4443fc36e34036ebe4b65a8de3c3fd09d34c807b4ac780104918f36e59b84809",
+      "catalogue": "https://manuscripts.csntm.org/Manuscript/Group/GA_1241",
+      "imageSha256": "88d95a4350df5703d21b500c18ab3959da40dd36e79a95b0ac3826c1c620b40f",
+      "rows": 40,
+      "sourceTextSha256": "aacba7017e6b82a588eb704d3eec255c7571b4be5d9d81225df536f92bb32d01",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "9e91b64582cb93bfc7e53b599ee6b1ab67535e5e8a956c16b181c20458803557",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga032-81r",
+      "witness": "GA032",
+      "surface": "81r",
+      "gold": [
+        "John 11:48",
+        "John 11:57"
+      ],
+      "source": ".artifacts/experiments/neon-10h-2026-12-05/local-ctc-prior/results/ga032-81r.json",
+      "sourceSha256": "07ef52c6f0ec49724da77d195bb30ed18c7e0e36967297364335206a09bd6d40",
+      "rowsPath": [
+        "greedy"
+      ],
+      "textPath": [],
+      "sourceScope": "mixed-greedy",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_032_John.xml",
+      "goldSourceSha256": "34e01920866b9f8fc3c026dd8e539f9a58571c5b601e5bb47c6c283672b69160",
+      "catalogue": "https://library.si.edu/digital-library/book/facsimileofwashi02sand",
+      "imageSha256": "73d0403fe35bd2bf9c0d412afb32a8cf4e808ad5d448b1c874f942d4aca30fef",
+      "rows": 30,
+      "sourceTextSha256": "94ca17fe783e99d100d6276819e864ad3ac6a28ea463fa8cb5f3dc421d60fa17",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "8bc14c43e2d7ab6ac4ccf20d792d2e3ffad17747657562b66fd6b13cadcb557e",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga032-81v",
+      "witness": "GA032",
+      "surface": "81v",
+      "gold": [
+        "John 12:1",
+        "John 12:11"
+      ],
+      "source": ".artifacts/experiments/neon-10h-2026-12-05/local-ctc-prior/results/ga032-81v.json",
+      "sourceSha256": "2de5969dcbffa01035819586ad48c74d2f5c37c67166c3093b8780d664e4e6f6",
+      "rowsPath": [
+        "greedy"
+      ],
+      "textPath": [],
+      "sourceScope": "mixed-greedy",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_032_John.xml",
+      "goldSourceSha256": "34e01920866b9f8fc3c026dd8e539f9a58571c5b601e5bb47c6c283672b69160",
+      "catalogue": "https://library.si.edu/digital-library/book/facsimileofwashi02sand",
+      "imageSha256": "dec0da842d159906551335a499f85c03ecd92925558de8273ae80cb6ce8f08bf",
+      "rows": 31,
+      "sourceTextSha256": "25bdcfd1d1ee29de43f2866e4d4bc33412b978e79c7f764ffddf22984e04c70c",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "cf8cb943d78cba8485616287e98781f153bb46b54facac2afb2599dd8f72fd99",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga032-82r",
+      "witness": "GA032",
+      "surface": "82r",
+      "gold": [
+        "John 12:11",
+        "John 12:21"
+      ],
+      "source": ".artifacts/experiments/neon-10h-2026-12-05/local-ctc-prior/results/ga032-82r.json",
+      "sourceSha256": "2243684678a6cd5a489559bf18253d2f4a2aca547df92c62a4a1fd6153db2917",
+      "rowsPath": [
+        "greedy"
+      ],
+      "textPath": [],
+      "sourceScope": "mixed-greedy",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_032_John.xml",
+      "goldSourceSha256": "34e01920866b9f8fc3c026dd8e539f9a58571c5b601e5bb47c6c283672b69160",
+      "catalogue": "https://library.si.edu/digital-library/book/facsimileofwashi02sand",
+      "imageSha256": "b96e2d895c20f776f57df7d40f5726014e0573c6e4059b5c23d787d984b32633",
+      "rows": 31,
+      "sourceTextSha256": "af5190ed1e3468d5211ebd4b175e59bbcd75fa4b641dafdf7a3aec7333b8209a",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "e384190f3754b46ffcdde5e150835378ecadbd2d6504e065cbb6d07ffb4824fd",
+      "originalTextExact": true
+    },
+    {
+      "id": "ga032-82v",
+      "witness": "GA032",
+      "surface": "82v",
+      "gold": [
+        "John 12:21",
+        "John 12:30"
+      ],
+      "source": ".artifacts/experiments/neon-10h-2026-12-05/local-ctc-prior/results/ga032-82v.json",
+      "sourceSha256": "a89d906bb8b4e13cd6c2ca7ecb00bc3a67869577a55a8cec45bfe52b50ae8611",
+      "rowsPath": [
+        "greedy"
+      ],
+      "textPath": [],
+      "sourceScope": "mixed-greedy",
+      "scope": "primary",
+      "goldSource": "https://itseeweb.cal.bham.ac.uk/iohannes/transcriptions/greek/NT_GRC_032_John.xml",
+      "goldSourceSha256": "34e01920866b9f8fc3c026dd8e539f9a58571c5b601e5bb47c6c283672b69160",
+      "catalogue": "https://library.si.edu/digital-library/book/facsimileofwashi02sand",
+      "imageSha256": "74ad70b95e68e3eea864e8e566955d83278342e16f5b3049d3f5944fce06b2d9",
+      "rows": 30,
+      "sourceTextSha256": "9476b7cd8d508139605f3992937dbce44640240b624989ce1cf422acb89980de",
+      "predicted": null,
+      "kind": "abstained",
+      "outputSha256": "b89ab02816737cd9fa6c1abbb7fbfee217c21b2f56f9e0b9b8eee86a2bae406d",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-001",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6791 (10)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6791 (10)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "e7c711a278afb48f8dde8605f1dc20bb0c3af1a7ed7e95926f2793e346f545c8",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "43d4c035aa06da8882b211fdbe4ee9fe0fae78953633261c364ce0f1090543e7",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "1cb0536b9b2c2ded4147fbff2a9bf6e77da2d5cedc025667bd06829994ef2305",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-019",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6791 (27)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6791 (27)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "ba7646980945e5ca0fd99beda2e1367a33d2ff37ed09e1d20e3e5f13fdffbe10",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "f0904d14bcc802d50ae732a33be2fd19df12fd0bafb08d083a3394e511fb6aea",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "0237987dfc119422a28cd0f6cc51752e0cff7f965ba1f42182296ad1357ac1af",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-043",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6791 (49)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6791 (49)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "c084e03c3c0b0deff36dd77eb1826a824dfcb600351dfa42144463c2b216934c",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "4868499dc592aa956ca70f7f04e7bb5fae9542ffcaaa122ff3922062e5f38894",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "e7fc0cc96fee18b3e1c10c2c9fc321c16bd35aa0818b0a7f65e1de22ced6dc44",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-067",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6791 (70)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6791 (70)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "040cfdf0322b4d8708f2d944bc010cc7e9704506036d17862a2691794ad2bc23",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "6c6f1c829041e9eea1d4aec4581e4011b1d655ce3526ab7fc90244f9bd5dde8c",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "506c1919cc46298e1986cb1eb96dd3ec09070db4b80f61437d612c09cc567d1d",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-091",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6971 (116)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6971 (116)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "aeb549f72ddbf7b9e2b9e645159100ed5d433065830859bf3b43b153ea518960",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "856ccf076048c4b5c8fc75aa049305db760f72f1212321e1d2057d1c7ff63c39",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "28a8e8c4f384242ffbd7939b466e850f5a2e5c4914d671c88ad3bfe7dbf215da",
+      "originalTextExact": true
+    },
+    {
+      "id": "eparchos-109",
+      "witness": "EPARCHOS (BL Add. MS 6791)",
+      "surface": "6971 (89)",
+      "gold": null,
+      "source": ".artifacts/experiments/nemotron-manuscripts-20261130T210846Z/paired-lines.jsonl",
+      "sourceSha256": "e8b86dc0d121a097cd0f5276dd1148fb286ac96433800ed239d91168b196ae29",
+      "select": {
+        "source": "M01",
+        "page": "6971 (89)"
+      },
+      "textPath": [
+        "nemotron",
+        "text"
+      ],
+      "sourceEdition": "EPARCHOS, Zenodo 4095301",
+      "goldSource": "https://doi.org/10.5281/zenodo.4095301",
+      "goldSourceSha256": "90674050b7442349a053b0d0f579d7a2a6e052d6ab39c9d7ccd83e37a0592428",
+      "sourceScope": "19 previously saved Nemotron supplied-line readings in PAGE order",
+      "scope": "control",
+      "rows": 19,
+      "sourceTextSha256": "3bd5f57f66fc1f14ab7548a70143dfcb6067cc68be5c6432d9662d7e4f8af50a",
+      "predicted": null,
+      "kind": "control-abstained",
+      "outputSha256": "2e64896fb2cb102a13454279980c359676defec2d5699ed84bd94179c081dee4",
+      "originalTextExact": true
+    }
+  ]
+}

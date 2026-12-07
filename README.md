@@ -138,6 +138,19 @@ On native Apple Silicon, set `LeviathanText__Recognition__ContextualConcurrency=
 
 A private graph can include the `leviathan_ctc_character_trigrams_v1` metadata field to enable character-context decoding. The field contains integer tuples `[older, previous, label, count]` from the fitting corpus in the graph's codec. The start context is `[-2, -1]`. Graph verification covers the context counts as well as the weights. The recognizer takes confidence values from the optical alignment, and uses greedy optical decoding for long outputs that exceed the contextual work budget. [Vienna native and supplied-line results](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#december-7-eight-hour-competitive-follow-up)
 
+### Greek New Testament passage identification
+
+On a surface believed to contain Greek New Testament text, open **Identify a New Testament passage** and choose the saved diplomatic reading or raw OCR. The lookup runs locally against the [Patriarchal Greek New Testament reference](data/new-testament/README.md). For an incomplete surface it analyzes the longest contiguous saved reading and shows how many lines were included.
+
+```bash
+leviathan new-testament identify manuscript-reading.txt
+leviathan image ocr manuscript.jpg result.json --new-testament
+```
+
+The JSON output retains the observed text and adds `newTestament` with the reference edition, likely verse range, similarity, and possible additions, omissions, and substitutions. The lookup tolerates scriptio continua and differences in case, accents, and punctuation. It preserves the original readings and exact observed excerpts. An ambiguous or weak match returns `match: null`. Check differences against the image to distinguish textual variants from OCR errors and spelling differences.
+
+The saved-OCR evaluation reports citation accuracy, abstentions, and variant flagging across 23 sides from six unseen witnesses. [Evaluation](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
+
 ### Gemini 4 Neon for Greek manuscript lines
 
 Choose **Gemini 4 Neon** in the surface model picker, or pass `--model gemini-4-neon` to the CLI. This sends full-resolution line images to the configured cloud provider and can incur inference charges. The recognizer transcribes the Greek as written, including accents, case and punctuation, and records the result as L0 raw recognition with model and provider information. Neon supplies no character confidence scores.

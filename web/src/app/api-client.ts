@@ -106,6 +106,29 @@ export interface RecognitionModelInfo {
   trainingReceiptSha256?: string | null;
 }
 
+export type NewTestamentReading = 'diplomatic' | 'raw';
+
+export interface NewTestamentIdentification {
+  reference: string;
+  reading: NewTestamentReading;
+  hasText: boolean;
+  analyzedLines: number;
+  totalLines: number;
+  match: {
+    start: string;
+    end: string;
+    similarity: number;
+    referenceExcerpt?: string;
+    variants: {
+      kind: 'substitution' | 'addition' | 'omission';
+      observed: string;
+      reference: string;
+      observedStart: number;
+      observedEnd: number;
+    }[];
+  } | null;
+}
+
 export interface ProjectSummary {
   id: string;
   name: string;
@@ -1102,6 +1125,13 @@ export class ApiClient {
       skipped: number;
       reviewQueue: { lineId: string; meanConfidence: number | null; emptyOutput: boolean }[];
     }>(`${prefix}/surfaces/${encodeURIComponent(surfaceId)}/recognize`, { model });
+  }
+
+  identifyNewTestament(surfaceId: string, reading: NewTestamentReading): Observable<NewTestamentIdentification> {
+    const project = this.workspaceProjectId;
+    const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
+    return this.http.post<NewTestamentIdentification>(
+      `${prefix}/surfaces/${encodeURIComponent(surfaceId)}/identify-new-testament`, { reading });
   }
 
   providers(): Observable<{ providers: { configRef: string; settings: { modelId: string } }[] }> {

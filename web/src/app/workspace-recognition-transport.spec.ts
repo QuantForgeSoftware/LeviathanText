@@ -44,6 +44,18 @@ describe('workspace recognition transport', () => {
     request.flush({ lines: 1, skipped: 0, reviewQueue: [] });
   });
 
+  it('sends the chosen reading and captured project for New Testament identification', () => {
+    const scoped = client.forWorkspaceRequest({ projectId: 'col/owned', credential: 'captured-test-key', current: () => true });
+    scoped.identifyNewTestament('surf/owned', 'diplomatic').subscribe();
+    setApiKey('different-ambient-test-key');
+    release.next();
+    const request = http.expectOne('/api/v1/projects/col%2Fowned/surfaces/surf%2Fowned/identify-new-testament');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('X-Api-Key')).toBe('captured-test-key');
+    expect(request.request.body).toEqual({ reading: 'diplomatic' });
+    request.flush({ reference: 'Greek New Testament reference', reading: 'diplomatic', hasText: false, match: null });
+  });
+
   it('drops an undispatched request after its workspace becomes stale', () => {
     let current = true;
     const scoped = client.forWorkspaceRequest({ projectId: 'col-owned', credential: 'local-test-key', current: () => current });

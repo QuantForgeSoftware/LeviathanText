@@ -5,11 +5,13 @@ and in-progress checklist items; plan narrative and reference records (contracts
 register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule recorded in
 `lessons.md`.
 
-Archive build: 2026-12-07 (eight-hour LeviathanText competitive follow-up).
-Entries preserve their original commit references and links. 509 items.
+Archive build: 2026-12-07 (Greek New Testament lookup and unseen-manuscript evaluation).
+Entries preserve their original commit references and links. 511 items.
 
 ## Greek manuscript OCR comparison
 
+- [x] Evaluate New Testament lookup on saved OCR from six unseen witnesses and six non-New-Testament control sides. Verify passage boundaries, 29 authentic variant loci, exact output preservation, and zero new Neon spend. [Evaluation and evidence](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
+- [x] Added offline Greek New Testament passage identification and variant review for saved readings and CLI OCR. Verified Bezae f. 37v against the archived scan with exact preservation of all 33 OCR rows. [Plan](project-plan.md#greek-new-testament-passage-identification) · [Usage](README.md#greek-new-testament-passage-identification)
 - [x] Completed the December 6–7 eight-hour competitive follow-up. Verified the expanded stock comparison, eight operational trials and nine paired native training publication runs. New Neon spend was $0. [Time-boxed checklist](project-plan.md#eight-hour-competitive-follow-up--december-67-2026) · [CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf)
 - [x] Completed the December 6 four-hour continuation. Verified the CSNTM report and restart trials, including 184 layout and recognition jobs, exact column previews, and retained diplomatic revisions. New Neon spend was $0. [Time-boxed checklist](project-plan.md#four-hour-continuation--december-6-2026)
 - [x] Completed the December 6 six-hour comparison and verified the CSNTM scorecard and evidence. The new work spent $0 on Neon. [Time-boxed checklist](project-plan.md#six-hour-competitive-improvement-run--december-6-2026)
