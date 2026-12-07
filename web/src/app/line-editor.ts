@@ -4,7 +4,7 @@
  * undo restores the previous revision's text as a NEW revision — history is never
  * deleted). The L2 layer is written separately from L1; the surface view shows both.
  */
-import { Component, computed, input, output, signal, SimpleChanges, Inject, Optional, effect, inject, ElementRef } from '@angular/core';
+import { Component, computed, input, output, signal, SimpleChanges, Inject, Optional, effect, inject, ElementRef, Injector, afterNextRender } from '@angular/core';
 import { catchError, EMPTY, filter, MonoTypeOperatorFunction, Subject, Subscription, take, takeUntil, throwError } from 'rxjs';
 import { ApiClient, AnnotationView, LinePayload, currentDiplomaticReading } from './api-client';
 import { applyScalarEdit, confidenceSegments, markSegments, scalarCount, scalarOffsetFromUtf16 } from './text-utils';
@@ -14,6 +14,8 @@ import { WORKSPACE_ACCESS, WorkspaceAccess, WorkspaceAccessState, WorkspaceDraft
 import { WorkspaceDraftLimits, WorkspaceDraftStore, type WorkspaceDraftWitness } from './workspace-draft-store';
 import { WorkspaceRecoveryDownload } from './workspace-recovery-download';
 import { emptyAnnotationForm, formInteger, MountedAnnotationForm, MountedOrientationForm, readableRevisionInventory, sameAnnotationForm, sameOrientationForm } from './mounted-editor-form';
+import { GreekCharacterPalette } from './greek-character-palette';
+import type { GreekPaletteEntry } from './greek-palette-preset';
 
 interface ManualWorkflow {
   token: number;
@@ -37,10 +39,17 @@ interface UndoStack {
   revisionId: string | null;
 }
 
+const readingSizes = [100, 125, 150, 175, 200];
+const readingTypefaces = [
+  { id: 'default', label: 'Default' }, { id: 'serif', label: 'Serif' },
+  { id: 'sans', label: 'Sans-serif' }, { id: 'mono', label: 'Monospace' },
+] as const;
+type MappedGreekMode = 'off' | 'draft' | 'save-and-next';
+
 @Component({
   selector: 'app-line-editor',
   standalone: true,
-  imports: [ProposalPanel, WorkspaceRecoveryDownload],
+  imports: [ProposalPanel, WorkspaceRecoveryDownload, GreekCharacterPalette],
   template: `
     @if (!workspaceAvailable()) { <p role="status">Editor suspended. Your mounted work is retained.</p> }
     @if (retainedMountedDraft(); as draft) {
@@ -88,11 +97,26 @@ interface UndoStack {
       <p role="alert">Could not load this line. <button type="button" (click)="retryLoad()">Retry loading</button></p>
     }
     @if (payload(); as data) {
-      <section>
+      <section [style.--line-reading-scale]="readingSize() / 100"
+               [attr.data-reading-typeface]="readingTypeface() === 'default' ? null : readingTypeface()">
         <h3>Line <code>{{ data.line }}</code></h3>
         @if (imageUrl()) {
           <figure class="source-excerpt">
-            <img [src]="cropUrl()" alt="Line source excerpt" />
+            @if (cropUrl(); as source) {
+              <div class="source-viewport" #cropViewport role="region" aria-label="Line image scroll area"
+                   [class.source-viewport-zoomed]="cropZoom() > 1" [attr.tabindex]="cropZoom() > 1 ? 0 : null">
+                <img #cropImage [src]="source" alt="Line source excerpt" [style.width.px]="cropWidth()"
+                     (load)="confirmCropImage(source, cropImage)" (error)="rejectCropImage(source)" />
+              </div>
+              <div class="tools source-zoom" role="group" aria-label="Line image zoom">
+                <button type="button" aria-label="Zoom out of line image"
+                        [disabled]="!cropReady() || cropZoom() <= 1" (click)="zoomCrop(cropImage, cropViewport, -0.5)">−</button>
+                <button type="button" [disabled]="!cropReady() || cropZoom() <= 1" (click)="fitCrop(cropViewport)">Fit line image</button>
+                <button type="button" aria-label="Zoom in on line image"
+                        [disabled]="!cropReady() || cropZoom() >= 3" (click)="zoomCrop(cropImage, cropViewport, 0.5)">+</button>
+                <output class="hint" aria-label="Line image magnification">{{ cropZoom() * 100 }}%</output>
+              </div>
+            }
             @if (cropStatus()) { <figcaption role="status">{{ cropStatus() }}</figcaption> }
             @if (previewLink() ?? imageUrl()) {
               <figcaption class="hint"><a [href]="previewLink() ?? imageUrl()" target="_blank" rel="noopener">Open capture preview</a></figcaption>
@@ -101,10 +125,44 @@ interface UndoStack {
         }
 
         <label>Diplomatic (L1)
-          <input [readOnly]="!workspaceWritable()" class="greek" [attr.dir]="direction() === 'rtl' ? 'rtl' : null"
+          <input #diplomaticInput [readOnly]="!workspaceWritable()" class="greek" [attr.dir]="direction() === 'rtl' ? 'rtl' : null"
                  [value]="text()" (input)="onEdit($event)" (keydown)="onKeydown($event)"
                  (click)="onCaret($event)" (keyup)="onCaret($event)" (select)="onCaret($event)" spellcheck="false" />
         </label>
+        @if (workspaceWritable() && supportsGreekPalette && directGreekKeys()) {
+          <div class="tools" role="group" aria-label="Direct Greek mapping keys">
+            <button type="button" [attr.aria-pressed]="mappedGreekMode() === 'draft'"
+                    (click)="toggleMappedGreekMode('draft', diplomaticInput)">Mapped keys insert into draft</button>
+            <button type="button" [attr.aria-pressed]="mappedGreekMode() === 'save-and-next'"
+                    (click)="toggleMappedGreekMode('save-and-next', diplomaticInput)">Mapped keys save and advance</button>
+          </div>
+          @if (mappedGreekMode() !== 'off') {
+            <p class="hint" role="status" data-greek-key-mode>Using {{ directGreekKeys() }}
+              {{ mappedGreekMode() === 'draft' ? 'inserts into this draft.' : 'saves the changed line and advances.' }} Press Escape to exit.</p>
+          }
+          @if (mappedGreekNotice()) { <p role="status">{{ mappedGreekNotice() }}</p> }
+        }
+        @if (workspaceWritable() && supportsGreekPalette) {
+          <app-greek-character-palette [customEntries]="customGreekEntries()"
+              (customEntriesChange)="setCustomGreekEntries($event)" (characterChosen)="insertGreekCharacter(diplomaticInput, $event)" />
+        }
+        <details class="reading-appearance">
+          <summary>Reading appearance</summary>
+          <div class="tools">
+            <label>Text size
+              <select (change)="changeReadingSize($event)">
+                @for (size of readingSizes; track size) { <option [value]="size" [selected]="size === readingSize()">{{ size }}%</option> }
+              </select>
+            </label>
+            <label>Typeface
+              <select (change)="changeReadingTypeface($event)">
+                @for (typeface of readingTypefaces; track typeface.id) {
+                  <option [value]="typeface.id" [selected]="typeface.id === readingTypeface()">{{ typeface.label }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </details>
         @if (draftRestored()) {
           <p class="hint">Unsaved draft restored after reload (⌘/Ctrl+S saves, ⌘/Ctrl+Z undoes).</p>
         }
@@ -141,9 +199,14 @@ interface UndoStack {
           <button type="button" (click)="copyLatestL0()" [disabled]="!workspaceWritable() || (!latestL0())">Copy latest L0</button>
         </div>
 
-        <div class="tools">
+        <div class="tools revision-actions">
           <button type="button" (click)="undo()" [disabled]="!workspaceWritable() || (!canUndo())">Undo</button>
-          <button type="button" (click)="save()" [disabled]="!mutationAllowed() || (!dirty() || savingRevision() || conflict() || unconfirmedWrite())">Save revision</button>
+          <button type="button" (click)="save()" [disabled]="!canSaveRevision()">Save revision</button>
+          @if (nextLineId()) {
+            <button type="button" (click)="save(true)" [disabled]="!canSaveRevision()"
+                    aria-keyshortcuts="Control+Enter Meta+Enter">Save and next</button>
+            <kbd class="hint" aria-hidden="true">Ctrl/⌘+Enter</kbd>
+          }
           <button type="button" (click)="useLatestSavedText()" [disabled]="!mutationAllowed() || (!dirty() || savingRevision() || latestUnavailable())">Discard text draft</button>
           @if (savingRevision()) { <span role="status">Saving; wait for confirmation.</span> }
           @else if (dirty()) { <span role="status">unsaved</span> }
@@ -341,30 +404,44 @@ interface UndoStack {
     </div>
   `,
   styles: [`
-    .greek { font-size: 1.3rem; width: 24rem; }
-    .marked { font-size: 1.3rem; line-height: 1.6; }
+    .greek, .marked { font-size: calc(1.3rem * var(--line-reading-scale)); }
+    input.greek { width: 24rem; }
+    .marked { line-height: 1.6; overflow-wrap: anywhere; }
     .mark-unclear { text-decoration: underline dotted #b36b00; background: rgba(255, 200, 0, 0.12); }
     .mark-lost { outline: 1px dashed #a33; background: rgba(255, 0, 0, 0.08); }
     .mark-supplied { color: #345; font-style: italic; text-decoration: overline; }
     .mark-alternative { text-decoration: underline double #47a; }
     .mark-erased { text-decoration: line-through #888; }
-    .l0 { font-size: 1.15rem; line-height: 1.5; }
+    .l0 { font-size: calc(1.15rem * var(--line-reading-scale)); line-height: 1.5; overflow-wrap: anywhere; }
+    [data-reading-typeface='serif'] { --line-reading-font: Georgia, 'Times New Roman', serif; }
+    [data-reading-typeface='sans'] { --line-reading-font: 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif; }
+    [data-reading-typeface='mono'] { --line-reading-font: Menlo, Consolas, ui-monospace, monospace; }
+    [data-reading-typeface] :is(.greek, .marked, .l0) { font-family: var(--line-reading-font); }
+    .reading-appearance { width: fit-content; max-width: 100%; box-sizing: border-box; }
     .conf-high { color: #2f6f3e; }
     .conf-medium { color: #9a6a00; }
     .conf-low { color: #b3261e; background: rgba(179, 38, 30, 0.08); }
     .tools { margin-top: 0.4rem; display: flex; gap: 0.5rem; align-items: center; }
+    .revision-actions { flex-wrap: wrap; }
     .orientation { margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     .hint { color: #667; font-size: 0.85rem; }
     .conflict { background: #fff4d6; padding: 0.4rem; }
     .source-excerpt { margin: 0.4rem 0; }
-    .source-excerpt img { max-width: 100%; max-height: 8rem; border: 1px solid #ccd; }
+    .source-viewport { overflow: auto; max-width: 100%; max-height: 18rem; }
+    .source-viewport img { display: block; max-width: 100%; max-height: 8rem; border: 1px solid #ccd; }
+    .source-viewport-zoomed img { max-width: none; max-height: none; height: auto; }
+    .source-zoom { flex-wrap: wrap; }
     li.selected { background: #e8f0fe; outline: 1px solid #47a; }
   `],
 })
 export class LineEditor {
   readonly readingSaved = output<ProposalSavedEvent>();
+  readonly diplomaticReconciled = output<string>();
+  readonly reviewRecorded = output<string>();
+  readonly saveAndAdvanceConfirmed = output<{ lineId: string; nextLineId: string }>();
   lineId = input.required<string>();
   surfaceId = input<string>('');
+  nextLineId = input<string | null>(null);
   readonly navigationBlocked = output<boolean>();
   hasNavigationWork(): boolean { return this.dirty() || this.savingRevision() || this.pendingWrite !== null || this.unconfirmedWrite() || this.proposalMutationPending() || this.manualWorkflow() !== null || this.hasUnsubmittedFormWork(); }
   authorId = input.required<string>();
@@ -373,9 +450,28 @@ export class LineEditor {
 
   protected readonly cropUrl = signal<string | null>(null);
   protected readonly cropStatus = signal('');
+  protected readonly cropReady = signal(false);
+  private readonly zoomedCrop = signal<{ fitWidth: number; scale: number } | null>(null);
+  protected readonly cropZoom = computed(() => this.zoomedCrop()?.scale ?? 1);
+  protected readonly cropWidth = computed(() => {
+    const view = this.zoomedCrop();
+    return view ? view.fitWidth * view.scale : null;
+  });
   private cropRequest: Subscription | null = null;
   private cropVersion = 0;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private nextDiplomaticFocus: string | null = null;
+  protected readonly supportsGreekPalette = typeof Intl.Segmenter === 'function';
+  protected readonly customGreekEntries = signal<readonly GreekPaletteEntry[]>([]);
+  protected readonly directGreekKeys = computed(() => this.customGreekEntries().filter(entry => entry.key.length === 1)
+    .map(entry => entry.key).join(', '));
+  protected readonly mappedGreekMode = signal<MappedGreekMode>('off');
+  protected readonly mappedGreekNotice = signal('');
+  protected readonly readingSizes = readingSizes;
+  protected readonly readingTypefaces = readingTypefaces;
+  protected readonly readingSize = signal(100);
+  protected readonly readingTypeface = signal<(typeof readingTypefaces)[number]['id']>('default');
   protected readonly payload = signal<LinePayload | null>(null);
   protected readonly text = signal('');
   protected readonly caret = signal(0);
@@ -421,6 +517,7 @@ export class LineEditor {
     this.fenceObservedRecovery();
   };
   private fenceObservedRecovery(): void {
+    this.clearMappedGreekMode();
     this.recoveryAdjudicationRequired.set(true);
     this.draftRecordCount.set(null);
     this.draftPersistenceStatus.set('');
@@ -501,8 +598,30 @@ export class LineEditor {
   private clearCrop(): void {
     this.cropVersion++;
     const request = this.cropRequest; this.cropRequest = null; request?.unsubscribe();
+    this.cropReady.set(false); this.zoomedCrop.set(null);
     const url = this.cropUrl(); this.cropUrl.set(null);
     if (url) URL.revokeObjectURL(url);
+  }
+  protected confirmCropImage(source: string, image: HTMLImageElement): void {
+    if (source === this.cropUrl() && this.workspaceAvailable() && image.naturalWidth > 0) this.cropReady.set(true);
+  }
+  protected rejectCropImage(source: string): void {
+    if (source !== this.cropUrl() || !this.workspaceAvailable()) return;
+    this.clearCrop();
+    this.cropStatus.set('Line source is unavailable.');
+  }
+  protected fitCrop(viewport: HTMLElement): void {
+    if (!this.workspaceAvailable() || !this.cropReady()) return;
+    this.zoomedCrop.set(null);
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  }
+  protected zoomCrop(image: HTMLImageElement, viewport: HTMLElement, delta: number): void {
+    if (!this.workspaceAvailable() || !this.cropReady() || image.getAttribute('src') !== this.cropUrl()) return;
+    const zoom = Math.max(1, Math.min(3, this.cropZoom() + delta));
+    if (zoom === 1) { this.fitCrop(viewport); return; }
+    const fitWidth = this.zoomedCrop()?.fitWidth ?? image.clientWidth;
+    if (fitWidth > 0) this.zoomedCrop.set({ fitWidth, scale: zoom });
   }
   private refreshCrop(): void {
     this.clearCrop();
@@ -515,6 +634,7 @@ export class LineEditor {
     this.cropRequest = this.api.forWorkspaceRequest(intent).lineCrop(line).subscribe({
       next: blob => {
         if (!current()) return;
+        if (blob.size === 0) { this.cropStatus.set('Line source is unavailable.'); return; }
         try {
           const url = URL.createObjectURL(blob);
           if (!current()) { URL.revokeObjectURL(url); return; }
@@ -558,7 +678,12 @@ export class LineEditor {
   private onWorkspaceAccess(state: WorkspaceAccessState): void {
     this.presentRetainedDraft(false);
     const active = state.status === 'active' && this.workspaceAvailable();
+    if (!active || !['admin', 'annotator', 'reviewer'].includes(state.principal?.role.toLowerCase() ?? '')) {
+      this.customGreekEntries.set([]);
+      this.clearMappedGreekMode();
+    }
     if (!active) {
+      this.resetReadingAppearance();
       this.retainUnresolvedAdvisorySave();
       this.draftRecordCount.set(null);
       this.presentEditor(false); this.clearCrop(); this.knownEmptySource.set(false);
@@ -608,10 +733,16 @@ export class LineEditor {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['surfaceId']) {
+      this.customGreekEntries.set([]);
+      this.clearMappedGreekMode();
+      this.resetReadingAppearance();
+    }
     if (!changes['lineId'] && !changes['surfaceId']) {
       if (changes['imageUrl']) this.refreshCrop();
       return;
     }
+    if (this.nextDiplomaticFocus !== this.lineId()) this.nextDiplomaticFocus = null;
     this.presentRetainedDraft(false);
     if (this.scopeQuarantined() || (this.initialized && (this.manualWorkflow() !== null || this.hasUnsubmittedFormWork()
       || this.proposalMutationPending() || this.recoveredUnconfirmedWrites.some(record => record.kind === 'line-editor-manual-workflow')
@@ -620,6 +751,7 @@ export class LineEditor {
       || (this.initialized && changes['surfaceId'] && !changes['lineId'])) {
       // A surface-only change cannot reassign this loaded line or its draft.
       // Keep the old mounted copy and fence ABA completions, including a pending initial read.
+      this.clearMappedGreekMode();
       this.scopeQuarantined.set(true); this.retainUnresolvedAdvisorySave();
       this.draftRecordCount.set(null); this.presentEditor(false); this.clearCrop();
       this.lineVersion++; this.refreshVersion++; this.annotationVersion++;
@@ -694,6 +826,7 @@ export class LineEditor {
         this.draftBaseRevisionId = draft === null ? this.currentRevisionId() : draft.baseRevisionId;
         this.text.set(draft?.text ?? serverText);
         this.refreshCrop();
+        this.restoreDiplomaticFocus(data.line);
         if (this.unconfirmedWrite()) {
           this.conflict.set(true); this.latestUnavailable.set(false);
           this.draftRestored.set(true);
@@ -707,6 +840,22 @@ export class LineEditor {
       },
       error: () => { this.loadFailed.set(true); },
     });
+  }
+
+  retainDiplomaticFocus(nextLineId: string): void {
+    const field = this.element.nativeElement.querySelector<HTMLInputElement>('input.greek');
+    if (field && field.ownerDocument.activeElement === field) this.nextDiplomaticFocus = nextLineId;
+  }
+
+  private restoreDiplomaticFocus(lineId: string): void {
+    if (this.nextDiplomaticFocus !== lineId) return;
+    this.nextDiplomaticFocus = null;
+    const version = this.lineVersion;
+    afterNextRender(() => {
+      if (version !== this.lineVersion || !this.workspaceWritable() || this.unconfirmedWrite()) return;
+      const field = this.element.nativeElement.querySelector<HTMLInputElement>('input.greek');
+      if (field?.isConnected && field.ownerDocument.activeElement === field.ownerDocument.body) field.focus();
+    }, { injector: this.injector });
   }
 
   ngOnDestroy(): void {
@@ -1244,7 +1393,10 @@ export class LineEditor {
           else if (manual) this.failManual(manual.token, { status: 0 });
           return;
         }
-        if (manual) this.finishManual(manual.token);
+        if (manual) {
+          this.finishManual(manual.token);
+          this.reviewRecorded.emit(this.lineId());
+        }
         this.refresh(write === undefined ? undefined : { write, submitted });
       },
       error: (error: { status?: number }) => {
@@ -1300,6 +1452,88 @@ export class LineEditor {
 
   protected scalarCountOf(text: string): number { return scalarCount(text); }
 
+  protected changeReadingSize(event: Event): void {
+    const size = Number((event.target as HTMLSelectElement).value);
+    if (this.workspaceAvailable() && readingSizes.includes(size)) this.readingSize.set(size);
+  }
+
+  protected changeReadingTypeface(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const typeface = readingTypefaces.find(option => option.id === value);
+    if (this.workspaceAvailable() && typeface) this.readingTypeface.set(typeface.id);
+  }
+
+  private resetReadingAppearance(): void {
+    this.readingSize.set(100);
+    this.readingTypeface.set('default');
+  }
+
+  protected setCustomGreekEntries(entries: readonly GreekPaletteEntry[]): void {
+    if (this.workspaceWritable() && this.isLoadedLine()) {
+      this.clearMappedGreekMode();
+      this.customGreekEntries.set(entries);
+    }
+  }
+
+  protected toggleMappedGreekMode(mode: Exclude<MappedGreekMode, 'off'>, field: HTMLInputElement): void {
+    if (!this.isLoadedLine() || !this.workspaceWritable() || !this.directGreekKeys()) return;
+    if (mode === this.mappedGreekMode()) { this.clearMappedGreekMode(); return; }
+    if (mode === 'save-and-next' && !this.readyForMappedSave()) {
+      this.mappedGreekNotice.set('Mapped save and advance needs a clean, saved reading and a next line.');
+      return;
+    }
+    this.mappedGreekMode.set(mode);
+    this.mappedGreekNotice.set('');
+    field.focus();
+  }
+
+  private clearMappedGreekMode(): void {
+    this.mappedGreekMode.set('off');
+    this.mappedGreekNotice.set('');
+  }
+
+  private readyForMappedSave(): boolean {
+    return this.isLoadedLine() && this.currentRevisionId() !== null && this.mutationAllowed() && !this.hasNavigationWork()
+      && !this.conflict() && !this.latestUnavailable() && !!this.nextLineId() && this.draftWritePreflight();
+  }
+
+  private handleMappedGreekKey(event: KeyboardEvent): boolean {
+    const mode = this.mappedGreekMode();
+    if (mode === 'off' || event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return false;
+    if (event.key === 'Escape') { this.clearMappedGreekMode(); event.preventDefault(); return true; }
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement) || field.readOnly || event.key.length !== 1) return false;
+    const mapping = this.customGreekEntries().find(entry => entry.key === event.key);
+    if (!mapping) return false;
+    event.preventDefault();
+    if (event.repeat) return true;
+    if (mode === 'save-and-next' && !this.readyForMappedSave()) {
+      this.mappedGreekNotice.set('This line needs attention before a mapped save. Review the draft or turn off mapped keys.');
+      return true;
+    }
+    this.mappedGreekNotice.set('');
+    const before = this.text();
+    this.insertGreekCharacter(field, mapping.text);
+    if (mode === 'save-and-next' && this.text() !== before) this.save(true, false);
+    return true;
+  }
+
+  protected insertGreekCharacter(field: HTMLInputElement, character: string): void {
+    if (!this.workspaceWritable() || !this.isLoadedLine() || field.value !== this.text()) return;
+    let start = field.selectionStart ?? field.value.length;
+    let end = field.selectionEnd ?? start;
+    const caretOnly = start === end;
+    const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(field.value);
+    const startSegment = segments.containing(start);
+    if (startSegment && start > startSegment.index)
+      start = caretOnly ? startSegment.index + startSegment.segment.length : startSegment.index;
+    const endSegment = segments.containing(end);
+    if (endSegment && end > endSegment.index) end = endSegment.index + endSegment.segment.length;
+    field.setRangeText(character, start, end, 'end');
+    field.focus();
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   protected onEdit(event: Event): void {
     if (!this.workspaceWritable()) {
       const input = event.target as HTMLInputElement | null;
@@ -1322,23 +1556,26 @@ export class LineEditor {
 
   protected onCaret(event: Event): void {
     // Native selection movement is navigation, never a text edit or journal append.
-    if (!this.isLoadedLine() || (!this.workspaceWritable()
-      && !(this.recoveryAdjudicationRequired() && this.workspaceAvailable()))) return;
+    if (!this.isLoadedLine()) return;
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.value !== this.text()) return;
     this.caret.set(scalarOffsetFromUtf16(input.value, input.selectionStart ?? 0));
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.recoveryAdjudicationRequired() && this.workspaceAvailable()) {
-      // Keep native selection, copy and tab navigation in the read-only field.
-      if ((event.metaKey || event.ctrlKey) && ['s', 'z'].includes(event.key.toLowerCase())) event.preventDefault();
+    if (event.isComposing || event.keyCode === 229) return;
+    const modifier = event.metaKey || event.ctrlKey;
+    if (!this.workspaceWritable()) {
+      // Active readers use the native read-only field for selection, copy and Tab navigation.
+      if (!this.workspaceAvailable() || modifier && ['s', 'z'].includes(event.key.toLowerCase())) event.preventDefault();
       return;
     }
-    if (!this.workspaceWritable()) { event.preventDefault(); return; }
-    const modifier = event.metaKey || event.ctrlKey;
+    if (this.handleMappedGreekKey(event)) return;
     if (!modifier) return;
-    if (event.key === 's') {
+    if (event.key === 'Enter' && !event.altKey && !event.shiftKey && !event.repeat && this.nextLineId() && this.canSaveRevision()) {
+      event.preventDefault();
+      this.save(true);
+    } else if (event.key === 's') {
       event.preventDefault();
       if (this.dirty()) this.save();
     } else if (event.key === 'z') {
@@ -1420,16 +1657,21 @@ export class LineEditor {
     this.writeDraft(previous.text);
   }
 
-  protected save(): void {
-    if (!this.mutationAllowed()) return;
-    if (!this.isLoadedLine() || !this.dirty() || this.savingRevision() || this.conflict()) return;
+  protected canSaveRevision(): boolean {
+    return this.mutationAllowed() && this.dirty() && !this.savingRevision() && !this.conflict() && !this.unconfirmedWrite();
+  }
+
+  protected save(advance = false, merge = true): void {
+    if (!this.isLoadedLine() || !this.canSaveRevision()) return;
+    const nextLineId = this.nextLineId();
+    if (advance && !nextLineId) return;
     const parent = this.currentRevisionId();
     const surface = this.surfaceId();
     const submitted = this.text();
     const prepared = this.prepareDiplomaticWrite(submitted, parent);
     if (prepared === null) return;
     const { write, api } = prepared;
-    api.appendRevision(this.lineId(), 'L1Diplomatic', submitted, this.authorId(), parent ?? undefined, true)
+    api.appendRevision(this.lineId(), 'L1Diplomatic', submitted, this.authorId(), parent ?? undefined, merge)
       .pipe(this.forCurrentLine()).subscribe({
         next: result => {
           const revisionId = result?.revisionId;
@@ -1439,7 +1681,8 @@ export class LineEditor {
             this.failWrite(write, { status: 0 });
             return;
           }
-          this.refresh({ write, submitted });
+          const next = advance && nextLineId && !result.merged ? { nextLineId, revisionId } : undefined;
+          this.refresh({ write, submitted, next });
         },
         error: (error: { status?: number }) => this.failWrite(write, error),
       });
@@ -1841,6 +2084,7 @@ export class LineEditor {
 
   private failWrite(write: number, error: { status?: number }): void {
     if (this.pendingWrite !== write) return;
+    this.clearMappedGreekMode();
     // These route-contract refusals reject the write. Transport loss, timeouts,
     // parse failures and server errors cannot establish whether it committed.
     if ([400, 409, 412, 422].includes(error?.status ?? 0)) {
@@ -1899,7 +2143,7 @@ export class LineEditor {
     }
   }
 
-  private refresh(acknowledgement?: { write: number; submitted: string }): void {
+  private refresh(acknowledgement?: { write: number; submitted: string; next?: { nextLineId: string; revisionId: string } }): void {
     if (this.recoveryAdjudicationRequired() || this.manualWorkflow() !== null || this.recoveredUnconfirmedWrites.length > 0) return;
     if (acknowledgement) {
       if (this.pendingWrite !== acknowledgement.write) return;
@@ -1918,8 +2162,16 @@ export class LineEditor {
         if (this.editorialHistoryUnavailable() && readableRevisionInventory(data.revisions) !== null) {
           this.editorialHistoryUnavailable.set(false); this.manualNotice.set('');
         }
-        if (acknowledgement) this.endWrite(acknowledgement.write);
+        if (acknowledgement) {
+          this.endWrite(acknowledgement.write);
+          this.diplomaticReconciled.emit(data.line);
+        }
         this.loadAnnotations();
+        const next = acknowledgement?.next;
+        if (next && next.nextLineId === this.nextLineId() && this.currentRevisionId() === next.revisionId
+            && data.diplomatic === acknowledgement?.submitted && !this.conflict() && !this.hasNavigationWork()
+            && !this.recoveryAdjudicationRequired())
+          this.saveAndAdvanceConfirmed.emit({ lineId: data.line, nextLineId: next.nextLineId });
       },
       error: () => {
         if (request !== this.refreshVersion) return;

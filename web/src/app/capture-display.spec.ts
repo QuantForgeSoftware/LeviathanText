@@ -103,6 +103,7 @@ class CaptureLifecycleGeometryProbe {
   projectId = input(''); surfaceId = input(''); imageUrl = input(''); readOnly = input(true);
   structureBlocked = input(false); display = input<CaptureDisplayDescriptor | null>(null);
   pickingColumnGutter = input(false); columnGutters = input<readonly number[]>([]);
+  layoutPreviewPolygons = input<readonly unknown[]>([]);
   columnGutterPicked = output<number>();
   captureSwitchBlocked = output<boolean>(); imageFailed = output<void>(); lineSelected = output<string>();
 }

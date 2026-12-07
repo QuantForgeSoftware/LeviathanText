@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-06",
+  "scope": "browser IIIF preview, import, and exact retry",
+  "generatedSmoke": {
+    "presentation2Pages": 2,
+    "presentation3Pages": 2,
+    "previewObjectsAdded": 0,
+    "remoteImageRequests": 0,
+    "nativeOrderAndAttributionMatched": true,
+    "mountedReceiptSha256": "5e0ee0d3e8bdb5e272d22ea13131aec1b392c3ea4cb814e43b965dc815579ae7"
+  },
+  "archivedReplay": {
+    "manuscript": "GA 053",
+    "presentationVersion": 2,
+    "manifestBytes": 492082,
+    "manifestSha256": "15d15492a0bd7390b6c31eff0c03f15e2fe122f25ded2a97e28d137528265804",
+    "priorCliReceiptSha256": "9ae61dfed34631e2d6f0243d63c0c55c082eaef9850f1c3b12317d6344606879",
+    "orderedProjectionSha256": "f083ffead486ee01b0624d1cb476c6bad93b779cd9420c092815fe76eb3fcf8a",
+    "publisherOrderMatchesFrozenCliPages": 521,
+    "publisherRights": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "browserImageRequests": 0,
+    "serverCaptureCacheCreated": false
+  },
+  "confirmationControls": {
+    "previousDuplicate": {
+      "successfulConfirmations": 2,
+      "objectsSaved": 2,
+      "pagesSaved": 1042,
+      "finalProjectVersion": 3,
+      "receiptSha256": "6c9a81409b7b2ca88fc015cb6159bc0b92ce09e1fc3bbbca5236d6697503ad68"
+    },
+    "updatedLostResponse": {
+      "successfulConfirmations": 2,
+      "firstCommittedResponseDropped": true,
+      "pagesAfterReload": 521,
+      "retryReportedAlreadyPresent": true,
+      "allReceiptIdsVerifiedOnDirectReplay": true,
+      "objectsSaved": 1,
+      "pagesSaved": 521,
+      "finalProjectVersion": 2,
+      "browserReceiptSha256": "c8f69f0429a98c20c413e7ebe6dfd60f00e6b458e52c7a4cce50c57c68865569"
+    },
+    "updatedConcurrent": {
+      "newReceipts": 1,
+      "reusedReceipts": 1,
+      "sameReceiptIds": true,
+      "separateCollection": true,
+      "objectsSaved": 1,
+      "pagesSaved": 521,
+      "finalProjectVersion": 2
+    },
+    "updatedReceiptSha256": "2e6e656c776a52d708cbbcf3719a9366e35d3e48328100c443100334ee05a3af"
+  },
+  "rejectionControls": {
+    "anonymous": 401,
+    "nonAdministrator": 403,
+    "bodyReadsBeforeAuthorization": 0,
+    "administratorRevokedDuringBodyRead": 403,
+    "oversizedDeclaredAndStreamed": 413,
+    "previewDigestMismatch": 412,
+    "malformedJson": 422,
+    "tooManyCanvases": 422,
+    "unsupportedOrCredentialedImageOrServiceReference": 422,
+    "readOnly": 403,
+    "publishedByRejectedControls": 0
+  },
+  "verification": {
+    "apiTestsPassed": 11,
+    "applicationTestsPassed": 8,
+    "cliTestsPassed": 3,
+    "focusedChromeTestsPassed": 4,
+    "fullChromeTestsPassed": 1390,
+    "browserBuildPassed": true,
+    "apiAssemblySha256": "9758019b38dd8910459befa04ba498a968d88e222024ed1cc9088d9862d62dca",
+    "browserIndexSha256": "f0b055d20698ee2d2189a12334f4c566e4e4074c998dbf867468d9ec54ac19dd"
+  },
+  "stockRuns": 0,
+  "paidOcrRequests": 0,
+  "neonUsd": 0
+}

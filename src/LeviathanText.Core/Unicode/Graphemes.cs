@@ -16,11 +16,12 @@ public static class Graphemes
 
         // Base-code-unit indices of each cluster start, per UAX #29 extended grapheme clusters.
         int[] starts = StringInfo.ParseCombiningCharacters(text);
+        var offsets = ScalarText.Utf16ToScalarMap(text);
         for (int k = 0; k < starts.Length; k++)
         {
             int startUtf16 = starts[k];
             int endUtf16 = k + 1 < starts.Length ? starts[k + 1] : text.Length;
-            yield return (ScalarText.Utf16IndexToScalar(text, startUtf16), startUtf16, text[startUtf16..endUtf16]);
+            yield return (offsets[startUtf16], startUtf16, text[startUtf16..endUtf16]);
         }
     }
 

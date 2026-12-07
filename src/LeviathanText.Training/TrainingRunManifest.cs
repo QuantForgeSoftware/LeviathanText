@@ -34,6 +34,9 @@ public sealed record TrainingRunDetailsArtifact
     public required string Sha256 { get; init; }
 }
 
+/// <summary>Model-only initialization and its score on the new development split.</summary>
+public sealed record TrainingInitialization(string CheckpointSha256, double DevelopmentCer);
+
 public sealed record TrainingRunManifest
 {
     public required string ModelName { get; init; }
@@ -97,6 +100,8 @@ public sealed record TrainingRunManifest
     public required string CheckpointDigest { get; init; }
 
     public required double BestValidationCer { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TrainingInitialization? Initialization { get; init; }
     public required int EpochsCompleted { get; init; }
     public int DiagnosticsEveryNEpochs { get; init; }
     public int DiagnosticsSampleCount { get; init; } = 3;

@@ -30,7 +30,6 @@ class CropAccess implements WorkspaceAccess {
   }
 }
 const line = 'generated-private-crop-line';
-const cropUrl = `/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${line}/crop`;
 const png = () => new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO2QNZkAAAAASUVORK5CYII='), value => value.charCodeAt(0))], { type: 'image/png' });
 
 describe('line crop independent credential and blob lifetime boundary', () => {
@@ -52,17 +51,19 @@ describe('line crop independent credential and blob lifetime boundary', () => {
     fixture.componentRef.setInput('surfaceId', 'generated-crop-surface'); fixture.componentRef.setInput('authorId', 'generated');
     fixture.componentRef.setInput('imageUrl', parentPreview); fixture.componentRef.setInput('previewLink', parentPreview);
     fixture.detectChanges();
-    const payload = { line, diplomatic: 'GENERATED SOURCE', history: [{ id: 'generated-crop-parent', text: 'GENERATED SOURCE', author: 'generated', at: '' }] };
-    function metadata() {
-      for (const request of backend.match(`/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${line}`))
+    function metadata(target = line) {
+      const payload = { line: target, diplomatic: 'GENERATED SOURCE', history: [{ id: 'generated-crop-parent', text: 'GENERATED SOURCE', author: 'generated', at: '' }] };
+      for (const request of backend.match(`/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${target}`))
         if (!request.cancelled) request.flush(payload);
-      for (const request of backend.match(`/api/v1/lines/${line}/annotations`)) if (!request.cancelled) request.flush([]);
+      for (const request of backend.match(`/api/v1/lines/${target}/annotations`)) if (!request.cancelled) request.flush([]);
       fixture.detectChanges();
       for (const request of backend.match('/api/v1/providers')) if (!request.cancelled) request.flush({ providers: [] });
       fixture.detectChanges();
     }
     metadata();
-    function crops(): TestRequest[] { return backend.match(request => request.url === cropUrl); }
+    function crops(target = line): TestRequest[] {
+      return backend.match(request => request.url === `/api/v1/projects/${TEST_WORKSPACE_PROJECT_ID}/lines/${target}/crop`);
+    }
     return { fixture, access, metadata, crops };
   }
 
@@ -113,5 +114,95 @@ describe('line crop independent credential and blob lifetime boundary', () => {
     s.fixture.detectChanges();
     expect((s.fixture.nativeElement.querySelector('img') as HTMLImageElement | null)?.getAttribute('src') ?? '').not.toContain('api_key');
     expect((s.fixture.nativeElement.querySelector('a') as HTMLAnchorElement | null)?.getAttribute('href')).toBe(parentPreview);
+  });
+
+  it('magnifies and resets the same crop without loading it again or changing the editor', async () => {
+    const s = setup();
+    const [request] = s.crops();
+    request.flush(png());
+    s.fixture.detectChanges();
+    const host = s.fixture.nativeElement as HTMLElement;
+    const source = host.querySelector<HTMLImageElement>('img[alt="Line source excerpt"]')!;
+    await source.decode();
+    s.fixture.detectChanges();
+    const fitWidth = source.clientWidth, original = source.getAttribute('src');
+    const zoom = host.querySelector<HTMLButtonElement>('[aria-label="Zoom in on line image"]')!;
+    const out = host.querySelector<HTMLButtonElement>('[aria-label="Zoom out of line image"]')!;
+    const viewport = host.querySelector<HTMLElement>('[aria-label="Line image scroll area"]')!;
+    const magnification = host.querySelector<HTMLOutputElement>('[aria-label="Line image magnification"]')!;
+    const fit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Fit line image')!;
+
+    expect(fitWidth).toBeGreaterThan(0);
+    expect(out.disabled).toBeTrue();
+    expect(fit.disabled).toBeTrue();
+    expect(viewport.hasAttribute('tabindex')).toBeFalse();
+    for (const expected of [150, 200, 250, 300]) {
+      zoom.click();
+      s.fixture.detectChanges();
+      expect(magnification.textContent?.trim()).toBe(expected + '%');
+    }
+    expect(zoom.disabled).toBeTrue();
+    expect(viewport.tabIndex).toBe(0);
+    expect(source.style.width).toBe(fitWidth * 3 + 'px');
+    expect(source.getAttribute('src')).toBe(original);
+    expect(s.crops()).toHaveSize(0);
+    expect(host.querySelector<HTMLInputElement>('input.greek')?.value).toBe('GENERATED SOURCE');
+    expect(s.fixture.componentInstance.hasNavigationWork()).toBeFalse();
+
+    fit.click();
+    s.fixture.detectChanges();
+    expect(magnification.textContent?.trim()).toBe('100%');
+    expect(source.style.width).toBe('');
+    expect(viewport.scrollLeft).toBe(0);
+    expect(viewport.scrollTop).toBe(0);
+    expect(viewport.hasAttribute('tabindex')).toBeFalse();
+    expect(s.crops()).toHaveSize(0);
+  });
+
+  it('does not present a crop or magnification controls for empty response bytes', () => {
+    const created = spyOn(URL, 'createObjectURL').and.callThrough();
+    const s = setup();
+    const [request] = s.crops();
+    request.flush(new Blob([], { type: 'image/png' }));
+    s.fixture.detectChanges();
+    const host = s.fixture.nativeElement as HTMLElement;
+    expect(created).not.toHaveBeenCalled();
+    expect(host.querySelector('img[alt="Line source excerpt"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Line image zoom"]')).toBeNull();
+    expect(host.textContent).toContain('Line source is unavailable.');
+    expect(host.querySelector<HTMLInputElement>('input.greek')?.value).toBe('GENERATED SOURCE');
+    expect(s.fixture.componentInstance.hasNavigationWork()).toBeFalse();
+  });
+
+  it('starts a newly selected line at fit and discards the previous zoomed crop', async () => {
+    const s = setup();
+    const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+    const [oldRequest] = s.crops();
+    oldRequest.flush(png());
+    s.fixture.detectChanges();
+    const host = s.fixture.nativeElement as HTMLElement;
+    const oldSource = host.querySelector<HTMLImageElement>('img[alt="Line source excerpt"]')!;
+    await oldSource.decode();
+    s.fixture.detectChanges();
+    const oldUrl = oldSource.src;
+    host.querySelector<HTMLButtonElement>('[aria-label="Zoom in on line image"]')!.click();
+    s.fixture.detectChanges();
+    expect(host.querySelector('[aria-label="Line image magnification"]')?.textContent?.trim()).toBe('150%');
+
+    const next = 'generated-next-crop-line';
+    s.fixture.componentRef.setInput('lineId', next);
+    s.fixture.detectChanges();
+    expect(revoke).toHaveBeenCalledWith(oldUrl);
+    expect(host.querySelector('img[alt="Line source excerpt"]')).toBeNull();
+    s.metadata(next);
+    const [nextRequest] = s.crops(next);
+    nextRequest.flush(png());
+    s.fixture.detectChanges();
+    const newSource = host.querySelector<HTMLImageElement>('img[alt="Line source excerpt"]')!;
+    await newSource.decode();
+    s.fixture.detectChanges();
+    expect(newSource.getAttribute('src')).not.toBe(oldUrl);
+    expect(newSource.style.width).toBe('');
+    expect(host.querySelector('[aria-label="Line image magnification"]')?.textContent?.trim()).toBe('100%');
   });
 });

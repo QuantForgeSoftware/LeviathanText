@@ -33,7 +33,7 @@ public static class OcrModelLoader
                 if (!pinnedNomikos)
                 {
                     if (!allowPrivateAdaptation)
-                        throw new InvalidDataException("Private NOMIKOS adaptations require an explicit local CLI package.");
+                        throw new InvalidDataException("Private NOMIKOS adaptations require an explicitly selected local package.");
                     return NomikosAdaptationPackage.Load(directory);
                 }
 

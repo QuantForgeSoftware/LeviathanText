@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-06",
+  "scope": "named local layout for a selected batch",
+  "mounted": {
+    "profileName": "vienna",
+    "profileVersion": "0ff87e0f0ad61163b5038d8016707d6fac31f956c5f66132137f38be0064c42f",
+    "recipe": "split-edges",
+    "modelSha256": "979ef7f86fe0f73ce59fd47bcee9ad4d9994939e9bc676109c91975f01110ec3",
+    "modelMetadataSha256": "c6a9b0032bb5ad2c128fc079803cae07343ed13b6f0812dbbfdffeae903675d9",
+    "sourcePages": [
+      {
+        "side": "0094r",
+        "sourceSha256": "f50e00f39b8dbcad59e3752cf4acfbeb11110ac46046ed9a090565eb0baf4a98",
+        "lines": 52,
+        "regions": 1,
+        "previewPolygonsExact": true,
+        "individualSavedGeometryExact": true
+      },
+      {
+        "side": "0094v",
+        "sourceSha256": "9bd6b703d81f09b385cdc3cae6d725c7704d23ff8226968db4fbb9160969c1f3",
+        "lines": 58,
+        "regions": 1,
+        "previewPolygonsExact": true,
+        "individualSavedGeometryExact": true
+      }
+    ],
+    "unselectedPageRetained": true,
+    "exactLostAckRetryReusesJob": true,
+    "namedApiRolesChecked": true,
+    "conflictingIdempotencyRejected": true,
+    "queueWrongProfileHttp": 409,
+    "queueWrongRegisteredSourceHttp": 412,
+    "existingGeometryAtQueueHttp": 409,
+    "staleWorkerRecipeTerminalFailure": true,
+    "workerChangedImageRefusal": true,
+    "existingGeometryAtDispatchRetained": true,
+    "blankNamedPage": {
+      "imageSha256": "e81268c7b3908771ee4f29053a41013f28e3a1621d1f7bc301fb19bd1ae5df11",
+      "profileVersion": "0ff87e0f0ad61163b5038d8016707d6fac31f956c5f66132137f38be0064c42f",
+      "previewLines": 0,
+      "workerPageStatus": "no-lines",
+      "beforeProjectVersion": 2,
+      "afterProjectVersion": 2,
+      "afterRegions": 0,
+      "sourceAndProjectRetained": true
+    },
+    "workerNetworkDenied": true,
+    "stockRuns": 0,
+    "hostedCalls": 0,
+    "neonUsd": 0,
+    "apiAssemblySha256": "d3992a49cc511202cac1cbdd8c49a5df711eed9087f60bed259e6d782d643e3e",
+    "workerAssemblySha256": "c9807f39606918842265ac8a67548de3064db7f362fe6ae3b310aafb520352e5",
+    "browserIndexSha256": "38422c365b6c8962ae29999dbfa0d9c6b7b296760b165c2f766cedfd79dba6ca",
+    "browser": {
+      "selectedPages": 2,
+      "unselectedPages": 1,
+      "namedCatalogReads": 1,
+      "namedQueuePosts": 1,
+      "pagePreviewRequests": 0,
+      "outcomesDisplayed": 2,
+      "externalRequests": 0,
+      "neonUsd": 0
+    },
+    "receiptSha256": "3711c70263af62a995820af9de29a3311ded74395f382348493ca12d7a3f3527"
+  },
+  "previousBlankPageControl": {
+    "imageSha256": "e81268c7b3908771ee4f29053a41013f28e3a1621d1f7bc301fb19bd1ae5df11",
+    "profileVersion": "0ff87e0f0ad61163b5038d8016707d6fac31f956c5f66132137f38be0064c42f",
+    "previewLines": 0,
+    "workerPageStatus": "lines=0",
+    "beforeProjectVersion": 2,
+    "afterProjectVersion": 3,
+    "afterRegions": 1,
+    "sourceAndProjectRetained": false,
+    "receiptSha256": "384794e5431c6181738807965cd8c0d8a94277180d5161d6d5359eb552847685"
+  },
+  "verification": {
+    "focusedApiTestsPassed": 4,
+    "focusedWorkerTestsPassed": 7,
+    "focusedChromeTestsPassed": 2,
+    "fullApiTestsPassed": 742,
+    "fullApiTestsSkipped": 3,
+    "fullApiTestsFailed": 0,
+    "fullWorkerTestsPassed": 107,
+    "fullChromeTestsPassed": 1406,
+    "chromeJasmineSeed": 17453
+  }
+}

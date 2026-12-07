@@ -47,6 +47,8 @@ internal static class RecoverImageLayoutCommand
         foreach (string field in new[] { "profile", "casePolicy" })
             if (!JsonNode.DeepEquals(draft?[field], donorDraft?[field]))
                 throw new InvalidDataException("Saved edition drafts must use the same profile and case policy.");
+        if (!JsonNode.DeepEquals(draft?["wordDivisionModelSha256"], donorDraft?["wordDivisionModelSha256"]))
+            throw new InvalidDataException("Saved edition drafts must use the same local word-spacing model.");
 
         var selection = PatchProjectionRecovery.Select(patchRows.Select(row => row.Reading.Band).ToArray(),
             donorRows.Select(row => row.Reading.Band).ToArray());
@@ -86,12 +88,20 @@ internal static class RecoverImageLayoutCommand
         if (verifiedCapture)
             result["imageSha256"] = learnedCapture;
         if (draft is not null)
+        {
             result["editionDraft"] = new JsonObject
             {
                 ["profile"] = draft["profile"]?.DeepClone(),
                 ["casePolicy"] = draft["casePolicy"]?.DeepClone(),
                 ["batches"] = new JsonArray(),
             };
+            if (draft["wordDivisionModelSha256"] is { } spacingModel)
+            {
+                result["editionDraft"]!["wordDivisionModelSha256"] = spacingModel.DeepClone();
+                result["editionDraft"]!["wordDivisionModel"] = draft["wordDivisionModel"]?.DeepClone();
+                result["editionDraft"]!["provider"] = draft["provider"]?.DeepClone();
+            }
+        }
 
         string output = Path.GetFullPath(args[2]);
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);

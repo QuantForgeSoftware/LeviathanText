@@ -1,5 +1,5 @@
 import { DestroyRef, ElementRef, inject, signal, untracked } from '@angular/core';
-import { ApiClient, ProjectPayload } from './api-client';
+import { ApiClient, ProjectPageList } from './api-client';
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState, WorkspaceRequestIntent } from './workspace-access-types';
 
@@ -122,7 +122,7 @@ export class WorkspaceAccessGate implements WorkspaceAccess {
 }
 
 /** Recovery must never choose the first occurrence of an ambiguous native identity. */
-export function uniqueWorkspaceProject(project: ProjectPayload, projectId: string): boolean {
+export function uniqueWorkspaceProject(project: ProjectPageList, projectId: string): boolean {
   if (!project || project.id !== projectId || !Array.isArray(project.objects)) return false;
   const objects = new Set<string>(), surfaces = new Set<string>(), lines = new Set<string>();
   const regions = new Set<string>(), captures = new Set<string>();

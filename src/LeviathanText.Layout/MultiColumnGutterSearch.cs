@@ -2,8 +2,8 @@ using SkiaSharp;
 
 namespace LeviathanText.Layout;
 
-/// <summary>Find three vertical guides in a regular four-column writing layout.</summary>
-internal static class FourColumnGutterSearch
+/// <summary>Find vertical guides in regular three- and four-column writing layouts.</summary>
+internal static class MultiColumnGutterSearch
 {
     private const int AnalysisWidth = 480;
     private const int GaussianRadius = 16;
@@ -15,14 +15,14 @@ internal static class FourColumnGutterSearch
 
     internal sealed record Prediction(int[] Gutters, double Score);
 
-    public static Prediction? Propose(SKBitmap source)
+    public static (Prediction? Three, Prediction? Four) Propose(SKBitmap source, bool includeThree, bool includeFour)
     {
         // A landscape spread can have two writing columns on each facing page.
         if ((long)source.Width * 3 > (long)source.Height * 4)
-            return null;
+            return default;
         int height = (int)Math.Round((double)source.Height * AnalysisWidth / source.Width);
         if (source.Width < AnalysisWidth || height is < 32 or > 2048)
-            return null;
+            return default;
         using var preview = new SKBitmap(AnalysisWidth, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(preview))
             canvas.DrawBitmap(source, new SKRect(0, 0, AnalysisWidth, height),
@@ -37,7 +37,7 @@ internal static class FourColumnGutterSearch
             {
                 int index = y * preview.RowBytes + x * 4;
                 if (raster[index + 3] != 255)
-                    return null;
+                    return default;
                 byte grayValue = (byte)((19595 * raster[index + 2] + 38470 * raster[index + 1] + 7471 * raster[index] + 32768) >> 16);
                 histogram[grayValue]++;
                 gray[y * AnalysisWidth + x] = grayValue;
@@ -83,10 +83,22 @@ internal static class FourColumnGutterSearch
             absoluteTotals[band] = RunningDensities(absoluteCounts, bottom - top);
         }
 
+        double[][][] densityMasks = [localTotals, absoluteTotals];
+        var three = includeThree ? Search(densityMasks, source.Width, gutterCount: 2) : null;
+        var four = includeFour ? Search(densityMasks, source.Width, gutterCount: 3) : null;
+        return (three is not null || four is not null) && HasWideBrightArea(gray, height, paper)
+            ? default
+            : (three, four);
+    }
+
+    private static Prediction? Search(double[][][] densityMasks, int previewWidth, int gutterCount)
+    {
         Prediction? best = null;
         int begin = (int)Math.Round(.12 * AnalysisWidth), finish = (int)Math.Round(.88 * AnalysisWidth);
-        double[][][] densityMasks = [localTotals, absoluteTotals];
-        for (int pitch = 70; pitch <= 130; pitch += 2)
+        int firstPitch = gutterCount == 2 ? 93 : 70;
+        int lastPitch = gutterCount == 2 ? 173 : 130;
+        Span<int> chosen = stackalloc int[gutterCount];
+        for (int pitch = firstPitch; pitch <= lastPitch; pitch += 2)
         {
             int radius = (int)Math.Round(pitch * .09);
             foreach (var bands in densityMasks)
@@ -104,24 +116,35 @@ internal static class FourColumnGutterSearch
                         peaks[x] = candidate;
                     }
                 }
-                for (int first = begin; first + 2 * pitch < finish; first++)
+                for (int first = begin; first + (gutterCount - 1) * pitch < finish; first++)
                 {
-                    int second = first + pitch, third = second + pitch;
-                    int a = peaks[first], b = peaks[second], c = peaks[third];
-                    if (a - pitch / 2.0 < .035 * AnalysisWidth || c + pitch / 2.0 > .965 * AnalysisWidth)
+                    int last = first + (gutterCount - 1) * pitch;
+                    if (peaks[first] - pitch / 2.0 < .035 * AnalysisWidth || peaks[last] + pitch / 2.0 > .965 * AnalysisWidth)
                         continue;
-                    double weakest = Math.Min(scores[a], Math.Min(scores[b], scores[c]));
+                    double weakest = double.PositiveInfinity, sum = 0;
+                    int shift = 0;
+                    for (int index = 0; index < gutterCount; index++)
+                    {
+                        int expected = first + index * pitch;
+                        int actual = peaks[expected];
+                        chosen[index] = actual;
+                        weakest = Math.Min(weakest, scores[actual]);
+                        sum += scores[actual];
+                        shift += Math.Abs(actual - expected);
+                    }
                     if (weakest < .16) continue;
-                    double penalty = .002 * (Math.Abs(a - first) + Math.Abs(b - second) + Math.Abs(c - third));
-                    double score = .7 * (scores[a] + scores[b] + scores[c]) / 3 + .3 * weakest - penalty;
+                    double score = .7 * sum / gutterCount + .3 * weakest - .002 * shift;
                     if (score > (best?.Score ?? .27))
-                        best = new Prediction([ToPreview(a), ToPreview(b), ToPreview(c)], score);
+                    {
+                        int[] gutters = new int[gutterCount];
+                        for (int index = 0; index < gutterCount; index++)
+                            gutters[index] = (int)Math.Round(chosen[index] * previewWidth / (double)AnalysisWidth);
+                        best = new Prediction(gutters, score);
+                    }
                 }
             }
         }
-        return best is not null && HasWideBrightArea(gray, height, paper) ? null : best;
-
-        int ToPreview(int x) => (int)Math.Round(x * source.Width / (double)AnalysisWidth);
+        return best;
     }
 
     private static int OrderStatistic(int[] histogram, int rank)
@@ -204,9 +227,14 @@ internal static class FourColumnGutterSearch
         return totals;
     }
 
-    // The search starts and ends far enough inboard for the largest neighbor window.
     private static double WindowMean(double[] totals, int x, int radius)
-        => (totals[x + radius + 1] - totals[x - radius]) / (radius * 2 + 1);
+    {
+        int start = x - radius, end = x + radius + 1, width = totals.Length - 1;
+        // The wider three-column pitch can reach past an edge. Extend its nearest sample.
+        double left = Math.Max(0, -start) * totals[1];
+        double right = Math.Max(0, end - width) * (totals[^1] - totals[^2]);
+        return (left + totals[Math.Min(end, width)] - totals[Math.Max(0, start)] + right) / (radius * 2 + 1);
+    }
 
     private static float[] HorizontalBackground(byte[] gray, int height, int firstRow, int lastRow)
     {

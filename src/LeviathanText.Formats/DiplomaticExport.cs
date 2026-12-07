@@ -30,25 +30,37 @@ public sealed record LossReport
 /// </summary>
 public static class DiplomaticExport
 {
+    public readonly record struct Row(EntityId LineId, string Text)
+    {
+        public bool HasSavedText { get; init; }
+    }
+
     public static (string Text, LossReport Report) Export(NativeSurface surface, IReadOnlyList<TextRevision> revisions)
+    {
+        var (text, report, _) = ExportWithRows(surface, revisions);
+        return (text, report);
+    }
+
+    public static (string Text, LossReport Report, IReadOnlyList<Row> Rows) ExportWithRows(
+        NativeSurface surface, IReadOnlyList<TextRevision> revisions)
     {
         var revisionById = revisions.ToLookup(r => r.Id);
         var linesInOrder = surface.Lines.OrderBy(l => surface.Regions.FirstOrDefault(r => r.Id == l.RegionId)?.ReadingOrderIndex ?? int.MaxValue);
 
-        var parts = new List<string>();
+        var rows = new List<Row>(surface.Lines.Count);
         int invalidCurrent = 0;
         foreach (var line in linesInOrder)
         {
             var revision = NativeDiplomaticRevision.Resolve(line, revisionById);
             if (revision is not null)
-                parts.Add(revision.Text);
+                rows.Add(new Row(line.Id, revision.Text) { HasSavedText = !string.IsNullOrWhiteSpace(revision.Text) });
             else if (line.DiplomaticRevisionId is not null)
             {
                 invalidCurrent++;
-                parts.Add($"[{line.Id}: invalid-current-l1-binding]");
+                rows.Add(new(line.Id, $"[{line.Id}: invalid-current-l1-binding]"));
             }
             else
-                parts.Add($"[{line.Id}: not-yet-transcribed]");
+                rows.Add(new(line.Id, $"[{line.Id}: not-yet-transcribed]"));
         }
 
         var entries = new List<LossEntry>
@@ -70,7 +82,7 @@ public static class DiplomaticExport
             ContractVersion = ContractVersion.Current,
             Entries = [.. entries.Where(e => e.Count > 0)],
         };
-        return (string.Join("\n", parts), report);
+        return (string.Join("\n", rows.Select(row => row.Text)), report, rows);
     }
 
     private static int CountEditorial(IReadOnlyList<TextRevision> revisions) =>

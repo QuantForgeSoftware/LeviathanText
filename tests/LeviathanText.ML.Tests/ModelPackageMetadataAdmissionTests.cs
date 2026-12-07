@@ -1,5 +1,7 @@
 using LeviathanText.Recognition;
 using LeviathanText.Training;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Xunit;
 
 namespace LeviathanText.ML.Tests;
@@ -75,6 +77,43 @@ public sealed class ModelPackageMetadataAdmissionTests
         Assert.Equal(3, listed.NumClasses);
         Assert.Equal(listed, ModelPackageCatalog.Find(fixture.Directory, name));
     }
+
+    [Fact]
+    public void Installed_adaptation_has_attribution_and_a_fingerprint_bound_to_the_package()
+    {
+        using var fixture = new Fixture();
+        const string name = "local-greek";
+        var directory = System.IO.Directory.CreateDirectory(Path.Combine(fixture.Directory, name)).FullName;
+        var weights = Path.Combine(directory, "adapted-nomikos.onnx");
+        var receipt = Path.Combine(directory, "training-receipt.json");
+        var manifest = Path.Combine(directory, "nomikos-adaptation.json");
+        File.WriteAllText(weights, "inert weights");
+        File.WriteAllText(receipt, "{}");
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new
+        {
+            formatVersion = 1,
+            modelId = "greek-trial",
+            baseWeightsSha256 = NomikosCalamariRecognizer.WeightsSha256,
+            weightsSha256 = Digest(weights),
+            trainingReceiptSha256 = Digest(receipt),
+            classes = 284,
+        }));
+
+        var listed = Assert.Single(ModelPackageCatalog.List(fixture.Directory, [ModelTasks.Recognition]));
+        Assert.Equal(name, listed.Name);
+        Assert.Equal("greek-trial", listed.ModelName);
+        Assert.Equal(Digest(receipt), listed.TrainingReceiptSha256);
+        Assert.Contains("NOMIKOS", listed.Attribution ?? "");
+        Assert.Equal(Digest(manifest), ModelPackageCatalog.RecognitionFingerprint(listed));
+        Assert.Empty(ModelPackageCatalog.List(fixture.Directory, [ModelTasks.Segmentation]));
+
+        File.WriteAllText(weights, "changed model");
+        Assert.Throws<InvalidDataException>(() => ModelPackageCatalog.RecognitionFingerprint(listed));
+        File.WriteAllText(receipt, "{\"changed\":true}");
+        Assert.Null(ModelPackageCatalog.Find(fixture.Directory, name));
+    }
+
+    private static string Digest(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
 
     private sealed class Fixture : IDisposable
     {

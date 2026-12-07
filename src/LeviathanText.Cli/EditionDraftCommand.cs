@@ -38,6 +38,13 @@ internal static class EditionDraftCommand
         var receipts = new List<BatchReceipt>();
         string? provider = null;
         string? proposalFileSha256 = null;
+        var localModel = options.LocalModel is { } modelPath ? GreekWordSpacingModel.Load(modelPath) : null;
+        if (localModel is not null)
+        {
+            foreach (var row in rows.Where(row => row.IsEligible))
+                row.Apply(localModel.Render(row.Source));
+            provider = "local-word-spacing";
+        }
         if (options.ProposalFile is { } proposalFile)
         {
             var proposalBytes = File.ReadAllBytes(proposalFile);
@@ -82,16 +89,20 @@ internal static class EditionDraftCommand
                 WelsbyJohnEditionText.Name => WelsbyJohnEditionText.Profile,
                 BezaeSigmaEditionText.Name => BezaeSigmaEditionText.Profile,
                 BezaeSigmaEditionText.ContextualLatinName => BezaeSigmaEditionText.ContextualLatinProfile,
+                _ when !options.Lowercase && localModel is not null => GreekWordSpacingModel.Profile,
                 _ => EditionDraftText.Profile
             },
             sourceSha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes)),
-            wordDivisionModel = options.UseProvider ? GeminiNeonSettings.ModelId : null,
+            wordDivisionModel = options.UseProvider ? GeminiNeonSettings.ModelId
+                : localModel is null ? null : GreekWordSpacingModel.Profile,
             wordDivisionPrompt = options.UseProvider ? EditionDraftText.WordDivisionPrompt : null,
             proposalFileSha256,
             provider,
             batches = receipts,
         }, OutputJson)!.AsObject();
-        if (options.EditionProfile is not null) metadata["casePolicy"] = options.Lowercase ? "lowercase" : "preserve";
+        if (localModel is not null) metadata["wordDivisionModelSha256"] = localModel.Sha256;
+        if (options.EditionProfile is not null || localModel is not null)
+            metadata["casePolicy"] = options.Lowercase ? "lowercase" : "preserve";
         document["editionDraft"] = metadata;
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var temporary = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -105,12 +116,14 @@ internal static class EditionDraftCommand
         return 0;
     }
 
-    private sealed record Options(bool Lowercase, string? EditionProfile, bool UseProvider, bool FailOnProviderError, string? ProposalFile);
+    private sealed record Options(bool Lowercase, string? EditionProfile, bool UseProvider, bool FailOnProviderError,
+        string? ProposalFile, string? LocalModel);
 
     private static Options ReadOptions(string[] args)
     {
         var flags = new HashSet<string>(StringComparer.Ordinal);
         string? proposalFile = null;
+        string? localModel = null;
         string? profile = null;
         for (var i = 2; i < args.Length; i++)
         {
@@ -125,6 +138,9 @@ internal static class EditionDraftCommand
                 case "--word-division-file" when i + 1 < args.Length:
                     proposalFile = args[++i];
                     break;
+                case "--local-word-division" when i + 1 < args.Length:
+                    localModel = args[++i];
+                    break;
                 case "--edition-profile" when i + 1 < args.Length &&
                         args[i + 1] is WelsbyJohnEditionText.Name or BezaeSigmaEditionText.Name or BezaeSigmaEditionText.ContextualLatinName:
                     profile = args[++i];
@@ -136,15 +152,19 @@ internal static class EditionDraftCommand
         var lowercase = flags.Contains("--lowercase");
         var provider = flags.Contains("--word-division");
         var failOnProviderError = flags.Contains("--fail-on-provider-error");
-        if ((!lowercase && profile != WelsbyJohnEditionText.Name) || (provider && proposalFile is not null) || (failOnProviderError && !provider))
+        if (!lowercase && profile is not (null or WelsbyJohnEditionText.Name)
+            || !lowercase && profile is null && localModel is null
+            || provider && proposalFile is not null
+            || localModel is not null && (provider || proposalFile is not null)
+            || failOnProviderError && !provider)
             throw Usage();
-        return new(lowercase, profile, provider, failOnProviderError, proposalFile);
+        return new(lowercase, profile, provider, failOnProviderError, proposalFile, localModel);
     }
 
     private static ArgumentException Usage() => new(
         "Use image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] " +
-        "[--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]. " +
-        "Choose --lowercase, --edition-profile welsby-john, or both. The Bezae profiles require --lowercase.");
+        "[--word-division [--fail-on-provider-error] | --word-division-file <proposals.json> | --local-word-division <model.json>]. " +
+        "Choose --lowercase, --edition-profile welsby-john, or --local-word-division. The Bezae profiles require --lowercase.");
 
     private sealed record BatchReceipt(int[] LineIndices, string Status, long ElapsedMilliseconds, NeonTokenUsage? Usage, string? Detail);
 
@@ -152,6 +172,7 @@ internal static class EditionDraftCommand
     {
         private string _text = source;
         private int[] _positions = [];
+        private int[] _removedSpaces = [];
         public string Source { get; } = source;
         public bool IsEligible => !string.IsNullOrWhiteSpace(Source) && Source.Length <= MaximumLineLength;
         public string? Status { get; set; }
@@ -166,6 +187,14 @@ internal static class EditionDraftCommand
             else Status = "invalid-edit-fallback";
         }
 
+        public void Apply(GreekWordSpacingModel.Rendering rendering)
+        {
+            _text = rendering.Text;
+            _positions = rendering.InsertedBoundaries;
+            _removedSpaces = rendering.RemovedSpaces;
+            Status = _positions.Length + _removedSpaces.Length > 0 ? "local-validated" : "local-unchanged";
+        }
+
         public void Write(Options options)
         {
             row["sourceText"] = Source;
@@ -178,7 +207,9 @@ internal static class EditionDraftCommand
                 _ => draft
             };
             row["insertedWordBoundaries"] = JsonSerializer.SerializeToNode(_positions);
-            row["wordDivisionStatus"] = Status ?? (options.UseProvider || options.ProposalFile is not null
+            if (options.LocalModel is not null)
+                row["removedWordSpaces"] = JsonSerializer.SerializeToNode(_removedSpaces);
+            row["wordDivisionStatus"] = Status ?? (options.UseProvider || options.ProposalFile is not null || options.LocalModel is not null
                 ? (string.IsNullOrWhiteSpace(Source) ? "blank-source" : "oversize-source-fallback")
                 : (options.EditionProfile is not null ? "format-only" : "lowercase-only"));
         }

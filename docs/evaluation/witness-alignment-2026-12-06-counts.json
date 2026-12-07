@@ -1,0 +1,60 @@
+{
+  "fixture": {
+    "manuscript": "GA 02",
+    "folio": "70r",
+    "sourceSha256": "55d83bf3816f68763c077b02cfe4977781d2098354e99440c1cf78ea34288468",
+    "sourceDimensions": [2744, 3333],
+    "previewDimensions": [1686, 2048],
+    "regions": 2,
+    "reviewedBodyLines": 102,
+    "verifiedCachedReadingToMaskBindings": 102,
+    "savedOcrTrack": "NOMIKOS half-ensemble, archived supplied-line output",
+    "cachedModelInputProtocolSha256": "003e84c034d77f1ac5ceb8bc4181d4da8aa88c664ab19e532a8f2b7d97302b42",
+    "referenceSourceSha256": "9ef0953d509ac65c92587b4b6561074c297b24cc5d2f51a87fbc9256b2faaae4",
+    "opticalReplayFileSha256": "9d76c172c64cf5d04f4a8bf40e7ffcf984577ab81e7ec999a3bb29e8cc48f9c8",
+    "suppliedLayoutSha256": "ccd2a9ae8516625aa28303341cf1e701f02dae3787c872f00deaabd1c511c303",
+    "mountedInputFixturePageSha256": "a0ba940e8df83f5b0cd5f67f749e3b5b76baad8f4681f503213adf5078fa9244"
+  },
+  "reviewedReference": {
+    "fileSha256": "7c342a036073857f21112e96e43bf1948d220872e07708c95f67d82a62e5459e",
+    "referenceRows": 102,
+    "exactPairs": 2,
+    "pairedPagePositions": [35, 92],
+    "ambiguousReferenceRows": 0,
+    "unmatchedReferenceRows": 100
+  },
+  "duplicateReferenceControl": {
+    "fileSha256": "041fab1cb98a803a65f6b9024c08e15556d5e8954c0b9dab694b033840850b8a",
+    "referenceRows": 103,
+    "exactPairs": 1,
+    "pairedPagePositions": [92],
+    "ambiguousReferenceRows": 2,
+    "ambiguousReferencePositions": [35, 36],
+    "unmatchedReferenceRows": 100
+  },
+  "browser": {
+    "exactCropPagePosition": 92,
+    "exactCropRawViewBox": [1473, 2244, 840, 73],
+    "cropStableIdAndFocusVerified": true,
+    "scopedLocalPageReadsPerPreview": 1,
+    "extraCropRequests": 0,
+    "successfulPreviews": 3,
+    "deniedRefreshesAfterRevocation": 1,
+    "navigationClearedReferenceAndCrop": true,
+    "revocationConcealedResults": true,
+    "focusedChromePass": 8,
+    "fullChromePass": 1416,
+    "chromeSeed": 17453
+  },
+  "verification": {
+    "mountedReceiptSha256": "ebe6700e01792b2fafef074f2c7ef01a0a8072a5dfbe2a28303f8ee05cab16f9",
+    "browserIndexSha256": "8a78ce30bec35bd2bb801da4e7a37cf7672044dc37554f8ba6a26cc30b1c7aff",
+    "apiDllSha256": "964434c2b60595328bcbb977bfba1a2da2387c0db2b5c035ec8462a7b2ea450e",
+    "nativeProjectUnchanged": true,
+    "browserMutationRequests": 0,
+    "browserRecognitionRequests": 0,
+    "externalRequests": 0,
+    "stockWorkflowModifications": 0,
+    "neonUsd": 0
+  }
+}

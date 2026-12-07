@@ -45,13 +45,13 @@ public static class RecognitionScorer
         // Primary: NFC scalar and grapheme CER.
         var refScalars = CanonicalText.ToScalars(refNfc);
         var hypScalars = CanonicalText.ToScalars(hypNfc);
-        var scalarScript = EditScript.Compute(refScalars, hypScalars);
-        double scalarCer = Cer(scalarScript.Distance, refScalars.Count, hypScalars.Count);
+        int scalarDistance = EditScript.MeasureDistance(refScalars, hypScalars);
+        double scalarCer = Cer(scalarDistance, refScalars.Count, hypScalars.Count);
 
         var refGraphemes = LeviathanText.Core.Unicode.Graphemes.Enumerate(refNfc).Select(g => g.Text).ToList();
         var hypGraphemes = LeviathanText.Core.Unicode.Graphemes.Enumerate(hypNfc).Select(g => g.Text).ToList();
-        var graphemeScript = EditScript.Compute(refGraphemes, hypGraphemes);
-        double graphemeCer = Cer(graphemeScript.Distance, refGraphemes.Count, hypGraphemes.Count);
+        int graphemeDistance = EditScript.MeasureDistance(refGraphemes, hypGraphemes);
+        double graphemeCer = Cer(graphemeDistance, refGraphemes.Count, hypGraphemes.Count);
 
         // Mark attribution: align the NFD decompositions and classify each op.
         var (baseErrors, markErrors) = AttributeMarks(refNfc, hypNfc);
@@ -59,10 +59,10 @@ public static class RecognitionScorer
         return new RecognitionScore(
             refScalars.Count,
             hypScalars.Count,
-            scalarScript.Distance,
+            scalarDistance,
             scalarCer,
             refGraphemes.Count,
-            graphemeScript.Distance,
+            graphemeDistance,
             graphemeCer,
             baseErrors,
             markErrors);

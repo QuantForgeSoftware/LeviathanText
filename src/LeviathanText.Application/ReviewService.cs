@@ -144,7 +144,8 @@ public sealed class ReviewService(IProjectStore store)
     /// <summary>
     /// Review status describes only the current diplomatic revision. Correction counts
     /// describe provenance of that revision, independently of reviews of its new text.
-    /// Historical decisions remain in the append-only surface ledger.
+    /// Each reviewer contributes their latest decision to the current outcome lists.
+    /// The decision count includes all actions on this revision, and the append-only surface ledger retains them.
     /// </summary>
     public Summary Summarize(NativeProject project, EntityId? surfaceId = null)
     {
@@ -155,6 +156,11 @@ public sealed class ReviewService(IProjectStore store)
         {
             if (surfaceId is { } wanted && surface.Id != wanted) continue;
             var revisions = surface.Revisions.ToLookup(revision => revision.Id);
+            var ledgerByAnchor = surface.ReviewDecisions.ToLookup(decision => (decision.LineId, decision.RevisionId));
+            var correctionAnchors = surface.ReviewDecisions
+                .Where(decision => decision.Outcome == ReviewOutcome.Correct && decision.CorrectedRevisionId is not null)
+                .Select(decision => (decision.LineId, decision.CorrectedRevisionId!.Value))
+                .ToHashSet();
 
             foreach (var line in surface.Lines)
             {
@@ -163,10 +169,11 @@ public sealed class ReviewService(IProjectStore store)
                     continue;
                 transcribed++;
 
-                var decisions = CurrentDecisions(surface, line.Id, rid);
-                var reviewers = decisions.Select(d => d.Reviewer).Distinct(StringComparer.Ordinal).ToList();
-                var outcomes = decisions.Select(d => d.Outcome).ToList();
-                var latest = decisions.Count == 0 ? (ReviewOutcome?)null : decisions[^1].Outcome;
+                var decisions = ChronologicalDecisions(ledgerByAnchor[(line.Id, rid)]);
+                var effective = LatestReviewerDecisions(decisions).ToArray();
+                var reviewers = effective.Select(d => d.Reviewer).ToList();
+                var outcomes = effective.Select(d => d.Outcome).ToList();
+                var latest = outcomes.Count == 0 ? (ReviewOutcome?)null : outcomes[^1];
                 bool isDouble = reviewers.Count >= 2;
                 bool isDisputed = latest == ReviewOutcome.Dispute;
                 bool disagreement = isDouble && outcomes.Distinct().Count() > 1;
@@ -175,8 +182,7 @@ public sealed class ReviewService(IProjectStore store)
                 if (isDouble) doubleReviewed++;
                 if (isDisputed) disputed++;
                 if (latest == ReviewOutcome.Accept) accepted++;
-                if (surface.ReviewDecisions.Any(d => d.LineId == line.Id &&
-                    d.Outcome == ReviewOutcome.Correct && d.CorrectedRevisionId == rid)) corrected++;
+                if (correctionAnchors.Contains((line.Id, rid))) corrected++;
                 if (disagreement) needsAdjudication++;
 
                 lines.Add(new LineReview(line.Id, surface.Id, current.Text, decisions.Count,
@@ -187,7 +193,7 @@ public sealed class ReviewService(IProjectStore store)
         return new Summary(transcribed, reviewed, doubleReviewed, disputed, accepted, corrected, needsAdjudication, lines);
     }
 
-    /// <summary>Adjudication CSV: only current-revision disagreements, with their current-revision decisions.</summary>
+    /// <summary>Adjudication CSV: current-revision disagreements and each participating reviewer's latest decision.</summary>
     public string ExportAdjudicationCsv(NativeProject project)
     {
         var summary = Summarize(project);
@@ -199,7 +205,8 @@ public sealed class ReviewService(IProjectStore store)
             foreach (var review in summary.Lines.Where(l => l.SurfaceId == surface.Id && l.NeedsAdjudication))
             {
                 var revisionId = surface.Lines.Single(line => line.Id == review.LineId).DiplomaticRevisionId!.Value;
-                var decisions = CurrentDecisions(surface, review.LineId, revisionId)
+                var current = surface.ReviewDecisions.Where(d => d.LineId == review.LineId && d.RevisionId == revisionId);
+                var decisions = LatestReviewerDecisions(ChronologicalDecisions(current))
                     .Select(d => $"{d.Reviewer}={d.Outcome}" + (string.IsNullOrEmpty(d.Note) ? "" : $"({d.Note})"))
                     .ToList();
                 var text = review.Text;
@@ -215,9 +222,11 @@ public sealed class ReviewService(IProjectStore store)
         return builder.ToString();
     }
 
-    private static List<ReviewDecision> CurrentDecisions(NativeSurface surface, EntityId lineId, EntityId revisionId) =>
-        surface.ReviewDecisions.Where(d => d.LineId == lineId && d.RevisionId == revisionId)
-            .OrderBy(d => d.At).ThenBy(d => d.Id, StringComparer.Ordinal).ToList();
+    internal static List<ReviewDecision> ChronologicalDecisions(IEnumerable<ReviewDecision> decisions) =>
+        decisions.OrderBy(d => d.At).ToList(); // Stable sort keeps append order when recorded timestamps are equal.
+
+    internal static IEnumerable<ReviewDecision> LatestReviewerDecisions(IReadOnlyList<ReviewDecision> chronological) =>
+        chronological.Reverse().DistinctBy(d => d.Reviewer, StringComparer.Ordinal).Reverse();
 
     private static string Escape(string value) =>
         value.Contains('"') || value.Contains(',') || value.Contains('\n') || value.Contains('\r')

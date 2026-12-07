@@ -102,9 +102,61 @@ public sealed class ReviewServiceTests
 
         Assert.Equal(2, line.Decisions);
         Assert.Single(line.Reviewers);
+        Assert.Equal([ReviewOutcome.Dispute], line.Outcomes);
         Assert.False(line.DoubleReviewed);
         Assert.False(line.NeedsAdjudication);
         Assert.Equal(ReviewOutcome.Dispute, line.LatestOutcome);
+    }
+
+    [Fact]
+    public void A_reviewers_replacement_decision_can_remove_their_earlier_disagreement_without_erasing_history()
+    {
+        var (project, lineId, _, service, store) = Setup();
+        var (first, _, _, _) = service.Record(project, lineId, "reviewer-a", ReviewOutcome.Dispute, note: "earlier objection");
+        var (second, _, _, _) = service.Record(first, lineId, "reviewer-b", ReviewOutcome.Accept);
+        Assert.Equal(1, service.Summarize(second).NeedsAdjudication);
+
+        var (updated, saved, _, _) = service.Record(second, lineId, "reviewer-a", ReviewOutcome.Accept);
+        var persisted = Reload(store, updated);
+        var summary = service.Summarize(persisted);
+        var line = Assert.Single(summary.Lines);
+        Assert.Equal(3, line.Decisions);
+        Assert.Equal(["reviewer-b", "reviewer-a"], line.Reviewers);
+        Assert.Equal([ReviewOutcome.Accept, ReviewOutcome.Accept], line.Outcomes);
+        Assert.Equal(1, summary.DoubleReviewedLines);
+        Assert.Equal(0, summary.NeedsAdjudication);
+        Assert.DoesNotContain(lineId.ToString(), service.ExportAdjudicationCsv(persisted));
+        Assert.Equal(saved.ReviewDecisions, persisted.Objects[0].Surfaces[0].ReviewDecisions);
+        Assert.Equal("earlier objection", persisted.Objects[0].Surfaces[0].ReviewDecisions[0].Note);
+    }
+
+    [Fact]
+    public void Current_reviewers_are_ranked_by_timestamp_then_ledger_order_in_summary_and_adjudication()
+    {
+        var (project, lineId, surface, service, _) = Setup();
+        var revision = surface.Lines[0].DiplomaticRevisionId!.Value;
+        var now = DateTimeOffset.UnixEpoch.AddDays(1);
+        ReviewDecision Decision(string id, string reviewer, ReviewOutcome outcome, DateTimeOffset at) => new()
+        {
+            Id = id, LineId = lineId, RevisionId = revision, Reviewer = reviewer, Outcome = outcome, At = at,
+        };
+        surface = surface with { ReviewDecisions = [
+            Decision("rv-ffffffffffff", "reviewer-a", ReviewOutcome.Accept, now),
+            Decision("rv-888888888888", "reviewer-b", ReviewOutcome.Accept, now),
+            Decision("rv-000000000000", "reviewer-a", ReviewOutcome.Dispute, now),
+            Decision("rv-aaaaaaaaaaaa", "reviewer-a", ReviewOutcome.Accept, now.AddSeconds(-1)),
+        ] };
+        project = project with { Objects = [project.Objects[0] with { Surfaces = [surface] }] };
+
+        var line = Assert.Single(service.Summarize(project).Lines);
+        Assert.Equal(4, line.Decisions);
+        Assert.Equal(["reviewer-b", "reviewer-a"], line.Reviewers);
+        Assert.Equal([ReviewOutcome.Accept, ReviewOutcome.Dispute], line.Outcomes);
+        Assert.Equal(ReviewOutcome.Dispute, line.LatestOutcome);
+        Assert.True(line.NeedsAdjudication);
+        var csv = service.ExportAdjudicationCsv(project);
+        Assert.Contains("reviewer-b=Accept|reviewer-a=Dispute", csv);
+        Assert.DoesNotContain("reviewer-a=Accept", csv);
     }
 
     private static NativeProject Edit(InMemoryStore store, NativeProject project, EntityId lineId, string text)

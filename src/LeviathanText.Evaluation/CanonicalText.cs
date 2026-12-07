@@ -25,17 +25,7 @@ public static class CanonicalText
     /// scalar segmentation. A dangling surrogate half contributes its own scalar
     /// (its UTF-16 code-unit value); a valid surrogate pair contributes one scalar.
     /// </summary>
-    public static List<int> ToScalars(string text)
-    {
-        int length = ScalarText.ScalarLength(text);
-        var scalars = new List<int>(length);
-        for (int i = 0; i < length; i++)
-        {
-            var slice = ScalarText.Slice(text, i, i + 1);
-            scalars.Add(slice.Length == 1 ? slice[0] : char.ConvertToUtf32(slice, 0));
-        }
-        return scalars;
-    }
+    public static List<int> ToScalars(string text) => ScalarText.CodePoints(text);
 
     /// <summary>Inverse of <see cref="ToScalars"/>, tolerant of dangling-surrogate scalars.</summary>
     public static string FromScalars(IEnumerable<int> scalars)

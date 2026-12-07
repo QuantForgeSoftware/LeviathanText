@@ -1,7 +1,10 @@
 import { provideWorkspaceTestAccess, readOwnedDraft, TEST_WORKSPACE_OWNER } from './workspace-testing.fixture.spec';
 import { TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
-import { ApiClient, ProjectPayload, RecognitionModelInfo } from './api-client';
+import { By } from '@angular/platform-browser';
+import { NEVER, of, Subject, throwError } from 'rxjs';
+import { ApiClient, DiplomaticExport, ProjectPayload, RecognitionModelInfo } from './api-client';
+import { setApiKey } from './auth';
+import { LineEditor } from './line-editor';
 import { SurfaceView } from './surface-view';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
 
@@ -10,9 +13,10 @@ describe('SurfaceView native AI save refresh', () => {
   afterEach(() => localStorage.clear());
 
   type Layout = Pick<ProjectPayload['objects'][number]['surfaces'][number], 'lines' | 'regions'> & { text: string };
+  type QueueEntry = { lineId: string; emptyOutput: boolean; meanConfidence: number | null };
 
   function setup(models: RecognitionModelInfo[] = [], initialLineIds = ['ln-first', 'ln-second'],
-    initialLayout?: Layout, access?: WorkspaceAccess) {
+    initialLayout?: Layout, access?: WorkspaceAccess, initialQueue: QueueEntry[] = []) {
     const acceptance = new Subject<unknown>();
     const advisory = new Subject<unknown>();
     const revisionSave = new Subject<{ revisionId: string }>();
@@ -30,13 +34,16 @@ describe('SurfaceView native AI save refresh', () => {
       createSession: () => of({ id: 'session-fixture', nodeId: 'node-fixture' }),
       touchPresence: () => of({ editor: 'fixture', editors: [] }),
       leavePresence: () => of({}), revokeSession: () => of({}), sessions: () => of([]), surfaceFragments: () => of([]),
-      diplomaticExport: () => of({
+      diplomaticExport: jasmine.createSpy('diplomaticExport').and.callFake(() => of({
         text: layout?.text ?? (lineIds.length === 0 ? '' : 'αβ\nζη'),
         lossReport: { format: 'text', contractVersion: 'fixture', entries: [] },
-      }),
-      reviewQueue: () => of([]), models: () => of(models), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
+      })),
+      reviewQueue: jasmine.createSpy('reviewQueue').and.returnValue(of(initialQueue)),
+      models: () => of(models), profileReport: () => of({ profile: 'fixture', version: '1', surfaces: [] }),
       reviewFusedLines: jasmine.createSpy('reviewFusedLines').and.returnValue(fusedReview),
       detectLayout: jasmine.createSpy('detectLayout').and.returnValue(detectedLayout),
+      captureDisplayPreview: () => NEVER,
+      standardPageLayout: jasmine.createSpy('standardPageLayout'),
       forWorkspaceRequest: jasmine.createSpy('forWorkspaceRequest'),
       recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
       loadProjectFresh: jasmine.createSpy('loadProjectFresh').and.callFake(() => of({
@@ -101,6 +108,92 @@ describe('SurfaceView native AI save refresh', () => {
     return { id, regionId, frameRef: 'cap-fixture', polygon: [], baseline: [] };
   }
 
+  it('initializes from the exact surface and uses the owning object count for PAGE attachment', () => {
+    const s = setup([], []);
+    const surface = s.fixture.componentInstance;
+    expect(s.api.loadProjectFresh).toHaveBeenCalledOnceWith('col-fixture', undefined, 'surf-fixture');
+
+    const read = (surfaceCount?: number, attachment?: string) => {
+      s.api.loadProjectFresh.and.returnValue(of({ id: 'col-fixture', name: 'fixture', objects: [{
+        id: 'obj-fixture', surfaceCount, metadata: attachment ? { 'page:sourceSha256': attachment } : {}, surfaces: [{
+          id: 'surf-fixture', kind: 'page', lines: [], regions: [], captures: [{ id: 'cap-fixture' }],
+          externalRefs: { 'upload:filename': 'source.png' },
+        }],
+      }] }));
+      surface['loadSurface']();
+      return surface['pageImportSource']();
+    };
+
+    expect(read(2)).toBeNull();
+    expect(read(1, 'a'.repeat(64))).toBeNull();
+    expect(read(1)).toBe('source.png');
+    expect(read()).toBe('source.png');
+  });
+
+  it('refreshes the registered PAGE filename from the saved layout without another read', () => {
+    const s = setup([], []);
+    const surface = s.fixture.componentInstance;
+    showCapture(s);
+    surface['detectLayout']('automatic-columns');
+
+    s.api.loadProjectFresh.and.returnValue(of({
+      id: 'col-fixture', name: 'fixture', registeredPageLayoutFilename: 'source.png',
+      objects: [{ id: 'obj-fixture', surfaces: [{ id: 'surf-fixture', kind: 'page', captures: [{ id: 'cap-fixture' }],
+        regions: [{ id: 'reg-fixture' }], lines: [nativeLine('ln-first', 'reg-fixture')] }] }],
+    }));
+    s.detectedLayout.next({ lineCount: 1, method: 'fixture-three-columns' });
+    s.detectedLayout.complete();
+
+    expect(s.api.loadProjectFresh).toHaveBeenCalledTimes(2);
+    expect(s.api.loadProjectFresh.calls.mostRecent().args[2]).toBe('surf-fixture');
+    expect(surface['registeredPageLayoutFilename']()).toBe('source.png');
+    expect(s.api.standardPageLayout).not.toHaveBeenCalled();
+  });
+
+  it('shows registered PAGE download only for the confirmed primary name and sends no request until clicked', () => {
+    setApiKey('fixture-page-reader');
+    const s = setup([], ['ln-first']);
+    const surface = s.fixture.componentInstance;
+    const filename = 'ἄν + 24.png';
+    const quick = () => [...(s.fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find(button => button.textContent?.trim() === `Download PAGE XML using ${filename}`);
+    const read = (suggestion: string | null) => {
+      s.api.loadProjectFresh.and.returnValue(of({
+        id: 'col-fixture', name: 'fixture', registeredPageLayoutFilename: suggestion, objects: [{
+          id: 'obj-fixture', surfaces: [{
+            id: 'surf-fixture', kind: 'page', lines: [nativeLine('ln-first', 'reg-fixture')], regions: [{ id: 'reg-fixture' }],
+            captures: [{ id: 'cap-fixture', frame: { imageRef: 'cap-fixture' } },
+              { id: 'cap-alternate', frame: { imageRef: 'cap-alternate' } }],
+            externalRefs: { 'upload:filename': filename },
+          }],
+        }],
+      }));
+      surface['loadSurface'](); s.fixture.detectChanges();
+    };
+
+    read(null);
+    expect(quick()).toBeUndefined();
+    read(filename);
+    expect(quick()).toBeDefined();
+    expect(s.api.standardPageLayout).not.toHaveBeenCalled();
+    const receipt = new Subject<string>();
+    s.api.standardPageLayout.and.returnValue(receipt);
+    quick()!.click();
+    expect(s.api.standardPageLayout).toHaveBeenCalledOnceWith(
+      'col-fixture', 'surf-fixture', 'cap-fixture', 'cap-fixture', filename, 'fixture-page-reader', true);
+    receipt.error({ status: 412 });
+    s.fixture.detectChanges();
+    expect(quick()).toBeUndefined();
+    expect(s.fixture.nativeElement.textContent).toContain('Use the receiving image name for PAGE export');
+
+    read(filename);
+    surface['onCapture']({ target: { value: '1' } } as unknown as Event);
+    s.fixture.detectChanges();
+    expect(quick()).toBeUndefined();
+    expect(s.api.standardPageLayout).toHaveBeenCalledTimes(1);
+    setApiKey('');
+  });
+
   function twoRegions(reversed: boolean): Layout {
     return {
       text: reversed ? 'ζη\nαβ' : 'αβ\nζη',
@@ -115,6 +208,157 @@ describe('SurfaceView native AI save refresh', () => {
   function diplomaticRows(s: ReturnType<typeof setup>): HTMLElement[] {
     return [...(s.fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.lines .greek')];
   }
+
+  it('refreshes confirmed text rows and selects their exact identities after a concurrent reordering', () => {
+    const s = setup([], [], twoRegions(false));
+    const editor = s.fixture.debugElement.query(By.directive(LineEditor)).componentInstance as LineEditor;
+    const older = new Subject<DiplomaticExport>();
+    const newer = new Subject<DiplomaticExport>();
+    s.api.diplomaticExport.and.returnValues(older, newer);
+    editor.diplomaticReconciled.emit('ln-first');
+    editor.diplomaticReconciled.emit('ln-first');
+    const lossReport = { format: 'text', contractVersion: 'fixture', entries: [] };
+    newer.next({ text: 'ζη\nαβ\nν', lossReport, rows: [{ lineId: 'ln-second', text: 'ζη' }, { lineId: 'ln-first', text: 'αβ\nν' }] });
+    older.next({ text: 'αβ\nζη', lossReport, rows: [{ lineId: 'ln-first', text: 'αβ' }, { lineId: 'ln-second', text: 'ζη' }] });
+    s.fixture.detectChanges();
+    const [first, second] = diplomaticRows(s);
+    expect(diplomaticRows(s).map(row => row.textContent)).toEqual(['ζη', 'αβ\nν']);
+    expect(first.getAttribute('dir')).toBe('rtl');
+    expect(second.classList.contains('vertical')).toBeTrue();
+    first.click(); s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-second');
+    second.click(); s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-first');
+  });
+
+  it('keeps the mounted rows when an older server replies to a save with unbound plain text', () => {
+    const s = setup([], [], twoRegions(false));
+    const editor = s.fixture.debugElement.query(By.directive(LineEditor)).componentInstance as LineEditor;
+    s.api.diplomaticExport.and.returnValue(of({ text: 'unbound\ntext', lossReport: { format: 'text', contractVersion: 'fixture', entries: [] } }));
+    editor.diplomaticReconciled.emit('ln-first'); s.fixture.detectChanges();
+    expect(diplomaticRows(s).map(row => row.textContent)).toEqual(['αβ', 'ζη']);
+  });
+
+  function rankedReviewEntries() {
+    return Array.from({ length: 24 }, (_, rank) => ({ lineId: `ln-${rank + 1}`, emptyOutput: rank === 0, meanConfidence: rank / 24 }));
+  }
+
+  function queueButtons(s: ReturnType<typeof setup>): HTMLButtonElement[] {
+    return [...(s.fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('ul[aria-label="OCR review queue"] button')];
+  }
+
+  it('preserves the first ten ranks by default and opens any persisted rank without rereading', () => {
+    const ranks = rankedReviewEntries();
+    const s = setup([], ranks.map(entry => entry.lineId), undefined, undefined, ranks);
+    expect(queueButtons(s).map(button => button.textContent?.trim())).toEqual(ranks.slice(0, 10).map(entry => entry.lineId));
+    s.click(':scope', 'Show all 24 review candidates');
+    expect(queueButtons(s).map(button => button.textContent?.trim())).toEqual(ranks.map(entry => entry.lineId));
+    queueButtons(s)[23].click(); s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.currentLineId()).toBe(ranks[23].lineId);
+    s.click(':scope', 'Show first 10 review candidates');
+    expect(queueButtons(s).length).toBe(10);
+    expect(s.api.reviewQueue).toHaveBeenCalledOnceWith('col-fixture', 'surf-fixture');
+  });
+
+  it('filters by confirmed saved diplomatic text and preserves the original OCR ranking', () => {
+    const ranks = rankedReviewEntries();
+    const s = setup([], ranks.map(entry => entry.lineId), undefined, undefined, ranks);
+    s.fixture.componentRef.setInput('focusLineId', ranks[0].lineId);
+    s.fixture.detectChanges();
+    const editor = s.fixture.debugElement.query(By.directive(LineEditor)).componentInstance as LineEditor;
+    const visible = () => queueButtons(s).map(button => button.textContent?.trim());
+    const lossReport = { format: 'text', contractVersion: 'fixture', entries: [] };
+    const savedExample = {
+      text: '', lossReport,
+      rows: ranks.map((entry, index) => ({ lineId: entry.lineId, text: '', hasSavedText: index % 2 === 1 })),
+    };
+    const refresh = new Subject<DiplomaticExport>();
+    s.api.diplomaticExport.and.returnValues(of(savedExample), refresh);
+    editor.diplomaticReconciled.emit(ranks[0].lineId);
+    s.fixture.detectChanges();
+    const labels = s.fixture.nativeElement.querySelectorAll('label') as NodeListOf<HTMLLabelElement>;
+    const filterLabel = [...labels].find(label => label.textContent?.includes('Only lines without saved diplomatic text'));
+    const toggle = filterLabel!.querySelector('input')!;
+    const pending = ranks.filter((_, index) => index % 2 === 0).map(entry => entry.lineId);
+
+    toggle.click(); s.fixture.detectChanges();
+    expect(visible()).toEqual(pending.slice(0, 10));
+    s.click(':scope', 'Show all 12 review candidates');
+    expect(visible()).toEqual(pending);
+    editor.diplomaticReconciled.emit(ranks[0].lineId);
+    s.fixture.detectChanges();
+    expect(visible()).toEqual(pending);
+    refresh.next({ ...savedExample, rows: savedExample.rows.map((row, index) => index === 0
+      ? { ...row, hasSavedText: true } : row) });
+    refresh.complete(); s.fixture.detectChanges();
+    expect(visible()).toEqual(pending.slice(1));
+    toggle.click(); s.fixture.detectChanges();
+    expect(visible()).toEqual(ranks.map(entry => entry.lineId));
+    expect(s.api.reviewQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('advances in the opted-in review order after the confirmed current row leaves the filtered queue', () => {
+    const storedOrder = ['ln-first', 'ln-second', 'ln-third', 'ln-fourth'];
+    const rankOrder = ['ln-first', 'ln-third', 'ln-fourth', 'ln-second'];
+    const s = setup([], storedOrder, undefined, undefined,
+      rankOrder.map((lineId, rank) => ({ lineId, meanConfidence: rank / 4, emptyOutput: false })));
+    const editor = s.fixture.debugElement.query(By.directive(LineEditor)).componentInstance as LineEditor;
+    const root = s.fixture.nativeElement as HTMLElement;
+    const inputFor = (labelText: string) => [...root.querySelectorAll('label')]
+      .find(label => label.textContent?.includes(labelText))!.querySelector('input')!;
+    const overview = (currentSaved: boolean): DiplomaticExport => ({
+      text: '', lossReport: { format: 'text', contractVersion: 'fixture', entries: [] },
+      rows: storedOrder.map(lineId => ({ lineId, text: '', hasSavedText: lineId === 'ln-third' || (currentSaved && lineId === 'ln-first') })),
+    });
+    s.api.diplomaticExport.and.returnValues(of(overview(false)), of(overview(true)));
+    editor.diplomaticReconciled.emit('ln-first');
+    s.fixture.detectChanges();
+    expect(editor.nextLineId()).toBe('ln-second');
+    inputFor('Only lines without saved diplomatic text').click();
+    inputFor('Navigate in OCR review order').click();
+    s.fixture.detectChanges();
+    expect(editor.nextLineId()).toBe('ln-fourth');
+
+    editor.diplomaticReconciled.emit('ln-first');
+    s.fixture.detectChanges();
+    expect(queueButtons(s).map(button => button.textContent?.trim())).toEqual(['ln-fourth', 'ln-second']);
+    editor.saveAndAdvanceConfirmed.emit({ lineId: 'ln-first', nextLineId: 'ln-second' });
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-first');
+    editor.saveAndAdvanceConfirmed.emit({ lineId: 'ln-first', nextLineId: 'ln-fourth' });
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.currentLineId()).toBe('ln-fourth');
+    expect(editor.nextLineId()).toBe('ln-second');
+  });
+
+  it('requires the complete read after recognition, keeps the preview on failure and retries', () => {
+    const ranks = rankedReviewEntries();
+    const s = setup([{ name: 'generated' } as RecognitionModelInfo], ranks.map(entry => entry.lineId));
+    s.api.recognizeSurface.and.returnValue(of({ lines: 24, skipped: 0, reviewQueue: ranks.slice(0, 20) }));
+    s.api.reviewQueue.and.returnValues(throwError(() => ({ status: 500 })), of(ranks));
+    s.click(':scope', 'Recognize surface (L0)');
+    s.click(':scope', 'Load complete review queue');
+    expect(s.fixture.nativeElement.textContent).toContain('The complete review queue could not be loaded.');
+    expect(queueButtons(s).length).toBe(10);
+    s.click(':scope', 'Load complete review queue');
+    expect(queueButtons(s).map(button => button.textContent?.trim())).toEqual(ranks.map(entry => entry.lineId));
+    expect(s.api.recognizeSurface).toHaveBeenCalledTimes(1);
+    expect(s.api.reviewQueue).toHaveBeenCalledTimes(3);
+  });
+
+  it('discards a previously requested complete queue when a new recognition replaces its preview', () => {
+    const ranks = rankedReviewEntries();
+    const s = setup([{ name: 'generated' } as RecognitionModelInfo], ranks.map(entry => entry.lineId));
+    const previous = new Subject<QueueEntry[]>();
+    s.api.recognizeSurface.and.returnValues(of({ lines: 24, skipped: 0, reviewQueue: ranks.slice(0, 20) }),
+      of({ lines: 24, skipped: 0, reviewQueue: [...ranks].reverse().slice(0, 20) }));
+    s.api.reviewQueue.and.returnValue(previous);
+    s.click(':scope', 'Recognize surface (L0)');
+    s.click(':scope', 'Load complete review queue');
+    s.click(':scope', 'Recognize surface (L0)');
+    previous.next(ranks); previous.complete(); s.fixture.detectChanges();
+    expect(queueButtons(s).map(button => button.textContent?.trim())).toEqual([...ranks].reverse().slice(0, 10).map(entry => entry.lineId));
+    expect(s.button(':scope', 'Load complete review queue')).toBeDefined();
+  });
 
   it('opens the manuscript line shown after a region reorder and validates review positions in stored order', () => {
     const s = setup([], [], twoRegions(true));

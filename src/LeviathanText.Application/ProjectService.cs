@@ -151,7 +151,7 @@ public sealed class ProjectService(IProjectStore store)
 /// Import/Export use cases: bounded PAGE/TEI ingestion into the native model and
 /// lossy exports with mandatory loss reports.
 /// </summary>
-public sealed class InterchangeService(ProjectService projects)
+public sealed partial class InterchangeService(ProjectService projects)
 {
     /// <summary>Import a PAGE XML file as a new object in an existing project.</summary>
     public (NativeObject Imported, IReadOnlyList<PageXml.ImportIssue> Unsupported) ImportPage(
@@ -234,12 +234,20 @@ public sealed class InterchangeService(ProjectService projects)
         return (imported, result.Unsupported);
     }
 
+    public const string UploadFilenameRef = "upload:filename";
+    public const string IiifCanvasLabelRef = "iiif:label";
+    public const string IiifUploadSourceChecksum = "iiif:browserSourceSha256";
+    internal const string IiifImageRefPrefix = "iiif:image:";
+    public const string PdfUploadFilename = "pdf:browserFilename";
+    public const string PdfUploadSourceChecksum = "pdf:sourceSha256";
+
     /// <summary>
     /// Import a bare image as a capture-only surface (no layout, no text). Used for
     /// material where no PAGE/ALTO/hOCR exists — e.g. inscription photographs — so layout
     /// is drawn manually or detected later.
     /// </summary>
-    public NativeObject ImportImage(NativeProject project, string imagePath, string surfaceKind = "page")
+    public NativeObject ImportImage(NativeProject project, string imagePath, string surfaceKind = "page",
+        string? originalFilename = null)
     {
         if (!File.Exists(imagePath))
             throw new LeviathanException(new LeviathanError
@@ -256,6 +264,8 @@ public sealed class InterchangeService(ProjectService projects)
         {
             Id = NewId(EntityKind.Surface, project, "surf"),
             Kind = surfaceKind,
+            ExternalRefs = originalFilename is null ? new Dictionary<string, string>()
+                : new Dictionary<string, string> { [UploadFilenameRef] = originalFilename },
             Captures = [new NativeCapture
             {
                 Id = captureId,
@@ -299,27 +309,8 @@ public sealed class InterchangeService(ProjectService projects)
         // Unsupported text orientation must not leave a seemingly successful image cache.
         var textPages = extractText ? PdfTextExtractor.Extract(pdfPath, maxPages) : null;
         var pages = PdfRenderer.Render(pdfPath, outputDirectory, dpi, maxPages);
-        var surfaces = new List<NativeSurface>(pages.Count);
+        var surfaces = CapturePdfPages(project, pages, surfaceKind);
         var warnings = new List<string> { $"rendered {pages.Count} PDF page(s)" };
-        foreach (var page in pages)
-        {
-            var captureId = NewCaptureId(project);
-            surfaces.Add(new NativeSurface
-            {
-                Id = NewId(EntityKind.Surface, project, "surf"),
-                Kind = surfaceKind,
-                Captures = [new NativeCapture
-                {
-                    Id = captureId,
-                    Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = page.Checksum },
-                    ImageLocation = page.ImagePath,
-                    WidthPx = page.WidthPx,
-                    HeightPx = page.HeightPx,
-                }],
-                Regions = [],
-                Lines = [],
-            });
-        }
 
         int l2Lines = 0;
         if (textPages is not null)
@@ -407,6 +398,62 @@ public sealed class InterchangeService(ProjectService projects)
         };
         projects.Save(project with { Objects = [.. project.Objects.Append(imported)] });
         return (imported, pages, warnings);
+    }
+
+    /// <summary>Add pre-rendered browser pages after the caller has bound exactly one uploaded PDF and rechecked access.</summary>
+    public NativeObject ImportUploadedPdf(NativeProject project, IReadOnlyList<PdfRenderer.RenderedPage> pages,
+        string originalFilename, string sourceDigest)
+    {
+        var surfaces = CapturePdfPages(project, pages, "codex-page")
+            .Select((surface, index) => surface with
+            {
+                ExternalRefs = new Dictionary<string, string>
+                {
+                    ["pdf:page"] = pages[index].PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                },
+            }).ToArray();
+        var imported = new NativeObject
+        {
+            Id = NewId(EntityKind.PhysicalObject, project, "obj"),
+            Metadata = new Dictionary<string, string>
+            {
+                ["source"] = "pdf",
+                ["pdf:file"] = originalFilename,
+                ["pdf:pages"] = pages.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["pdf:l2Lines"] = "0",
+                [PdfUploadFilename] = originalFilename,
+                [PdfUploadSourceChecksum] = sourceDigest,
+            },
+            Surfaces = surfaces,
+        };
+        projects.Save(project with { Objects = [.. project.Objects, imported] });
+        return imported;
+    }
+
+    private static List<NativeSurface> CapturePdfPages(NativeProject project,
+        IReadOnlyList<PdfRenderer.RenderedPage> pages, string surfaceKind)
+    {
+        var surfaces = new List<NativeSurface>(pages.Count);
+        foreach (var page in pages)
+        {
+            var captureId = NewCaptureId(project);
+            surfaces.Add(new NativeSurface
+            {
+                Id = NewId(EntityKind.Surface, project, "surf"),
+                Kind = surfaceKind,
+                Captures = [new NativeCapture
+                {
+                    Id = captureId,
+                    Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = page.Checksum },
+                    ImageLocation = page.ImagePath,
+                    WidthPx = page.WidthPx,
+                    HeightPx = page.HeightPx,
+                }],
+                Regions = [],
+                Lines = [],
+            });
+        }
+        return surfaces;
     }
 
     /// <summary>
@@ -1020,53 +1067,75 @@ public sealed class InterchangeService(ProjectService projects)
         (result.Regions, result.Lines, result.Revisions, result.Unsupported);
 
     /// <summary>
-    /// Import a IIIF Presentation 3 manifest as one physical object whose surface carries
-    /// every canvas as a SEPARATE capture (views are never coordinate-merged). Attribution
-    /// from the manifest's requiredStatement is retained per capture; image bytes are not
-    /// fetched here (offline-safe: the manifest is the record, images load on demand).
+    /// Import a local IIIF manifest as one physical object. Manuscript mode uses one
+    /// surface per canvas in publisher order. The grouped view uses one surface with
+    /// a separate capture per canvas. Attribution is retained and no images are fetched.
     /// </summary>
     public (NativeObject Imported, IiifImport.ManifestResult Manifest, IReadOnlyList<string> Warnings) ImportIiif(
-        NativeProject project, string manifestPath)
+        NativeProject project, string manifestPath, bool manuscriptPages = false) =>
+        ImportIiif(project, IiifImport.ParseManifest(File.ReadAllText(manifestPath)), manuscriptPages);
+
+    public (NativeObject Imported, IReadOnlyList<string> Warnings) ImportUploadedIiif(
+        NativeProject project, IiifImport.ManifestResult manifest, string sourceSha256)
     {
-        var manifest = IiifImport.ParseManifest(File.ReadAllText(manifestPath));
-        var warnings = new List<string>();
+        var (imported, _, warnings) = ImportIiif(project, manifest, manuscriptPages: true, sourceSha256);
+        return (imported, warnings);
+    }
+
+    private (NativeObject Imported, IiifImport.ManifestResult Manifest, IReadOnlyList<string> Warnings) ImportIiif(
+        NativeProject project, IiifImport.ManifestResult manifest, bool manuscriptPages, string? sourceSha256 = null)
+    {
+        var warnings = IiifImportWarnings(manifest, manuscriptPages);
 
         var canvases = manifest.Canvases.Where(c => c.Images.Count > 0).ToList();
-        if (canvases.Count == 0)
-            warnings.Add("manifest yielded no canvases with image bodies; nothing imported");
 
-        var captures = new List<NativeCapture>();
-        var canvasReferences = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (int i = 0; i < canvases.Count; i++)
+        NativeSurface CreateSurface(IEnumerable<IiifImport.CanvasRecord> sourceCanvases)
         {
-            var canvas = canvases[i];
-            var captureId = new EntityId(EntityKind.Capture, $"{Guid.NewGuid().ToString("N")[..12]}");
-            captures.Add(new NativeCapture
+            var captures = new List<NativeCapture>();
+            var canvasReferences = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var canvas in sourceCanvases)
             {
-                Id = captureId,
-                Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = UnknownChecksum() },
-                ImageLocation = canvas.Images[0].ImageUrl,
-                RightsEvidenceRef = manifest.RightsStatement,
-            });
-            if (!string.IsNullOrWhiteSpace(canvas.CanvasId))
-                canvasReferences.Add($"iiif:canvas:{captureId}", canvas.CanvasId);
-            if (canvas.Images.Count > 1)
-                warnings.Add($"canvas {canvas.CanvasId} exposes {canvas.Images.Count} image bodies; first used");
+                var captureId = new EntityId(EntityKind.Capture, $"{Guid.NewGuid().ToString("N")[..12]}");
+                var image = canvas.Images[0];
+                captures.Add(new NativeCapture
+                {
+                    Id = captureId,
+                    Frame = new CoordinateFrame { ImageRef = captureId, ImageChecksum = UnknownChecksum() },
+                    ImageLocation = image.ImageUrl,
+                    RightsEvidenceRef = canvas.Attribution ?? manifest.RightsStatement,
+                });
+                if (!string.IsNullOrWhiteSpace(canvas.CanvasId))
+                    canvasReferences.Add($"iiif:canvas:{captureId}", canvas.CanvasId);
+                if (manuscriptPages)
+                {
+                    canvasReferences.Add($"{IiifImageRefPrefix}{captureId}", image.ImageUrl);
+                    if (image.ServiceUrl is { } serviceUrl)
+                        canvasReferences.Add($"iiif:service:{captureId}", serviceUrl);
+                    if (canvas.CanvasLabel is { } canvasLabel && !string.IsNullOrWhiteSpace(canvasLabel))
+                        canvasReferences.Add(IiifCanvasLabelRef, canvasLabel);
+                    if (canvas.RightsUri is { } canvasRights)
+                        canvasReferences.Add("iiif:rights", canvasRights);
+                }
+            }
+
+            return new NativeSurface
+            {
+                Id = NewId(EntityKind.Surface, project, "surf"),
+                Kind = manuscriptPages ? "codex-page" : "inscription-face",
+                ExternalRefs = canvasReferences,
+                Captures = captures,
+                Regions = [],
+                Lines = [],
+            };
         }
 
-        var surface = new NativeSurface
-        {
-            Id = NewId(EntityKind.Surface, project, "surf"),
-            Kind = "inscription-face",
-            ExternalRefs = canvasReferences,
-            Captures = captures,
-            Regions = [],
-            Lines = [],
-        };
-
+        NativeSurface[] surfaces = manuscriptPages
+            ? [.. canvases.Select(canvas => CreateSurface([canvas]))]
+            : [CreateSurface(canvases)];
         var metadata = new Dictionary<string, string>();
         if (manifest.ManifestLabel is { } label) metadata.Add("iiif:label", label);
         if (manifest.RightsUri is { } rights) metadata.Add("iiif:rights", rights);
+        if (sourceSha256 is not null) metadata.Add(IiifUploadSourceChecksum, sourceSha256);
         var imported = new NativeObject
         {
             Id = NewId(EntityKind.PhysicalObject, project, "obj"),
@@ -1074,10 +1143,10 @@ public sealed class InterchangeService(ProjectService projects)
                 ? new Dictionary<string, string>()
                 : new Dictionary<string, string> { ["iiif-manifest"] = manifest.ManifestId },
             Metadata = metadata,
-            Surfaces = [surface],
+            Surfaces = surfaces,
         };
 
-        if (captures.Count > 0)
+        if (canvases.Count > 0)
         {
             var updated = project with { Objects = [.. project.Objects.Append(imported)] };
             projects.Save(updated);
@@ -1085,10 +1154,30 @@ public sealed class InterchangeService(ProjectService projects)
         return (imported, manifest, warnings);
     }
 
+    public static IReadOnlyList<string> IiifImportWarnings(IiifImport.ManifestResult manifest, bool manuscriptPages)
+    {
+        var warnings = new List<string>();
+        int canvases = manifest.Canvases.Count(canvas => canvas.Images.Count > 0);
+        if (canvases == 0)
+            warnings.Add("manifest yielded no canvases with image bodies; nothing imported");
+        else if (manuscriptPages && canvases != manifest.Canvases.Count)
+            warnings.Add($"{manifest.Canvases.Count - canvases} canvas(es) without supported image bodies skipped");
+        foreach (var canvas in manifest.Canvases.Where(canvas => canvas.Images.Count > 1))
+            warnings.Add($"canvas {canvas.CanvasId} exposes {canvas.Images.Count} image bodies; first used");
+        return warnings;
+    }
+
     public (string Text, LossReport Report) ExportDiplomatic(NativeProject project, EntityId surfaceId)
     {
         var surface = FindSurface(project, surfaceId);
         return DiplomaticExport.Export(surface, surface.Revisions);
+    }
+
+    public (string Text, LossReport Report, IReadOnlyList<DiplomaticExport.Row> Rows) ExportDiplomaticWorkspace(
+        NativeProject project, EntityId surfaceId)
+    {
+        var surface = NativeImageTarget.Surface(project, surfaceId);
+        return DiplomaticExport.ExportWithRows(surface, surface.Revisions);
     }
 
     public string ExportPage(NativeProject project, EntityId surfaceId)
@@ -1099,16 +1188,32 @@ public sealed class InterchangeService(ProjectService projects)
         return PageXml.Export(surface, capture, surface.Revisions);
     }
 
-    public string ExportStandardPageLayout(NativeProject project, EntityId surfaceId, string imageFilename)
+    public string ExportStandardPageLayout(NativeProject project, EntityId surfaceId, string imageFilename,
+        EntityId? expectedCapture = null, EntityId? expectedFrame = null)
     {
         var surface = NativeImageTarget.Surface(project, surfaceId);
         var capture = NativeImageTarget.Capture(project, surface, "PAGE layout export requires a capture.");
+        RequirePageExportBinding(surface, capture, expectedCapture, expectedFrame);
         RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
         return PageXml.ExportStandardLayout(surface, capture, surface.Revisions, imageFilename);
     }
 
+    private static void RequirePageExportBinding(NativeSurface surface, NativeCapture capture,
+        EntityId? expectedCapture, EntityId? expectedFrame)
+    {
+        if ((expectedCapture is { } captureId && capture.Id != captureId)
+            || (expectedFrame is { } frame && capture.Frame.ImageRef != frame))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.FrameUnregistered,
+                Scope = surface.Id.ToString(),
+                Message = "The PAGE export must use the surface's current primary capture and source frame.",
+            });
+    }
+
     /// <summary>Transfer an imported PAGE layout's machine readings to an existing eScriptorium document.</summary>
-    public string ExportPageForEScriptorium(NativeProject project, EntityId surfaceId, string imageFilename, string rawModel)
+    public string ExportPageForEScriptorium(NativeProject project, EntityId surfaceId, string imageFilename, string rawModel,
+        EntityId? expectedCapture = null, EntityId? expectedFrame = null)
     {
         if (string.IsNullOrWhiteSpace(imageFilename) || imageFilename is "." or ".."
             || imageFilename.IndexOfAny(['/', '\\']) >= 0 || imageFilename.Any(char.IsControl))
@@ -1116,9 +1221,12 @@ public sealed class InterchangeService(ProjectService projects)
         if (string.IsNullOrWhiteSpace(rawModel))
             throw new ArgumentException("Supply the stored model identity for the machine readings.", nameof(rawModel));
 
-        var surface = FindSurface(project, surfaceId);
-        var capture = surface.Captures.FirstOrDefault()
-            ?? throw new InvalidOperationException("eScriptorium PAGE export requires a capture.");
+        bool bound = expectedCapture is not null || expectedFrame is not null;
+        const string missingCapture = "eScriptorium PAGE export requires a capture.";
+        var surface = bound ? NativeImageTarget.Surface(project, surfaceId) : FindSurface(project, surfaceId);
+        var capture = bound ? NativeImageTarget.Capture(project, surface, missingCapture)
+            : surface.Captures.FirstOrDefault() ?? throw new InvalidOperationException(missingCapture);
+        RequirePageExportBinding(surface, capture, expectedCapture, expectedFrame);
         RequirePositionedMarkupFrame(project, surface, capture, PositionedMarkupFormat.Page);
         if (capture.WidthPx is not > 0 || capture.HeightPx is not > 0)
             throw new InvalidOperationException("eScriptorium PAGE export requires the capture's positive image dimensions.");

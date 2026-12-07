@@ -90,7 +90,7 @@ dotnet run --project src/LeviathanText.Cli -- --store pilot.db export training <
 dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface <projectId> <surfaceId> --package <model-package-dir>
 ```
 
-Remote captures (IIIF) are fetched once into a checksummed local cache when an analysis stage first needs them, so later runs work offline.
+The IIIF importer accepts local Presentation 2 and 3 manifests. Add `--pages` for a manuscript to give each canvas its own selectable page in the publisher's order. Remote captures are fetched into a checksummed local cache when an analysis stage first needs them, so later runs work offline.
 
 The benchmark CLI can run Nemotron Parse against local manuscript crops using pinned MLX on Apple Silicon. [Adapter, replay commands and Greek manuscript results](docs/evaluation/nemotron-greek-manuscripts-2026-11-30.md)
 
@@ -132,6 +132,12 @@ leviathan image ocr layout.page.xml readings.json --image page.jpg \
 
 The CLI prints the upstream authors' attribution and the training-receipt digest. JSON results carry the local model ID, both digests and attribution. Raster-to-PAGE and ALTO exports identify the local model and checkpoint version. [Local adaptation benchmark](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#local-nomikos-adaptation-on-the-original-basel-pages)
 
+To offer a trusted private adaptation in the web workspace, place its three files in a dedicated subdirectory of `LeviathanText__Models__Directory`. Configure the API and worker to use the same model directory. Select the adaptation in the surface recognition picker or when queuing OCR for selected pages. The model choice identifies the base NOMIKOS authors and the training receipt. The worker checks the queued package against the installed files before saving raw readings. Install a revised checkpoint under a new directory name if you want existing queued jobs to continue using the earlier version.
+
+On native Apple Silicon, set `LeviathanText__Recognition__ContextualConcurrency=2` when launching the API, worker, or CLI to opt in to two callers sharing one local contextual model session. The option applies to eligible contextual batches of at least 32 lines, and the process allows one extra caller at a time. Recognition keeps source line order when saving its results. The default is serial.
+
+A private graph can include the `leviathan_ctc_character_trigrams_v1` metadata field to enable character-context decoding. The field contains integer tuples `[older, previous, label, count]` from the fitting corpus in the graph's codec. The start context is `[-2, -1]`. Graph verification covers the context counts as well as the weights. The recognizer takes confidence values from the optical alignment, and uses greedy optical decoding for long outputs that exceed the contextual work budget. [Vienna native and supplied-line results](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#december-7-eight-hour-competitive-follow-up)
+
 ### Gemini 4 Neon for Greek manuscript lines
 
 Choose **Gemini 4 Neon** in the surface model picker, or pass `--model gemini-4-neon` to the CLI. This sends full-resolution line images to the configured cloud provider and can incur inference charges. The recognizer transcribes the Greek as written, including accents, case and punctuation, and records the result as L0 raw recognition with model and provider information. Neon supplies no character confidence scores.
@@ -158,6 +164,10 @@ leviathan image edition-draft raw.json draft.json --lowercase --word-division
 The draft carries the original line text, geometry, proposed space positions, and source file hash. A proposal must reproduce every source character when its inserted spaces are removed. Invalid proposals use the lowercase-only reading. The draft records provider failures, successful response token counts where available, and each line's outcome. Use `--fail-on-provider-error` with `--word-division` when an automated comparison requires all provider batches to complete. Add `--neon-usage` to the JSON image OCR command to retain provider-reported OCR token counts as well.
 
 For proposals collected separately, use `--word-division-file proposals.json` with `--lowercase`. Supply a JSON array with one string for each OCR line in source order, including empty lines. The same validator checks each entry, and the draft records the proposal file's hash and its external provenance.
+
+#### Local word division
+
+Run `leviathan image edition-draft raw.json spaced.json --local-word-division model.json` with a fitted Greek spacing model. It uses the saved raw OCR locally and preserves its case, accents, punctuation, line geometry and source file. The draft records the model checksum and the Unicode scalar offsets of inserted and removed spaces. The Bezae pilot fitted and calibrated the model on later leaves. [Held-out results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=117)
 
 #### Welsby’s edition of John
 
@@ -198,7 +208,7 @@ leviathan image recover-layout learned.json projection.json recovered.json
 leviathan image recover-layout learned.json projection.json checked.json --guarded
 ```
 
-The second command applies the same geometry rule to two saved OCR or edition-draft JSON files. Recovery checks that the recorded capture SHA-256 digests match. For legacy files missing a capture digest, use `--allow-legacy-unverified-capture` after independently checking that both files came from the same image and coordinate frame. Any recorded image name must match in both files. Edition drafts must use the same profile and case policy. The command copies whole rows, records both input hashes and the selected row indices, and runs without an OCR call. [Basel replay and limits](docs/evaluation/csntm-greek-htr-2026-12-01/Basel-fused-band-recovery-2026-12-04.md)
+The second command applies the same geometry rule to two saved OCR or edition-draft JSON files. Recovery checks that the recorded capture SHA-256 digests match. For legacy files missing a capture digest, use `--allow-legacy-unverified-capture` after independently checking that both files came from the same image and coordinate frame. Any recorded image name must match in both files. Edition drafts must use the same profile, case policy and local word-spacing model checksum when present. The command copies whole rows, records both input hashes and the selected row indices, and runs without an OCR call. [Basel replay and limits](docs/evaluation/csntm-greek-htr-2026-12-01/Basel-fused-band-recovery-2026-12-04.md)
 
 Use `--guarded` to try the conservative Greek-only check on saved readings. It keeps the learned layout when the replacement creates a gap longer than one median learned crop height or lacks evidence that it removes a duplicated passage. The output records the decision and preserves the text of every selected row. [CSNTM replay and limits](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf)
 
@@ -228,13 +238,19 @@ For a single-column scan with wide borders, try `--isolate-writing-area` to run 
 
 In the workspace, use **Detect layout with line recovery** on the primary capture of a fresh single-column page. With a learned layout model configured for its surface kind, this runs the local split, edge, periodic, first-line and page-wide recovery passes with guarded writing-area isolation. The geometry editor reloads the saved lines and lists candidates marked for review. [Local workflow results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=27)
 
+To offer a trusted local detector as an optional layout profile, configure `LeviathanText__Layout__Profiles__codex-page__vienna__Directory` with its package directory, containing `model.pt` and `layout-metadata.json`. Change `vienna` to your chosen profile ID. Set `...__Label` to the name users should see and `...__Recovery` to `split-edges` if the validated recipe uses fused-line splitting and edge recovery. Restart the API after updating a package or its recipe. On a blank page with a primary capture, select **Load installed layout profiles**, choose the profile, and use **Preview profile layout**. **Save profile layout** checks the profile version, displayed source bytes and proposed geometry before committing.
+
+For horizontal single-column manuscripts, `...__Recovery=single-column-writing-area` adds writing-area isolation and the periodic, first-line, and body-line recovery used by the corresponding CLI options. Preview the result on each manuscript before queuing a batch. The profile reads the original capture and returns coordinates in its original frame.
+
+For a named batch, configure the same profile directory and recovery setting in the Worker. Select up to 12 blank pages of one kind with verified local captures. Open **Named layout for selected pages**, load the profiles, choose one, and select **Queue named layout**. The job binds the selected profile version and source identities. Each page shows its own outcome, including **No lines available** when the detector finds an empty page. [Named batch verification](docs/evaluation/named-layout-batch-2026-12-06.md)
+
 For two columns with a clear gutter, use **Detect two columns** on the primary capture of a fresh page, or pass `--columns` to `layout detect`. Both the learned and projection detectors save two editable regions in reading order when they can separate the columns. Add `--rtl-columns` in the CLI to read the right column first. When the workspace cannot separate the columns, the page stays available for another layout attempt. The CLI falls back to its ordinary layout. [Two-column evaluation](docs/evaluation/layout-columns.md)
 
 If the workspace cannot separate the columns, use **Set column gutter**, position the guide on the capture, then choose **Detect using gutter**. A learned layout model must be configured for that page type. In the CLI, pass `--columns --model <package> --column-gutter X`, where `X` is measured in pixels from the left edge of the original image. Leave at least 5% of the image width on each side. The page stays available for another attempt if either side has fewer than two detected rows.
 
 For three or four columns, choose the column count and place the guides from left to right, or use **Suggest gutters** on the displayed scan. Review the suggested positions and adjust them before detecting lines. The CLI uses `--columns --model <package> --column-gutters X1,X2[,X3]`. Every column needs at least 5% of the image width and two detected rows. Add `--rtl-columns` in the CLI to reverse column order while keeping rows top to bottom.
 
-On a fresh capture, **Search for two or four columns** checks for four regular writing columns before trying the learned two-column layout, including tilted gutters. In the CLI, use `--columns --model <package> --check-four-columns --recover-tilted-gutter`.
+On a fresh capture, **Search for writing columns** tries four and three regular writing columns before the learned two-column layout, including tilted gutters. In the CLI, use `--columns --model <package> --check-four-columns --check-three-columns --recover-tilted-gutter`.
 
 For a tilted or narrow gutter, add `--recover-tilted-gutter` alongside `--columns` and an explicit learned `--model`. This experimental fallback checks for a low-ink path through several parts of the page and keeps the split when both columns yield enough lines. [Tilted-gutter evaluation](docs/evaluation/layout-columns.md#tilted-gutters)
 
@@ -257,6 +273,8 @@ leviathan image ocr recovered-body/layout.page.xml draft.json --image page.jpg \
 ```
 
 Append `--trim-facing-leaf` to `image recover-sloped-body` when the recovered crops include writing across the gutter. The option narrows the recovered crops only when the image supports a continuous gutter and a clearly wider writing body. It keeps the recovered rows, vertical bounds, and slope correction. The original command produces full-width crops by default.
+
+Use `--paper-supported-grid` on an untranscribed single-column PAGE layout when shadows, dark margins, or sloping writing have left large gaps in the detected rows. The command looks for regularly spaced writing across the lighter paper. It writes a separate layout and slope manifest only when it finds at least two additional supported rows and every proposed crop stays in the valid source frame. Inspect the new rows before using them for recognition. The larger handwriting transfer tests and the exact Duke comparison are in the [CSNTM supplement](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#december-7-eight-hour-competitive-follow-up).
 
 The project workspace also has **Review possible fused lines** beside the geometry editor. It checks the active capture and links to existing lines without changing their geometry or readings.
 
@@ -288,6 +306,10 @@ leviathan recognize surface <projectId> <surfaceId> --neon-archive ./direct-goog
 
 Upload the source image to the receiving document and use its registered filename. The standard PAGE 2019 export includes region order, line geometry, and any current diplomatic readings (L1).
 
+Open the primary image view and choose **Download PAGE XML using** the displayed filename when the workspace identifies one registered image. If the receiving document uses a different filename, open the filename form and enter that name. The command line offers the same export.
+
+To download several layouts together, check up to 12 pages with saved lines and choose **Download selected PAGE ZIP** in the collection. The archive contains one standard PAGE XML file per selected page, with the saved diplomatic readings and the existing image basename.
+
 ```sh
 leviathan export page <projectId> <surfaceId> --standard-layout page.jpg > layout.page.xml
 ```
@@ -296,11 +318,13 @@ The exported points are rounded to the nearest source pixel. The document uses s
 
 #### Send machine readings back to eScriptorium
 
-Start with PAGE XML from the existing eScriptorium page and import it with `leviathan import page`. Run `recognize surface` on that imported layout. Use the exact filename registered in eScriptorium and the stored identity of the model that produced the raw readings. For direct Google Neon, the command is:
+Start with the existing eScriptorium page image and its PAGE XML. In the workspace, upload the image with its original filename, open the blank page, then choose **Upload PAGE XML** and **Attach PAGE layout**. You can also use `leviathan import page`. Run `recognize surface` on that imported layout. Use the exact filename registered in eScriptorium and the stored identity of the model that produced the raw readings. For direct Google Neon, the command is:
 
 ```sh
 leviathan export page <projectId> <surfaceId> --escriptorium page.jpg --raw-model gemini-4-neon@greek-lines-v1-google > machine.page.xml
 ```
+
+From the workspace's primary image view, expand **Download machine PAGE for eScriptorium**, choose the stored model, enter the registered image filename, and download the XML.
 
 Import the file into the same eScriptorium document under a new transcription name with override disabled. The filename must uniquely identify the destination page, and that page must retain the original line IDs and geometry. Start from a fresh PAGE export if the destination layout has changed. The handoff requires the retained source attachment and unchanged line and region geometry in integer pixels. It exports the latest raw reading for the selected model on each line. Explicit blank readings are retained in the XML. eScriptorium v26.10 leaves those rows without a machine transcription record. [Verified eScriptorium handoff](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#page-handoff-to-an-existing-escriptorium-document)
 
@@ -347,6 +371,38 @@ dotnet run --project src/LeviathanText.Api
 cd web && npx ng serve --proxy-config proxy.conf.json   # http://localhost:4200
 cd web && npx ng test --watch=false --browsers=ChromeHeadless
 ```
+
+In a collection you can edit, select **Upload page images** to add static JPEG or PNG captures up to 16 MiB each. Select **Upload a PDF** to create one object with its pages in document order. Open a page to inspect its image and detect layout. The original uploads are stored beside the project database.
+
+As an administrator, open **Import IIIF manifest** and choose a local Presentation 2 or 3 JSON file up to 2 MiB and 1,000 canvases. Check the title, declared rights and **Page order**, then choose **Import manuscript pages**. This registers the supported pages in publisher order and saves their source references without downloading images. If confirmation is interrupted, choose the same file again. The exact bytes reuse the original pages in that collection. [Browser import checks](docs/evaluation/iiif-browser-intake-2026-12-06.md)
+
+For a blank page created through **Upload page images**, open **Upload PAGE XML** to attach one UTF-8 PAGE document up to 2 MiB. Use the source image's exact filename and raw pixel dimensions in PAGE. The imported layout is associated with the existing image and page, and the original PAGE markup is retained with the collection. The import report identifies source content that stays in the XML attachment. PAGE text marked as machine output stays in L0.
+
+Choose **Show page thumbnails** to browse source images in groups of 12. The thumbnails use the same selections as the text list for layout and local OCR. Switch back with **Show text list**.
+
+To arrange pages from one multi-page document, select the pages and open **Change collection page order**. Move the selection to the top, bottom or before another page. The list, thumbnails and selected PAGE downloads follow the saved order. PDF source page numbers and IIIF publisher order are retained. [Page order checks](docs/evaluation/collection-page-order-2026-12-06.md)
+
+With a worker running against the same database, select pages in the collection to queue layout or local OCR. Select **Search for writing columns** in the batch controls for pages that need it. Local OCR uses a model you select and records the machine readings as L0. The collection shows the outcome for each selected page.
+
+To freeze OCR training inputs, select prepared pages and open **Prepare reviewed training data**. Assign each physical object to training or development. The ZIP holds the exact local sources and accepted current diplomatic labels with their source geometry and exclusions. Run `leviathan validate reviewed-dataset path/to/reviewed-dataset.zip` to check the snapshot locally before an explicit training run. [Reviewed dataset workflow and validation](docs/evaluation/reviewed-training-dataset-2026-12-06.md)
+
+To fine-tune a verified native checkpoint, run `leviathan train lines reviewed-dataset.zip --initialize-from base-package --out new-package --epochs 8`. Fine-tuning uses the checkpoint's preprocessing and alphabet, starts a fresh optimizer at a learning rate of 0.0003, and requires labeled development lines. The new package records the starting checkpoint SHA-256 and its CER on the development split so you can compare it with the fitted model.
+
+Select prepared pages to download one standard PAGE ZIP. In a page editor, **Edit geometry / reading order** and **Edit baseline** let you move an existing point with the mouse or arrow keys, insert a point between two vertices, and remove a selected point. **Save geometry** records the change in the source image frame.
+
+For a receiving document that also needs the images, choose **Download selected PAGE and images**. Include up to 12 prepared pages with distinct registered JPEG or PNG filenames and verified local source checksums. The 64 MiB archive includes exact source images and standard PAGE layouts in collection order. Import the ZIP into an empty eScriptorium document to register the images and associate their layouts together. [Source archive checks](docs/evaluation/page-source-archive-2026-12-06.md)
+
+Choose **Import PAGE and images ZIP** to receive the same archive or an eScriptorium PAGE export with images. Review the ordered image and PAGE pairs, then import them together. Each page gets its own native identity. An exact archive retry returns the existing imported pages. [Archive intake and round-trip checks](docs/evaluation/page-source-zip-intake-2026-12-06.md)
+
+Open **Greek characters** beside the diplomatic reading to insert polytonic letters and punctuation into the current draft. The OCR review queue can show only lines without saved diplomatic text while preserving their confidence order. Select **Navigate in OCR review order** to make **Save and next** follow that queue.
+
+Open **Compare saved readings** in the line editor to compare two saved model or editorial readings. The comparison highlights changes to whole characters, including Greek letters with combining accents, and keeps the line's stored text intact.
+
+Open **Align a reference text** on a verified page to compare a local, line-divided UTF-8 file with a saved diplomatic or OCR track. The preview shows exact pairs in page order and leaves ambiguous and unmatched rows for review. Choose **Suggest close matches** to see possible pairs. Open a pair's **Crop** to inspect the manuscript image. The preview keeps the saved project intact. [Alignment and crop checks](docs/evaluation/witness-alignment-2026-12-06.md) · [Held close-match checks](docs/evaluation/witness-close-alignment-2026-12-06.md)
+
+In **Edit geometry / reading order**, select a line and choose **Edit outline**. Drag an outline point or nudge it with the arrow keys in source pixels. You can insert a point on the next edge or remove the selected point. **Save geometry** applies the edited outline to the registered capture and preserves the line's baseline and readings.
+
+Choose **Edit region outline** to move existing points of a region on the registered image. **Save region outline** preserves the region's identity and reading order, its line masks and baselines, and the saved text. **Check saved outline** verifies the current outline if the save response is lost. [Region outline and PAGE round-trip checks](docs/evaluation/region-outline-2026-12-06.md)
 
 The workspace includes the line editor (polytonic input, revisions, uncertainty/gap annotations with retraction, draft recovery), a dual-pane L1/L2 diff, a geometry/reading-order overlay with manual placement for text-first imports, double-review/adjudication, search, jobs, exports, an API-key panel, server-issued session presence with a list/revoke panel, and an opt-in AI assistance panel.
 

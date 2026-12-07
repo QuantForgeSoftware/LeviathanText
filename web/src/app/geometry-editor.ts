@@ -6,7 +6,8 @@
  */
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, OnChanges, output, signal, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { WorkspaceComponentScope } from './workspace-component-scope';
+import { finalize } from 'rxjs';
+import { uniqueWorkspaceProject, WorkspaceComponentScope } from './workspace-component-scope';
 import type { WorkspaceAccessState, WorkspaceOwner } from './workspace-access-types';
 import { ApiClient, CaptureDisplayDescriptor, GeometryLine, GeometryPoint, GeometryRegion, ProjectPayload } from './api-client';
 import type { GeometryOrderRecoveryObservation, GeometryOrderRecoveryStore } from './geometry-order-recovery';
@@ -14,6 +15,7 @@ import type { GeometryRegionOrderRecoveryObservation, GeometryRegionOrderRecover
 import type { LineGeometryRecoveryObservation, LineGeometryRecoveryStore } from './line-geometry-recovery';
 import type { LineCreationRecoveryObservation, LineCreationRecoveryStore } from './line-creation-recovery';
 import type { LineRestructureRecoveryObservation, LineRestructureRecoveryStore, LineRestructureRecoverySubmission } from './line-restructure-recovery';
+import { validLinePolygonEdit } from './line-polygon-edit';
 
 export type CommittedGeometry = Pick<CaptureDisplayDescriptor, 'projectId' | 'surfaceId' | 'sourceFrameRef'>;
 
@@ -25,13 +27,24 @@ const RECOVERY_STORAGE_PREFIXES = [
   'leviathan:geometry-region-order-recovery:v1:',
 ] as const;
 
+type VertexKind = 'baseline' | 'polygon';
+type GeometryMode = 'move' | 'draw' | 'region' | VertexKind;
+
+const vertexArrows = new Map<string, GeometryPoint>([
+  ['ArrowUp', { x: 0, y: -1 }],
+  ['ArrowDown', { x: 0, y: 1 }],
+  ['ArrowLeft', { x: -1, y: 0 }],
+  ['ArrowRight', { x: 1, y: 0 }],
+]);
+const invalidOutline = 'Outline edges must enclose an area without crossing or doubling back.';
+
 interface DragState {
   lineId: string;
   startX: number;
   startY: number;
   original: GeometryLine;
-  mode: 'move' | 'resize';
-  corner: number; // 0=TL, 1=TR, 2=BR, 3=BL
+  mode: 'move' | 'resize' | VertexKind;
+  pointIndex: number;
 }
 
 interface NewLineDraft {
@@ -51,6 +64,13 @@ interface OrderRequest {
 }
 
 interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
+
+interface RegionOutlineDraft {
+  regionId: string;
+  expectedVersion: number;
+  expectedPolygon: GeometryPoint[];
+  polygon: GeometryPoint[];
+}
 
 @Component({
   selector: 'app-geometry-editor',
@@ -82,8 +102,12 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
           <p class="hint">Preview {{ raster.displayWidth }}×{{ raster.displayHeight }} pixels; image coordinates {{ raster.sourceWidth }}×{{ raster.sourceHeight }}.</p>
         }
       }
-      @if (locked()) {
-        <p class="hint">Page view: click a line box to open it. Enable edit mode to move/draw/resize.</p>
+      @if (mode() === 'region') {
+        <p class="hint">Drag a region point or use the arrow keys. Hold Shift to move ten source pixels.</p>
+      } @else if (locked()) {
+        <p class="hint">Click a line box to open it. Enable geometry editing to change line shapes or baselines.</p>
+      } @else if (vertexMode()) {
+        <p class="hint">Drag a point or use the arrow keys on it. Hold Shift to move ten source pixels.</p>
       } @else {
         <p class="hint">Click a line, drag to move it, then save.</p>
       }
@@ -107,15 +131,21 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
           [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
           [class.picking-gutter]="pickingColumnGutter()"
           preserveAspectRatio="none"
-          role="img"
-          aria-label="Surface capture with editable line boxes"
+          [attr.role]="(vertexMode() || mode() === 'region') && !locked() ? 'group' : 'img'"
+          [attr.aria-label]="layoutPreviewPolygons().length > 0 ? 'Surface capture with proposed line boxes'
+            : mode() === 'region' ? 'Surface capture with region outline points'
+            : vertexMode() && !locked() ? 'Surface capture with editable ' + vertexLabel().toLowerCase() + ' points' : 'Surface capture with editable line boxes'"
           (pointerdown)="onSvgDown($event)"
           (pointermove)="onMove($event)"
           (pointerup)="onUp()"
+          (pointercancel)="onUp()"
           (pointerleave)="onUp()">
           @for (position of columnGutters(); track $index) {
             <line class="column-gutter" [attr.x1]="position" [attr.x2]="position"
                   y1="0" [attr.y2]="height()" vector-effect="non-scaling-stroke" />
+          }
+          @for (polygon of layoutPreviewPolygons(); track $index) {
+            <polygon [attr.points]="polygonPoints({ polygon: polygon })" class="layout-preview" vector-effect="non-scaling-stroke" />
           }
           @if (drawRect(); as rect) {
             <rect [attr.x]="rect.x" [attr.y]="rect.y" [attr.width]="rect.width" [attr.height]="rect.height"
@@ -133,7 +163,7 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
               @if (line.baseline.length > 1) {
                 <polyline [attr.points]="baselinePoints(line)" class="baseline" />
               }
-              @if (line.id === selectedId() && !locked() && line.polygon.length > 0) {
+              @if (line.id === selectedId() && !locked() && mode() === 'move' && line.polygon.length > 0) {
                 @for (corner of bboxCorners(line); track $index) {
                   <circle
                     [attr.cx]="corner.x"
@@ -144,6 +174,28 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
                 }
               }
             </g>
+          }
+          @if (activeVertexKind(); as kind) {
+            @if (selectedGeometryLine(); as line) {
+              @for (vertex of editableVertices(line, kind); track $index) {
+                <circle class="vertex-point" [class.baseline-point]="kind === 'baseline'" [class.outline-point]="kind === 'polygon'"
+                        [attr.cx]="vertex.x" [attr.cy]="vertex.y" [attr.r]="vertexHandleRadius()"
+                        [class.active-point]="activeVertexPoint() === $index"
+                        [attr.aria-label]="vertexLabel() + ' point ' + ($index + 1)" tabindex="0" vector-effect="non-scaling-stroke"
+                        (focus)="selectVertex(line.id, $index)"
+                        (pointerdown)="onVertexDown($event, line, kind, $index)"
+                        (keydown)="onVertexKey($event, line, kind, $index)" />
+              }
+            }
+          }
+          @if (regionOutlineDraft(); as outline) {
+            <polygon class="region-outline" [attr.points]="polygonPoints(outline)" vector-effect="non-scaling-stroke" />
+            @for (vertex of outlineVertices(outline.polygon); track $index) {
+              <circle class="vertex-point outline-point" [attr.cx]="vertex.x" [attr.cy]="vertex.y" [attr.r]="vertexHandleRadius()"
+                      [attr.aria-label]="'Region outline point ' + ($index + 1)" [attr.tabindex]="canMoveRegionOutline() ? 0 : null"
+                      vector-effect="non-scaling-stroke" (pointerdown)="onRegionVertexDown($event, $index)"
+                      (keydown)="onRegionVertexKey($event, $index)" />
+            }
           }
         </svg>
         }
@@ -160,10 +212,29 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
           <button type="button" (click)="discardNewLine()" [disabled]="unknownOutcome() || uncertainStructure() || changingStructure()">Discard new line box</button>
         </p>
       }
-      @if (!locked()) {
+      @if (regionOutlineDraft(); as outline) {
+        <div class="tools">
+          <label>Region outline
+            <select [value]="outline.regionId" (change)="onOutlineRegion($event)" [disabled]="hasRegionOutlineWork() || locked()">
+              @for (region of outlineRegions(); track region.id) { <option [value]="region.id">{{ region.id }}</option> }
+            </select>
+          </label>
+          <button type="button" (click)="saveRegionOutline()" [disabled]="!canMoveRegionOutline() || !regionOutlineDirty()">Save region outline</button>
+          @if (regionOutlinePhase() === 'check') {
+            <button type="button" (click)="checkRegionOutline()" [disabled]="!frameVerified() || !rasterLoaded()">Check saved outline</button>
+          }
+          <button type="button" (click)="closeRegionOutline()" [disabled]="regionOutlineBusy()">{{ regionOutlineDirty() ? 'Discard outline draft' : 'Done' }}</button>
+        </div>
+        <p class="hint" role="status" data-region-outline-status>{{ regionOutlineStatus() }}</p>
+      } @else if (!locked() && !regionOutlineBusy()) {
       <div class="tools">
         <button type="button" (click)="setMode('move')" [disabled]="mode() === 'move'">Move / resize</button>
         <button type="button" (click)="setMode('draw')" [disabled]="mode() === 'draw' || !canCreateNewLine()">Draw new line</button>
+        <button type="button" (click)="setMode('baseline')" [disabled]="mode() === 'baseline' || !canAdjustVertices('baseline')">Edit baseline</button>
+        <button type="button" (click)="setMode('polygon')" [disabled]="mode() === 'polygon' || !canAdjustVertices('polygon')">Edit outline</button>
+        @if (outlineRegions().length > 0) {
+          <button type="button" (click)="openRegionOutline()" [disabled]="!canOpenRegionOutline()">Edit region outline</button>
+        }
         <button type="button" (click)="saveGeometry()" [disabled]="unknownOutcome() || !selectedDirty() || savingGeometry() || changingStructure()">Save geometry</button>
         <button type="button" (click)="undoGeometry()" [disabled]="history().length === 0 || changingStructure()">Undo edit</button>
         <button type="button" (click)="splitSelected()" [disabled]="unknownOutcome() || !selectedId() || changingStructure()">Split line</button>
@@ -172,7 +243,14 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
         <button type="button" (click)="reset()" [disabled]="unknownOutcome() || !dirty() || changingStructure()">Reset</button>
         <span class="hint" role="status">{{ dirty() ? 'unsaved geometry' : 'saved' }} {{ actionStatus() }}</span>
       </div>
+      @if (activeVertexKind()) {
+        <div class="tools">
+          <button type="button" (click)="insertVertex()" [disabled]="!canInsertVertex()">Insert point after selected</button>
+          <button type="button" (click)="deleteVertex()" [disabled]="!canDeleteVertex()">Remove selected point</button>
+        </div>
       }
+      }
+      @if (regionOutlinePhase() === 'reading' && !regionOutlineDraft()) { <p role="status">Loading current region outlines…</p> }
       @if (recoveryStorageChanged()) {
         <div class="tools">
           <button type="button" data-refresh-recovery-evidence (click)="refreshRecoveryAfterStorageChange()"
@@ -275,7 +353,7 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
       @if (!locked() && mixedFrames()) {
         <p class="hint">Only geometry in this image frame is shown. Ordering replaces this frame's slots; other frames keep their positions.</p>
       }
-      @if (!locked() && unplaced().length > 0) {
+      @if (!locked() && mode() !== 'region' && !regionOutlineBusy() && unplaced().length > 0) {
         <h4>Unplaced text lines ({{ unplaced().length }})</h4>
         <p class="hint">Select a line, choose “Draw new line”, then drag its box on the image.</p>
         <ol>
@@ -289,7 +367,7 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
         </ol>
       }
 
-      @if (!locked()) {
+      @if (!locked() && mode() !== 'region' && !regionOutlineBusy()) {
       <h4>Region order</h4>
       <ol>
         @for (region of regions(); track region.id) {
@@ -380,9 +458,15 @@ interface LineOrderRequest extends OrderRequest { readonly regionId: string; }
     polygon { fill: rgba(40, 120, 220, 0.15); stroke: #2878dc; stroke-width: 2; cursor: move; }
     polygon.sel { fill: rgba(220, 120, 40, 0.25); stroke: #dc7828; }
     .baseline { fill: none; stroke: #dc3c28; stroke-width: 2; pointer-events: none; }
+    .vertex-point { fill: #a92e1e; stroke: #fff; stroke-width: 3; cursor: move; touch-action: none; }
+    .vertex-point.outline-point { fill: #155e9f; }
+    .vertex-point.active-point { fill: #59348d; }
+    .vertex-point:focus { stroke: #59348d; stroke-width: 4; }
+    polygon.region-outline { fill: rgba(21, 94, 159, 0.08); stroke: #155e9f; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
     .handle { fill: #fff; stroke: #dc7828; stroke-width: 2; cursor: nwse-resize; }
     .draft { fill: rgba(40, 160, 80, 0.2); stroke: #28a050; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
     .column-gutter { stroke: #007461; stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
+    .layout-preview { fill: rgba(0, 116, 97, .12); stroke: #007461; stroke-dasharray: 5 3; pointer-events: none; }
     .picking-gutter { cursor: crosshair; }
     .link { background: none; border: none; color: #334; cursor: pointer; text-decoration: underline; padding: 0; text-align: left; }
     .tools { margin-top: 0.5rem; display: flex; gap: 0.75rem; align-items: center; }
@@ -398,6 +482,7 @@ export class GeometryEditor implements OnChanges {
   display = input<CaptureDisplayDescriptor | null>(null);
   pickingColumnGutter = input(false);
   columnGutters = input<readonly number[]>([]);
+  layoutPreviewPolygons = input<readonly GeometryPoint[][]>([]);
   columnGutterPicked = output<number>();
   captureSwitchBlocked = output<boolean>();
   imageFailed = output<void>();
@@ -436,7 +521,23 @@ export class GeometryEditor implements OnChanges {
 
   protected readonly lines = signal<GeometryLine[]>([]);
   protected readonly regions = signal<GeometryRegion[]>([]);
+  protected readonly outlineRegions = computed(() => this.regions().filter(region => {
+    if (!region.polygon) return false;
+    const count = this.outlineVertices(region.polygon).length;
+    return count >= 3 && count <= 256;
+  }));
+  protected readonly regionOutlineDraft = signal<RegionOutlineDraft | null>(null);
+  protected readonly regionOutlinePhase = signal<'ready' | 'reading' | 'saving' | 'check' | 'stale'>('ready');
+  protected readonly regionOutlineStatus = signal('');
+  protected readonly regionOutlineBusy = computed(() => this.regionOutlinePhase() === 'reading' || this.regionOutlinePhase() === 'saving');
+  protected readonly regionOutlineDirty = computed(() => {
+    const draft = this.regionOutlineDraft();
+    return !!draft && !this.matchesGeometryPoints(draft.polygon, draft.expectedPolygon);
+  });
+  protected readonly hasRegionOutlineWork = computed(() => this.regionOutlineDirty() || this.regionOutlinePhase() !== 'ready');
+  private regionOutlineDrag: { index: number; origin: GeometryPoint; startX: number; startY: number } | null = null;
   protected readonly selectedId = signal<string | null>(null);
+  protected readonly selectedGeometryLine = computed(() => this.lines().find(line => line.id === this.selectedId()));
   protected readonly width = signal(0);
   protected readonly height = signal(0);
   protected readonly newLineDraft = signal<NewLineDraft | null>(null);
@@ -459,7 +560,35 @@ export class GeometryEditor implements OnChanges {
   protected readonly lineOrderDirty = computed(() => this.lineOrder().join('|') !== this.originalLineOrder().join('|'));
   protected readonly savingOrder = signal(false);
   protected readonly savingLineOrder = signal(false);
-  protected readonly mode = signal<'move' | 'draw'>('move');
+  protected readonly mode = signal<GeometryMode>('move');
+  protected readonly vertexMode = computed(() => {
+    const mode = this.mode();
+    return mode === 'baseline' || mode === 'polygon' ? mode : null;
+  });
+  protected readonly activeVertexKind = computed(() => {
+    const kind = this.vertexMode();
+    return kind && this.canAdjustVertices(kind) ? kind : null;
+  });
+  protected readonly vertexLabel = computed(() => this.vertexMode() === 'baseline' ? 'Baseline' : 'Outline');
+  protected readonly vertexHandleRadius = computed(() => Math.max(5, this.width() / 300));
+  private readonly vertexSelection = signal<{ lineId: string; index: number } | null>(null);
+  protected readonly activeVertexPoint = computed(() => {
+    const active = this.vertexSelection();
+    const line = this.selectedGeometryLine();
+    const kind = this.activeVertexKind();
+    return active && kind && line?.id === active.lineId && active.index < this.editableVertices(line, kind).length
+      ? active.index : null;
+  });
+  protected readonly canInsertVertex = computed(() => {
+    const index = this.activeVertexPoint();
+    return index !== null && (this.vertexMode() === 'polygon' || index + 1 < (this.selectedGeometryLine()?.baseline.length ?? 0));
+  });
+  protected readonly canDeleteVertex = computed(() => {
+    const kind = this.activeVertexKind();
+    const line = this.selectedGeometryLine();
+    return kind && line && this.activeVertexPoint() !== null
+      && this.editableVertices(line, kind).length > (kind === 'polygon' ? 3 : 2);
+  });
   protected readonly drawRect = signal<{ x: number; y: number; width: number; height: number } | null>(null);
   protected readonly actionStatus = signal('');
   protected readonly regionDraftCopyStatus = signal('');
@@ -613,8 +742,7 @@ export class GeometryEditor implements OnChanges {
       window.addEventListener('storage', this.onRecoveryStorage);
       this.destroyRef.onDestroy(() => window.removeEventListener('storage', this.onRecoveryStorage));
     }
-    effect(() => this.captureSwitchBlocked.emit(this.dirty() || this.orderDirty() || this.lineOrderDirty()
-      || this.savingGeometry() || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.discarding() || this.drawRect() !== null || this.unknownOutcome() || this.uncertainOrder() || this.uncertainLineOrder() || this.uncertainStructure()));
+    effect(() => this.captureSwitchBlocked.emit(this.frameHasWork()));
   }
 
   private readonly onRecoveryStorage = (event: StorageEvent): void => {
@@ -661,7 +789,8 @@ export class GeometryEditor implements OnChanges {
 
   private frameHasWork(): boolean {
     return this.dirty() || this.orderDirty() || this.lineOrderDirty() || this.savingGeometry()
-      || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.discarding() || this.drawRect() !== null || this.unknownOutcome() || this.uncertainOrder() || this.uncertainLineOrder() || this.uncertainStructure();
+      || this.savingOrder() || this.savingLineOrder() || this.changingStructure() || this.discarding() || this.drawRect() !== null
+      || this.unknownOutcome() || this.uncertainOrder() || this.uncertainLineOrder() || this.uncertainStructure() || this.hasRegionOutlineWork();
   }
 
   private validDisplay(display: CaptureDisplayDescriptor | null): display is CaptureDisplayDescriptor {
@@ -699,6 +828,9 @@ export class GeometryEditor implements OnChanges {
   }
 
   private closeGestureForRefresh(): void {
+    this.regionOutlineDrag = null;
+    if (this.regionOutlinePhase() === 'saving') this.regionOutlineUnconfirmed();
+    if (this.regionOutlinePhase() === 'reading') this.regionOutlinePhase.set(this.regionOutlineDraft() ? 'check' : 'ready');
     if (this.drag && this.pendingSnapshot && JSON.stringify(this.pendingSnapshot) !== JSON.stringify(this.snapshot()))
       this.history.update(stack => [...stack, this.pendingSnapshot!]);
     this.drag = null; this.pendingSnapshot = null;
@@ -729,6 +861,9 @@ export class GeometryEditor implements OnChanges {
     this.lines.set([]);
     this.original.set(new Map());
     this.regions.set([]);
+    this.regionOutlineDraft.set(null);
+    this.regionOutlinePhase.set('ready');
+    this.regionOutlineStatus.set('');
     this.originalOrder.set([]);
     this.originalLineOrder.set([]);
     this.lineOrder.set([]);
@@ -807,6 +942,7 @@ export class GeometryEditor implements OnChanges {
       id: r.id,
       frameRef: r.frameRef,
       readingOrderIndex: (r as { readingOrderIndex?: number }).readingOrderIndex ?? null,
+      polygon: r.polygon?.map(point => ({ ...point })),
     })).sort((a, b) => a.readingOrderIndex === null ? (b.readingOrderIndex === null ? 0 : -1)
       : b.readingOrderIndex === null ? 1 : a.readingOrderIndex - b.readingOrderIndex);
 
@@ -894,14 +1030,17 @@ export class GeometryEditor implements OnChanges {
     this.zoom.set(Math.min(4, Math.max(0.5, this.zoom() + delta)));
   }
 
-  protected setMode(mode: 'move' | 'draw'): void {
+  protected setMode(mode: GeometryMode): void {
     if (!this.workspaceAvailable()) return;
+    this.vertexSelection.set(null);
+    this.clearOutlineError();
     this.mode.set(mode);
     this.drawRect.set(null);
     this.drawStart = null;
   }
 
   protected onSvgDown(event: PointerEvent): void {
+    if (this.mode() === 'region' || this.regionOutlineBusy()) return;
     if (this.pickingColumnGutter()) {
       if (this.workspaceAvailable() && this.scope.mayEdit() && !this.recoveryStorageChanged()
           && !this.structureBlocked() && this.frameVerified() && this.rasterLoaded()
@@ -921,7 +1060,7 @@ export class GeometryEditor implements OnChanges {
 
   protected onDown(event: PointerEvent, line: GeometryLine): void {
     if (!this.workspaceAvailable()) return;
-    if (this.changingStructure()) return;
+    if (this.changingStructure() || this.mode() === 'region' || this.regionOutlineBusy()) return;
     if (this.newLineDraft()) {
       this.selectedId.set(line.id); // Resolve other retained geometry without discarding the unsent box.
       this.refreshRecoveredLineGeometry(line.id);
@@ -935,22 +1074,311 @@ export class GeometryEditor implements OnChanges {
       this.lineSelected.emit(line.id);
       return;
     }
-    (event.target as Element).setPointerCapture?.(event.pointerId);
-    this.pendingSnapshot = this.snapshot();
-    const point = this.dragFor(event); if (!point) return;
-    this.drag = { ...point, lineId: line.id, original: this.clone(line), mode: 'move', corner: -1 };
+    if (this.mode() === 'move') this.startDrag(event, line, 'move', -1);
   }
 
   protected onResizeDown(event: PointerEvent, line: GeometryLine, corner: number): void {
     if (!this.workspaceCanEdit()) return;
-    if (this.locked() || this.mode() === 'draw' || this.changingStructure() || this.newLineDraft()) return;
+    if (this.locked() || this.mode() !== 'move' || this.changingStructure() || this.newLineDraft() || this.regionOutlineBusy()) return;
     event.stopPropagation();
-    (event.target as Element).setPointerCapture?.(event.pointerId);
     this.selectedId.set(line.id);
     this.refreshRecoveredLineGeometry(line.id);
+    this.startDrag(event, line, 'resize', corner);
+  }
+
+  protected canOpenRegionOutline(): boolean {
+    return this.workspaceCanEdit() && !this.locked() && !this.structureBlocked() && !this.pickingColumnGutter()
+      && !this.frameHasWork() && !this.drag && !this.freshLoadPending && this.outlineRegions().length > 0;
+  }
+
+  protected openRegionOutline(): void {
+    if (!this.canOpenRegionOutline()) return;
+    const preferred = this.selectedGeometryLine()?.regionId ?? this.activeRegionId();
+    const region = this.outlineRegions().find(candidate => candidate.id === preferred) ?? this.outlineRegions()[0];
+    this.readRegionOutline(region.id);
+  }
+
+  protected checkRegionOutline(): void {
+    const draft = this.regionOutlineDraft();
+    if (draft && this.regionOutlinePhase() === 'check') this.readRegionOutline(draft.regionId, draft);
+  }
+
+  private readRegionOutline(regionId: string, pending?: RegionOutlineDraft): void {
+    const display = this.workingDisplay();
+    if (!display || !this.rasterLoaded() || !this.frameVerified()) return;
+    const generation = this.loadGeneration;
+    const intent = this.scope.capture(display.projectId, () => generation === this.loadGeneration
+      && this.sameDisplayEvidence(display, this.display()) && this.surfaceId() === display.surfaceId);
+    if (!intent?.current()) return;
+    this.actionStatus.set('');
+    this.regionOutlinePhase.set('reading');
+    this.baseApi.forWorkspaceRequest(intent).loadProjectFresh(display.projectId, undefined, display.surfaceId).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        if (!intent.current() || this.regionOutlinePhase() !== 'reading') return;
+        this.regionOutlinePhase.set(pending ? 'check' : 'ready');
+        const message = 'Could not read the current region outline in this capture.';
+        if (pending) this.regionOutlineStatus.set(message); else this.actionStatus.set(message);
+      }),
+    ).subscribe({
+      next: payload => {
+        if (!intent.current() || this.regionOutlinePhase() !== 'reading') return;
+        if (typeof payload?.version !== 'number' || !Number.isSafeInteger(payload.version) || payload.version < 1
+            || !uniqueWorkspaceProject(payload, display.projectId)) return;
+        const surface = payload.objects.flatMap(object => object.surfaces).find(candidate => candidate.id === display.surfaceId);
+        const region = surface?.regions.find(candidate => candidate.id === regionId && candidate.frameRef === display.sourceFrameRef);
+        const polygon = region?.polygon;
+        if (!polygon || this.outlineVertices(polygon).length < 3 || this.outlineVertices(polygon).length > 256) return;
+        if (pending) {
+          const observed = payload.version > pending.expectedVersion && this.matchesGeometryPoints(polygon, pending.polygon);
+          const unchanged = payload.version === pending.expectedVersion && this.matchesGeometryPoints(polygon, pending.expectedPolygon);
+          if (unchanged) {
+            this.regionOutlinePhase.set('ready');
+            this.regionOutlineStatus.set('The saved outline still matches the original. You can retry this draft.');
+            return;
+          }
+          if (!observed) {
+            this.regionOutlinePhase.set('stale');
+            this.regionOutlineStatus.set('The project changed. Discard this draft and reopen the current outline to edit it.');
+            return;
+          }
+          this.emitCommittedGeometry(display);
+        }
+        this.loadFrom(payload);
+        this.setMode('region');
+        this.setRegionOutline(regionId, polygon, payload.version);
+        if (pending) this.regionOutlineStatus.set('The saved outline matches this draft.');
+      },
+      error: () => {}, // The finalizer retains the draft and reports an unreadable current value.
+    });
+  }
+
+  protected onOutlineRegion(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const draft = this.regionOutlineDraft();
+    if (!draft) return;
+    const polygon = this.outlineRegions().find(region => region.id === select.value)?.polygon;
+    if (polygon && this.canMoveRegionOutline() && !this.regionOutlineDirty())
+      this.setRegionOutline(select.value, polygon, draft.expectedVersion);
+    else select.value = draft.regionId;
+  }
+
+  private setRegionOutline(regionId: string, polygon: GeometryPoint[], version: number): void {
+    this.regionOutlineDraft.set({ regionId, expectedVersion: version, expectedPolygon: polygon, polygon });
+    this.regionOutlinePhase.set('ready');
+    this.regionOutlineStatus.set('');
+  }
+
+  protected closeRegionOutline(): void {
+    if (!this.workspaceAvailable() || this.regionOutlineBusy()) return;
+    const refresh = this.regionOutlinePhase() !== 'ready';
+    this.regionOutlineDraft.set(null);
+    this.regionOutlinePhase.set('ready');
+    this.regionOutlineStatus.set('');
+    this.regionOutlineDrag = null;
+    this.setMode('move');
+    if (!this.adoptCurrentDisplayIfIdle() && refresh) this.reload();
+  }
+
+  protected canMoveRegionOutline(): boolean {
+    return this.mode() === 'region' && this.regionOutlinePhase() === 'ready' && !this.locked()
+      && !this.structureBlocked() && !this.pickingColumnGutter() && this.sameDisplayEvidence(this.workingDisplay(), this.display());
+  }
+
+  protected outlineVertices(polygon: GeometryPoint[]): GeometryPoint[] {
+    const first = polygon[0], last = polygon.at(-1);
+    return first && last && first.x === last.x && first.y === last.y ? polygon.slice(0, -1) : polygon;
+  }
+
+  protected onRegionVertexDown(event: PointerEvent, index: number): void {
+    if (event.button !== 0 || this.regionOutlineDrag || !this.workspaceCanEdit() || !this.canMoveRegionOutline()) return;
+    const draft = this.regionOutlineDraft(), start = this.dragFor(event);
+    const origin = draft?.polygon[index];
+    if (!start || !origin) return;
+    event.stopPropagation();
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    this.regionOutlineDrag = { ...start, index, origin };
+  }
+
+  protected onRegionVertexKey(event: KeyboardEvent, index: number): void {
+    const direction = vertexArrows.get(event.key);
+    if (!direction || event.repeat || event.altKey || event.ctrlKey || event.metaKey || this.regionOutlineDrag
+        || !this.workspaceCanEdit() || !this.canMoveRegionOutline()) return;
+    const point = this.regionOutlineDraft()?.polygon[index];
+    if (!point) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    this.moveRegionVertex(index, point.x + direction.x * step, point.y + direction.y * step);
+  }
+
+  private moveRegionVertex(index: number, x: number, y: number): void {
+    const draft = this.regionOutlineDraft();
+    if (!draft) return;
+    const vertices = this.outlineVertices(draft.polygon);
+    const moved = { x: Math.max(0, Math.min(this.width(), x)), y: Math.max(0, Math.min(this.height(), y)) };
+    const updated = vertices.map((point, i) => i === index ? moved : point);
+    if (!validLinePolygonEdit(updated, [(index - 1 + updated.length) % updated.length, index])) {
+      this.regionOutlineStatus.set(invalidOutline);
+      return;
+    }
+    const polygon = vertices === draft.polygon ? updated : [...updated, updated[0]];
+    this.regionOutlineDraft.set({ ...draft, polygon });
+    this.regionOutlineStatus.set(this.regionOutlineDirty() ? 'Unsaved region outline.' : '');
+  }
+
+  protected saveRegionOutline(): void {
+    const draft = this.regionOutlineDraft(), display = this.workingDisplay();
+    if (!draft || !display || this.regionOutlineDrag || !this.workspaceCanEdit() || !this.canMoveRegionOutline() || !this.regionOutlineDirty()) return;
+    const intent = this.scope.capture(display.projectId, () => this.regionOutlineDraft() === draft
+      && this.sameDisplayEvidence(display, this.display()) && this.surfaceId() === display.surfaceId);
+    if (!intent?.current()) return;
+    this.regionOutlinePhase.set('saving');
+    this.regionOutlineStatus.set('Saving region outline…');
+    this.baseApi.forWorkspaceRequest(intent).updateCaptureRegionOutline(display, draft.regionId, draft.polygon,
+      draft.expectedPolygon, draft.expectedVersion).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      if (intent.current() && this.regionOutlinePhase() === 'saving') this.regionOutlineUnconfirmed();
+    })).subscribe({
+      next: receipt => {
+        if (!intent.current() || this.regionOutlinePhase() !== 'saving') return;
+        if (receipt?.version !== draft.expectedVersion + 1 || receipt.regionId !== draft.regionId
+            || receipt.frameRef !== display.sourceFrameRef || !this.matchesGeometryPoints(receipt.polygon, draft.polygon)) return;
+        this.regions.update(regions => regions.map(region => region.id === draft.regionId ? { ...region, polygon: draft.polygon } : region));
+        this.setRegionOutline(draft.regionId, draft.polygon, receipt.version);
+        this.regionOutlineStatus.set('Region outline saved.');
+        this.loadHistory();
+        this.emitCommittedGeometry(display);
+      },
+      error: (error) => {
+        if (!intent.current() || this.regionOutlinePhase() !== 'saving') return;
+        if (error?.status === 409 || error?.status === 412) {
+          this.regionOutlinePhase.set('stale');
+          this.regionOutlineStatus.set('The workspace changed. Discard this draft and reopen the current outline to edit it.');
+        } else if (error?.status === 400 || error?.status === 422) {
+          this.regionOutlinePhase.set('ready');
+          this.regionOutlineStatus.set(typeof error.error?.message === 'string' ? error.error.message : 'The outline could not be saved. Check its shape and source frame.');
+        } else this.regionOutlineUnconfirmed();
+      },
+    });
+  }
+
+  private regionOutlineUnconfirmed(): void {
+    this.regionOutlinePhase.set('check');
+    this.regionOutlineStatus.set('The save is unconfirmed. Check the saved outline before retrying.');
+  }
+
+  protected canAdjustVertices(kind: VertexKind): boolean {
+    const line = this.selectedGeometryLine();
+    return !!line && this.editableVertices(line, 'polygon').length >= 3 && (kind === 'polygon' || line.baseline.length >= 2)
+      && !this.locked() && !this.savingGeometry() && !this.changingStructure() && !this.unknownOutcome()
+      && !this.structureBlocked() && !this.newLineDraft() && !this.pickingColumnGutter();
+  }
+
+  protected editableVertices(line: GeometryLine, kind: VertexKind): GeometryPoint[] {
+    return kind === 'polygon' && this.hasClosingVertex(line) ? line.polygon.slice(0, -1) : line[kind];
+  }
+
+  private hasClosingVertex(line: GeometryLine): boolean {
+    const start = line.polygon[0], end = line.polygon.at(-1);
+    return !!start && !!end && start.x === end.x && start.y === end.y;
+  }
+
+  private withVertices(line: GeometryLine, kind: VertexKind, updated: GeometryPoint[]): GeometryLine {
+    // PAGE imports may include a repeated first vertex. Keep their stored ring convention.
+    const points = kind === 'polygon' && this.hasClosingVertex(line) ? [...updated, updated[0]] : updated;
+    return { ...line, [kind]: points };
+  }
+
+  protected onVertexDown(event: PointerEvent, line: GeometryLine, kind: VertexKind, pointIndex: number): void {
+    if (event.button !== 0 || this.drag || this.activeVertexKind() !== kind || line.id !== this.selectedId()) return;
+    event.stopPropagation();
+    this.selectVertex(line.id, pointIndex);
+    this.startDrag(event, line, kind, pointIndex);
+  }
+
+  protected onVertexKey(event: KeyboardEvent, line: GeometryLine, kind: VertexKind, pointIndex: number): void {
+    const direction = vertexArrows.get(event.key);
+    if (!direction || event.repeat || event.altKey || event.metaKey || event.ctrlKey
+        || this.drag || this.activeVertexKind() !== kind || line.id !== this.selectedId()) return;
+    event.preventDefault();
+    this.selectVertex(line.id, pointIndex);
+    const distance = event.shiftKey ? 10 : 1;
+    const point = this.editableVertices(line, kind)[pointIndex];
+    const next = this.withVertex(line, kind, pointIndex, point.x + direction.x * distance, point.y + direction.y * distance);
+    this.recordVertexChange(line, next);
+  }
+
+  protected selectVertex(lineId: string, index: number): void {
+    if (this.activeVertexKind() && this.selectedId() === lineId)
+      this.vertexSelection.set({ lineId, index });
+  }
+
+  protected insertVertex(): void {
+    if (this.drag || !this.canInsertVertex()) return;
+    const kind = this.activeVertexKind();
+    const line = this.selectedGeometryLine();
+    const index = this.activeVertexPoint();
+    if (!kind || !line || index === null) return;
+    const points = this.editableVertices(line, kind);
+    const first = points[index], second = points[(index + 1) % points.length];
+    const middle = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+    if ((middle.x === first.x && middle.y === first.y) || (middle.x === second.x && middle.y === second.y)) return;
+    const updated = [...points.slice(0, index + 1), middle, ...points.slice(index + 1)];
+    this.recordVertexChange(line, this.withVertices(line, kind, updated));
+    this.vertexSelection.set({ lineId: line.id, index: index + 1 });
+  }
+
+  protected deleteVertex(): void {
+    if (this.drag || !this.canDeleteVertex()) return;
+    const kind = this.activeVertexKind();
+    const line = this.selectedGeometryLine();
+    const index = this.activeVertexPoint();
+    if (!kind || !line || index === null) return;
+    const points = this.editableVertices(line, kind);
+    const before = points[index - 1], after = points[index + 1];
+    if (before && after && before.x === after.x && before.y === after.y) return;
+    const updated = points.filter((_, pointIndex) => pointIndex !== index);
+    if (kind === 'polygon' && !this.acceptOutline(updated, [(index - 1 + updated.length) % updated.length])) return;
+    this.recordVertexChange(line, this.withVertices(line, kind, updated));
+    this.vertexSelection.set(null);
+  }
+
+  private recordVertexChange(line: GeometryLine, next: GeometryLine): void {
+    if (next === line) return;
+    const snapshot = this.snapshot();
+    this.history.update(stack => [...stack, snapshot]);
+    this.lines.update(lines => lines.map(item => item.id === line.id ? next : item));
+  }
+
+  private startDrag(event: PointerEvent, line: GeometryLine, mode: DragState['mode'], pointIndex: number): void {
+    const point = this.dragFor(event);
+    if (!point) return;
+    (event.target as Element).setPointerCapture?.(event.pointerId);
     this.pendingSnapshot = this.snapshot();
-    const point = this.dragFor(event); if (!point) return;
-    this.drag = { ...point, lineId: line.id, original: this.clone(line), mode: 'resize', corner };
+    this.drag = { ...point, lineId: line.id, original: this.clone(line), mode, pointIndex };
+  }
+
+  private withVertex(line: GeometryLine, kind: VertexKind, index: number, x: number, y: number): GeometryLine {
+    const moved = { x: Math.max(0, Math.min(this.width(), x)), y: Math.max(0, Math.min(this.height(), y)) };
+    const samePoint = (point: GeometryPoint | undefined) => point?.x === moved.x && point?.y === moved.y;
+    const points = this.editableVertices(line, kind);
+    if (samePoint(points[index])) return line;
+    if (kind === 'baseline' && (samePoint(points[index - 1]) || samePoint(points[index + 1]))) return line;
+    const updated = points.map((vertex, i) => i === index ? moved : vertex);
+    if (kind === 'polygon' && !this.acceptOutline(updated, [(index - 1 + updated.length) % updated.length, index])) return line;
+    return this.withVertices(line, kind, updated);
+  }
+
+  private acceptOutline(points: GeometryPoint[], changedEdges: number[]): boolean {
+    if (!validLinePolygonEdit(points, changedEdges)) {
+      this.actionStatus.set(invalidOutline);
+      return false;
+    }
+    this.clearOutlineError();
+    return true;
+  }
+
+  private clearOutlineError(): void {
+    if (this.actionStatus() === invalidOutline) this.actionStatus.set('');
   }
 
   protected bboxCorners(line: GeometryLine): GeometryPoint[] {
@@ -1000,6 +1428,13 @@ export class GeometryEditor implements OnChanges {
   protected onMove(event: PointerEvent): void {
     if (!this.workspaceCanEdit()) return;
     if (this.locked() || this.changingStructure()) return;
+    if (this.mode() === 'region') {
+      const drag = this.regionOutlineDrag;
+      const position = drag && this.canMoveRegionOutline() ? this.dragFor(event) : null;
+      if (drag && position) this.moveRegionVertex(drag.index, drag.origin.x + Math.round(position.startX - drag.startX),
+        drag.origin.y + Math.round(position.startY - drag.startY));
+      return;
+    }
     if (this.drawStart) {
       const point = this.dragFor(event);
       if (!point) return;
@@ -1012,29 +1447,36 @@ export class GeometryEditor implements OnChanges {
       });
       return;
     }
-    if (!this.drag) return;
+    const drag = this.drag;
+    if (!drag) return;
+    const kind = drag.mode === 'baseline' || drag.mode === 'polygon' ? drag.mode : null;
+    if (kind && this.activeVertexKind() !== kind) return;
     const svg = (event.target as Element).closest('svg');
     if (!svg) return;
     const point = this.dragFor(event); if (!point) return;
     const x = point.startX;
     const y = point.startY;
-    const dx = x - this.drag.startX;
-    const dy = y - this.drag.startY;
+    const dx = x - drag.startX;
+    const dy = y - drag.startY;
 
     this.lines.update(lines => lines.map(l => {
-      if (l.id !== this.drag!.lineId) return l;
-      if (this.drag!.mode === 'move')
+      if (l.id !== drag.lineId) return l;
+      if (kind) {
+        const vertex = drag.original[kind][drag.pointIndex];
+        return this.withVertex(l, kind, drag.pointIndex, vertex.x + dx, vertex.y + dy);
+      }
+      if (drag.mode === 'move')
       {
         return {
           ...l,
-          polygon: this.drag!.original.polygon.map(p => ({ x: p.x + dx, y: p.y + dy })),
-          baseline: this.drag!.original.baseline.map(p => ({ x: p.x + dx, y: p.y + dy })),
+          polygon: drag.original.polygon.map(p => ({ x: p.x + dx, y: p.y + dy })),
+          baseline: drag.original.baseline.map(p => ({ x: p.x + dx, y: p.y + dy })),
         };
       }
 
       // Resize: drag one corner; the opposite corner stays fixed.
-      const corner = this.drag!.corner;
-      const corners = this.bboxCorners(this.drag!.original);
+      const corner = drag.pointIndex;
+      const corners = this.bboxCorners(drag.original);
       const moving = corners[corner];
       const opposite = corners[(corner + 2) % corners.length];
       const resizeAxis = (position: number, fixed: number, onLowSide: boolean, frameEnd: number) => {
@@ -1057,6 +1499,7 @@ export class GeometryEditor implements OnChanges {
   }
 
   protected onUp(): void {
+    this.regionOutlineDrag = null;
     if (!this.workspaceCanEdit()) return;
     if (this.drawStart) {
       const rect = this.drawRect();
@@ -1435,7 +1878,7 @@ export class GeometryEditor implements OnChanges {
     this.savingGeometry.set(false);
     this.savingOrder.set(false);
     this.savingLineOrder.set(false);
-    this.api.loadProjectFresh(this.projectId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.loadProjectFresh(this.projectId(), undefined, this.surfaceId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: payload => { if (generation === this.loadGeneration) this.loadFrom(payload); },
       error: () => {
         if (generation !== this.loadGeneration) return;
@@ -1489,6 +1932,8 @@ export class GeometryEditor implements OnChanges {
     if (this.changingStructure() || this.discarding()) return;
     const stack = this.history();
     if (stack.length === 0) return;
+    this.vertexSelection.set(null);
+    this.clearOutlineError();
     this.lines.set(stack[stack.length - 1].map(l => this.clone(l)));
     this.history.set(stack.slice(0, -1));
   }
@@ -1628,7 +2073,7 @@ export class GeometryEditor implements OnChanges {
     const load = this.loadGeneration;
     this.discarding.set(true);
     const current = () => generation === this.discardGeneration && load === this.loadGeneration;
-    this.api.loadProjectFresh(target.projectId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.loadProjectFresh(target.projectId, undefined, target.surfaceId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: payload => {
         if (!current()) return;
         const surfaces = Array.isArray(payload?.objects)

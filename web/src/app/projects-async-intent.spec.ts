@@ -44,7 +44,7 @@ describe('ProjectsPage asynchronous intent', () => {
     spyOn(ApiClient.prototype, 'listProjectsFresh').and.returnValue(list);
     spyOn(ApiClient.prototype, 'stats').and.callFake(() => { const s = new Subject<any>(); statistics.push(s); return s; });
     spyOn(ApiClient.prototype, 'reviewSummary').and.callFake(() => { const s = new Subject<any>(); reviews.push(s); return s; });
-    spyOn(ApiClient.prototype, 'loadProjectFresh').and.callFake(id => { const s = new ReplaySubject<any>(1); loads.push(s); s.next({ id, name: 'initial ' + id, objects: [] }); return s; });
+    spyOn(ApiClient.prototype, 'loadProjectPageList').and.callFake(id => { const s = new ReplaySubject<any>(1); loads.push(s); s.next({ id, name: 'initial ' + id, objects: [] }); return s; });
     spyOn(ApiClient.prototype, 'search').and.callFake(() => { const s = new Subject<any>(); searches.push(s); return s; });
     spyOn(ApiClient.prototype, 'importLineText').and.callFake(() => { const s = new Subject<any>(); imports.push(s); return s; });
     spyOn(ApiClient.prototype, 'projectSearchablePdf').and.returnValue(pdf);
@@ -67,7 +67,7 @@ describe('ProjectsPage asynchronous intent', () => {
   });
 
   it('does not install old statistics, review or payload after selecting another collection', () => {
-    (ApiClient.prototype.loadProjectFresh as jasmine.Spy).and.callFake(() => { const s = new Subject<any>(); loads.push(s); return s; });
+    (ApiClient.prototype.loadProjectPageList as jasmine.Spy).and.callFake(() => { const s = new Subject<any>(); loads.push(s); return s; });
     page.select('B');
     loads[1].next({ id: 'B', name: 'current', objects: [] });
     statistics[1].next({ lines: 2 }); reviews[1].next({ needsAdjudication: 2 });
@@ -83,6 +83,88 @@ describe('ProjectsPage asynchronous intent', () => {
     loads[0].next({ id: 'A', name: 'old A', objects: [] });
     expect(page.stats().lines).toBe(3); expect(page.review().needsAdjudication).toBe(3);
     expect(page.payloads()['A'].name).toBe('initial A');
+  });
+  it('refreshes only review status and ignores earlier status responses for the same collection', () => {
+    reviews[0].next({ needsAdjudication: 0 });
+    page.refreshReview(); page.refreshReview();
+    expect(statistics.length).toBe(1);
+    expect(ApiClient.prototype.reviewSummary).toHaveBeenCalledWith('A', 'generated-A');
+    reviews[2].next({ needsAdjudication: 2 });
+    reviews[1].next({ needsAdjudication: 1 });
+    expect(page.review().needsAdjudication).toBe(2);
+    page.refreshReview(); reviews[3].error(new Error('generated refresh error'));
+    expect(page.review().needsAdjudication).toBe(2);
+  });
+  it('expands the loaded adjudication list only for the current collection', () => {
+    const lines = Array.from({ length: 18 }, (_, index) => ({ lineId: `generated-line-${index}`, needsAdjudication: true }));
+    const summary = { lines, needsAdjudication: lines.length };
+    reviews[0].next(summary);
+    expect(page.adjudicationLines()).toEqual(lines.slice(0, 10));
+    page.toggleAdjudication();
+    expect(page.adjudicationLines()).toEqual(lines);
+    expect(reviews.length).toBe(1);
+    page.select('B'); reviews[1].next(summary);
+    expect(page.adjudicationLines()).toEqual(lines.slice(0, 10));
+  });
+  it('reclassifies only the currently shown source after a confirmed PAGE attachment', () => {
+    const surface = { id: 'source-a', regions: [], lines: [], captures: [{ id: 'capture-a', frame: { imageRef: 'frame-a' } }] };
+    const before = { id: 'A', name: 'generated A', version: 5, objects: [{ id: 'source-object', surfaces: [surface] }] };
+    const untouched = { id: 'B', name: 'generated B', version: 2, objects: [] };
+    page.payloads.set({ A: before, B: untouched });
+    page.openSurface(surface.id);
+    page.selectedJobPages.set([surface.id, 'another-selected-surface']);
+    const attached = { ...surface, lines: [{ id: 'line-a' }] };
+    const result = { ...before, version: 6, objects: [{ ...before.objects[0], surfaces: [attached] }] };
+    const event = { project: result, objectId: 'source-object', surfaceId: surface.id, captureId: 'capture-a', frameRef: 'frame-a' };
+    page.applyPageLayoutAttachment({ ...event, frameRef: 'different-frame' });
+    expect(page.payloads()['A']).toBe(before);
+    page.applyPageLayoutAttachment(event);
+    expect(page.payloads()['A']).toBe(result);
+    expect(page.payloads()['B']).toBe(untouched);
+    expect(page.selectedJobPages()).toEqual(['another-selected-surface']);
+    expect(page.layoutJobPages()).toEqual([]);
+    expect(page.preparedJobPages()).toEqual([attached]);
+    page.applyPageLayoutAttachment({ ...event, project: { ...result, version: 4 } });
+    expect(page.payloads()['A']).toBe(result);
+    page.select('B');
+    page.applyPageLayoutAttachment({ ...event, project: { ...result, version: 7 } });
+    expect(page.payloads()['A']).toBe(result);
+  });
+  it('downloads only the selected standard PAGE frames from the freshly read project version', () => {
+    const pages = ['one', 'two', 'unchecked'].map(id => ({
+      id: 'surf-' + id, lines: [{ id: 'ln-' + id }], regions: [],
+      captures: [{ id: 'cap-' + id, frame: { imageRef: 'cap-' + id } }],
+    }));
+    const snapshot = { id: 'A', name: 'generated A', version: 3, objects: [{ id: 'object', surfaces: pages }] };
+    page.payloads.set({ A: snapshot });
+    page.selectedJobPages.set([pages[1].id, pages[0].id]);
+    (ApiClient.prototype.loadProjectPageList as jasmine.Spy).and.returnValue(of({ ...snapshot, version: 4 }));
+    const requested = spyOn(ApiClient.prototype, 'selectedPageLayoutZip').and.returnValue(of(new Blob(['PK'], { type: 'application/zip' })));
+    const downloaded = spyOn(HTMLAnchorElement.prototype, 'click');
+    page.downloadSelectedPageLayouts();
+    expect(requested).toHaveBeenCalledOnceWith('A', 4, [
+      { surfaceId: 'surf-one', captureId: 'cap-one', frameRef: 'cap-one' },
+      { surfaceId: 'surf-two', captureId: 'cap-two', frameRef: 'cap-two' },
+    ]);
+    expect(downloaded).toHaveBeenCalledTimes(1);
+    expect(page.selectedJobPages()).toEqual(['surf-two', 'surf-one']);
+  });
+  it('discards an archive receipt when the selection changes in place', () => {
+    const source = { id: 'surf-one', lines: [{ id: 'ln-one' }], regions: [],
+      captures: [{ id: 'cap-one', frame: { imageRef: 'cap-one' } }] };
+    const snapshot = { id: 'A', name: 'generated A', version: 3, objects: [{ id: 'object', surfaces: [source] }] };
+    page.payloads.set({ A: snapshot });
+    page.selectedJobPages.set([source.id]);
+    (ApiClient.prototype.loadProjectPageList as jasmine.Spy).and.returnValue(of(snapshot));
+    const archive = new Subject<Blob>();
+    spyOn(ApiClient.prototype, 'selectedPageLayoutZip').and.returnValue(archive);
+    const downloaded = spyOn(HTMLAnchorElement.prototype, 'click');
+    page.downloadSelectedPageLayouts();
+    page.selectedJobPages.set([]);
+    archive.next(new Blob(['PK'], { type: 'application/zip' }));
+    archive.complete();
+    expect(downloaded).not.toHaveBeenCalled();
+    expect(page.pageLayoutZipBusy()).toBeFalse();
   });
   it('keeps the newest search result when old success and error callbacks arrive', () => {
     page.query.set('alpha'); page.runSearch(); page.runSearch(); page.runSearch();
@@ -128,7 +210,7 @@ describe('ProjectsPage asynchronous intent', () => {
     expect(imports.length).toBe(1); page.select('B');
     imports[0].next({ applied: 1, skipped: 0, rows: [] });
     expect(page.selectedId()).toBe('B'); expect(page.importStatus()).toBe('');
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(2);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(2);
   });
   it('refreshes the current collection and retains successful import feedback', async () => {
     const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
@@ -136,7 +218,7 @@ describe('ProjectsPage asynchronous intent', () => {
       { lineId: 'ln-first', applied: true }, { lineId: '', applied: false }, { lineId: 'ln-second', applied: true },
     ] });
     expect(page.selectedId()).toBe('A'); expect(page.importStatus()).toBe('applied 2, skipped 1');
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(2);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(2);
   });
   const partialImport = {
     applied: 1, skipped: 2, rows: [
@@ -165,7 +247,7 @@ describe('ProjectsPage asynchronous intent', () => {
       expect(page.importStatus()).toBe(unavailable);
       expect(target.value).toBe(value);
       expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
-      expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+      expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
     });
   }
 
@@ -174,14 +256,14 @@ describe('ProjectsPage asynchronous intent', () => {
     const rows = Array.from({ length: 50 }, (_, index) => ({ lineId: `ln-${index}`, applied: true }));
     imports[0].next({ applied: 50, skipped: 2, rows });
     expect(page.importStatus()).toBe('applied 50, skipped 2');
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(2);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(2);
   });
 
   it('treats an empty acknowledgement as unknown without throwing or refreshing', async () => {
     const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
     imports[0].next(null);
     expect(page.importStatus()).toBe(unavailable);
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
   });
 
   for (const [label, finish] of [
@@ -198,7 +280,7 @@ describe('ProjectsPage asynchronous intent', () => {
       expect(page.importStatus()).toBe(unavailable);
       expect(target.value).toBe(value);
       expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
-      expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+      expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
     });
   }
 
@@ -206,7 +288,7 @@ describe('ProjectsPage asynchronous intent', () => {
     const file = deferredFile(); page.onCsvFile(file.event); file.resolve('current'); await settle();
     imports[0].error({ status: 422 });
     expect(page.importStatus()).toBe('import failed (header, ids or revision conflict)');
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
   });
 
   it('reports a current partial import with separate counts and leaves the chosen file intact', async () => {
@@ -219,7 +301,7 @@ describe('ProjectsPage asynchronous intent', () => {
     expect(target.value).toBe(value);
     expect(target.files.length).toBe(1);
     expect(ApiClient.prototype.importLineText).toHaveBeenCalledOnceWith('A', source, 'L1Diplomatic', 'generated-A');
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
   });
 
   it('does not present malformed partial import counts as a successful import', async () => {
@@ -227,7 +309,7 @@ describe('ProjectsPage asynchronous intent', () => {
     imports[0].next({ ...partialImport, unattempted: -1 });
     expect(page.importStatus()).toBe('Import outcome unavailable. Keep the original CSV and review saved revisions before submitting any records again.');
     expect(ApiClient.prototype.importLineText).toHaveBeenCalledTimes(1);
-    expect(ApiClient.prototype.loadProjectFresh).toHaveBeenCalledTimes(1);
+    expect(ApiClient.prototype.loadProjectPageList).toHaveBeenCalledTimes(1);
   });
 
   for (const boundary of ['selection', 'layer', 'credentials'] as const) {

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using LeviathanText.Application;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
@@ -66,6 +67,55 @@ public sealed class TranscriptionServiceTests
 
     private NativeProject LoadCurrent(InMemoryStore store, EntityId projectId) =>
         store.LoadProject(projectId) ?? throw new InvalidOperationException("project missing in test store");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Batch_rejects_a_requested_identity_repeated_on_another_page(bool duplicateLine)
+    {
+        var image = Path.GetTempFileName();
+        try
+        {
+            var project = SampleProjectBuilder.Build();
+            var owner = Assert.Single(project.Objects);
+            var original = Assert.Single(owner.Surfaces);
+            var capture = Assert.Single(original.Captures);
+            var line = Assert.Single(original.Lines);
+            var first = line with { Id = new EntityId(EntityKind.Line, "first"), DiplomaticRevisionId = null };
+            var checksum = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(image)));
+            var page = original with
+            {
+                Lines = [first, line],
+                Captures = [capture with
+                {
+                    ImageLocation = image,
+                    Frame = capture.Frame with { ImageChecksum = capture.Frame.ImageChecksum with { Digest = checksum } },
+                }],
+            };
+            var repeated = new NativeSurface
+            {
+                Id = new EntityId(EntityKind.Surface, "elsewhere"),
+                Kind = page.Kind,
+                Captures = [],
+                Regions = [],
+                Lines = duplicateLine ? [line] : [],
+                Revisions = duplicateLine ? [] : page.Revisions,
+            };
+            var store = new InMemoryStore();
+            var input = project with { Objects = [owner with { Surfaces = [page, repeated] }] };
+            input = input with { Version = store.SaveProject(input) };
+            var service = new TranscriptionService(store);
+
+            var error = Assert.Throws<LeviathanException>(() => service.AppendDiplomaticBatch(
+                input, page.Id, capture.Frame.ImageRef, checksum, input.Version,
+                [new(first.Id, null, "ἀρχή"), new(line.Id, line.DiplomaticRevisionId, "λόγος")], Editor));
+
+            Assert.Equal(ErrorCode.StageContractViolation, error.Error.Code);
+            Assert.Equal((duplicateLine ? line.Id : line.DiplomaticRevisionId!.Value).ToString(), error.Error.Scope);
+            Assert.Equal(NativeJson.Save(input), NativeJson.Save(LoadCurrent(store, input.Id)));
+        }
+        finally { File.Delete(image); }
+    }
 
     [Fact]
     public void AppendLineRevision_extends_L1_and_moves_the_line_pointer()

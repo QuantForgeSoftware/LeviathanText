@@ -378,6 +378,11 @@ public static class ImageDecoder
     }
 
     internal static (byte[] Bytes, Checksum Checksum) ReadVerifiedCapture(string path, Action<Checksum> verifySource)
+        => TryReadVerifiedCapture(path, MaxEncodedBytes, verifySource)
+            ?? throw new InvalidOperationException("The verified capture exceeds its encoded size limit.");
+
+    internal static (byte[] Bytes, Checksum Checksum)? TryReadVerifiedCapture(
+        string path, long maxSnapshotBytes, Action<Checksum> verifySource)
     {
         if (!File.Exists(path))
             throw new LeviathanException(new LeviathanError
@@ -397,6 +402,7 @@ public static class ImageDecoder
                     Message = "Verified image decoding requires a seekable capture file.",
                 });
             long length = input.Length;
+            if (maxSnapshotBytes < MaxEncodedBytes && length > maxSnapshotBytes) return null;
             if (length > MaxEncodedBytes) throw EncodedSizeRejected(path, length);
             bytes = ReadCaptureSnapshot(input, (int)length, path);
         }
@@ -479,6 +485,14 @@ public static class ImageDecoder
         return TryReadScanlines(codec, top, decodeInfo, bandInfo, probe: null);
     }
 
+    internal static SKBitmap? TryDecodeBgraBand(SKCodec codec, int top, int height, BitmapConstructionProbe? probe = null)
+    {
+        var source = codec.Info;
+        var decodeInfo = new SKImageInfo(source.Width, source.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var bandInfo = new SKImageInfo(source.Width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        return TryReadScanlines(codec, top, decodeInfo, bandInfo, probe);
+    }
+
     /// <summary>
     /// Decode one horizontal band without materializing the whole image. JPEG and other
     /// codecs with top-down scanline support use bounded scanline decoding; unsupported
@@ -507,10 +521,7 @@ public static class ImageDecoder
             {
                 // StartScanlineDecode needs the full image info; the output bitmap is
                 // still only the requested band, so peak memory is width × band height.
-                var decodeInfo = new SKImageInfo(codec.Info.Width, codec.Info.Height,
-                    SKColorType.Bgra8888, SKAlphaType.Premul);
-                var bandInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-                var band = TryReadScanlines(codec, top, decodeInfo, bandInfo, probe);
+                var band = TryDecodeBgraBand(codec, top, height, probe);
                 if (band is not null) return band;
             }
         }

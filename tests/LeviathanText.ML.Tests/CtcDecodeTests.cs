@@ -52,6 +52,52 @@ public class CtcDecodeTests
     }
 
     [Fact]
+    public void Private_character_context_resolves_an_optical_tie_and_preserves_repeated_labels()
+    {
+        var counts = CtcCharacterTrigrams.Read("[[-2,-1,2,80],[-2,-1,1,1],[-1,1,1,50],[1,1,1,600]]", 3);
+        double[] tied = [0.01, 0.495, 0.495];
+        Assert.Equal(new[] { 1 }, CtcBeamDecoder.Greedy([tied]));
+        Assert.Equal(new[] { 2 }, CtcBeamDecoder.ContextualPrefixBeamSearch([tied.Select(value => Math.Log(value)).ToArray()], counts));
+
+        double[][] optical = [[.01, .98, .01], [.98, .01, .01], [.01, .98, .01]];
+        Assert.Equal(new[] { 1, 1 }, CtcBeamDecoder.ContextualPrefixBeamSearch(
+            optical.Select(frame => frame.Select(value => Math.Log(value)).ToArray()).ToArray(), counts));
+    }
+
+    [Fact]
+    public void Private_context_breaks_a_sequence_tie_at_the_first_numeric_token()
+    {
+        var counts = CtcCharacterTrigrams.Read("[[-2,-1,2,1],[-2,-1,10,1]]", 13);
+        var row = Enumerable.Repeat(-100.0, 13).ToArray();
+        row[0] = Math.Log(0.0001);
+        row[2] = row[10] = Math.Log(0.49995);
+
+        // Both [2, 10] and [10, 2] have the same scores. Their first token decides.
+        Assert.Equal(new[] { 2, 10 }, CtcBeamDecoder.ContextualPrefixBeamSearch([row, row], counts));
+    }
+
+    [Theory]
+    [InlineData("[[-2,-1,1,0]]")]
+    [InlineData("[[-2,-1,3,1]]")]
+    [InlineData("[[-2,1,2,1]]")]
+    [InlineData("[[-2,-1,2,1],[-2,-1,2,2]]")]
+    [InlineData("[[-2,-1,2,\"one\"]]")]
+    public void Private_character_context_rejects_malformed_or_ambiguous_counts(string value)
+    {
+        Assert.Throws<InvalidDataException>(() => CtcCharacterTrigrams.Read(value, 3));
+    }
+
+    [Fact]
+    public void Private_context_confidence_can_align_a_label_across_consecutive_frames()
+    {
+        double[][] frames = [[.01, .40, .59], [.10, .80, .10]];
+        var (time, confidence) = Assert.Single(CtcBeamDecoder.BestContextualAlignment(
+            frames.Select(frame => frame.Select(value => Math.Log(value)).ToArray()).ToArray(), [1]));
+        Assert.Equal(1, time);
+        Assert.Equal(.80, confidence, 12);
+    }
+
+    [Fact]
     public void Best_alignment_returns_a_probability_per_label()
     {
         var frames = new List<IReadOnlyList<double>>

@@ -350,7 +350,8 @@ static bool IsAdminOnly(string path, string method) =>
     || path.Contains("/members", StringComparison.OrdinalIgnoreCase)
     || path.Contains("/invites", StringComparison.OrdinalIgnoreCase)
     || path.Contains("/models/registry", StringComparison.OrdinalIgnoreCase)
-    || (HttpMethods.IsPost(method) && IsHostFilesystemImport(path))
+    || (HttpMethods.IsPost(method) && (IsHostFilesystemImport(path)
+        || path.TrimEnd('/').EndsWith("/upload-iiif", StringComparison.OrdinalIgnoreCase)))
     || (HttpMethods.IsDelete(method) && path.StartsWith("/api/v1/projects/", StringComparison.OrdinalIgnoreCase));
 
 // A project role authorizes project editing, not access to arbitrary paths on the host.
@@ -506,9 +507,93 @@ api.MapPost("projects/{id}/objects/{objectId}/fragments", (ProjectService projec
     });
 });
 
-api.MapGet("projects/{id}", (ProjectService projects, string id) =>
+static bool HasUniqueWorkspaceIdentities(NativeProject project)
+{
+    var objects = new HashSet<EntityId>();
+    var surfaces = new HashSet<EntityId>();
+    var lines = new HashSet<EntityId>();
+    var regions = new HashSet<EntityId>();
+    var captures = new HashSet<EntityId>();
+    foreach (var owner in project.Objects)
+    {
+        if (!objects.Add(owner.Id)) return false;
+        foreach (var surface in owner.Surfaces)
+        {
+            if (!surfaces.Add(surface.Id)
+                || !surface.Lines.All(line => lines.Add(line.Id))
+                || !surface.Regions.All(region => regions.Add(region.Id))
+                || !surface.Captures.All(capture => captures.Add(capture.Id)))
+                return false;
+        }
+    }
+    return true;
+}
+
+api.MapGet("projects/{id}", (ProjectService projects, HttpContext http, string id) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
+    const string viewHeader = "X-Leviathan-Project-View";
+    http.Response.Headers.Append("Vary", viewHeader);
+    string view = http.Request.Headers[viewHeader].ToString();
+    if (view.StartsWith("surface=", StringComparison.Ordinal))
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (!EntityId.TryParse(view["surface=".Length..], EntityKind.Surface, out var surfaceId))
+            return Results.BadRequest(new { message = "Use an exact surface ID for the surface view." });
+        var matches = project.Objects.SelectMany(owner => owner.Surfaces.Select(surface => (owner, surface)))
+            .Where(item => item.surface.Id == surfaceId).Take(2).ToArray();
+        if (matches.Length == 0) return Results.NotFound();
+        if (!HasUniqueWorkspaceIdentities(project))
+            return Results.Conflict(new { message = "A workspace identity is ambiguous." });
+        var (owner, surface) = matches[0];
+        return Results.Json(new
+        {
+            project.Id, project.Name, project.Version,
+            RegisteredPageLayoutFilename = ProjectBundle.RegisteredPageLayoutFilename(project, surface.Id),
+            Objects = new[] { new
+            {
+                owner.Id,
+                SurfaceCount = owner.Surfaces.Count,
+                Metadata = owner.Metadata.Where(pair => pair.Key == "page:sourceSha256")
+                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+                Surfaces = new[] { surface },
+            } },
+        }, ContractJson.Options);
+    }
+    if (view == "pages")
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Json(new
+        {
+            project.Id,
+            project.Name,
+            project.Version,
+            Objects = project.Objects.Select(obj => new
+            {
+                obj.Id,
+                PageOrderEditable = ProjectPageOrdering.CanReorder(obj),
+                PageOrderProtected = ProjectPageOrdering.HasPublisherOrder(obj),
+                PagePresentationOrder = obj.PagePresentationOrder is null ? null
+                    : ProjectPageOrdering.Pages(obj).Select(surface => surface.Id),
+                Metadata = obj.Metadata.Where(pair => pair.Key == "pdf:browserFilename")
+                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+                Surfaces = obj.Surfaces.Select(surface => new
+                {
+                    surface.Id,
+                    surface.Kind,
+                    ExternalRefs = surface.ExternalRefs.Where(pair => pair.Key is InterchangeService.UploadFilenameRef
+                        or "pdf:page" or InterchangeService.IiifCanvasLabelRef)
+                        .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+                    Lines = surface.Lines.Select(line => new { line.Id }),
+                    Regions = surface.Regions.Select(region => new { region.Id }),
+                    Captures = surface.Captures.Select(capture => new
+                    {
+                        capture.Id, Frame = new { capture.Frame.ImageRef, capture.Frame.ImageChecksum },
+                    }),
+                }),
+            }),
+        }, ContractJson.Options);
+    }
     return Results.Json(project, ContractJson.Options);
 });
 
@@ -539,11 +624,81 @@ api.MapPost("projects/{id}/import-page", (ProjectService projects, HttpContext h
     }, requireAdmin: true);
 });
 
-api.MapGet("projects/{id}/surfaces/{surfaceId}/diplomatic", (ProjectService projects, string id, string surfaceId) =>
+api.MapGet("projects/{id}/surfaces/{surfaceId}/diplomatic", (ProjectService projects, HttpContext http, string id, string surfaceId) =>
 {
+    http.Response.Headers.CacheControl = "no-store";
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
-    var (text, report) = new InterchangeService(projects).ExportDiplomatic(project, EntityId.Parse(surfaceId, EntityKind.Surface));
-    return Results.Ok(new { text, lossReport = report });
+    var (text, report, rows) = new InterchangeService(projects).ExportDiplomaticWorkspace(project, EntityId.Parse(surfaceId, EntityKind.Surface));
+    return Results.Ok(new { text, lossReport = report, rows });
+});
+
+api.MapGet("projects/{id}/surfaces/{surfaceId}/captures/{captureId}/page-layout", (ProjectService projects,
+    HttpContext http, string id, string surfaceId, string captureId, string frameRef, string imageFilename, string? rawModel,
+    bool? requireRegisteredName) =>
+{
+    http.Response.Headers.CacheControl = "no-store";
+    if (imageFilename.Length > 255)
+        return Results.BadRequest(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = nameof(imageFilename),
+            Message = "Use a registered image filename of up to 255 characters.",
+        });
+    bool machine = http.Request.Query.TryGetValue(nameof(rawModel), out var requestedModels);
+    if (machine && (requestedModels.Count != 1 || string.IsNullOrWhiteSpace(rawModel)))
+        return Results.BadRequest(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = nameof(rawModel),
+            Message = "Select one stored model identity for the PAGE machine readings.",
+        });
+
+    var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
+    try
+    {
+        var exchange = new InterchangeService(projects);
+        var surface = EntityId.Parse(surfaceId, EntityKind.Surface);
+        var capture = EntityId.Parse(captureId, EntityKind.Capture);
+        var frame = EntityId.Parse(frameRef);
+        if (requireRegisteredName == true && (machine || !HasUniqueWorkspaceIdentities(project)
+            || ProjectBundle.RegisteredPageLayoutFilename(project, surface) != imageFilename))
+            return Results.Json(new
+            {
+                code = "page_layout_filename_changed",
+                message = "The registered image name changed or is ambiguous. Use the receiving image name for PAGE export.",
+            }, statusCode: StatusCodes.Status412PreconditionFailed);
+        var xml = machine ? exchange.ExportPageForEScriptorium(project, surface, imageFilename, rawModel!, capture, frame)
+            : exchange.ExportStandardPageLayout(project, surface, imageFilename, capture, frame);
+        return Results.Text(xml, "application/xml");
+    }
+    catch (ArgumentException ex) when (ex.ParamName == nameof(imageFilename))
+    {
+        return Results.BadRequest(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = nameof(imageFilename),
+            Message = "Use the image filename registered in the receiving document, without a directory.",
+        });
+    }
+    catch (InvalidDataException ex)
+    {
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = surfaceId, Message = ex.Message,
+        });
+    }
+    catch (InvalidOperationException ex) when (machine)
+    {
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = surfaceId, Message = ex.Message,
+        });
+    }
+    catch (System.Xml.XmlException) when (machine)
+    {
+        throw new LeviathanException(new LeviathanError
+        {
+            Code = ErrorCode.StageContractViolation, Scope = surfaceId,
+            Message = "The archived original PAGE does not contain valid XML identifiers and geometry.",
+        });
+    }
 });
 
 api.MapGet("projects/{id}/surfaces/{surfaceId}/alto", (ProjectService projects, string id, string surfaceId) =>
@@ -620,6 +775,13 @@ api.MapGet("projects/{id}/surfaces/{surfaceId}/tei", (ProjectService projects, s
         ? Results.Ok(new { xml = exported.Xml, lossReport = exported.Report })
         : Results.Text(exported.Xml, "application/xml");
 });
+
+api.MapPost("projects/{id}/upload-image", CaptureUploadEndpoint.Image);
+api.MapPost("projects/{id}/upload-pdf", CaptureUploadEndpoint.Pdf);
+api.MapPost("projects/{id}/upload-iiif", IiifUploadEndpoint.Upload);
+api.MapPost("projects/{id}/upload-page-source-zip", PageSourceArchiveUploadEndpoint.Upload);
+api.MapPost("projects/{id}/surfaces/{surfaceId}/captures/{captureId}/upload-page", CapturePageIntakeEndpoint.Upload);
+api.MapGet("projects/{id}/surfaces/{surfaceId}/captures/{captureId}/upload-page", CapturePageIntakeEndpoint.Confirm);
 
 api.MapPost("projects/{id}/import-image", (ProjectService projects, HttpContext http, LocalStore store, IConfiguration configuration, string id, [FromBody] ImportImageRequest request) =>
 {
@@ -928,7 +1090,8 @@ api.MapPost("projects/{id}/import-legacy", (ProjectService projects, HttpContext
     }, requireAdmin: true);
 });
 
-api.MapPost("projects/{id}/import-iiif", (ProjectService projects, string id, [FromBody] ImportIiifRequest request) =>
+api.MapPost("projects/{id}/import-iiif", (ProjectService projects, HttpContext http, LocalStore store,
+    IConfiguration configuration, string id, [FromBody] ImportIiifRequest request) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
     if (!Path.IsPathRooted(request.ManifestPath) || !File.Exists(request.ManifestPath))
@@ -939,16 +1102,31 @@ api.MapPost("projects/{id}/import-iiif", (ProjectService projects, string id, [F
             Message = "Manifest path must be absolute and readable on the server host.",
         });
 
-    var (imported, manifest, warnings) = new InterchangeService(projects).ImportIiif(project, request.ManifestPath);
-    return Results.Ok(new
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, project.Id, () =>
     {
-        objectId = imported.Id.ToString(),
-        surfaceId = imported.Surfaces[0].Id.ToString(),
-        captureCount = imported.Surfaces[0].Captures.Count,
-        manifestLabel = manifest.ManifestLabel,
-        rights = manifest.RightsStatement,
-        warnings,
-    });
+        var (imported, manifest, warnings) =
+            new InterchangeService(projects).ImportIiif(project, request.ManifestPath, request.ManuscriptPages);
+        if (request.ManuscriptPages)
+            return Results.Ok(new
+            {
+                objectId = imported.Id.ToString(),
+                surfaceIds = imported.Surfaces.Select(surface => surface.Id.ToString()),
+                captureCount = imported.Surfaces.Sum(surface => surface.Captures.Count),
+                manifestLabel = manifest.ManifestLabel,
+                rights = manifest.RightsStatement,
+                rightsUri = manifest.RightsUri,
+                warnings,
+            });
+        return Results.Ok(new
+        {
+            objectId = imported.Id.ToString(),
+            surfaceId = imported.Surfaces[0].Id.ToString(),
+            captureCount = imported.Surfaces[0].Captures.Count,
+            manifestLabel = manifest.ManifestLabel,
+            rights = manifest.RightsStatement,
+            warnings,
+        });
+    }, requireAdmin: true);
 });
 
 api.MapPut("lines/{lineId}/geometry", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] LineGeometryRequest request) =>
@@ -1129,6 +1307,9 @@ api.MapGet("projects/{id}/bundle", (ProjectService projects, string id, bool? im
     }
     finally { workspace.Delete(recursive: true); }
 });
+api.MapGet("projects/{id}/page-layout.zip", SelectedPageLayoutEndpoint.Download);
+api.MapGet("projects/{id}/page-source-layout.zip", SelectedPageLayoutEndpoint.DownloadWithSources);
+api.MapPut("projects/{id}/objects/{objectId}/page-order", ObjectPageOrderEndpoint.Move);
 
 // Model packages are discovered under one configured directory; clients name a package,
 // never a path. Listing is read-only and verifies package shape.
@@ -1174,6 +1355,7 @@ api.MapGet("models", (IConfiguration configuration) =>
         name = package.Name,
         attribution = package.Attribution,
         source = package.Source,
+        trainingReceiptSha256 = package.TrainingReceiptSha256,
         task = package.Task,
         model = package.ModelName,
         classes = package.NumClasses,
@@ -1293,7 +1475,8 @@ IResult RecognizeSurface(IConfiguration configuration, IProjectStore store, Imag
     var project = resolveProject(surfaceEntityId);
 
     using var tensorScope = TorchSharp.torch.NewDisposeScope();
-    using IOcrLineModel loaded = neon is null ? OcrModelLoader.Load(directory) : new GeminiNeonRecognizer(neon);
+    using IOcrLineModel loaded = neon is null
+        ? OcrModelLoader.Load(directory, allowPrivateAdaptation: true) : new GeminiNeonRecognizer(neon);
     try
     {
         loaded.RequireStandardGeometry();
@@ -1365,11 +1548,13 @@ api.MapGet("projects/{id}/stats", (ProjectService projects, string id) =>
     return Results.Ok(ProjectStats.Build(project));
 });
 
-api.MapGet("projects/{id}/search", (ProjectService projects, string id, string q, string? mode) =>
+api.MapGet("projects/{id}/search", (ProjectService projects, string id, string q, string? mode, string? scope) =>
 {
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
-    return Results.Ok(SearchService.Search(project, q, mode ?? "literal"));
+    return Results.Ok(SearchService.Search(project, q, mode ?? "literal", scope ?? SearchService.AllRevisionsScope));
 });
+
+api.MapGet("search/current-diplomatic", WorkspaceSearchEndpoint.Search);
 
 api.MapGet("projects/{id}/profile-report", (ProjectService projects, string id) =>
 {
@@ -1382,6 +1567,7 @@ api.MapGet("projects/{id}/training-export", (ProjectService projects, string id)
     var project = projects.Load(EntityId.Parse(id, EntityKind.Collection));
     return Results.Content(TrainingDataExport.ToJson(TrainingDataExport.Export(project)), "application/json");
 });
+api.MapGet("projects/{id}/reviewed-dataset.zip", SelectedTrainingDatasetEndpoint.Download);
 
 api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometryService geometry, HttpContext http, LocalStore store, IConfiguration configuration, string regionId, [FromBody] LineOrderRequest request) =>
 {
@@ -1403,11 +1589,35 @@ api.MapPut("regions/{regionId}/line-order", (ProjectService projects, GeometrySe
 
 api.MapPost("surfaces/{surfaceId}/detect-layout", SubmitLayout);
 api.MapPost("projects/{id}/surfaces/{surfaceId}/detect-layout", SubmitLayout);
+api.MapPost("projects/{id}/layout-profile-jobs", NamedLayoutJobEndpoint.Enqueue);
+api.MapGet("projects/{id}/surfaces/{surfaceId}/layout-profiles", (HttpContext http,
+    LocalStore store, IConfiguration configuration, LayoutModelRegistry models, string id, string surfaceId) =>
+{
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    var surfaceEntity = EntityId.Parse(surfaceId, EntityKind.Surface);
+    try
+    {
+        var project = CaptureAccessPolicy.LoadAuthorized(http, store, configuration, projectId);
+        var surfaces = project.Objects.SelectMany(obj => obj.Surfaces).Where(s => s.Id == surfaceEntity).Take(2).ToArray();
+        if (surfaces.Length != 1) return Results.NotFound(new { message = "The selected page is unavailable." });
+        var result = models.ProfilesFor(surfaces[0].Kind);
+        CaptureAccessPolicy.Require(http, store, configuration, projectId);
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(result);
+    }
+    catch (CaptureAccessDeniedException)
+    {
+        return Results.Json(new { code = "forbidden", message = "Current project read access was denied." },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+});
 
 static IResult SubmitLayout(ProjectService projects, LayoutService layout, LayoutModelRegistry models,
     HttpContext http, LocalStore store, IConfiguration configuration, string surfaceId, bool? columns, bool? rtlColumns,
     bool? recoverMissingLines, string? frameRef, bool? requireColumnSplit, int? columnGutterX,
-    [FromQuery] int[]? columnGutters, bool? checkFourColumns)
+    [FromQuery] int[]? columnGutters, bool? checkFourColumns, bool? checkThreeColumns, bool? normalizeLayoutContrast,
+    bool? preview, string? layoutProfile, string? layoutProfileVersion, string? layoutSourceSha256,
+    string? layoutPreviewSha256)
 {
     var surfaceEntityId = EntityId.Parse(surfaceId, EntityKind.Surface);
     if (http.Request.RouteValues["id"] is string scopedId)
@@ -1437,20 +1647,42 @@ static IResult SubmitLayout(ProjectService projects, LayoutService layout, Layou
 
     IResult Detect(NativeProject project, NativeSurface surface, bool projectScoped)
     {
-        var model = models.Resolve(surface.Kind);
         bool recover = recoverMissingLines == true;
         bool searchFour = checkFourColumns == true;
+        bool searchThree = checkThreeColumns == true;
+        bool searchColumns = searchThree || searchFour;
+        bool normalizeContrast = normalizeLayoutContrast == true;
+        bool previewOnly = preview == true;
         var gutters = columnGutters is { Length: > 0 } ? columnGutters : null;
         bool supplied = columnGutterX is not null || gutters is not null;
-        bool requireSplit = requireColumnSplit == true || supplied || searchFour;
+        bool requireSplit = requireColumnSplit == true || supplied || searchColumns || normalizeContrast;
+        LayoutModelRegistry.Profile? selectedProfile = null;
+        Checksum? expectedSource = null;
+        static bool IsSha256(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
+        if (layoutProfile is not null || layoutProfileVersion is not null || layoutSourceSha256 is not null
+            || layoutPreviewSha256 is not null)
+        {
+            if (!projectScoped || layoutProfile is null || !LayoutModelRegistry.IsProfileName(layoutProfile)
+                || string.IsNullOrWhiteSpace(frameRef) || !IsSha256(layoutProfileVersion) || !IsSha256(layoutSourceSha256)
+                || (previewOnly ? layoutPreviewSha256 is not null : !IsSha256(layoutPreviewSha256))
+                || recover || requireSplit || columns == true || rtlColumns == true)
+                return Results.BadRequest(new { message = "Choose a versioned layout profile for the displayed primary capture. Preview its layout before saving." });
+            selectedProfile = models.ResolveProfile(surface.Kind, layoutProfile);
+            if (selectedProfile is null || selectedProfile.Info.Version != layoutProfileVersion)
+                return Results.Conflict(new { message = "This layout profile changed or is unavailable. Refresh the profile list." });
+            expectedSource = new Checksum { Algorithm = "sha256", Digest = layoutSourceSha256!.ToLowerInvariant() };
+        }
+        var model = selectedProfile is null ? models.Resolve(surface.Kind) : null;
+        if (previewOnly && (!projectScoped || selectedProfile is null && (!searchColumns || recover)))
+            return Results.BadRequest(new { message = "Use the project-scoped automatic column search to preview layout." });
         if (requireSplit && columns != true)
             return Results.BadRequest(new { message = "A required column split needs column detection." });
         if (columnGutterX is <= 0)
             return Results.BadRequest(new { message = "Choose a gutter inside the primary image." });
         if (gutters is not null && (columnGutterX is not null || gutters.Length is < 2 or > 3))
             return Results.BadRequest(new { message = "Choose either one gutter or a list of two or three gutters." });
-        if (searchFour && supplied)
-            return Results.BadRequest(new { message = "Four-column search uses automatic gutters." });
+        if (searchColumns && supplied)
+            return Results.BadRequest(new { message = "Multi-column search uses automatic gutters." });
         EntityId? expectedFrame = null;
         if (recover)
         {
@@ -1466,9 +1698,11 @@ static IResult SubmitLayout(ProjectService projects, LayoutService layout, Layou
         {
             if (string.IsNullOrWhiteSpace(frameRef))
                 return Results.BadRequest(new { message = "Column detection requires the primary capture frame." });
-            if ((supplied || searchFour) && model is null)
-                return Results.UnprocessableEntity(new { message = searchFour
-                    ? "Configure a learned layout model for this surface kind to search for four columns."
+            if (normalizeContrast && model is null)
+                return Results.UnprocessableEntity(new { message = "Configure a learned layout model for this surface kind to normalize layout contrast." });
+            if ((supplied || searchColumns) && model is null)
+                return Results.UnprocessableEntity(new { message = searchColumns
+                    ? "Configure a learned layout model for this surface kind to search for columns."
                     : "Configure a learned layout model for this surface kind to use supplied gutters." });
             expectedFrame = EntityId.Parse(frameRef);
         }
@@ -1480,18 +1714,86 @@ static IResult SubmitLayout(ProjectService projects, LayoutService layout, Layou
         }
 
         LayoutService.Outcome outcome;
+        string GeometryDigest(NativeSurface current) => Convert.ToHexStringLower(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                surface = current.Id,
+                frame = expectedFrame,
+                source = expectedSource,
+                profile = selectedProfile?.Info.Version,
+                regions = current.Regions.Select(r => new { r.Polygon, r.ReadingOrderIndex }),
+                lines = current.Lines.Select(r => new { r.Polygon, r.Baseline }),
+            }, ContractJson.Options)));
+
+        void RequirePreview(NativeSurface current)
+        {
+            if (current.Lines.Count == 0 || !string.Equals(GeometryDigest(current), layoutPreviewSha256, StringComparison.OrdinalIgnoreCase))
+                throw new LeviathanException(new LeviathanError
+                {
+                    Code = ErrorCode.ChecksumMismatch,
+                    Scope = surfaceId,
+                    Message = "The layout no longer matches the preview.",
+                });
+        }
         try
         {
-            outcome = layout.Detect(project, surfaceEntityId, model: model,
+            outcome = selectedProfile is not null
+                ? selectedProfile.Recipe.Detect(layout, project, surfaceEntityId, expectedFrame!.Value, expectedSource!,
+                    previewOnly: previewOnly, beforeLayoutWrite: RequirePreview)
+                : layout.Detect(project, surfaceEntityId, model: model,
                 detectColumns: columns ?? false, rtlColumns: rtlColumns ?? false, splitFusedLines: recover,
                 recoverEdgeLines: recover, recoverPeriodicLines: recover, recoverFirstLine: recover,
                 recoverBodyLines: recover, isolateWritingArea: recover, expectedFrame: expectedFrame,
                 requireColumnSplit: requireSplit, columnGutterX: columnGutterX, columnGutters: gutters,
-                recoverTiltedGutter: searchFour, checkFourColumns: searchFour);
+                recoverTiltedGutter: searchColumns, checkFourColumns: searchFour, checkThreeColumns: searchThree,
+                recoverColumnLines: normalizeContrast && searchThree, normalizeLayoutContrast: normalizeContrast,
+                previewOnly: previewOnly);
+        }
+        catch (LeviathanException error) when (selectedProfile is not null && error.Error.Code == ErrorCode.ChecksumMismatch)
+        {
+            return Results.Conflict(new { message = "The source image or layout preview changed. Refresh the image and preview the profile again." });
         }
         catch (ArgumentOutOfRangeException ex) when (ex.ParamName is nameof(columnGutterX) or nameof(columnGutters))
         {
             return Results.BadRequest(new { message = ex.Message });
+        }
+        if (previewOnly)
+        {
+            if (selectedProfile is not null)
+                return Results.Ok(new
+                {
+                    surfaceId = outcome.Surface.Id.ToString(),
+                    frameRef = expectedFrame?.ToString(),
+                    lineCount = outcome.LineCount,
+                    method = outcome.Method,
+                    layoutProfile = selectedProfile.Info,
+                    layoutPreviewSha256 = GeometryDigest(outcome.Surface),
+                    previewPolygons = outcome.Surface.Lines.Select(line => line.Polygon),
+                });
+            return Results.Ok(new
+            {
+                surfaceId = outcome.Surface.Id.ToString(),
+                frameRef = expectedFrame?.ToString(),
+                lineCount = outcome.LineCount,
+                method = outcome.Method,
+                previewPolygons = outcome.Surface.Lines.Select(line => line.Polygon),
+            });
+        }
+        if (selectedProfile is not null)
+        {
+            var review = outcome.LinesForReview.ToHashSet();
+            return Results.Ok(new
+            {
+                surfaceId = outcome.Surface.Id.ToString(),
+                frameRef = expectedFrame?.ToString(),
+                lineCount = outcome.LineCount,
+                method = outcome.Method,
+                layoutProfile = selectedProfile.Info,
+                layoutPreviewSha256 = GeometryDigest(outcome.Surface),
+                linesForReview = outcome.Surface.Lines.Select((line, index) => new { line.Id, position = index + 1 })
+                    .Where(line => review.Contains(line.Id))
+                    .Select(line => new { lineId = line.Id.ToString(), line.position }),
+            });
         }
         if (recover)
         {
@@ -1655,6 +1957,23 @@ static IResult ReadLineCrop(NativeProject project, ImageResolver imageResolver, 
         extracted.Bitmap.Dispose();
     }
 }
+
+api.MapPost("projects/{id}/surfaces/{surfaceId}/diplomatic-batch", (ProjectService projects, TranscriptionService transcription,
+    HttpContext http, LocalStore store, IConfiguration configuration, string id, string surfaceId, [FromBody] DiplomaticBatchRequest request) =>
+{
+    var projectId = EntityId.Parse(id, EntityKind.Collection);
+    var target = EntityId.Parse(surfaceId, EntityKind.Surface);
+    return RunAuthorizedWorkspaceWrite(http, store, configuration, projectId, () =>
+    {
+        var (version, revisions) = transcription.AppendDiplomaticBatch(projects.Load(projectId), target, request.FrameRef, request.ImageSha256,
+            request.ProjectVersion, request.Rows, new AgentRef { Id = MutationAttribution.Actor(http, request.AuthorId), IsModel = false });
+        return Results.Ok(new
+        {
+            version,
+            rows = revisions.Select(revision => new { lineId = revision.ScopeId, revisionId = revision.Id }),
+        });
+    });
+});
 
 api.MapPost("lines/{lineId}/revisions", (ProjectService projects, TranscriptionService transcription, HttpContext http, LocalStore store, IConfiguration configuration, string lineId, [FromBody] AppendRevisionRequest request) =>
 {
@@ -2024,13 +2343,20 @@ api.MapPost("users/{userId}/rotate", (LocalStore store, string userId) =>
     return Results.Ok(new { apiKey = key });
 });
 
-api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, IConfiguration configuration,
+api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, ProjectService projects, HttpContext http, IConfiguration configuration,
     [FromBody] CreateJobRequest request) =>
 {
     if (string.Equals(request.Type, "import.dir", StringComparison.OrdinalIgnoreCase)
         && PrincipalOf(http).Role != UserRole.Admin)
         return Results.Json(new { code = "forbidden", message = "Server-directory imports require an administrator." },
             statusCode: StatusCodes.Status403Forbidden);
+
+    bool selectedRecognition = request.Type == "recognize.project" && request.SurfaceIds is not null
+        && request.LocalModelName is not null && request.Model is null && request.ModelPackagePath is null;
+    if (request.LocalModelName is not null && !selectedRecognition
+        || request.SurfaceIds is not null && request.Type != "layout.project" && !selectedRecognition
+        || request.SearchWritingColumns && (request.Type != "layout.project" || request.SurfaceIds is null))
+        return Results.BadRequest(new { message = "Select pages for layout or recognition with a configured local model." });
 
     // Jobs may carry one input artifact: a surface (layout/recognition) or a project
     // (bulk import). The recognition worker resolves the requested package or hosted model on its own host.
@@ -2077,6 +2403,37 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
             || !JobStreamAccessPolicy.TryRefresh(http, store, configuration, out var current)
             || current?.Role == UserRole.Reader)
             return WorkspaceWriteDenied();
+        if (request.SurfaceIds is { } selection)
+        {
+            if (string.IsNullOrEmpty(request.ProjectId) || !string.IsNullOrEmpty(request.SurfaceId))
+                return Results.BadRequest(new { message = "A batch page selection requires a collection." });
+            var projectId = EntityId.Parse(request.ProjectId, EntityKind.Collection);
+            var projectInput = inputs?.FirstOrDefault();
+            CaptureAccessPolicy.Require(http, store, configuration, projectId, write: true);
+            if (selectedRecognition)
+            {
+                var package = ModelPackageCatalog.Find(ModelsRoot(configuration), request.LocalModelName!, [ModelTasks.Recognition]);
+                if (package is null)
+                    return Results.BadRequest(new { message = "Choose a configured local model by name." });
+                try
+                {
+                    projectInput = new StageArtifact(projectId,
+                        ProjectPageJobSelection.RecognitionModel(package.Name, ModelPackageCatalog.RecognitionFingerprint(package)));
+                }
+                catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    return Results.Conflict(new { code = "local_model_changed", message = "The installed model changed before the job could be saved." });
+                }
+            }
+            if (projectInput is null || projectInput.Entity != projectId)
+                return Results.BadRequest(new { message = "The batch job could not bind its collection." });
+            if (request.SearchWritingColumns)
+                projectInput = projectInput with { Artifact = projectInput.Artifact with { Digest = ProjectPageJobSelection.WritingColumns } };
+            var project = projects.Load(projectId);
+            var selected = ProjectPageJobSelection.Capture(project,
+                selection.Select(id => EntityId.Parse(id, EntityKind.Surface)).ToArray(), recognition: selectedRecognition);
+            inputs = [projectInput, .. selected];
+        }
         var bootstrap = current is { Id: "usr-bootstrap", Role: UserRole.Admin };
         var owner = new AgentRef { Id = current?.Id ?? request.OwnerId, IsModel = false };
         var job = enqueuer.EnqueueAuthorized(request.Type, owner, inputs, request.IdempotencyKey, request.Priority,
@@ -2084,9 +2441,14 @@ api.MapPost("jobs", (JobEnqueuer enqueuer, LocalStore store, HttpContext http, I
             configuration.GetValue<bool>("LeviathanText:Auth:ProjectMembership"), bootstrap);
         if (job is null)
             return Results.Conflict(new { code = "idempotency_conflict", message = "This idempotency key is unavailable." });
+        if (request.SurfaceIds is not null && inputs is { Count: > 1 }
+            && (job.Type != request.Type || job.Inputs.Count != inputs.Count || job.Inputs[0] != inputs[0]
+                || !job.Inputs.Skip(1).Select(artifact => artifact.Entity).ToHashSet()
+                    .SetEquals(inputs.Skip(1).Select(artifact => artifact.Entity))))
+            return Results.Conflict(new { code = "idempotency_conflict", message = "This idempotency key belongs to another page job." });
         return Results.Content(ContractJson.ToJson(job), "application/json");
     }
-    catch (Exception error) when (error is ProjectWriteAccessDeniedException or NativeAiAccessDeniedException)
+    catch (Exception error) when (error is ProjectWriteAccessDeniedException or NativeAiAccessDeniedException or CaptureAccessDeniedException)
     {
         return WorkspaceWriteDenied();
     }
@@ -2166,7 +2528,7 @@ app.Run();
 
 public sealed record CreateProjectRequest(string Name, MaterialTrack? Track);
 public sealed record ImportPageRequest(string PageXmlPath, string? Kind = null);
-public sealed record ImportIiifRequest(string ManifestPath);
+public sealed record ImportIiifRequest(string ManifestPath, bool ManuscriptPages = false);
 
 public sealed record ImportLegacyRequest(string DocumentPath, string ImagePath, string Format, string? Kind = null);
 
@@ -2205,8 +2567,12 @@ public sealed record ImportLineTextRequest(string CsvText, TextLayer Layer = Tex
 public sealed record RecognizeRequest(string Model);
 
 public sealed record CreateJobRequest(string Type, string OwnerId, string? IdempotencyKey, string? SurfaceId = null,
-    string? ModelPackagePath = null, string? ProjectId = null, string? SourceDirectory = null, int Priority = 0, string? Model = null);
+    string? ModelPackagePath = null, string? ProjectId = null, string? SourceDirectory = null, int Priority = 0, string? Model = null,
+    IReadOnlyList<string>? SurfaceIds = null, string? LocalModelName = null, bool SearchWritingColumns = false);
 public sealed record AppendRevisionRequest(TextLayer Layer, string Text, string AuthorId, string? ParentRevisionId, bool Merge = false);
+
+public sealed record DiplomaticBatchRequest(EntityId FrameRef, string? ImageSha256, long ProjectVersion,
+    IReadOnlyList<DiplomaticBatchRow>? Rows, string? AuthorId = null);
 
 public sealed record CreateUserRequest(string Name, UserRole Role);
 

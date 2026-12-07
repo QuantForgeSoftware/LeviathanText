@@ -72,6 +72,41 @@ public static class ModelPackageWriter
         return new ModelPackage(packageDirectory, modelPath, optimizerPath, metadataPath, manifestPath, cardPath);
     }
 
+    /// <summary>Publish a complete new package without replacing an existing destination.</summary>
+    public static ModelPackage WriteNew(string directory, string checkpointDirectory, string modelName,
+        TrainingRunManifest manifest, string cardNotes)
+    {
+        string destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        string parent = Path.GetDirectoryName(destination)
+            ?? throw new IOException("Choose a new model package directory.");
+        Directory.CreateDirectory(parent);
+        string staging = Path.Combine(parent, $".{Guid.NewGuid():N}.training-package");
+        try
+        {
+            var package = Write(staging, checkpointDirectory, modelName, manifest, cardNotes);
+            if (DestinationExists(destination))
+                throw new IOException("The new model package destination already exists.");
+            try
+            {
+                Directory.Move(staging, destination);
+            }
+            catch (IOException ex) when (DestinationExists(destination))
+            {
+                // Another process may finish publishing after the check above.
+                throw new IOException("The new model package destination already exists.", ex);
+            }
+            string Published(string file) => Path.Combine(destination, Path.GetFileName(file));
+            return new ModelPackage(destination, Published(package.ModelPath), Published(package.OptimizerPath),
+                Published(package.MetadataPath), Published(package.ManifestPath), Published(package.ModelCardPath));
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        }
+    }
+
+    private static bool DestinationExists(string path) => Path.Exists(path) || new FileInfo(path).LinkTarget is not null;
+
     private static string Copy(string source, string directory)
     {
         if (!File.Exists(source)) throw new FileNotFoundException("Checkpoint artifact is missing.", source);
@@ -107,6 +142,11 @@ public static class ModelPackageWriter
         sb.AppendLine($"- Created: {manifest.CreatedAt:O}");
         sb.AppendLine($"- Config hash: `{manifest.ConfigHash}`");
         sb.AppendLine($"- Checkpoint SHA-256: `{manifest.CheckpointDigest}`");
+        if (manifest.Initialization is { } initial)
+        {
+            sb.AppendLine($"- Initialization checkpoint SHA-256: `{initial.CheckpointSha256}`");
+            sb.AppendLine($"- Initialization development CER: {initial.DevelopmentCer.ToString("P2", System.Globalization.CultureInfo.InvariantCulture)}");
+        }
         sb.AppendLine($"- Label-set hash: `{manifest.LabelSetHash}` ({manifest.NumClasses} classes including blank)");
         sb.AppendLine();
         sb.AppendLine("## Architecture");

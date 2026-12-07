@@ -76,6 +76,66 @@ public sealed class PageStandardLayoutTests
                 surface with { Lines = [candidate] }, capture, [], "source.png"));
     }
 
+    [Fact]
+    public void Standard_layout_refuses_overlapping_edges_introduced_by_fractional_projection()
+    {
+        var surface = Fixture();
+        var line = surface.Lines[0];
+        PointD[] fractional =
+        [
+            new(1, 1), new(9, 1), new(9, 8), new(5.4, 8),
+            new(5.4, 3), new(5.2, 3), new(5.2, 8), new(1, 8),
+        ];
+        var edited = surface with { Lines = [line with { Polygon = fractional }] };
+        var error = Assert.Throws<InvalidDataException>(() =>
+            PageXml.ExportStandardLayout(edited, edited.Captures[0], [], "source.png"));
+        Assert.Contains("gains overlapping edges in integer pixels", error.Message);
+        Assert.Contains("5.4,8 5.4,3 5.2,3 5.2,8", PageXml.Export(edited, edited.Captures[0], []));
+
+        PointD[] existingIntegral =
+        [
+            new(1, 1), new(9, 1), new(9, 8), new(5, 8),
+            new(5, 3), new(5, 3), new(5, 8), new(1, 8),
+        ];
+        var unchangedIntegral = surface with { Lines = [line with { Polygon = existingIntegral }] };
+        string xml = PageXml.ExportStandardLayout(unchangedIntegral, unchangedIntegral.Captures[0], [], "source.png");
+        var coordinates = XDocument.Parse(xml).Descendants(Page + "TextLine").Single().Element(Page + "Coords");
+        Assert.Equal("1,1 9,1 9,8 5,8 5,3 5,3 5,8 1,8", coordinates?.Attribute("points")?.Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Standard_layout_refuses_new_opposed_collinear_overlap_with_distinct_subdivisions(bool diagonal)
+    {
+        var native = Fixture();
+        var capture = native.Captures[0] with { WidthPx = 120, HeightPx = 200 };
+        var region = native.Regions[0] with { Polygon = [new(0, 0), new(120, 0), new(120, 200), new(0, 200)] };
+        var surface = native with { Captures = [capture], Regions = [region] };
+        PointD[] split =
+        [
+            new(10, 10), new(70, 10), new(70, 40.25), new(98, 40.25), new(110, 40.25),
+            new(110, 40.375), new(90, 40.375), new(70, 40.375), new(70, 80), new(10, 80),
+        ];
+        var alreadyRetraced = split.Select(point => point.Y == 40.375 ? point with { Y = 40.25 } : point).ToArray();
+        if (diagonal)
+        {
+            split = split.Select(point => new PointD(point.X, point.X + point.Y)).ToArray();
+            alreadyRetraced = alreadyRetraced.Select(point => new PointD(point.X, point.X + point.Y)).ToArray();
+        }
+
+        var newOverlap = surface with { Lines = [native.Lines[0] with { Polygon = split }] };
+        var error = Assert.Throws<InvalidDataException>(() => PageXml.ExportStandardLayout(newOverlap, capture, [], "source.png"));
+        Assert.Contains("gains overlapping edges in integer pixels", error.Message);
+        var accepted = surface with { Lines = [native.Lines[0] with { Polygon = alreadyRetraced }] };
+        string xml = PageXml.ExportStandardLayout(accepted, capture, [], "source.png");
+        var coord = XDocument.Parse(xml).Descendants(Page + "TextLine").Single().Element(Page + "Coords");
+        string projected = diagonal
+            ? "10,20 70,80 70,110 98,138 110,150 110,150 90,130 70,110 70,150 10,90"
+            : "10,10 70,10 70,40 98,40 110,40 110,40 90,40 70,40 70,80 10,80";
+        Assert.Equal(projected, coord?.Attribute("points")?.Value);
+    }
+
     private static NativeSurface Fixture()
     {
         string suffix = "1:" + new string(':', 61);

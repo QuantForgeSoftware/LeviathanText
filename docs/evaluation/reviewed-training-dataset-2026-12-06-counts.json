@@ -1,0 +1,147 @@
+{
+  "date": "2026-12-06",
+  "scope": "selected reviewed dataset preparation and generated native-training smoke",
+  "realSourceBrowserSnapshot": {
+    "mounted": [
+      {
+        "case": "ga01-250v",
+        "split": "train",
+        "sourceSha256": "30982a9d8cd30f14d74d6084bf3b72f666558d1e1c5e3795a4df165c89fbf6a3",
+        "reviewedLines": 3,
+        "excludedLines": 172,
+        "exactPolygonBaselineAndText": true
+      },
+      {
+        "case": "ga01-256r",
+        "split": "train",
+        "sourceSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+        "reviewedLines": 3,
+        "excludedLines": 187,
+        "exactPolygonBaselineAndText": true
+      },
+      {
+        "case": "ga03-1352",
+        "split": "dev",
+        "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+        "reviewedLines": 2,
+        "excludedLines": 131,
+        "exactPolygonBaselineAndText": true
+      }
+    ],
+    "browserReaderBytesEqual": true,
+    "apiSha256": "199d1ec39074b1b86aa6ceca5c3b8a61897c40b5b2b62288f45f2404c2d737b3",
+    "webIndexSha256": "16316fb0e2c866cdee9d75b2d482368c1351762c12c7323621c8e8af18aeffdd",
+    "datasetSha256": "f76bd151885002d7fb70efc85660725abda3368d0ac863617a98b870f0d60b27",
+    "manifestSha256": "827fe646f6e44c47130488b674e1b18e96cbff1e42f81a632b200f8c077febfb",
+    "zipBytes": 18202241,
+    "geometricLinesSeen": 498,
+    "trainingLines": 6,
+    "developmentLines": 2,
+    "excludedLines": 490,
+    "generatedReviewControls": true,
+    "verifiedHumanTrial": false,
+    "trainingRuns": 0,
+    "stockRuns": 0,
+    "hostedCalls": 0,
+    "neonUsd": 0,
+    "browser": {
+      "selectedSurfaces": 3,
+      "explicitObjectAssignments": 2,
+      "singleReadOnlyDownload": true,
+      "archiveBytes": 18202241,
+      "projectVersionAndSourceTargetsBound": true,
+      "hostedCalls": 0,
+      "neonUsd": 0
+    },
+    "receiptSha256": "852060bbbe10c76b066200bd99555b440ff7e08f489518b97e49aae2f83e03b9",
+    "workspaceProjectPreserved": true
+  },
+  "realSourceValidation": {
+    "format": "leviathantext-reviewed-lines",
+    "manifestSha256": "827fe646f6e44c47130488b674e1b18e96cbff1e42f81a632b200f8c077febfb",
+    "sourcePages": 3,
+    "trainingLines": 6,
+    "developmentLines": 2,
+    "lockedLinesLoaded": 0,
+    "developmentLinesWithOutOfVocabularyGraphemes": 1,
+    "developmentOutOfVocabularyOccurrences": 1,
+    "databaseOpened": false,
+    "trainingRuns": 0,
+    "receiptSha256": "75b5c0446ab542b081f1385e9446de3cd24c4cec04140c59895d296e780e1384"
+  },
+  "readOnlyLoaderRefusals": {
+    "trainingRuns": 0,
+    "workspaceDatabaseOpened": false,
+    "originalArchivePreserved": true,
+    "controls": {
+      "source-byte-change": {
+        "exitCode": 1,
+        "reasonMatched": true
+      },
+      "split-one-object": {
+        "exitCode": 1,
+        "reasonMatched": true
+      },
+      "case-aliased-source-group": {
+        "exitCode": 1,
+        "reasonMatched": true
+      },
+      "reserved-partition": {
+        "exitCode": 1,
+        "reasonMatched": true
+      },
+      "missing-acceptance": {
+        "exitCode": 1,
+        "reasonMatched": true
+      },
+      "extra-archive-member": {
+        "exitCode": 1,
+        "reasonMatched": true
+      }
+    },
+    "receiptSha256": "702ce0daacca0d448400738c2290a023d00c48170da2c266efd5e293fc47aeea"
+  },
+  "generatedBrowserTrainingCompatibility": {
+    "snapshotSha256": "8125ec9a74918df353b331ced7e19c36e9ee72145395758b5da007f25a495b09",
+    "manifestSha256": "c6276dce171eea78faed158d044d3a2fd22699063b0f6c909952a9e3bd87bc70",
+    "cliSha256": "20c193699fdf37db509c9587b9f6a3aa7d291cb36b74f67eee3987f14c3820c2",
+    "trainingLines": 4,
+    "developmentLines": 2,
+    "trainingEpochs": 1,
+    "modelClasses": 4,
+    "completeModelCheckpoint": true,
+    "weightsSha256": "b7dacbed6b500334f7b1f1f4d41c54a8e04499a54f91c8c30e1e41dd9c64f303",
+    "optimizerSha256": "c7be8cc4372877874a48f5328039a3c09e9322218b33592b8adfa7ed0dc26132",
+    "checkpointMetadataSha256": "63fc3570f12a91cfd884d5a93a2d56478157f15afb6afbf663d0c02329afcf08",
+    "heldImageSha256": "3fe9b9ae53a7a40f70d25e7b64d8c0c9139fd7adb0f6677414b481a17e88013d",
+    "heldImageInsideDataset": false,
+    "heldRecognitionRows": 1,
+    "heldRecognitionScalars": 1,
+    "heldRecognitionJsonSha256": "149ceda41d2359e17137bf609872e413b0ef56a41e96bde75219e362ffc5ab73",
+    "loaderOutput": {
+      "format": "leviathantext-reviewed-lines",
+      "manifestSha256": "c6276dce171eea78faed158d044d3a2fd22699063b0f6c909952a9e3bd87bc70",
+      "sourcePages": 3,
+      "trainingLines": 4,
+      "developmentLines": 2,
+      "lockedLinesLoaded": 0,
+      "developmentLinesWithOutOfVocabularyGraphemes": 0,
+      "developmentOutOfVocabularyOccurrences": 0
+    },
+    "stockRuns": 0,
+    "hostedCalls": 0,
+    "neonUsd": 0,
+    "generatedBrowserReceiptSha256": "53d57689479e402cf421216194e054cf6d909220282a3f7b24ee66e1161508d0",
+    "fitAndReloadReceiptSha256": "0a40218fe2badb4938c3c56ccfe73968e7e5e050b7ccbd6a609d4b927ce6f3dc"
+  },
+  "verification": {
+    "focusedNativeTestsPassed": 2,
+    "focusedChromeTestsPassed": 2,
+    "fullChromeTestsPassed": 1403,
+    "fullNativeApiTestsPassed": 741,
+    "fullNativeApiTestsSkipped": 3,
+    "fullNativeApiTestsFailed": 0,
+    "jasmineSeed": 17453,
+    "productionBrowserBuildPassed": true
+  }
+}

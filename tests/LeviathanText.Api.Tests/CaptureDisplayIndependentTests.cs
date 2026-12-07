@@ -307,6 +307,10 @@ public sealed class CaptureDisplayIndependentTests
         public TaskCompletionSource Entered {get;} = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release {get;} = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public void Arm() => Interlocked.Exchange(ref armed,1);
+        public Task<(Checksum Checksum, string Extension)> ValidateUploadAsync(string stagedPath,
+            CancellationToken cancellationToken) => inner.ValidateUploadAsync(stagedPath, cancellationToken);
+        public Task<CaptureDisplayResult> RenderThumbnailAsync(NativeProject project, EntityId surface, EntityId capture,
+            CancellationToken cancellationToken) => inner.RenderThumbnailAsync(project, surface, capture, cancellationToken);
         public async Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surface, EntityId capture, CancellationToken cancellationToken=default)
         {
             var result=await inner.RenderAsync(project,surface,capture,cancellationToken);

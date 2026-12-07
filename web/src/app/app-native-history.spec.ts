@@ -15,6 +15,8 @@ import { setApiKey } from './auth';
 @Component({ selector: 'app-surface-view', standalone: true, template: '<p>{{ unsavedText }}</p><span [attr.data-native-line]="focusLineId()"></span>' })
 class NativeSurfaceMountProbe {
   projectId = input.required<string>(); surfaceId = input.required<string>(); focusLineId = input(''); navigationBlocked = output<boolean>();
+  hasNavigationWork(): boolean { return false; }
+  currentLineId(): string { return this.focusLineId(); }
   unsavedText = 'generated unsubmitted ἄνθρωπος'; geometry = [{ x: 42, y: 70 }, { x: 142, y: 70 }];
 }
 @Component({ selector: 'app-project-health-panel, app-project-members-panel, app-sessions-admin-panel, app-model-registry-panel', standalone: true, template: '' })
@@ -60,9 +62,10 @@ describe('Native history collection entry without router services', () => {
   function acceptDeepLink() {
     http.expectOne('/api/v1/me').flush(profile()); http.expectOne('/api/v1/projects').flush(rows); finishWorkspace();
   }
-  it('restores authorized project/surface/line query intent with replaceState and no new history entry', () => {
+  it('restores authorized project/surface/line query intent with replaceState and no new history entry', async () => {
     setApiKey('generated-key-a'); const entries = history.length; const push = spyOn(history, 'pushState').and.callThrough();
     create(); acceptDeepLink();
+    await fixture!.whenStable(); fixture!.detectChanges();
     expect(page().selectedId()).toBe('col-one'); expect(page().openSurfaceId()).toBe('surf-one'); expect(page().focusLineId()).toBe('ln-one');
     expect(view()?.projectId()).toBe('col-one'); expect(view()?.surfaceId()).toBe('surf-one'); expect(view()?.focusLineId()).toBe('ln-one');
     expect(location.pathname).toBe('/ui/'); expect(new URLSearchParams(location.search).get('line')).toBe('ln-one');
@@ -88,8 +91,8 @@ describe('Native history collection entry without router services', () => {
     expect(view()).toBeUndefined(); expect(new URLSearchParams(location.search).get('surface')).toBeNull();
     expect(new URLSearchParams(location.search).get('line')).toBeNull();
   });
-  it('retains mounted work on an account boundary and blocks navigation while that view reports unsaved work', () => {
-    setApiKey('generated-key-a'); create(); acceptDeepLink(); const mountedPage = page(), mounted = view()!;
+  it('retains mounted work on an account boundary and blocks navigation while that view reports unsaved work', async () => {
+    setApiKey('generated-key-a'); create(); acceptDeepLink(); await fixture!.whenStable(); fixture!.detectChanges(); const mountedPage = page(), mounted = view()!;
     mounted.unsavedText = 'retained generated draft ἄ'; const coordinates = JSON.stringify(mounted.geometry);
     mounted.navigationBlocked.emit(true); fixture!.detectChanges(); mountedPage.select('col-two'); mountedPage.navigateSurface(1); fixture!.detectChanges();
     expect(page().selectedId()).toBe('col-one'); expect(view()).toBe(mounted); http.expectNone('/api/v1/projects/col-two');

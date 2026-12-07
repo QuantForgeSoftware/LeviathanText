@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
@@ -55,7 +56,8 @@ public static class PageXml
 
     public sealed record ImportIssue(string Element, string Description, IssueSeverity Severity = IssueSeverity.Loss);
 
-    public static PageImportResult Import(string xml, EntityId frameEntity, Checksum frameChecksum)
+    public static PageImportResult Import(string xml, EntityId frameEntity, Checksum frameChecksum,
+        bool bindSingleImage = false)
     {
         // A whitespace-only Unicode element can be an explicit reading.
         var doc = XmlImportDocument.Parse(xml, LoadOptions.PreserveWhitespace);
@@ -71,6 +73,8 @@ public static class PageXml
         var ocrAuthor = RawRecognitionText.ModelAuthor((string?)ocrMetadata?.Attribute("value"));
 
         var page = pcGts.Element(Pc + "Page") ?? throw new InvalidDataException("Missing Page element.");
+        if (bindSingleImage && pcGts.Elements().Count(element => element.Name.LocalName == "Page") != 1)
+            throw new InvalidDataException("Upload PAGE XML for one image.");
 
         var regions = new List<NativeRegion>();
         var lines = new List<NativeLine>();
@@ -96,7 +100,7 @@ public static class PageXml
             sourceIds.Add(regionEntityId, sourceRegionId);
             var customIndex = TryParseCustomIndex(region);
             var regionMetadata = pageMetadata.Merge(MetadataOf(region));
-            var poly = ParsePoints(region.Element(Pc + "Coords")?.Attribute("points")?.Value);
+            var poly = ParsePoints(region.Element(Pc + "Coords")?.Attribute("points")?.Value, bindSingleImage);
             regions.Add(new NativeRegion
             {
                 Id = regionEntityId,
@@ -124,8 +128,8 @@ public static class PageXml
                 var sourceLineId = RequireId(line, "TextLine");
                 var lineId = UniqueId(seenIds, ExternalIds.Sanitize(sourceLineId), "TextLine");
                 var lineMetadata = regionMetadata.Merge(MetadataOf(line));
-                var baseline = ParsePoints(line.Element(Pc + "Baseline")?.Attribute("points")?.Value);
-                var linePolygon = ParsePoints(line.Element(Pc + "Coords")?.Attribute("points")?.Value);
+                var baseline = ParsePoints(line.Element(Pc + "Baseline")?.Attribute("points")?.Value, bindSingleImage);
+                var linePolygon = ParsePoints(line.Element(Pc + "Coords")?.Attribute("points")?.Value, bindSingleImage);
 
                 // Line text: the line's own TextEquiv when present; otherwise assembled
                 // from the Word elements' TextEquiv values (Transkribus convention, e.g.
@@ -382,6 +386,7 @@ public static class PageXml
     private static string StandardPoints(IReadOnlyList<PointD> points, int width, int height, EntityId id, bool baseline)
     {
         var projected = new (int X, int Y)[points.Count];
+        bool coordinatesRounded = false;
         for (int i = 0; i < points.Count; i++)
         {
             var point = points[i];
@@ -390,6 +395,7 @@ public static class PageXml
                 throw new InvalidDataException($"The geometry for {id} extends beyond the source image.");
             projected[i] = ((int)Math.Round(point.X, MidpointRounding.AwayFromZero),
                 (int)Math.Round(point.Y, MidpointRounding.AwayFromZero));
+            coordinatesRounded |= point.X != projected[i].X || point.Y != projected[i].Y;
         }
         if (projected.Distinct().Count() < (baseline ? 2 : 3))
             throw new InvalidDataException($"The geometry for {id} needs more distinct points in integer pixels.");
@@ -404,8 +410,173 @@ public static class PageXml
             }
             if (area == 0)
                 throw new InvalidDataException($"The polygon for {id} has no area in integer pixels.");
+            if (coordinatesRounded && (HasNewReverseEdgeOverlap(points, projected)
+                || HasNewCollinearReverseOverlap(points, projected)))
+                throw new InvalidDataException($"The polygon for {id} gains overlapping edges in integer pixels. Adjust the source polygon to export standard PAGE.");
         }
         return string.Join(' ', projected.Select(p => FormattableString.Invariant($"{p.X},{p.Y}")));
+    }
+
+    private static bool HasNewReverseEdgeOverlap(IReadOnlyList<PointD> points, (int X, int Y)[] projected)
+    {
+        var edges = new Dictionary<((int X, int Y) From, (int X, int Y) To),
+            (PointD From, PointD To, bool MultipleSourceEdges)>();
+        for (int i = 0; i < projected.Length; i++)
+        {
+            int next = (i + 1) % projected.Length;
+            var (from, to) = (projected[i], projected[next]);
+            if (from == to) continue;
+            var native = (From: points[i], To: points[next], MultipleSourceEdges: false);
+            if (edges.TryGetValue((to, from), out var opposite) &&
+                (opposite.MultipleSourceEdges || opposite.From != native.To || opposite.To != native.From))
+                return true;
+            if (!edges.TryAdd((from, to), native))
+            {
+                var previous = edges[(from, to)];
+                if (previous.From != native.From || previous.To != native.To)
+                    edges[(from, to)] = (previous.From, previous.To, true);
+            }
+        }
+        return false;
+    }
+
+    private static bool HasNewCollinearReverseOverlap(IReadOnlyList<PointD> points, (int X, int Y)[] projected)
+    {
+        var edges = new ProjectedPolygonEdge[projected.Length];
+        int count = 0;
+        for (int i = 0; i < projected.Length; i++)
+        {
+            int next = (i + 1) % projected.Length;
+            var from = projected[i];
+            var to = projected[next];
+            int dx = to.X - from.X, dy = to.Y - from.Y;
+            if (dx == 0 && dy == 0) continue;
+
+            bool forward = dx != 0 ? dx > 0 : dy > 0;
+            if (!forward) (dx, dy) = (-dx, -dy);
+            int divisor = GreatestCommonDivisor(dx, dy);
+            dx /= divisor;
+            dy /= divisor;
+            long offset = (long)dx * from.Y - (long)dy * from.X;
+            int start = dx != 0 ? from.X : from.Y;
+            int end = dx != 0 ? to.X : to.Y;
+            edges[count++] = new(dx, dy, offset, Math.Min(start, end), Math.Max(start, end),
+                forward, points[i], points[next]);
+        }
+
+        Array.Sort(edges, 0, count);
+        for (int start = 0, end; start < count; start = end)
+        {
+            end = start + 1;
+            while (end < count && edges[end].SharesProjectedLine(edges[start])) end++;
+            if (HasNewCollinearReverseOverlap(edges.AsSpan(start, end - start))) return true;
+        }
+        return false;
+    }
+
+    private static int GreatestCommonDivisor(int a, int b)
+    {
+        b = Math.Abs(b);
+        while (b != 0) (a, b) = (b, a % b);
+        return a;
+    }
+
+    private static bool HasNewCollinearReverseOverlap(ReadOnlySpan<ProjectedPolygonEdge> edges)
+    {
+        int forwardEnd = 0, reverseEnd = 0;
+        foreach (var edge in edges)
+        {
+            if (edge.Low < (edge.Forward ? reverseEnd : forwardEnd))
+                return NewNativeSupportOverlap(edges);
+            if (edge.Forward) forwardEnd = Math.Max(forwardEnd, edge.High);
+            else reverseEnd = Math.Max(reverseEnd, edge.High);
+        }
+        return false;
+    }
+
+    private static bool NewNativeSupportOverlap(ReadOnlySpan<ProjectedPolygonEdge> edges)
+    {
+        // For each traversal direction retain the two farthest ends on distinct native lines.
+        // At a later start, these suffice to find any overlapping edge from a different line.
+        (int First, int Second) forward = (-1, -1), reverse = (-1, -1);
+        for (int i = 0; i < edges.Length; i++)
+        {
+            var edge = edges[i];
+            var other = edge.Forward ? reverse : forward;
+            // On the same native line, monotone rounding cannot turn disjoint intervals
+            // into a positive-length overlap. A different native support can collapse onto this line.
+            if (other.First >= 0 && edge.Low < edges[other.First].High &&
+                (!edge.SharesNativeLine(edges[other.First]) ||
+                    (other.Second >= 0 && edge.Low < edges[other.Second].High)))
+                return true;
+
+            ref var same = ref (edge.Forward ? ref forward : ref reverse);
+            if (same.First < 0) same.First = i;
+            else if (edge.SharesNativeLine(edges[same.First]))
+            {
+                if (edge.High > edges[same.First].High) same.First = i;
+            }
+            else if (edge.High > edges[same.First].High) same = (i, same.First);
+            else if (same.Second < 0 || edge.High > edges[same.Second].High) same.Second = i;
+        }
+        return false;
+    }
+
+    private readonly record struct ProjectedPolygonEdge(int Dx, int Dy, long Offset, int Low, int High,
+        bool Forward, PointD SourceFrom, PointD SourceTo) : IComparable<ProjectedPolygonEdge>
+    {
+        private (int Dx, int Dy, long Offset) Line => (Dx, Dy, Offset);
+
+        public int CompareTo(ProjectedPolygonEdge other)
+        {
+            int byLine = Line.CompareTo(other.Line);
+            return byLine != 0 ? byLine : Low.CompareTo(other.Low);
+        }
+
+        public bool SharesProjectedLine(ProjectedPolygonEdge other) => Line == other.Line;
+
+        public bool SharesNativeLine(ProjectedPolygonEdge other)
+        {
+            if (SourceFrom.X == SourceTo.X) return other.SourceFrom.X == SourceFrom.X && other.SourceTo.X == SourceFrom.X;
+            if (SourceFrom.Y == SourceTo.Y) return other.SourceFrom.Y == SourceFrom.Y && other.SourceTo.Y == SourceFrom.Y;
+
+            return NativeCollinear(SourceFrom, SourceTo, other.SourceFrom)
+                && NativeCollinear(SourceFrom, SourceTo, other.SourceTo);
+        }
+
+        private static bool NativeCollinear(PointD a, PointD b, PointD c)
+        {
+            // Scaling up by a power of two preserves the binary64 coordinates exactly.
+            // If the scaled values fit as integers, compare their products without allocation.
+            if (TryScale(a.X, b.X, c.X, out var x) && TryScale(a.Y, b.Y, c.Y, out var y))
+                return (Int128)(x.B - x.A) * (y.C - y.A) == (Int128)(y.B - y.A) * (x.C - x.A);
+
+            var ax = BinaryUnits(a.X);
+            var ay = BinaryUnits(a.Y);
+            return (BinaryUnits(b.X) - ax) * (BinaryUnits(c.Y) - ay) ==
+                (BinaryUnits(b.Y) - ay) * (BinaryUnits(c.X) - ax);
+        }
+
+        private static bool TryScale(double a, double b, double c, out (long A, long B, long C) values)
+        {
+            int shift = 61 - Math.ILogB(Math.Max(a, Math.Max(b, c)));
+            a = Math.ScaleB(a, shift);
+            b = Math.ScaleB(b, shift);
+            c = Math.ScaleB(c, shift);
+            values = ((long)a, (long)b, (long)c);
+            return a == values.A && b == values.B && c == values.C;
+        }
+
+        // Exact coordinates, measured in units of the smallest positive binary64 value.
+        // This is only needed where projected opposite intervals already intersect.
+        private static BigInteger BinaryUnits(double value)
+        {
+            ulong bits = BitConverter.DoubleToUInt64Bits(value);
+            int exponent = (int)((bits >> 52) & 0x7ff);
+            ulong significand = bits & ((1UL << 52) - 1);
+            if (exponent == 0) return significand;
+            return new BigInteger(significand | (1UL << 52)) << (exponent - 1);
+        }
     }
 
     private static TextDirection? ReadDirection(XElement element, string id, List<ImportIssue> unsupported)
@@ -470,9 +641,22 @@ public static class PageXml
     private static string? CleanScript(string? script) =>
         string.IsNullOrWhiteSpace(script) ? null : script.Trim();
 
-    private static IReadOnlyList<PointD> ParsePoints(string? value)
+    private static IReadOnlyList<PointD> ParsePoints(string? value, bool bindSingleImage)
     {
         if (string.IsNullOrWhiteSpace(value)) return [];
+        if (bindSingleImage)
+        {
+            var points = new List<PointD>();
+            foreach (var pair in value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = pair.Split(',');
+                if (parts.Length != 2 || !int.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out int x)
+                    || !int.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out int y))
+                    throw new InvalidDataException("PAGE geometry must use integer source-pixel coordinates.");
+                points.Add(new PointD(x, y));
+            }
+            return points;
+        }
         return value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split(','))
             .Where(parts => parts.Length == 2

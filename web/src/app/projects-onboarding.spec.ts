@@ -56,9 +56,9 @@ describe('Collection next steps', () => {
         expect(text).not.toContain('This collection has no pages yet');
       } else {
         expect(text).toContain('This collection has no pages yet');
-        expect(text).toContain('only updates lines that already exist');
+        expect(text).toContain('Upload page images or a PDF.');
         expect(text).not.toContain('Next: open a surface');
-        expect(fixture.nativeElement.querySelector('.next-step[role="status"] a')?.getAttribute('href')).toBe('#collections');
+        expect(fixture.nativeElement.querySelector('input[accept*="application/pdf"]')).not.toBeNull();
       }
       const search = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent?.trim() === 'Search')!;
       expect(search.disabled).toBeTrue(); search.click();

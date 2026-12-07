@@ -20,6 +20,22 @@ public static class ScalarText
         return count;
     }
 
+    /// <summary>List the code points in linear time, retaining any isolated UTF-16 surrogates.</summary>
+    public static List<int> CodePoints(ReadOnlySpan<char> text)
+    {
+        var points = new List<int>(ScalarLength(text));
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (IsSurrogatePairAt(text, i))
+            {
+                points.Add(char.ConvertToUtf32(text[i], text[i + 1]));
+                i++;
+            }
+            else points.Add(text[i]);
+        }
+        return points;
+    }
+
     /// <summary>
     /// Map from UTF-16 code-unit index to scalar index. Length = text.Length + 1 so both
     /// ends of every UTF-16 boundary are addressable; the low half of a surrogate pair

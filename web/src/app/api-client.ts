@@ -12,10 +12,31 @@ import type { PrincipalProfile } from './principal-profile';
  */
 
 export interface LayoutDetectionOptions {
-  mode?: 'recovery' | 'columns' | 'automatic-columns';
+  mode?: 'recovery' | 'columns' | 'automatic-columns' | 'contrast-columns';
   frameRef: string;
   columnGutterX?: number;
   columnGutters?: readonly number[];
+  preview?: boolean;
+  profile?: LayoutProfile & { sourceSha256: string; previewSha256?: string };
+}
+
+export interface LayoutProfile { name: string; label: string; version: string }
+export interface NamedLayoutPage {
+  surfaceId: string;
+  captureId: string;
+  frameRef: string;
+  sha256: string;
+}
+
+export interface LayoutDetectionResult {
+  lineCount: number;
+  method: string;
+  linesForReview?: { lineId: string; position: number }[];
+  surfaceId?: string;
+  frameRef?: string;
+  previewPolygons?: GeometryPoint[][];
+  layoutProfile?: LayoutProfile;
+  layoutPreviewSha256?: string;
 }
 
 export interface CaptureDisplayDescriptor {
@@ -39,6 +60,42 @@ export interface CaptureDisplayDescriptor {
   displayChecksum: { algorithm: 'sha256'; digest: string };
 }
 
+export interface PageUploadIssue { element: string; description: string; severity: string; count: number; }
+
+export interface PageUploadReceipt {
+  objectId: string;
+  surfaceId: string;
+  captureId: string;
+  frameRef: string;
+  version: number;
+  lineCount: number;
+  regionCount: number;
+  attachmentSha256: string;
+  issues: PageUploadIssue[];
+}
+
+export interface PageLayoutZipTarget { surfaceId: string; captureId: string; frameRef: string; }
+export type SearchScope = 'all-revisions' | 'current-diplomatic';
+
+export interface SearchHit {
+  surfaceId: string; lineId: string; revisionId: string; layer: string; snippet: string;
+  match: { start: number; end: number };
+}
+
+interface SearchResponse<T> {
+  query: string;
+  mode: string;
+  totalHits: number;
+  truncated: boolean;
+  hits: T[];
+}
+
+interface WorkspaceSearchHit {
+  projectId: string;
+  projectName: string;
+  hit: SearchHit;
+}
+
 export interface RecognitionModelInfo {
   name: string;
   modifiedAt?: string;
@@ -46,6 +103,7 @@ export interface RecognitionModelInfo {
   isDefault?: boolean;
   hosted?: boolean;
   attribution?: string | null;
+  trainingReceiptSha256?: string | null;
 }
 
 export interface ProjectSummary {
@@ -74,6 +132,17 @@ export interface LossReport {
 export interface DiplomaticExport {
   text: string;
   lossReport: LossReport;
+  rows?: { lineId: string; text: string; hasSavedText?: boolean }[];
+}
+
+export interface DiplomaticBatchRow {
+  lineId: string;
+  parentRevisionId: string | null;
+  text: string;
+}
+export interface DiplomaticBatchReceipt {
+  version: number;
+  rows: { lineId: string; revisionId: string }[];
 }
 
 export interface SurfaceSummary {
@@ -160,6 +229,7 @@ export interface GeometryRegion {
   id: string;
   frameRef?: string | null;
   readingOrderIndex: number | null;
+  polygon?: GeometryPoint[];
 }
 
 export interface ConfidenceValue {
@@ -249,6 +319,7 @@ export interface JobSummary {
   status: string;
   retriesUsed: number;
   idempotencyKey?: string;
+  outputs?: { entity: string; artifact: { algorithm: string; digest: string } }[];
 }
 
 export interface AnnotationPayload {
@@ -344,15 +415,72 @@ export class ApiClient {
       { context: capturedApiKeyContext(credential) }), this.workspaceCurrent);
   }
 
-  loadProjectFresh(id: string, credential?: string): Observable<ProjectPayload> {
+  loadProjectFresh(id: string, credential?: string, surfaceId?: string): Observable<ProjectPayload> {
     return this.http.get<ProjectPayload>(`/api/v1/projects/${encodeURIComponent(id)}`, {
-      headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+      headers: {
+        'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache',
+        ...(surfaceId ? { 'X-Leviathan-Project-View': `surface=${surfaceId}` } : {}),
+      },
       ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
+    });
+  }
+
+  loadProjectPageList(id: string, credential?: string): Observable<ProjectPageList> {
+    return this.http.get<ProjectPageList>(`/api/v1/projects/${encodeURIComponent(id)}`, {
+      headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache', 'X-Leviathan-Project-View': 'pages' },
+      ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
+    });
+  }
+
+  uploadProjectImage(projectId: string, file: File): Observable<ImageUploadReceipt> {
+    return this.http.post<ImageUploadReceipt>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-image`, file, {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Leviathan-Image-Name': encodeURIComponent(file.name) },
+    });
+  }
+
+  uploadProjectPdf(projectId: string, file: File): Observable<PdfUploadReceipt> {
+    return this.http.post<PdfUploadReceipt>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-pdf`, file, {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Leviathan-Pdf-Name': encodeURIComponent(file.name) },
+    });
+  }
+
+  previewIiifManifest(projectId: string, file: File): Observable<IiifManifestPreview> {
+    return this.http.post<IiifManifestPreview>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-iiif`, file, {
+      headers: { 'Content-Type': 'application/octet-stream' }, params: { preview: true },
+    });
+  }
+
+  uploadIiifManifest(projectId: string, file: File, manifestSha256: string): Observable<IiifManifestReceipt> {
+    return this.http.post<IiifManifestReceipt>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-iiif`, file, {
+      headers: { 'Content-Type': 'application/octet-stream', 'If-Match': `"${manifestSha256}"` },
+    });
+  }
+
+  uploadCapturePage(display: CaptureDisplayDescriptor, file: File): Observable<PageUploadReceipt> {
+    const route = this.captureDisplayPath(display.projectId, display.surfaceId, display.captureId)
+      .replace(/\/display$/, '/upload-page');
+    return this.http.post<PageUploadReceipt>(route, file, {
+      params: { frameRef: display.sourceFrameRef },
+      headers: { 'If-Match': `"${display.derivativeId}"`, 'Content-Type': 'application/octet-stream',
+        'X-Leviathan-Page-Name': encodeURIComponent(file.name) },
+    });
+  }
+
+  confirmCapturePage(display: CaptureDisplayDescriptor, filename: string, attachmentSha256: string): Observable<PageUploadReceipt | null> {
+    const route = this.captureDisplayPath(display.projectId, display.surfaceId, display.captureId)
+      .replace(/\/display$/, '/upload-page');
+    return this.http.get<PageUploadReceipt | null>(route, {
+      params: { frameRef: display.sourceFrameRef, attachmentSha256 },
+      headers: { 'If-Match': `"${display.derivativeId}"`, 'X-Leviathan-Page-Name': encodeURIComponent(filename) },
     });
   }
 
   captureDisplay(projectId: string, surfaceId: string, captureId: string): Observable<CaptureDisplayDescriptor> {
     return this.http.get<CaptureDisplayDescriptor>(this.captureDisplayPath(projectId, surfaceId, captureId));
+  }
+
+  captureThumbnail(projectId: string, surfaceId: string, captureId: string): Observable<Blob> {
+    return this.http.get(this.captureDisplayPath(projectId, surfaceId, captureId) + '/thumbnail', { responseType: 'blob' });
   }
 
   captureDisplayImage(projectId: string, surfaceId: string, captureId: string, derivativeId: string): Observable<Blob> {
@@ -399,7 +527,8 @@ export class ApiClient {
   diplomaticExport(projectId: string, surfaceId: string, credential?: string): Observable<DiplomaticExport> {
     return this.http.get<DiplomaticExport>(
       `/api/v1/projects/${projectId}/surfaces/${surfaceId}/diplomatic`,
-      credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
+      { headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+        ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }) });
   }
 
   lineFresh(lineId: string): Observable<LinePayload> {
@@ -429,6 +558,22 @@ export class ApiClient {
     credential?: string, current?: () => boolean): Observable<{ id: string }> {
     return this.http.post<{ id: string }>('/api/v1/jobs', { type, ownerId, idempotencyKey: idempotencyKey ?? null },
       { context: credential === undefined ? undefined : capturedApiKeyContext(credential, current) });
+  }
+
+  queuePageJob(projectId: string, surfaceIds: string[], idempotencyKey: string, localModelName?: string,
+    searchWritingColumns = false): Observable<JobSummary> {
+    return this.http.post<JobSummary>('/api/v1/jobs', {
+      type: localModelName ? 'recognize.project' : 'layout.project', ownerId: 'workspace', projectId, surfaceIds, idempotencyKey,
+      ...(localModelName ? { localModelName } : {}),
+      ...(searchWritingColumns ? { searchWritingColumns } : {}),
+    });
+  }
+
+  queueNamedLayout(projectId: string, idempotencyKey: string, kind: string, profile: LayoutProfile,
+                   pages: readonly NamedLayoutPage[]): Observable<JobSummary> {
+    return this.http.post<JobSummary>(`/api/v1/projects/${encodeURIComponent(projectId)}/layout-profile-jobs`, {
+      idempotencyKey, kind, profileName: profile.name, profileVersion: profile.version, pages,
+    });
   }
 
   jobEventsUrl(jobId: string): string {
@@ -502,6 +647,14 @@ export class ApiClient {
       { headers: { 'If-Match': `"${display.derivativeId}"` } });
   }
 
+  updateCaptureRegionOutline(display: CaptureDisplayDescriptor, regionId: string, polygon: GeometryPoint[],
+    expectedPolygon: GeometryPoint[], expectedVersion: number): Observable<RegionOutlineReceipt> {
+    const route = this.captureDisplayPath(display.projectId, display.surfaceId, display.captureId)
+      .replace(/\/display$/, `/regions/${encodeURIComponent(regionId)}/outline`);
+    return this.http.put<RegionOutlineReceipt>(route, { polygon, expectedPolygon, expectedVersion },
+      { headers: { 'If-Match': `"${display.derivativeId}"` } });
+  }
+
   updateCaptureReadingOrder(display: CaptureDisplayDescriptor, regionIds: string[], expectedSurfaceRegionIds: string[]): Observable<unknown> {
     const route = this.captureDisplayPath(display.projectId, display.surfaceId, display.captureId).replace(/\/display$/, '/reading-order');
     return this.http.put(route, { regionIds, expectedSurfaceRegionIds }, { headers: { 'If-Match': `"${display.derivativeId}"` } });
@@ -525,29 +678,50 @@ export class ApiClient {
     return this.http.post<{ lineId: string }>(`/api/v1/lines/${lineId}/merge`, { otherLineId });
   }
 
-  detectLayout(surfaceId: string, options?: LayoutDetectionOptions, credential?: string): Observable<{
-    lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[];
-  }> {
+  detectLayout(surfaceId: string, options?: LayoutDetectionOptions, credential?: string): Observable<LayoutDetectionResult> {
     const params: Record<string, string | boolean | number | readonly number[]> | undefined = options?.mode === 'recovery'
       ? { recoverMissingLines: true, frameRef: options.frameRef }
-      : options?.mode === 'automatic-columns' ? { columns: true, frameRef: options.frameRef, checkFourColumns: true }
+      : options?.mode === 'automatic-columns' || options?.mode === 'contrast-columns' ? {
+          columns: true, frameRef: options.frameRef, checkThreeColumns: true, checkFourColumns: true,
+          ...(options.mode === 'contrast-columns' ? { normalizeLayoutContrast: true } : {}),
+        }
       : options?.mode === 'columns' ? { columns: true, requireColumnSplit: true, frameRef: options.frameRef,
           ...(options.columnGutterX === undefined ? {} : { columnGutterX: options.columnGutterX }),
           ...(options.columnGutters === undefined ? {} : { columnGutters: options.columnGutters }) }
         : options ? { frameRef: options.frameRef } : undefined;
     const project = this.workspaceProjectId;
     const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
-    return this.http.post<{ lineCount: number; method: string; linesForReview?: { lineId: string; position: number }[] }>(
+    if (options?.preview && params) params['preview'] = true;
+    if (options?.profile && params) {
+      params['layoutProfile'] = options.profile.name;
+      params['layoutProfileVersion'] = options.profile.version;
+      params['layoutSourceSha256'] = options.profile.sourceSha256;
+      if (options.profile.previewSha256) params['layoutPreviewSha256'] = options.profile.previewSha256;
+    }
+    return this.http.post<LayoutDetectionResult>(
       `${prefix}/surfaces/${encodeURIComponent(surfaceId)}/detect-layout`, {}, {
         ...(params === undefined ? {} : { params }),
         ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
       });
   }
 
+  listLayoutProfiles(projectId: string, surfaceId: string, credential: string): Observable<LayoutProfile[]> {
+    return this.http.get<LayoutProfile[]>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/surfaces/${encodeURIComponent(surfaceId)}/layout-profiles`,
+      { context: capturedApiKeyContext(credential) });
+  }
+
   appendRevision(lineId: string, layer: string, text: string, authorId: string,
     parentRevisionId?: string, merge = false): Observable<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }> {
     return this.http.post<{ revisionId: string; surfaceId: string; layer: string; merged: boolean }>(`/api/v1/lines/${lineId}/revisions`,
       { layer, text, authorId, parentRevisionId: parentRevisionId ?? null, merge });
+  }
+
+  appendDiplomaticBatch(projectId: string, surfaceId: string, frameRef: string, imageSha256: string, projectVersion: number,
+                       rows: DiplomaticBatchRow[], authorId: string): Observable<DiplomaticBatchReceipt> {
+    return this.http.post<DiplomaticBatchReceipt>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/surfaces/${encodeURIComponent(surfaceId)}/diplomatic-batch`,
+      { frameRef, imageSha256, projectVersion, rows, authorId });
   }
 
   addAnnotation(lineId: string, annotation: unknown): Observable<{ annotationId: string; anchoredRevisionId: string }> {
@@ -715,7 +889,8 @@ export class ApiClient {
         doubleReviewed: boolean; needsAdjudication: boolean;
       }[];
     }>(`/api/v1/projects/${projectId}/review-summary`,
-      credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
+      { headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+        ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }) });
   }
 
   adjudicationCsv(projectId: string, credential?: string): Observable<string> {
@@ -737,7 +912,9 @@ export class ApiClient {
   }[]> {
     return this.http.get<{
       lineId: string; revisionId: string; meanConfidence: number | null; emptyOutput: boolean; text: string;
-    }[]>(`/api/v1/projects/${projectId}/review-queue`, { params: { surfaceId } });
+    }[]>(`/api/v1/projects/${projectId}/review-queue`, {
+      params: { surfaceId }, headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+    });
   }
 
   reviewFusedLines(projectId: string, surfaceId: string, frameRef: string, credential: string):
@@ -761,20 +938,18 @@ export class ApiClient {
       credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
   }
 
-  search(projectId: string, query: string, mode: 'literal' | 'base', credential?: string): Observable<{
-    query: string;
-    mode: string;
-    totalHits: number;
-    truncated: boolean;
-    hits: { surfaceId: string; lineId: string; revisionId: string; layer: string; snippet: string; match: { start: number; end: number } }[];
-  }> {
-    return this.http.get<{
-      query: string;
-      mode: string;
-      totalHits: number;
-      truncated: boolean;
-      hits: { surfaceId: string; lineId: string; revisionId: string; layer: string; snippet: string; match: { start: number; end: number } }[];
-    }>(`/api/v1/projects/${projectId}/search`, { params: { q: query, mode }, ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }) });
+  search(projectId: string, query: string, mode: 'literal' | 'base', credential?: string,
+    scope: SearchScope = 'all-revisions'): Observable<SearchResponse<SearchHit>> {
+    return this.http.get<SearchResponse<SearchHit>>(`/api/v1/projects/${projectId}/search`, {
+      params: scope === 'all-revisions' ? { q: query, mode } : { q: query, mode, scope },
+      ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }),
+    });
+  }
+
+  searchWorkspace(query: string, mode: 'literal' | 'base'): Observable<SearchResponse<WorkspaceSearchHit>> {
+    return this.http.get<SearchResponse<WorkspaceSearchHit>>('/api/v1/search/current-diplomatic', {
+      params: { q: query, mode },
+    });
   }
 
   profileReport(projectId: string): Observable<{
@@ -843,9 +1018,68 @@ export class ApiClient {
       { responseType: 'blob', ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }) });
   }
 
+  standardPageLayout(projectId: string, surfaceId: string, captureId: string, frameRef: string,
+                     imageFilename: string, credential?: string, requireRegisteredName = false): Observable<string> {
+    return this.pageLayout(projectId, surfaceId, captureId,
+      { frameRef, imageFilename, ...(requireRegisteredName ? { requireRegisteredName } : {}) }, credential);
+  }
+
+  selectedPageLayoutZip(projectId: string, version: number, targets: readonly PageLayoutZipTarget[]): Observable<Blob> {
+    return this.selectedPagesZip(projectId, version, targets, 'page-layout.zip');
+  }
+
+  selectedPageSourcesZip(projectId: string, version: number, targets: readonly PageLayoutZipTarget[]): Observable<Blob> {
+    return this.selectedPagesZip(projectId, version, targets, 'page-source-layout.zip');
+  }
+
+  previewPageSourceArchive(projectId: string, file: File): Observable<PageSourceArchivePreview> {
+    return this.http.post<PageSourceArchivePreview>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-page-source-zip`, file,
+      { params: { preview: true }, headers: { 'Content-Type': 'application/octet-stream' } });
+  }
+
+  uploadPageSourceArchive(projectId: string, file: File, archiveSha256: string): Observable<PageSourceArchiveReceipt> {
+    return this.http.post<PageSourceArchiveReceipt>(`/api/v1/projects/${encodeURIComponent(projectId)}/upload-page-source-zip`, file,
+      { headers: { 'Content-Type': 'application/octet-stream', 'If-Match': `"${archiveSha256}"` } });
+  }
+
+  private selectedPagesZip(projectId: string, version: number, targets: readonly PageLayoutZipTarget[],
+                           archive: string): Observable<Blob> {
+    return this.http.get(`/api/v1/projects/${encodeURIComponent(projectId)}/${archive}`, {
+      responseType: 'blob', params: {
+        version, target: targets.map(item => [item.surfaceId, item.captureId, item.frameRef].join('~')),
+      },
+    });
+  }
+
+  moveObjectPages(projectId: string, objectId: string, projectVersion: number,
+                  surfaceIds: readonly string[], beforeSurfaceId: string | null): Observable<PageOrderReceipt> {
+    return this.http.put<PageOrderReceipt>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}/page-order`,
+      { projectVersion, surfaceIds, beforeSurfaceId });
+  }
+
+  machinePageLayout(projectId: string, surfaceId: string, captureId: string, frameRef: string,
+                    imageFilename: string, rawModel: string, credential?: string): Observable<string> {
+    return this.pageLayout(projectId, surfaceId, captureId, { frameRef, imageFilename, rawModel }, credential);
+  }
+
+  private pageLayout(projectId: string, surfaceId: string, captureId: string,
+                     params: { frameRef: string; imageFilename: string; rawModel?: string; requireRegisteredName?: boolean },
+                     credential?: string): Observable<string> {
+    return this.http.get(`/api/v1/projects/${projectId}/surfaces/${surfaceId}/captures/${captureId}/page-layout`,
+      { responseType: 'text', params,
+        ...(credential === undefined ? {} : { context: capturedApiKeyContext(credential) }) });
+  }
+
   trainingExport(projectId: string, credential?: string): Observable<unknown> {
     return this.http.get<unknown>(`/api/v1/projects/${projectId}/training-export`,
       credential === undefined ? {} : { context: capturedApiKeyContext(credential) });
+  }
+
+  reviewedDatasetZip(projectId: string, version: number, targets: readonly string[]): Observable<Blob> {
+    return this.http.get(`/api/v1/projects/${encodeURIComponent(projectId)}/reviewed-dataset.zip`, {
+      responseType: 'blob', params: { version, target: [...targets] },
+    });
   }
 
   models(): Observable<RecognitionModelInfo[]> {
@@ -891,20 +1125,108 @@ export class ApiClient {
   }
 }
 
+export interface ImageUploadReceipt {
+  objectId: string;
+  surfaceId: string;
+  captureId: string;
+  reused: boolean;
+}
+
+export interface PdfUploadReceipt {
+  objectId: string;
+  pages: { surfaceId: string; captureId: string }[];
+  reused: boolean;
+}
+
+export interface IiifManifestPreview {
+  manifestSha256: string;
+  manifestLabel: string | null;
+  rightsStatement: string | null;
+  rightsUri: string | null;
+  pages: { canvasId: string; canvasLabel: string | null }[];
+  warnings: string[];
+}
+
+export interface IiifManifestReceipt {
+  objectId: string;
+  manifestSha256: string;
+  pages: PdfUploadReceipt['pages'];
+  reused: boolean;
+}
+
+export interface PageSourceArchivePreview {
+  archiveSha256: string;
+  manifestSha256: string;
+  format: 'leviathan-page' | 'escriptorium-page';
+  pages: {
+    position: number; imageFilename: string; pageMember: string; width: number; height: number;
+    regionCount: number; lineCount: number; imageSha256: string; pageMemberSha256: string; issues: PageUploadIssue[];
+  }[];
+}
+
+export interface PageSourceArchiveReceipt {
+  archiveSha256: string;
+  manifestSha256: string;
+  version: number;
+  reused: boolean;
+  pages: { position: number; imageFilename: string; imageSha256: string; objectId: string; surfaceId: string; captureId: string }[];
+}
+
+export interface ProjectPageList {
+  id: string;
+  name: string;
+  version?: number;
+  objects: {
+    id: string;
+    pageOrderEditable?: boolean;
+    pageOrderProtected?: boolean;
+    pagePresentationOrder?: string[] | null;
+    metadata?: Record<string, string>;
+    surfaces: {
+      id: string;
+      kind: string;
+      externalRefs?: Record<string, string>;
+      lines: { id: string }[];
+      regions: { id: string }[];
+      captures: { id: string; frame?: { imageRef?: string; imageChecksum?: { algorithm: string; digest: string } } }[];
+    }[];
+  }[];
+}
+
+export interface PageOrderReceipt {
+  objectId: string;
+  version: number;
+  surfaceIds: string[];
+  changed: boolean;
+}
+
+export interface RegionOutlineReceipt {
+  regionId: string;
+  frameRef: string;
+  polygon: GeometryPoint[];
+  version: number;
+}
+
 /** Minimal projection of the native project payload needed by the workspace. */
 export interface ProjectPayload {
   id: string;
   name: string;
+  registeredPageLayoutFilename?: string | null;
+  version?: number;
   objects: {
     id: string;
     name?: string;
+    surfaceCount?: number;
+    metadata?: Record<string, string>;
     surfaces: {
       id: string;
       kind: string;
+      externalRefs?: Record<string, string>;
       lines: {
         id: string;
         regionId: string | null;
         frameRef?: string | null;
+        diplomaticRevisionId?: string | null;
         polygon: GeometryPoint[];
         baseline: GeometryPoint[];
         direction?: string | null;
@@ -914,10 +1236,15 @@ export interface ProjectPayload {
         id: string;
         frameRef?: string | null;
         readingOrderIndex: number | null;
+        polygon?: GeometryPoint[];
         direction?: string | null;
         script?: string | null;
       }[];
-      captures: { id: string; imageLocation?: string }[];
+      captures: {
+        id: string; imageLocation?: string; frame?: { imageRef?: string; imageChecksum?: { algorithm: string; digest: string } };
+      }[];
+      revisions?: { id?: string; scopeId: string; layer: string; text?: string; parentRevisionId?: string | null; createdAt?: string;
+        author: { isModel: boolean; modelIdentity?: string | null } }[];
     }[];
   }[];
 }

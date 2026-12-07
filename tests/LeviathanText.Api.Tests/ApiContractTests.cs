@@ -1119,6 +1119,39 @@ public sealed class ApiContractTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Project_search_can_limit_hits_to_current_diplomatic_text()
+    {
+        using var client = NewClient();
+        var (projectId, lineId, _) = await ImportFixtureAsync(client, "current-search-e2e");
+        var search = $"/api/v1/projects/{projectId}/search";
+        var revisions = $"/api/v1/lines/{lineId}/revisions";
+        const string query = "κῆρυξ";
+        const string currentScope = "scope=current-diplomatic";
+
+        using var written = await client.PostAsJsonAsync(revisions,
+            new { layer = "L1Diplomatic", text = "📖" + query, authorId = "tester" });
+        Assert.Equal(HttpStatusCode.OK, written.StatusCode);
+        using var writtenBody = System.Text.Json.JsonDocument.Parse(await written.Content.ReadAsStringAsync());
+        var revisionId = writtenBody.RootElement.GetProperty("revisionId").GetString();
+        using var current = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync(
+            $"{search}?q=ΚΗΡΥΞ&mode=base&{currentScope}"));
+        var hit = Assert.Single(current.RootElement.GetProperty("hits").EnumerateArray());
+        Assert.Equal(revisionId, hit.GetProperty("revisionId").GetString());
+        Assert.Equal(1, hit.GetProperty("match").GetProperty("start").GetInt32());
+        Assert.Equal(6, hit.GetProperty("match").GetProperty("end").GetInt32());
+
+        using var cleared = await client.PostAsJsonAsync(revisions,
+            new { layer = "L1Diplomatic", text = "", authorId = "tester", parentRevisionId = revisionId });
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.Contains("\"totalHits\":0", await client.GetStringAsync($"{search}?q={query}&{currentScope}"));
+        var history = await client.GetStringAsync($"{search}?q={query}");
+        Assert.Contains("\"totalHits\":1", history);
+        Assert.Equal(history, await client.GetStringAsync($"{search}?q={query}&scope=all-revisions"));
+        using var invalid = await client.GetAsync($"{search}?q={query}&scope=all-collections");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task Untranscribed_line_can_be_split_and_merged_back()
     {
         var client = NewClient();

@@ -1,0 +1,67 @@
+{
+  "pages": [
+    {
+      "imageFilename": "1352.png",
+      "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+      "sourceGeometryPreserved": true,
+      "underlyingReadingPreserved": true,
+      "exactSavedInsertion": true,
+      "savedReadingScalars": 12,
+      "newReadingRevisions": 1
+    },
+    {
+      "imageFilename": "256r.png",
+      "sourceSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+      "sourceGeometryPreserved": true,
+      "underlyingReadingPreserved": true,
+      "exactSavedInsertion": true,
+      "savedReadingScalars": 16,
+      "newReadingRevisions": 1
+    }
+  ],
+  "sourceArchiveSha256": "5cdedc052da668fbbec00714db84ae61bb6c7bffb846cbaf0dcbc9ac68a69631",
+  "publishedApiSha256": "170f31701efa5ba0a9e0ba21fd6b0a833434fe6fa4c01167f00262739ac56bfc",
+  "webIndexSha256": "94387b1e5c9c66190a8789d5437aa70b3d67d0ceab8aea46c0f4e3e2bb87530e",
+  "presetSha256": "8ca67f41a6150902a689dfd8f8cfd2adb971d3e8b1879a015ce98f7804ce980d",
+  "presetBytes": 201,
+  "portablePresetVersion": 1,
+  "mountedControls": {
+    "actualSourceCropsLoaded": 2,
+    "mappingsConfiguredByKeyboard": 2,
+    "portablePresetsDownloaded": 1,
+    "portablePresetsLoaded": 1,
+    "unsupportedPresetsRejected": 1,
+    "modifiedEnterPreserved": 1,
+    "scopedComposeEnterInsertions": 2,
+    "nativeTileKeyboardInsertions": 1,
+    "existingUndo": 1,
+    "adjacentLineNavigationGesturesKeepingMappings": 2,
+    "presetAbsentAfterPageNavigation": true,
+    "exactExplicitSaves": 2,
+    "readOnlyPaletteConcealed": true,
+    "preSaveProjectWrites": 0,
+    "localProviderCatalogReads": 4,
+    "providerCalls": 0,
+    "externalRequests": 0
+  },
+  "independentApiReopen": true,
+  "sourcePages": 2,
+  "explicitRevisionWrites": 2,
+  "extraProjectWrites": 0,
+  "customMappingCount": 2,
+  "archiveProjectVersionIncreaseForNewReadings": 2,
+  "stockSourceChanges": 0,
+  "newRecognitionRequests": 0,
+  "hostedRequests": 0,
+  "neonUsd": 0,
+  "mountedCountsSha256": "7ae2ca3171c7c1f2b485b26bf99cd1f34a71b48824671bd868a46a317369f817",
+  "chrome": {
+    "fullPassed": 1435,
+    "newRegressionChecks": 9,
+    "failures": 0,
+    "seed": 17920,
+    "version": "158.0.0.0"
+  },
+  "productionBuildPassed": true,
+  "offlineLockfileInstalledPackages": 542
+}

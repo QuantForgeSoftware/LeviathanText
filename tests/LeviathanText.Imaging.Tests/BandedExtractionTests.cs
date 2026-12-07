@@ -104,6 +104,59 @@ public class BandedExtractionTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Grouped_jpeg_preserves_exact_source_crops_across_bands_and_reading_order()
+    {
+        var path = Path.Combine(_dir, "many-rows.jpg");
+        using (var surface = SKSurface.Create(new SKImageInfo(1200, 4350)))
+        using (var paint = new SKPaint())
+        {
+            surface.Canvas.Clear(SKColors.White);
+            for (int y = 0; y < 4350; y += 70)
+            {
+                paint.Color = new SKColor((byte)(y % 201), (byte)(y % 73), (byte)(y % 139));
+                surface.Canvas.DrawRect(40 + y % 170, y + 4, 930 + y % 60, y + 52, paint);
+            }
+            using var image = surface.Snapshot();
+            using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 93);
+            using var file = File.Create(path);
+            encoded.SaveTo(file);
+        }
+
+        JpegLineCropBatch.Request[] requests = [At(70), At(125, masked: true), At(750), At(4080), At(585)];
+        var expected = requests.Select(request => LineCropper.ExtractBanded(path, request.Points, request.Parameters)).ToArray();
+        try
+        {
+            var sourceChecksum = ImageDecoder.ChecksumOf(File.ReadAllBytes(path));
+            var verified = new List<Checksum>();
+            using var batch = JpegLineCropBatch.TryOpen(path, requests, verified.Add);
+            Assert.NotNull(batch);
+            Assert.Equal(sourceChecksum, Assert.Single(verified));
+            Assert.Equal(sourceChecksum, batch.SourceChecksum);
+
+            // Every scanline group reads from the initial verified bytes even when
+            // a later browse or import changes the file that used to hold them.
+            File.WriteAllText(path, "a different local file");
+            for (int i = 0; i < requests.Length; i++)
+            {
+                var crop = batch.Extract(i);
+                using var bitmap = crop.Bitmap;
+                Assert.Equal(expected[i].AppliedCrop, crop.AppliedCrop);
+                Assert.Equal(expected[i].DerivativeChecksum, crop.DerivativeChecksum);
+                Assert.Equal(expected[i].Losses, crop.Losses);
+                Assert.True(expected[i].Bitmap.GetPixelSpan().SequenceEqual(bitmap.GetPixelSpan()));
+            }
+        }
+        finally
+        {
+            foreach (var crop in expected) crop.Bitmap.Dispose();
+        }
+
+        static JpegLineCropBatch.Request At(int y, bool masked = false) =>
+            new([new SKPoint(60, y), new SKPoint(1005, y + 3), new SKPoint(985, y + 51), new SKPoint(90, y + 65)],
+                masked ? new LineCropper.CropParameters { WhiteOutsidePolygon = true } : null);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

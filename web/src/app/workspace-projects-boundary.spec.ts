@@ -45,7 +45,9 @@ describe('Workspace collection admission and ownerless bootstrap', () => {
     http.expectOne('/api/v1/me').flush(account('account-a'));
     http.expectOne('/api/v1/projects').flush([{ id: 'col-generated', name: 'generated current collection' }]);
     component.select('col-generated'); http.expectOne('/api/v1/me').flush(account('account-a'));
-    http.expectOne('/api/v1/projects/col-generated').flush({ id: 'col-generated', name: 'generated current collection', objects: [] });
+    const pageList = http.expectOne('/api/v1/projects/col-generated');
+    expect(pageList.request.headers.get('X-Leviathan-Project-View')).toBe('pages');
+    pageList.flush({ id: 'col-generated', name: 'generated current collection', objects: [] });
     http.match(request => request.url !== '/api/v1/me').forEach(request => request.flush([]));
     fixture!.detectChanges();
     const coordinator = component.workspaceAccess, actual = coordinator.retry.bind(coordinator); let calls = 0;

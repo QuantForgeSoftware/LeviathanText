@@ -14,7 +14,7 @@ namespace LeviathanText.Application;
 /// bundle contains and which layers mean what. Lossy exports keep their loss reports
 /// (a bundle that went through a lossy conversion says so).
 /// </summary>
-public static class ProjectBundle
+public static partial class ProjectBundle
 {
     public sealed record Result(string Path, int FileCount, long SizeBytes);
 
@@ -91,9 +91,7 @@ public static class ProjectBundle
 
         void Add(string name, string content)
         {
-            var entry = archive.CreateEntry(name, CompressionLevel.Optimal);
-            using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
-            writer.Write(content);
+            WriteTextEntry(archive, name, content);
             files.Add(name);
         }
 
@@ -383,6 +381,13 @@ public static class ProjectBundle
         Add("manifest.json", JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
 
         return files.Count;
+    }
+
+    private static void WriteTextEntry(ZipArchive archive, string name, string content)
+    {
+        var entry = archive.CreateEntry(name, CompressionLevel.Optimal);
+        using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+        writer.Write(content);
     }
 
     private static byte[] ReadValidatedImage(string path, long remainingBytes)

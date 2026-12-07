@@ -70,7 +70,7 @@ public sealed class RecognitionPipeline
         => line.Polygon.Count >= 3 ? line.Polygon : line.Baseline;
 
     public SurfaceOutcome Run(NativeProject project, EntityId surfaceId, Options options, CancellationToken cancellation = default,
-        bool persistL0 = true)
+        bool persistL0 = true, Action? beforePersist = null)
     {
         var matchingSurfaces = project.Objects.SelectMany(o => o.Surfaces).Where(s => s.Id == surfaceId).Take(2).ToArray();
         if (matchingSurfaces.Length > 1)
@@ -126,7 +126,8 @@ public sealed class RecognitionPipeline
         }
         else if (_imageResolver is not null)
         {
-            var resolved = _imageResolver.EnsureLocal(project, surfaceId);
+            var resolved = beforePersist is null ? _imageResolver.EnsureLocal(project, surfaceId)
+                : _imageResolver.PrepareLocal(project, surfaceId, beforePersist);
             project = resolved.Project;
             surface = resolved.Surface;
             capture = resolved.Capture;
@@ -156,8 +157,8 @@ public sealed class RecognitionPipeline
             transform = package.TransformDescription;
         }
 
-        // Large JPEG pages use bounded horizontal band decoding per line; PNG/TIFF
-        // keep the full-frame path until a portable tiled decoder exists.
+        // Large JPEGs share bounded scanline bands across nearby crops. Keep the
+        // per-line bounded extractor for other enabled formats and large snapshots.
         var extension = Path.GetExtension(capture.ImageLocation).ToLowerInvariant();
         bool useBanded = extension is ".jpg" or ".jpeg" or ".png";
         if (useBanded)
@@ -166,9 +167,18 @@ public sealed class RecognitionPipeline
             useBanded = (long)width * height > 25_000_000;
         }
 
+        using var grouped = useBanded && extension is (".jpg" or ".jpeg")
+            ? JpegLineCropBatch.TryOpen(capture.ImageLocation, surface.Lines.Where(line => CropGeometry(line).Count >= 2)
+                .Select(line => new JpegLineCropBatch.Request(CropPoints(line), PolygonOptions(line))).ToArray(),
+                observed => ImageResolver.VerifyLocalChecksum(capture, observed.Digest))
+            : null;
         ImageDecoder.DecodedImage? decoded = useBanded ? null : ImageDecoder.Decode(capture.ImageLocation);
         Checksum sourceChecksum;
-        if (decoded is not null)
+        if (grouped is not null)
+        {
+            sourceChecksum = grouped.SourceChecksum;
+        }
+        else if (decoded is not null)
         {
             sourceChecksum = decoded.SourceChecksum;
         }
@@ -206,11 +216,7 @@ public sealed class RecognitionPipeline
                     continue;
                 }
 
-                var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToList();
-                var cropOptions = line.Polygon.Count >= 3 ? package?.PolygonCrop : null;
-                var extracted = useBanded
-                    ? LineCropper.ExtractBanded(capture.ImageLocation, points, cropOptions)
-                    : LineCropper.Extract(decoded!.Bitmap, points, cropOptions);
+                var extracted = grouped is not null ? grouped.Extract(lineImages.Count) : ExtractLine(line);
                 try
                 {
                     batch.Add(extracted.Bitmap);
@@ -225,6 +231,7 @@ public sealed class RecognitionPipeline
         finally
         {
             decoded?.Dispose();
+            grouped?.Dispose();
         }
 
         if (useBanded && options.ExpectedCaptureChecksum is { } expectedBanded)
@@ -235,6 +242,7 @@ public sealed class RecognitionPipeline
         }
 
         var recognition = batch.Complete();
+        cancellation.ThrowIfCancellationRequested();
         if (recognition.Count != lineImages.Count)
             throw new InvalidDataException("Recognizer returned a different number of readings than supplied crops.");
         for (int i = 0; i < lineImages.Count; i++)
@@ -304,6 +312,8 @@ public sealed class RecognitionPipeline
                         ? o with { Surfaces = [.. o.Surfaces.Select(s => s.Id == surfaceId ? updatedSurface : s)] }
                         : o)],
                 };
+                beforePersist?.Invoke();
+                cancellation.ThrowIfCancellationRequested();
                 updatedProject = updatedProject with { Version = _store.SaveProject(updatedProject) };
             }
         }
@@ -322,6 +332,20 @@ public sealed class RecognitionPipeline
         });
 
         return new SurfaceOutcome(results, stages, skippedLines);
+
+        static SKPoint[] CropPoints(NativeLine line) => CropGeometry(line)
+            .Select(point => new SKPoint((float)point.X, (float)point.Y)).ToArray();
+
+        LineCropper.CropParameters? PolygonOptions(NativeLine line) => line.Polygon.Count >= 3 ? package?.PolygonCrop : null;
+
+        LineCropper.ExtractedLine ExtractLine(NativeLine line)
+        {
+            var points = CropPoints(line);
+            var cropOptions = PolygonOptions(line);
+            return useBanded
+                ? LineCropper.ExtractBanded(capture.ImageLocation, points, cropOptions)
+                : LineCropper.Extract(decoded!.Bitmap, points, cropOptions);
+        }
     }
 
     private static IReadOnlyDictionary<EntityId, (EntityId Id, TextRevision? Prior)> AllocateRawRevisionIds(

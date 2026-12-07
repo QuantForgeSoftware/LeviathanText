@@ -8,7 +8,7 @@ using ScalarText = LeviathanText.Core.Unicode.ScalarText;
 namespace LeviathanText.Application;
 
 /// <summary>
-/// Text search across a project's revisions (collection workflow). Two modes:
+/// Text search across a project's revisions or the declared current diplomatic readings. Two modes:
 /// <list type="bullet">
 /// <item><c>literal</c> — ordinal substring on the stored text (marks are significant);</item>
 /// <item><c>base</c> — comparison after canonical decomposition, removing combining marks
@@ -19,6 +19,8 @@ namespace LeviathanText.Application;
 public static class SearchService
 {
     public const int MaxHits = 200;
+    public const string AllRevisionsScope = "all-revisions";
+    public const string CurrentDiplomaticScope = "current-diplomatic";
 
     public sealed record Hit(
         EntityId SurfaceId,
@@ -32,9 +34,86 @@ public static class SearchService
 
     public sealed record Result(string Query, string Mode, int TotalHits, bool Truncated, IReadOnlyList<Hit> Hits);
 
-    public static Result Search(NativeProject project, string query, string mode = "literal")
+    public sealed record WorkspaceHit(EntityId ProjectId, string ProjectName, Hit Hit);
+
+    public sealed record WorkspaceResult(string Query, string Mode, long TotalHits, bool Truncated,
+        IReadOnlyList<WorkspaceHit> Hits);
+
+    public static Result Search(NativeProject project, string query, string mode = "literal") =>
+        Search(project, query, mode, AllRevisionsScope);
+
+    public static Result Search(NativeProject project, string query, string mode, string scope)
     {
         ArgumentNullException.ThrowIfNull(project);
+        bool baseMode = ValidateQueryMode(query, mode);
+        bool currentDiplomatic = string.Equals(scope, CurrentDiplomaticScope, StringComparison.OrdinalIgnoreCase);
+        if (!currentDiplomatic && !string.Equals(scope, AllRevisionsScope, StringComparison.OrdinalIgnoreCase))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.StageContractViolation,
+                Scope = "search",
+                Message = "Search scope must be 'all-revisions' or 'current-diplomatic'.",
+            });
+
+        string matchQuery = PrepareQuery(query, baseMode);
+        var hits = new List<Hit>();
+        int total = 0;
+        foreach (var (surfaceId, revision, range) in FindMatches(project, matchQuery, baseMode, currentDiplomatic))
+        {
+            total++;
+            if (hits.Count < MaxHits) hits.Add(CreateHit(surfaceId, revision, range));
+        }
+        return new Result(query, baseMode ? "base" : "literal", total, total > hits.Count, hits);
+    }
+
+    /// <summary>Search current diplomatic heads in the caller's readable projects with one global result limit.</summary>
+    public static WorkspaceResult SearchWorkspace(IEnumerable<NativeProject> readableProjects, string query,
+        string mode = "literal", CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(readableProjects);
+        bool baseMode = ValidateQueryMode(query, mode);
+        string matchQuery = PrepareQuery(query, baseMode);
+        var hits = new List<WorkspaceHit>();
+        long total = 0;
+        foreach (var project in readableProjects)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var (surfaceId, revision, range) in FindMatches(project, matchQuery, baseMode,
+                         currentDiplomatic: true, cancellationToken: cancellationToken))
+            {
+                total++;
+                if (hits.Count < MaxHits)
+                    hits.Add(new WorkspaceHit(project.Id, project.Name, CreateHit(surfaceId, revision, range)));
+            }
+        }
+        return new WorkspaceResult(query, baseMode ? "base" : "literal", total, total > hits.Count, hits);
+    }
+
+    private static IEnumerable<(EntityId SurfaceId, TextRevision Revision, ScalarRange Range)> FindMatches(
+        NativeProject project, string matchQuery, bool baseMode, bool currentDiplomatic,
+        CancellationToken cancellationToken = default)
+    {
+        var surfaces = project.Objects.SelectMany(o => o.Surfaces);
+        var revisions = currentDiplomatic
+            ? CurrentDiplomaticReadings(surfaces)
+            : surfaces.SelectMany(surface => surface.Revisions.OrderBy(r => r.CreatedAt)
+                .Select(revision => (surface.Id, Revision: revision)));
+        foreach (var (surfaceId, revision) in revisions)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var match = baseMode
+                ? FindBaseMatch(revision.Text, matchQuery)
+                : FindLiteralMatch(revision.Text, matchQuery);
+            if (match is { } range) yield return (surfaceId, revision, range);
+        }
+    }
+
+    private static Hit CreateHit(EntityId surfaceId, TextRevision revision, ScalarRange range) => new(
+        surfaceId, revision.ScopeId, revision.Id, revision.Layer, revision.Author.Id, Snippet(revision.Text, range.Start),
+        range, ScalarText.ScalarLength(revision.Text));
+
+    private static bool ValidateQueryMode(string query, string mode)
+    {
         if (string.IsNullOrWhiteSpace(query))
             throw new LeviathanException(new LeviathanError
             {
@@ -51,45 +130,48 @@ public static class SearchService
                 Scope = mode,
                 Message = "Search mode must be 'literal' or 'base'.",
             });
+        return baseMode;
+    }
 
-        var foldedQuery = baseMode ? Fold(query) : query;
-        if (baseMode && string.IsNullOrWhiteSpace(foldedQuery))
+    private static string PrepareQuery(string query, bool baseMode)
+    {
+        if (!baseMode) return query;
+        var folded = Fold(query);
+        if (string.IsNullOrWhiteSpace(folded))
             throw new LeviathanException(new LeviathanError
             {
                 Code = ErrorCode.StageContractViolation,
                 Scope = "search",
                 Message = "Base search needs a character other than whitespace or combining marks.",
             });
+        return folded;
+    }
 
-        var hits = new List<Hit>();
-        bool truncated = false;
-        int total = 0;
+    private static IEnumerable<(EntityId SurfaceId, TextRevision Revision)> CurrentDiplomaticReadings(
+        IEnumerable<NativeSurface> surfaces)
+    {
+        var pages = surfaces.ToArray();
+        var lines = pages.SelectMany(page => page.Lines).ToLookup(line => line.Id);
+        var heads = lines.SelectMany(group => group)
+            .Where(line => line.DiplomaticRevisionId.HasValue)
+            .Select(line => line.DiplomaticRevisionId.GetValueOrDefault())
+            .ToHashSet();
+        if (heads.Count == 0) yield break;
+        var revisionOwners = pages.SelectMany(page => page.Revisions)
+            .Where(revision => heads.Contains(revision.Id)).ToLookup(revision => revision.Id);
 
-        foreach (var surface in project.Objects.SelectMany(o => o.Surfaces))
+        foreach (var page in pages)
         {
-            foreach (var revision in surface.Revisions.OrderBy(r => r.CreatedAt))
-            {
-                var match = baseMode
-                    ? FindBaseMatch(revision.Text, foldedQuery)
-                    : FindLiteralMatch(revision.Text, query);
-                if (match is null) continue;
-
-                total++;
-                if (hits.Count >= MaxHits) { truncated = true; continue; }
-
-                hits.Add(new Hit(
-                    surface.Id,
-                    revision.ScopeId,
-                    revision.Id,
-                    revision.Layer,
-                    revision.Author.Id,
-                    Snippet(revision.Text, match.Value.Start),
-                    match.Value,
-                    ScalarText.ScalarLength(revision.Text)));
-            }
+            var revisionsOnPage = page.Revisions.Where(revision => heads.Contains(revision.Id))
+                .ToLookup(revision => revision.Id);
+            var readings = page.Lines
+                .Where(line => line.DiplomaticRevisionId is { } head
+                    && lines[line.Id].Count() == 1 && revisionOwners[head].Count() == 1)
+                .Select(line => NativeDiplomaticRevision.Resolve(line, revisionsOnPage))
+                .OfType<TextRevision>().OrderBy(revision => revision.CreatedAt);
+            foreach (var revision in readings)
+                yield return (page.Id, revision);
         }
-
-        return new Result(query, baseMode ? "base" : "literal", total, truncated, hits);
     }
 
     private static ScalarRange? FindLiteralMatch(string text, string query)

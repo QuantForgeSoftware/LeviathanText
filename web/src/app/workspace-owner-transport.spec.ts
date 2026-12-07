@@ -37,4 +37,13 @@ describe('fresh workspace membership transport', () => {
     request.error(new ProgressEvent('generated-offline'));
     expect(failed).toBeTrue(); expect(success).toBeFalse();
   });
+
+  it('requests exact surface geometry under the captured credential without changing the project URI', () => {
+    const api = TestBed.inject(ApiClient); const http = TestBed.inject(HttpTestingController);
+    api.loadProjectFresh('col-fixture', 'generated-captured', 'surf-fixture').subscribe();
+    const request = http.expectOne('/api/v1/projects/col-fixture');
+    expect(request.request.headers.get('X-Leviathan-Project-View')).toBe('surface=surf-fixture');
+    expect(request.request.headers.get('X-Api-Key')).toBe('generated-captured');
+    request.flush({ id: 'col-fixture', name: 'generated', objects: [] });
+  });
 });

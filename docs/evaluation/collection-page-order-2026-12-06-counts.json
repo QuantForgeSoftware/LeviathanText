@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-06",
+  "scope": "collection page ordering",
+  "mountedPdf": {
+    "manuscript": "GA 053",
+    "sourceFolios": [
+      "237r",
+      "238v"
+    ],
+    "pdfSha256": "d321b87efa29ebd47abbdd0ebb31658dd28798448f4498fca3c009bcda806491",
+    "pages": 2,
+    "retainedRasterSha256": [
+      "6883fd9be7cea06dd2899474f490e067439ac9c50e16840d3d2e7109da4795d6",
+      "0f1f2fbb8ffa8e0eeee2f8102d1a115cc29d7f320aa00ae4d563d154f59a016d"
+    ],
+    "sourcePdfBytesVerified": true,
+    "identicalToFrozenPdfRendering": true,
+    "apiAssemblySha256": "a24e0a6c51183688ae07cabd6e063c31096a43810780cb2fcf86937692b02d26",
+    "browserIndexSha256": "b8ae208082913fb60a33d5192b370c86ca05730f28dde2f9635420a3a0c10fad",
+    "stockRuns": 0,
+    "paidOcrRequests": 0,
+    "neonUsd": 0,
+    "browser": {
+      "initialSourceOrder": [
+        1,
+        2
+      ],
+      "changedTextListOrder": [
+        2,
+        1
+      ],
+      "reloadedTextListOrder": [
+        2,
+        1
+      ],
+      "matchingThumbnailOrder": [
+        2,
+        1
+      ],
+      "exactPdfRetryReusedExistingPages": true,
+      "durableVersionBeforeAndAfterRetry": 3,
+      "followingConcurrentOrderRevealedByStaleRefresh": [
+        1,
+        2
+      ],
+      "competingExpectedVersionStatus": 412,
+      "finalDurableVersion": 4,
+      "preservedNativeObjectContent": true,
+      "pageOrderMutationResponses": [
+        200,
+        200,
+        412
+      ],
+      "exactPdfUploadResponses": [
+        200,
+        200
+      ],
+      "localThumbnailRequests": 2,
+      "foreignNetworkRequests": 0,
+      "paidModelRequests": 0
+    },
+    "mountedReceiptSha256": "ff177782372b854e64515f5db6bb4835a54b22c16f64c5fa62e7394b2b175656",
+    "browserReceiptSha256": "ff8f460eb4d80dd4bb671d1dcda32f0d06e688c7b1a4aff9082503f8409a55c8"
+  },
+  "mountedPublisherGuard": {
+    "publisherManifestSha256": "15d15492a0bd7390b6c31eff0c03f15e2fe122f25ded2a97e28d137528265804",
+    "priorSourceOrderPreservedPages": 521,
+    "compactProtected": true,
+    "rejectedPageMoveHttpStatus": 422,
+    "exactRetryMatchedEveryOriginalId": true,
+    "projectVersion": 2,
+    "neonUsd": 0,
+    "receiptSha256": "15a55edd0e5efea6b078a5b3211794496f9e59d9091784b58d5372a7bce7bfd8"
+  },
+  "verification": {
+    "affectedNativeTestsPassed": 19,
+    "fullNativeApiTestsPassed": 737,
+    "fullNativeApiTestsSkipped": 2,
+    "fullNativeApiTestsFailed": 0,
+    "focusedChromeTestsPassed": 5,
+    "fullChromeTestsPassed": 1399,
+    "chromeJasmineSeed": 17453,
+    "productionBrowserBuildPassed": true
+  },
+  "stockSource": {
+    "tag": "v26.10",
+    "sourceRevision": "51b2ee62c307bd13eb0f6bad894f124eee7265cc",
+    "stockRuns": 0
+  }
+}

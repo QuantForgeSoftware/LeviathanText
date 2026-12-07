@@ -54,6 +54,28 @@ public sealed class LayoutServiceTests : IDisposable
     }
 
     [Fact]
+    public void Preview_returns_source_polygons_without_changing_the_project()
+    {
+        var store = new InMemoryStore();
+        var (project, surfaceId) = Seed(store);
+        var stored = store.LoadProject(project.Id)!;
+        var layout = new LayoutService(store);
+
+        var preview = layout.Detect(stored, surfaceId, maxPixels: 300_000, previewOnly: true,
+            beforePersist: () => throw new InvalidOperationException("Preview attempted to persist."));
+
+        Assert.Equal(stored.Version, preview.Project.Version);
+        Assert.Equal(stored.Version, store.LoadProject(project.Id)!.Version);
+        Assert.Empty(store.LoadProject(project.Id)!.Objects.Single().Surfaces.Single().Lines);
+        Assert.NotEmpty(preview.Surface.Lines);
+
+        var saved = layout.Detect(stored, surfaceId, maxPixels: 300_000);
+        Assert.Equal(preview.LineCount, saved.LineCount);
+        Assert.Equal(preview.Surface.Lines.SelectMany(line => line.Polygon),
+            saved.Surface.Lines.SelectMany(line => line.Polygon));
+    }
+
+    [Fact]
     public void Scaled_detection_maps_geometry_back_to_the_original_frame()
     {
         var store = new InMemoryStore();
@@ -118,6 +140,7 @@ public sealed class LayoutServiceTests : IDisposable
     [InlineData("wrong-alias-height", false)]
     [InlineData("matching", true)]
     [InlineData("unknown", true)]
+    [InlineData("iiif-unknown", true)]
     public void Scaled_layout_validates_observed_raw_dimensions_before_publication(string scenario, bool accepted)
     {
         var (seed, surfaceId) = Seed(new InMemoryStore(), new EntityId(EntityKind.Derivative, "generated-raw-frame"));
@@ -125,8 +148,8 @@ public sealed class LayoutServiceTests : IDisposable
         var surface = obj.Surfaces[0];
         var capture = surface.Captures[0] with
         {
-            WidthPx = scenario == "unknown" ? null : scenario == "wrong-own-width" ? 1199 : 1200,
-            HeightPx = scenario == "unknown" ? null : 800,
+            WidthPx = scenario is "unknown" or "iiif-unknown" ? null : scenario == "wrong-own-width" ? 1199 : 1200,
+            HeightPx = scenario is "unknown" or "iiif-unknown" ? null : 800,
         };
         var captures = scenario == "wrong-alias-height" ? new[]
         {
@@ -139,6 +162,9 @@ public sealed class LayoutServiceTests : IDisposable
                 HeightPx = 799,
             },
         } : new[] { capture };
+        if (scenario == "iiif-unknown")
+            surface = surface with { ExternalRefs = new Dictionary<string, string>
+                { [$"{InterchangeService.IiifImageRefPrefix}{capture.Id}"] = "https://example.invalid/photo.png" } };
         var generated = seed with { Objects = [obj with { Surfaces = [surface with { Captures = captures }] }] };
         var png = File.ReadAllBytes(_image);
         var directory = Directory.CreateTempSubdirectory("lt-layout-dimensions-");
@@ -169,7 +195,9 @@ public sealed class LayoutServiceTests : IDisposable
                 Assert.Equal(new PointD(1200, 800), Assert.Single(result.Regions).Polygon[2]);
                 Assert.True(result.Lines.Count >= 2);
                 Assert.All(result.Lines, line => Assert.Equal(capture.Frame.ImageRef, line.FrameRef));
-                Assert.Equal(capture, Assert.Single(result.Captures));
+                var expectedCapture = scenario == "iiif-unknown"
+                    ? capture with { WidthPx = 1200, HeightPx = 800 } : capture;
+                Assert.Equal(expectedCapture, Assert.Single(result.Captures));
             }
             else
             {

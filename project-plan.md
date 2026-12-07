@@ -1,5 +1,9 @@
 # LeviathanText — project plan
 
+## eScriptorium feature parity — December 6, 2026
+
+Reproduce the missing user workflows of eScriptorium v26.10 in LeviathanText's independent C#/Angular product. The [feature audit and implementation plan](docs/tasks/escriptorium-feature-parity-plan-2026-12-06.md) records 16 missing or partial capability areas, current source evidence, dependencies and acceptance criteria. Start with browser uploads and selected-page processing, then named transcriptions and faster editing. Follow with typed region/annotation tools, integrated training and a permissioned model library, corpus search/alignment/interchange, and team/resource administration. Broader segmentation architectures and RTL/vertical models remain explicit feasibility and evaluation work. Preserve L0/L1/L2 meaning, source coordinates, revision history and existing CLI workflows throughout.
+
 ## Gemini 4 Neon manuscript recognition
 
 Expose Neon in the same image, XML, surface and project OCR workflows as the local recognizers. Send original-resolution line crops in ordered batches, retain the returned Unicode as L0 with model provenance and absent confidence, and keep credentials on the host. Verify the protocol with failure fixtures, exercise a public manuscript line on the installed Mac, then push the reviewed changes.
@@ -115,6 +119,79 @@ The run covered 6:21 p.m. Central on December 5 through 4:21 a.m. Central on Dec
 - [x] **Hours 5–7** — Prepared one exact eight-crop optical batch. The signed-in Google billing tab was unavailable for a new balance check, so the phase ran offline at **$0** new Neon spend. In the 96-line test ordinary NOMIKOS padding beat tight masked crops in all four model and acquisition groups. The 386-line four-witness test selected the current 12 px cap. The first workspace trial verified **288** retained projects over four hours. [CSNTM report, pages 97–100](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=97)
 - [x] **Hours 7–9** — Qualified the final Mac build through the normal workspace and CLI. All **90** standard PAGE exports passed validation, and the 90-minute trial preserved the saved crops and edits after both restarts. The 132-minute trial passed both scheduled restarts with automatic modern and rotated Sinaiticus layouts, required-split abstention and saved-reading replay with export retries. [CSNTM report, page 101](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=101)
 - [x] **Hours 9–10** — Completed the 132-minute trial and the full ten-hour window. The final audit confirmed **498** disposable projects across the three timed checks, **4,475** passing backend tests, **1,322** passing browser tests and **$0** new Neon spend. Verified the final PDF, Word document and counts. [CSNTM report, pages 102–103](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=102)
+
+### Six-hour competitive improvement run — December 6, 2026
+
+The run is scheduled from 8:12 a.m. to 2:12 p.m. Central. Use the stock eScriptorium v26.10, Kraken 7.1.1, BLLA and GreekHTR NFD comparator. New Neon spend is capped at **$4**. Use local recognition and saved results wherever possible. A paid test requires a verified direct Google balance, a bounded incremental charge and the existing **$5** reserve.
+
+- [x] **Hour 0–1** — Indexed 345 archived and published comparison units and separated earlier configurations from current runs. Froze exact stock releases, source-photo hashes, Vienna text references, source-only GA 053 and GA 460 geometry, and the column controls before comparing new routes.
+- [x] **Hours 0–4** — Ran physical line recovery, strict OCR and browser exchange in parallel. Verified 12 GA 053 sides by position and reading order, completed the Vienna and Vatican OCR comparisons, and imported the selected PAGE ZIP through the released eScriptorium receiver. Stock led the pooled GA 053 position count and the original Vienna 72-line published-model comparison. The new local recognition runs used $0 in Neon.
+- [x] **Hours 3–5** — Ran held-out Vatican recognition, GA 460 layout and fixed archive controls. Qualified the browser, selected-page worker, CLI and PAGE receiver. The controlled review trial tied on gestures. Qualified-reader time remains open.
+- [x] **Hours 5–6** — Recorded the comparison and zero new Neon spend in the CSNTM report. Completed the additional exact evidence checks during the continuation. [CSNTM scorecard](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=104)
+- [ ] Time masked corrections and compare critical errors with qualified Greek manuscript readers.
+
+### Four-hour continuation — December 6, 2026
+
+The work ran from 2:29 p.m. to about 6:30 p.m. Central with the same stock comparison and a $4 cap. New Neon spend was $0.
+
+- [x] Finish the two additional GA 460 sides and verify the mounted selected-page workflow against the exact native geometry.
+- [x] Publish and verify the CSNTM report, strict counts and shareable evidence.
+- [x] Investigate the remaining GA 460 and GA 053 position gaps and the Vienna supplied-line OCR gap using local runs and the exact stock references.
+- [x] Import a publisher's IIIF Presentation 2 manuscript through the existing CLI. Verify all 521 ordered page labels, two independently selected cached images, and two offline, schema-valid PAGE exports.
+- [x] Qualify a reviewed multi-line save for six prepared diplomatic readings. Verify stale rejection, one write per page under concurrency, and confirmation after a lost response.
+- [x] Verify case-preserving local word division through the CLI. Reproduce 531 exact spacing decisions by row, retain the original optical JSON and measure the Bezae edition copy separately.
+- [x] Reuse the same optical and spacing packages on four further held-out Bezae leaves. Recompute strict supplied-line and full-page CER with independent scorers.
+- [x] Qualify opt-in contrast for column detection. Replay 24 GA 053 sides, verify the mounted workflow and compare full-page Sinaiticus CER with both local recognizers.
+- [x] Reduce the cost of prepared batches on collections with long histories. Verify exact optimistic-concurrency behavior and preserved revisions after scoped lookup.
+- [x] Reduce allocations in offline strict scoring. Reproduce exact scalar, grapheme and mark results on eight Bezae and Sinaiticus reading pairs.
+- [x] Audit combining-mark insertions, deletions and substitutions on twelve paired full pages. Confirm strict CER independently and run 16,384 additional controls against the earlier scorer.
+- [x] Retest the Vienna f. 94 supplied-line gap with a larger fit and stable native crops. Keep the original crop width after the independent full-page replay detected a regression.
+- [x] Compare ordinary and contrast-adjusted column layouts before saving. Verify both overlays and the selected saved geometry on two GA 053 photographs against the CLI and source images.
+- [x] Measure contrast and line recovery independently on the 24 GA 053 sides. Verify the corresponding full-page recognition replay on four Sinaiticus sides.
+- [x] Finish the endurance runs and verify source, layout, PAGE and reading persistence after the scheduled restarts. The core trials completed 184 layout and recognition jobs. The final preview build completed 80 read-only previews and 40 explicit saves.
+
+### Eight-hour competitive follow-up — December 6–7, 2026
+
+Run from 8:34 p.m. Central on December 6 to 4:34 a.m. on December 7. Keep the released eScriptorium and Kraken comparison, the saved test images and references, and strict case-sensitive CER. Budget new Neon use at $0. Keep private model weights local and report model-selection inputs separately from test inputs.
+
+- [x] Start unattended restart trials for layout preview and private local OCR.
+- [x] Independently reopen both completed trial stores and verify original capture bytes, proposed and saved geometry, Unicode readings and valid PAGE exports. The layout trial verified 376 read-only previews and 188 saves. The private OCR trial verified 88 current jobs and nine stale-binding refusals.
+- [x] Evaluate a longer Vienna adaptation selected on f. 93. Hold out both sides of f. 94 from fitting and selection. Preserve the eight original supplied-line scores and a new complete-page stock comparison.
+- [x] Test denser Vienna line layouts and additional CTC frame capacity. Use f. 93 to select settings, and retain the complete f. 94 page and supplied-line results for each side.
+- [x] Test reviewed contour masking and a separate eight-epoch contour-augmentation fit on Vienna. Neither met the two-side f. 93 qualification rule. Keep the existing f. 94 package and comparison.
+- [x] Diagnose missed Greek marks with a separately fitted optical candidate. Measure strict CER and combining-mark edits on Bezae and Sinaiticus, including the disagreements between the two measures.
+- [x] Identify the remaining GA 053 and GA 460 layout errors. Inspect actual optical crops and apply the held-out controls before recommending any geometry changes.
+- [x] Mount the saved-reading comparison, registered private OCR, IIIF upload, page-order, search-scope and line-crop workspace updates. Check the original source and saved readings where the operation depends on them.
+- [x] Verify outline editing and selected-page interchange through the compiled workspace and their existing security and recovery paths. Check the resulting PAGE and exact source ZIP on the pinned stock receiver.
+- [x] Preview the trained Vienna layout profile on the same original photos and reproduce the native geometries and saved local OCR from the compiled browser workspace.
+- [x] Add named selected-page jobs, existing-region vertex edits, reviewed training snapshots, and a read-only exact witness alignment preview. Qualify each operation on registered manuscript sources.
+- [x] Compare native and unchanged stock full-page timings on both Vienna sides. Shorten large JPEG recognition by sharing adjacent decoded bands and verify exact raw readings, confidence spans, and source crops.
+- [x] Fit separate local models for Vienna and GA 1241. Score exact held-out inputs with independent strict CER checks. Check Duke recognition using the same archived ordinary and slope-aligned geometry.
+- [x] Mount the private Vienna contextual recognizer in the authorized browser. Verify the raw result and confidence spans after restarting the API.
+- [x] Fit a private GA 1319 package and verify strict CER on the two existing stock-matched sides using identical local crops.
+- [x] Calibrate optional Duke paper-supported recovery on six other sides. Verify strict CER and independently marked physical rows on the archived f. 130r photograph and preserve the original geometry on unsafe proposals.
+- [x] Benchmark the GA 1321 joint fit and the released stock workflow on five exact source pages. Measure the previously sealed f. 254v body and slope recipe on the same scan.
+- [x] Fit a balanced local optical model on four training witnesses. Reproduce the same-crop and stock scores on eight GA 1219 and GA 1320 originals. The balanced fit scored **34.52%** versus **53.02%** for stock. Explore the existing writing-area option separately on all eight sides.
+- [x] Replay the balanced model on twelve archived Bezae and Sinaiticus sides with identical local crop geometry. The existing local packages won all twelve, so keep them in place for those manuscripts.
+- [x] Add the opt-in `single-column-writing-area` named profile. Reproduce all 47 masks and baselines for GA 1219 f. 201r and f. 215r through source-bound preview, explicit save and a separate durable job. The same eight-side layout follow-up scored **27.99%** strict CER.
+- [x] Independently verify the separate four-witness, 16-photo writing-area test. Optional isolation scored **19.52%** versus **22.60%** for ordinary LeviathanText and **40.38%** for stock. GA 226 exposed three local regressions.
+- [x] Test a conservative source and geometry guard on sixteen more distinct leaves with two rectos and two versos per witness. It retained only 49.13% of the optional gain, so the existing opt-in behavior remains.
+- [x] Separately qualify the terminal-spacing extension on twelve previously unused leaves. It stayed outside the product after recording zero activations, even though the guarded workflow beat stock on all twelve.
+- [x] Reopen native and stock PAGE-and-image imports. Verify workspace search under changing access and keep the Greek line editor’s preferences, drafts and saved readings independently testable.
+- [x] Repeat PAGE-and-image imports from native and stock ZIPs through 35 server restarts. Independently verify 18 exact retries, zero duplicate writes and all 36 original capture files.
+- [x] Match four consecutive Greek corrections in the same Alexandrinus editor. Verify the one-time arming cost, exact saved readings, and stale-parent behavior in LeviathanText. Report scripted input counts separately from qualified-reader timing.
+- [x] Measure the deployed confidence queue at five rows, ten rows and a quarter of each supplied page. Keep the fixed order after the width-aware challenger failed development.
+- [x] Add native CLI fine-tuning from a verified package and a reviewed dataset. Verify the fresh optimizer, unchanged starting package, recorded development score before training, and clean rejection of unusable inputs on a generated compatibility fixture.
+- [x] Run nine pairs of simultaneous native fine-tunes over two hours. Verify one complete output and one clean post-fit refusal in every pair, then reopen each winner and reproduce the held-out generated reading.
+- [x] Profile local contextual decoding on the frozen Vienna pages. Share prefix storage and verify exact saved readings and confidence. Compare the available Mac inference backends without spending Neon credits.
+- [x] Complete the final contextual model trial and independently reopen the closed stores. All 62 serial-trial projects and 48 opt-in parallel-trial projects retained exact source images, readings, and confidence sequences.
+- [x] Recompute the report and validate all 343 source receipts from a clean repository snapshot with the updated report files. The December 7 appendix starts on page 124. [CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf) · [Evidence archive](docs/evaluation/csntm-greek-htr-2026-12-01/December-7-CSNTM-evidence.zip)
+
+Remaining comparison gaps
+
+- [ ] Match or beat stock strict CER on Vienna f. 94v’s four supplied lines and on the independent GA 1219 f. 203r and GA 1320 f. 223r full pages.
+- [ ] Match or beat stock physical row recall on GA 460 f. 229r while preserving the neighboring column. Verify strict page CER when a complete reference is available.
+- [ ] Measure correction time and final accuracy with qualified Greek manuscript readers. The existing scripted comparison measures actions and exact saves.
 
 The [48-hour Neon improvement plan](docs/tasks/neon-48-hour-transcription-plan-2026-12-01.md) targets LeviathanText’s page detection, crop preparation, recognition and edition drafts. The fixed competing workflow uses released eScriptorium v26.10, its bundled Kraken 7.1.1 runtime and BLLA detector, and the published GreekHTR NFD recognizer checkpoint. Each application uses its own layout on unmarked scans. Score its original output against the same reference and publish supplied-line and full-page CER separately. [CSNTM comparison and evidence](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md)
 

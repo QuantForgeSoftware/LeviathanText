@@ -26,10 +26,16 @@ public interface ICaptureDisplayService
 {
     Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
         CancellationToken cancellationToken = default);
+
+    Task<CaptureDisplayResult> RenderThumbnailAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
+        CancellationToken cancellationToken = default);
+
+    Task<(Checksum Checksum, string Extension)> ValidateUploadAsync(string stagedPath,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Ephemeral, raw-frame PNG delivery. No native mutations, cache, remote fetch or TIFF fallback.</summary>
-public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
+public sealed partial class CaptureDisplayService : ICaptureDisplayService, IDisposable
 {
     public const int MaxEncodedBytes = 16 * 1024 * 1024;
     public const long MaxSourcePixels = 16_000_000;
@@ -38,11 +44,19 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
     public const int MaxDisplayEdge = 2048;
     public const long MaxDisplayPixels = 4_000_000;
     public const int MaxOutputBytes = 16 * 1024 * 1024;
+    public const int MaxThumbnailEdge = 192;
+    public const int MaxThumbnailBytes = 256 * 1024;
     private readonly SemaphoreSlim _decodeGate = new(1, 1);
     private static readonly byte[] PngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
-    public async Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
-        CancellationToken cancellationToken = default)
+    public Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
+        CancellationToken cancellationToken = default) => RenderAsync(project, surfaceId, captureId, thumbnail: false, cancellationToken);
+
+    public Task<CaptureDisplayResult> RenderThumbnailAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
+        CancellationToken cancellationToken = default) => RenderAsync(project, surfaceId, captureId, thumbnail: true, cancellationToken);
+
+    private async Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surfaceId, EntityId captureId,
+        bool thumbnail, CancellationToken cancellationToken)
     {
         var capture = ResolveCapture(project, surfaceId, captureId);
         // Admission precedes even the encoded snapshot allocation. The DI lifetime
@@ -51,11 +65,11 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
         bool transferred = false;
         try
         {
-            var bytes = await ReadLocalSnapshot(capture, cancellationToken);
+            var bytes = await ReadLocalSnapshot(capture.ImageLocation, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             // Native codec work is synchronous: cancellation is checked around it,
             // not represented as a hard native timeout or a total RSS guarantee.
-            var result = await Task.Run(() => Render(project, surfaceId, capture, bytes, cancellationToken), cancellationToken);
+            var result = await Task.Run(() => Render(project, surfaceId, capture, bytes, thumbnail, cancellationToken), cancellationToken);
             result.OwnAdmission(() => _decodeGate.Release());
             transferred = true;
             return result;
@@ -64,6 +78,25 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
         catch (InvalidOperationException) { throw Error(ErrorCode.RejectedArchive, "The selected capture image could not be decoded safely."); }
         catch (OutOfMemoryException) { throw Error(ErrorCode.OutOfMemory, "The selected capture exceeds currently available display resources."); }
         finally { if (!transferred) _decodeGate.Release(); }
+    }
+
+    public async Task<(Checksum Checksum, string Extension)> ValidateUploadAsync(string stagedPath,
+        CancellationToken cancellationToken = default)
+    {
+        await _decodeGate.WaitAsync(cancellationToken);
+        try
+        {
+            var bytes = await ReadLocalSnapshot(stagedPath, cancellationToken);
+            return await Task.Run(() =>
+            {
+                using var preview = DecodePreview(bytes, validateDimensions: null, thumbnail: false, cancellationToken);
+                return (new Checksum { Algorithm = "sha256", Digest = Hash(bytes) }, preview.Extension);
+            }, cancellationToken);
+        }
+        catch (ArgumentException) { throw Error(ErrorCode.RejectedArchive, "The uploaded image could not be decoded safely."); }
+        catch (InvalidOperationException) { throw Error(ErrorCode.RejectedArchive, "The uploaded image could not be decoded safely."); }
+        catch (OutOfMemoryException) { throw Error(ErrorCode.OutOfMemory, "The uploaded image exceeds currently available display resources."); }
+        finally { _decodeGate.Release(); }
     }
 
     public static NativeCapture ResolveCapture(NativeProject project, EntityId surfaceId, EntityId captureId)
@@ -95,15 +128,15 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
         return captures[0];
     }
 
-    private static async Task<byte[]> ReadLocalSnapshot(NativeCapture capture, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadLocalSnapshot(string path, CancellationToken cancellationToken)
     {
-        if (!Path.IsPathFullyQualified(capture.ImageLocation)
-            || Uri.TryCreate(capture.ImageLocation, UriKind.Absolute, out var uri) && !uri.IsFile)
+        if (!Path.IsPathFullyQualified(path)
+            || Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile)
             throw Error(ErrorCode.StageContractViolation,
                 "Capture display currently requires an absolute local image path. Remote/IIIF delivery is not supported by this endpoint.");
         try
         {
-            var file = new FileInfo(capture.ImageLocation);
+            var file = new FileInfo(path);
             if (!file.Exists) throw Error(ErrorCode.InputMissing, "The selected capture image is missing. Restore or rebind its local source.");
             if (file.LinkTarget is not null)
                 throw Error(ErrorCode.RejectedPath, "Capture display does not follow a file symlink. Rebind the capture to its verified local source.");
@@ -143,7 +176,7 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
     }
 
     private static CaptureDisplayResult Render(NativeProject project, EntityId surfaceId, NativeCapture capture,
-        byte[] bytes, CancellationToken cancellationToken)
+        byte[] bytes, bool thumbnail, CancellationToken cancellationToken)
     {
         var sourceHash = Hash(bytes);
         var frame = capture.Frame;
@@ -160,6 +193,44 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
         }
         else if (!recorded.Algorithm.Equals("unavailable", StringComparison.OrdinalIgnoreCase))
             throw Error(ErrorCode.StageContractViolation, "Capture display cannot verify this recorded checksum algorithm; SHA-256 or explicitly unavailable is required.");
+
+        using var preview = DecodePreview(bytes, (width, height) =>
+            ValidateObservedFrameDimensions(project, frame.ImageRef, width, height), thumbnail, cancellationToken);
+        using var image = SKImage.FromBitmap(preview.Bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        if (encoded is null || encoded.Size > (thumbnail ? MaxThumbnailBytes : MaxOutputBytes))
+            throw Error(ErrorCode.RejectedArchive, thumbnail ? "The capture thumbnail exceeds the 256-KiB output limit."
+                : "The normalized capture preview exceeds the 16-MiB output limit.");
+        cancellationToken.ThrowIfCancellationRequested();
+        var sourceWidth = preview.Source.Width;
+        var sourceHeight = preview.Source.Height;
+        var displayWidth = preview.Bitmap.Width;
+        var displayHeight = preview.Bitmap.Height;
+        var png = encoded.ToArray();
+        var displayHash = Hash(png);
+        var identity = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            policy = thumbnail ? "capture-thumbnail.v1" : "capture-display.v1",
+            projectId = project.Id.ToString(), surfaceId = surfaceId.ToString(),
+            captureId = capture.Id.ToString(), sourceFrameRef = frame.ImageRef.ToString(), recordedChecksum = recorded,
+            sourceHash, sourceWidth, sourceHeight, displayWidth, displayHeight, displayHash,
+        });
+        var descriptor = new CaptureDisplayDescriptor(1, project.Id.ToString(), surfaceId.ToString(), capture.Id.ToString(),
+            frame.ImageRef.ToString(), recorded, status, new Checksum { Algorithm = "sha256", Digest = sourceHash },
+            sourceWidth, sourceHeight, displayWidth, displayHeight, (double)displayWidth / sourceWidth,
+            (double)displayHeight / sourceHeight, "raw", "image/png", Hash(identity),
+            new Checksum { Algorithm = "sha256", Digest = displayHash });
+        return new(descriptor, png, capture);
+    }
+
+    private sealed record PreviewPixels(SKBitmap Bitmap, SKSizeI Source, string Extension) : IDisposable
+    {
+        public void Dispose() => Bitmap.Dispose();
+    }
+
+    private static PreviewPixels DecodePreview(byte[] bytes, Action<int, int>? validateDimensions, bool thumbnail,
+        CancellationToken cancellationToken)
+    {
         if (!bytes.AsSpan().StartsWith(PngSignature)
             && !(bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255))
             throw Error(ErrorCode.StageContractViolation, "Capture display supports PNG/JPEG only. TIFF and other formats require a separately secured bounded derivative route.");
@@ -178,54 +249,52 @@ public sealed class CaptureDisplayService : ICaptureDisplayService, IDisposable
             throw Error(ErrorCode.RejectedArchive, jpeg
                 ? "Capture display JPEG exceeds the 12000-edge or 32-million-source-pixel limit. Create a bounded source derivative explicitly."
                 : "Capture display PNG exceeds the 12000-edge or 16-million-pixel limit. Create a bounded source derivative explicitly.");
-        ValidateObservedFrameDimensions(project, frame.ImageRef, info.Width, info.Height);
+        validateDimensions?.Invoke(info.Width, info.Height);
         cancellationToken.ThrowIfCancellationRequested();
         var decode = new SKSizeI(info.Width, info.Height);
-        if (sourcePixels > MaxSourcePixels)
+        if (jpeg && thumbnail && Math.Max(info.Width, info.Height) >= 8 * MaxThumbnailEdge)
+            decode = codec.GetScaledDimensions(.125f);
+        else if (sourcePixels > MaxSourcePixels)
         {
             // Only JPEG can reach this branch. Require native scaled decoding before allocating a bitmap.
             decode = codec.GetScaledDimensions(.75f);
             if ((long)decode.Width * decode.Height > MaxSourcePixels)
                 decode = codec.GetScaledDimensions(.5f);
-            if (decode.Width <= 0 || decode.Height <= 0 || decode.Width > info.Width || decode.Height > info.Height
-                || (long)decode.Width * decode.Height > MaxSourcePixels)
-                throw Error(ErrorCode.RejectedArchive, "Capture display could not bound the JPEG decode. Create a bounded source derivative explicitly.");
         }
-        using var bitmap = new SKBitmap(new SKImageInfo(decode.Width, decode.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
-        // GetPixels decodes raw pixels; codec.EncodedOrigin is deliberately not
-        // applied. Re-encoding strips EXIF rather than changing native geometry.
-        if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
-            throw Error(ErrorCode.RejectedArchive, "The capture image is malformed or incomplete.");
-        cancellationToken.ThrowIfCancellationRequested();
-        var scale = Math.Min(1, Math.Min((double)MaxDisplayEdge / info.Width,
-            Math.Min((double)MaxDisplayEdge / info.Height, Math.Sqrt((double)MaxDisplayPixels / sourcePixels))));
-        var displayWidth = Math.Max(1, (int)Math.Floor(info.Width * scale));
-        var displayHeight = Math.Max(1, (int)Math.Floor(info.Height * scale));
-        bool requiresResize = displayWidth != bitmap.Width || displayHeight != bitmap.Height;
-        using var resized = !requiresResize ? null
-            : bitmap.Resize(new SKImageInfo(displayWidth, displayHeight, SKColorType.Rgba8888, SKAlphaType.Premul),
-                new SKSamplingOptions(SKFilterMode.Linear));
-        if (requiresResize && resized is null)
-            throw Error(ErrorCode.RejectedArchive, "The bounded capture preview could not be created.");
-        using var image = SKImage.FromBitmap(resized ?? bitmap);
-        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
-        if (encoded is null || encoded.Size > MaxOutputBytes)
-            throw Error(ErrorCode.RejectedArchive, "The normalized capture preview exceeds the 16-MiB output limit.");
-        cancellationToken.ThrowIfCancellationRequested();
-        var png = encoded.ToArray();
-        var displayHash = Hash(png);
-        var identity = JsonSerializer.SerializeToUtf8Bytes(new
+        if (decode.Width <= 0 || decode.Height <= 0 || decode.Width > info.Width || decode.Height > info.Height
+            || (long)decode.Width * decode.Height > MaxSourcePixels)
+            throw Error(ErrorCode.RejectedArchive, "Capture display could not bound the JPEG decode. Create a bounded source derivative explicitly.");
+        var bitmap = new SKBitmap(new SKImageInfo(decode.Width, decode.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        SKBitmap? resized = null;
+        try
         {
-            policy = "capture-display.v1", projectId = project.Id.ToString(), surfaceId = surfaceId.ToString(),
-            captureId = capture.Id.ToString(), sourceFrameRef = frame.ImageRef.ToString(), recordedChecksum = recorded,
-            sourceHash, sourceWidth = info.Width, sourceHeight = info.Height, displayWidth, displayHeight, displayHash,
-        });
-        var descriptor = new CaptureDisplayDescriptor(1, project.Id.ToString(), surfaceId.ToString(), capture.Id.ToString(),
-            frame.ImageRef.ToString(), recorded, status, new Checksum { Algorithm = "sha256", Digest = sourceHash },
-            info.Width, info.Height, displayWidth, displayHeight, (double)displayWidth / info.Width,
-            (double)displayHeight / info.Height, "raw", "image/png", Hash(identity),
-            new Checksum { Algorithm = "sha256", Digest = displayHash });
-        return new(descriptor, png, capture);
+            // The codec returns raw pixels without applying its recorded EXIF orientation.
+            if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
+                throw Error(ErrorCode.RejectedArchive, "The capture image is malformed or incomplete.");
+            cancellationToken.ThrowIfCancellationRequested();
+            int displayEdge = thumbnail ? MaxThumbnailEdge : MaxDisplayEdge;
+            var scale = Math.Min(1, Math.Min((double)displayEdge / info.Width,
+                Math.Min((double)displayEdge / info.Height, Math.Sqrt((double)MaxDisplayPixels / sourcePixels))));
+            var displayWidth = Math.Max(1, (int)Math.Floor(info.Width * scale));
+            var displayHeight = Math.Max(1, (int)Math.Floor(info.Height * scale));
+            if (displayWidth != bitmap.Width || displayHeight != bitmap.Height)
+            {
+                resized = bitmap.Resize(new SKImageInfo(displayWidth, displayHeight, SKColorType.Rgba8888, SKAlphaType.Premul),
+                    new SKSamplingOptions(SKFilterMode.Linear));
+                if (resized is null)
+                    throw Error(ErrorCode.RejectedArchive, "The bounded capture preview could not be created.");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var preview = new PreviewPixels(resized ?? bitmap, new(info.Width, info.Height), jpeg ? ".jpg" : ".png");
+            if (resized is not null) bitmap.Dispose();
+            return preview;
+        }
+        catch
+        {
+            resized?.Dispose();
+            bitmap.Dispose();
+            throw;
+        }
     }
 
     private static bool HasAnimationChunk(byte[] bytes, SKEncodedImageFormat format)

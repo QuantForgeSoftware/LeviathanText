@@ -134,7 +134,14 @@ public static class LineCropper
         var (width, height) = ImageDecoder.Dimensions(imagePath);
         var plan = PlanCrop(width, height, linePoints, parameters);
         using var band = ImageDecoder.DecodeBand(imagePath, plan.Top, plan.Height);
-        var derivative = DerivativeFactory.Apply(band, [new ImageTransform.Crop(plan.Left, 0, plan.Width, plan.Height)]);
+        return ExtractFromBand(band, plan.Top, plan, linePoints, parameters);
+    }
+
+    internal static ExtractedLine ExtractFromBand(SKBitmap band, int bandTop, CropPlan plan,
+        IReadOnlyList<SKPoint> linePoints, CropParameters? parameters)
+    {
+        var derivative = DerivativeFactory.Apply(band,
+            [new ImageTransform.Crop(plan.Left, plan.Top - bandTop, plan.Width, plan.Height)]);
         return FinishCrop(derivative.Bitmap, new ImageTransform.Crop(plan.Left, plan.Top, plan.Width, plan.Height),
             linePoints, parameters, plan.Losses);
     }

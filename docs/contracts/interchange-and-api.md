@@ -14,7 +14,7 @@ Source requirements: project-plan Section 3 (scholarly interchange, bounded TEI/
 | Diplomatic plain text (UTF-8) | export (import: labeled plain text) | L1 text, linearized in reading order | No geometry, layers, or uncertainty; loss report mandatory |
 | TEI P5 / EpiDoc (bounded profile) | both | See §1.2; bounded `rend="direction:…;script:…"` orientation mapping | Unsupported markup → attachment + report |
 | PAGE XML (supported subset) | both | Regions/lines, polygons, baselines, text, optional `readingDirection`/`primaryScript` | Unsupported elements → report |
-| IIIF Presentation 3.0 | import (bounded) | Canvas/image references into workspace | No IIIF hosting; caching rules in §1.3 |
+| IIIF Presentation 2 and 3 | import (bounded) | Canvas/image references into workspace | No IIIF hosting. See §1.4 for caching. |
 | ALTO (v4 subset) / hOCR (XHTML subset) | both (pilot) | Line boxes + line text; polygons/bbox and baselines; hOCR direction (`dir`, `ocr_vertical`); unsupported elements → report; no word segmentation is synthesized | ABBYY XML and PDF remain unsupported (recorded if offered input); ALTO direction is not mapped |
 
 ### 1.2 TEI/EpiDoc bounded profile
@@ -45,6 +45,8 @@ Every lossy export carries a machine-checkable loss report: which distinctions w
 ### 1.4 IIIF import (bounded)
 
 - Import preserves: source/canvas identifiers, attribution, license/rights statement text, and available views (multiple images of one surface are separate captures — never coordinate-merged without registration, project-plan §3).
+- The CLI accepts a local manifest with `import iiif <projectId> <manifest.json> --pages` to keep each supported canvas as its own surface in published sequence order. Presentation 2 reads direct whole-canvas painting images in the embedded default sequence. It omits partial-canvas and unsupported image bodies and reports skipped canvases or additional eligible image bodies. It retains the declared attribution, rights URI, canvas label, image URL and image service identifier when present.
+- The administrator's `POST /api/v1/projects/{id}/import-iiif` route accepts `manuscriptPages: true` and returns ordered `surfaceIds` and the declared rights URI. The grouped view keeps its single `surfaceId` response.
 - Cached projects must remain usable offline; the cache records what was fetched and when.
 
 ## 2. HTTP API behavior (prose contract)
@@ -92,11 +94,24 @@ forensic loading; semantic integrity is evaluated separately. This correction is
 | Exports | Synchronous for bounded sizes; otherwise a job. Response includes export version, profile version, and (when lossy) the loss report inline or by reference. |
 | IIIF import | A job; result lists imported canvases, captured attribution/rights, and anything skipped. |
 
+Collection browsing sends `X-Leviathan-Project-View: pages` to
+`GET /projects/{id}`. This read returns page names and the ordered object, surface,
+region, line and capture identities at the current project version. The page and geometry
+editors request `X-Leviathan-Project-View: surface=<surface-id>` for exact native surface data.
+The response checks collection-wide identity uniqueness and includes the owning object's ID,
+surface count and PAGE source checksum when present. Both views require the same project
+access and send `Cache-Control: no-store`. The endpoint varies by the view header.
+
 For `GET /lines/{id}`, `diplomatic` and `currentDiplomaticRevisionId` refer to the
 same declared current L1. Both are explicitly `null` when no current revision
 is declared, even if chronological `history` is nonempty. Clients should use
 the explicit ID for anchors and save parents. An invalid declared pointer
 refuses the read rather than selecting a historical or other-layer reading.
+
+The surface diplomatic overview reports `rows[].hasSavedText` with each line ID.
+It is true when the declared current diplomatic revision resolves and contains
+non-whitespace text. The overview keeps the original text and missing-revision markers.
+The OCR queue can filter on this flag while preserving the relative rank of shown lines.
 
 ### 2.2 Jobs and events
 
@@ -126,17 +141,52 @@ within the pilot; shapes follow §2.0 and errors use the closed vocabulary.
 | Area | Routes |
 | --- | --- |
 | Projects | `GET/POST /projects`, `GET/DELETE /projects/{id}`, `GET /projects/{id}/stats` |
-| Ingestion | `POST /projects/{id}/import-page`, `…/import-iiif`, `…/import-image`, `…/import-legacy` |
+| Ingestion | `POST /projects/{id}/import-page`, `…/import-iiif`, `…/import-image`, `…/upload-image`, `…/upload-pdf`, `…/import-legacy` |
 | Capture preview | `GET /projects/{id}/surfaces/{sid}/captures/{cid}/display` returns a JSON descriptor. `?includeImage=true` requests its bounded PNG and descriptor together. `GET …/display/image` accepts the descriptor’s quoted `derivativeId` as `If-Match`. |
+| Page thumbnail | `GET /projects/{id}/surfaces/{sid}/captures/{cid}/display/thumbnail` returns a PNG no larger than 192 pixels per edge or 256 KiB. The route requires ordinary project read access and verifies the selected local source capture. Its derivative identity is specific to thumbnails. |
 | Layout | `POST /surfaces/{id}/detect-layout`, `PUT /surfaces/{id}/reading-order`, `PUT /regions/{id}/line-order`, `POST /surfaces/{id}/lines`, `DELETE /lines/{id}`, `PUT /lines/{id}/geometry` |
 | Transcription | `GET/POST /lines/{id}/revisions`, `GET /lines/{id}` (chronological L1 `history`, all-layer `revisions`, and explicit current L1 text/ID), `GET/POST /lines/{id}/annotations` |
 | Orientation | `PUT /lines/{id}/orientation`, `PUT /regions/{id}/orientation` (direction/script; null = inherit/undeclared) |
-| Exports | `GET /projects/{id}/surfaces/{sid}/{diplomatic,tei,alto,hocr}`, `GET /projects/{id}/{training-export,bundle,lines.csv,annotations.csv}` |
+| Exports | `GET /projects/{id}/surfaces/{sid}/{diplomatic,tei,alto,hocr}`, `GET /projects/{id}/{training-export,bundle,lines.csv,annotations.csv}`, and the capture-scoped PAGE layout export below |
 | Search/QA | `GET /projects/{id}/search?q=&mode=literal|base`, `GET /projects/{id}/profile-report` |
 | Models | `GET /models` (packages under a configured directory), `POST /surfaces/{id}/recognize` (name only, verified package) |
 | Jobs | `POST /jobs`, `GET /jobs[?status=]`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel` |
 | AI | `GET /providers`, `POST /proposals`, `POST /proposals/{id}/accept`, bulk preview/accept |
 | Auth (opt-in) | API key via `Authorization: Bearer`, `X-Api-Key`, or `?api_key=` (SSE); `Auth:ReadOnly` blocks mutations |
+
+`POST /projects/{id}/surfaces/{sid}/detect-layout?columns=true&checkThreeColumns=true&checkFourColumns=true&frameRef=…&preview=true` compares a proposed column layout with the displayed source. Set `normalizeLayoutContrast=true` for the contrast-adjusted route. With project write access and the primary capture available locally, the response supplies `surfaceId`, `frameRef`, `lineCount`, `method` and `previewPolygons` in original-image coordinates. The project version remains unchanged. To apply the chosen mode, submit the same parameters without `preview`.
+
+Use `GET /projects/{id}/surfaces/{sid}/layout-profiles` to list the installed profiles for a page type. The response includes each profile's name, label and version digest. Send the chosen `layoutProfile`, `layoutProfileVersion`, primary `frameRef` and observed `layoutSourceSha256` with `preview=true` to the project-scoped layout endpoint. Apply the resulting layout by sending the same binding with the returned `layoutPreviewSha256` and omitting `preview`. The save checks the observed source bytes and ordered proposed geometry. For a legacy capture with a pending checksum, the same save records the verified SHA-256. A source or preview mismatch returns HTTP 409. A profile that finds no lines leaves the page available for another detection attempt.
+
+`POST /projects/{id}/surfaces/{sid}/diplomatic-batch` saves up to 64 prepared L1 readings in one project write. Supply the preview's `projectVersion`, `frameRef`, `imageSha256` and `rows` of `lineId`, `parentRevisionId` and `text`. A null parent expects the line to have no current L1 revision. The route verifies the primary image and the current revision heads. It rejects the batch if any target is stale, belongs to a different frame, or appears twice. Matching existing readings leave their current revisions in place. A successful response returns the project `version` and the new `lineId` and `revisionId` pairs. Ordinary project write permissions apply.
+
+`POST /projects/{id}/upload-image` imports one static JPEG or PNG of up to 16 MiB as a new `codex-page` surface. Image admission checks the workspace preview policy before saving a page. The raw source edge limit is 12,000 pixels, with up to 32 million source pixels for JPEG and 16 million for PNG. Send the original bytes as `application/octet-stream` and the URI-encoded basename in `X-Leviathan-Image-Name`. The endpoint requires project write access and returns `objectId`, `surfaceId`, `captureId`, and `reused`. Repeating the same filename and bytes in the same project returns their existing IDs. Administrator host-path imports support separate imaging and archival workflows.
+
+`POST /projects/{id}/upload-pdf` uses the same transport and write access check. Send the URI-encoded basename in `X-Leviathan-Pdf-Name`. It imports one PDF of up to 64 MiB and 50 pages as an object with ordered PNG captures. The result contains `objectId`, `reused` and ordered `pages` of `{ surfaceId, captureId }`. Rasterization starts at 200 DPI and reduces the capture resolution as needed for the workspace preview limits. Documents above the whole-document raster budget are rejected before publication. The original PDF is retained and checksummed, with its filename in object metadata. The browser import creates page images without text or layout. Repeating the same filename and bytes in the same project returns the existing object and pages.
+
+`POST /projects/{id}/surfaces/{sid}/captures/{cid}/upload-page?frameRef=…` attaches one UTF-8 PAGE 2013 or 2019 document of up to 2 MiB to a blank browser-uploaded image page with a single source capture. Send the XML as `application/octet-stream` with the URI-encoded XML basename in `X-Leviathan-Page-Name` and the preview's quoted `derivativeId` in `If-Match`. The PAGE image basename and raw pixel dimensions must match the selected capture. Coordinates must be integer source pixels within the image bounds. The endpoint requires current project write access and refuses stale previews and pages with existing layout or history. It saves the original markup with its SHA-256 and preserves the supplied geometry, the registered capture, and the existing object and surface IDs. The response contains `objectId`, `surfaceId`, `captureId`, `frameRef`, `version`, `lineCount`, `regionCount`, `attachmentSha256` and grouped parser `issues`. Standard PAGE text is imported as L1. PAGE with the existing machine recognition marker keeps its model identity and L0 readings.
+
+If the upload response is lost, send a read-only `GET` to the same capture's `upload-page` route with `frameRef`, `attachmentSha256`, and the same `If-Match` and `X-Leviathan-Page-Name` headers. Compute SHA-256 over the submitted bytes excluding a leading UTF-8 BOM. With current write access, a matching retained attachment and unchanged imported layout return the same response fields at the current project version. A missing or nonmatching attachment or layout returns 204. A stale capture preview returns 412. The browser verifies the current whole project before showing the recovered layout and offers a manual retry if the page is still blank.
+
+`POST /projects/{id}/upload-page-source-zip?preview=true` inspects a ZIP with 1–12 PAGE and image pairs. Send the ZIP as `application/octet-stream` with a 64 MiB limit both before and after extraction. The numbered LeviathanText `page/` and `images/` members follow PAGE number order. The flat eScriptorium PAGE archive follows its local `METS.xml` physical order. Each JPEG or PNG is bounded by capture admission, each PAGE XML file by 2 MiB and the combined PAGE files by 12 MiB. PAGE image basenames, raw dimensions and positioned geometry are checked. The preview returns `archiveSha256`, `manifestSha256`, `format` and ordered `pages` with file names, dimensions, geometry counts and grouped parser issues.
+
+Confirm with the same POST and ZIP body, omit `preview`, and send the quoted `archiveSha256` in `If-Match`. Current project write access is required for both operations. A successful confirm appends one separate native object for each page in one project save. It retains the exact images, the PAGE markup and the ordered source manifest. A provided UTF-8 BOM is removed from the stored PAGE text, while the source manifest retains the original member checksum. The receipt includes the current `version`, `reused` and ordered page identities and image checksums. Repeating the exact ZIP rechecks its saved sources and returns their existing identities. A changed archive returns 412. A changed saved association or source returns 409.
+
+`PUT /projects/{id}/surfaces/{sid}/captures/{cid}/regions/{rid}/outline` updates the outline of an existing region. Send the preview's quoted `derivativeId` as `If-Match` and a JSON body with the loaded `expectedVersion`, the region's exact `expectedPolygon`, and the proposed `polygon`. Points use raw `x` and `y` coordinates. The outline needs 3–256 vertices and must stay simple in both raw and standard PAGE pixel coordinates. The route checks new conflicts with the saved same-frame region and line geometry and requires current project write access. It returns `regionId`, `frameRef`, `polygon`, and the current `version`. A changed project version or prior outline returns 409 and a stale preview returns 412. The update preserves the region's other fields, region and line order, line geometry, and text.
+
+Submit `layout.project` to `POST /jobs` with `projectId` and `surfaceIds` to select pages for layout. Set `searchWritingColumns` to `true` to use the learned column search on those pages. For selected local OCR, send `recognize.project` with the same selection and the registered `localModelName`. The worker checks the source-frame identity and checksum for layout or the saved crop geometry for OCR. The OCR job also binds the installed checkpoint. Queue a new job if the installed package changes. Job outputs contain an aggregate followed by one receipt per selected page. Supply the same idempotency key when retrying the same selection after a lost response.
+
+`GET /projects/{id}/surfaces/{sid}/captures/{cid}/page-layout?frameRef=…&imageFilename=…` returns standard PAGE 2019 XML with the saved geometry, reading order and current diplomatic readings (L1). Address the primary capture and its source frame and supply the receiving document's exact registered image basename, up to 255 characters. The response is `application/xml` with `Cache-Control: no-store`. It requires ordinary project read access and makes no changes to the project.
+
+The surface view can supply `registeredPageLayoutFilename` for an unambiguous browser upload with saved layout. When the client chooses that filename, `requireRegisteredName=true` rechecks it during the download. A stale or ambiguous registration returns 412. The receiver can still supply its own filename through the standard route.
+
+`GET /projects/{id}/page-layout.zip?version=…&target=surf-…~cap-…~cap-…` downloads standard PAGE for up to 12 distinct pages with saved line layout. Repeat `target` for each selected surface, primary capture and frame. Supply the exact current project version. The endpoint requires project read access and returns `application/zip` with `Cache-Control: no-store`. Entries are numbered in request order and each PAGE file names its registered image basename. Registered image names must be distinct. The archive contains PAGE XML only, with a 2-MiB limit per document and a 12-MiB total limit.
+
+Standard PAGE stores source coordinates as integer pixels. Export rounds fractional points and refuses a projected baseline or polygon with too few distinct points, a polygon with zero projected area, or new overlapping edges in opposite directions. The native project retains the saved coordinates.
+
+Supply one explicit `rawModel` identity on that route for the existing eScriptorium-page handoff. The export uses the retained original PAGE identifiers and the selected model's latest machine readings (L0). It requires the imported integer geometry and original PAGE attachment to remain valid. An empty, repeated or unknown model selection fails the request.
+
+The diplomatic surface response contains the plain `text`, its `lossReport`, and ordered `rows` of `{ lineId, text }`. Each row retains its source line identity and any newline inside the reading. The plain output remains the row texts joined by newlines. The response is served with `Cache-Control: no-store`.
 
 The combined preview carries the UTF-8 JSON descriptor as standard Base64 in
 `X-Leviathan-Capture-Display`. The header is bounded to 4,096 ASCII bytes. The
@@ -167,6 +217,11 @@ preview request.
 | Rendering checks | Combining-mark rendering checks and the polytonic input palette are required workspace features (project-plan §4). |
 | Coordinate fidelity | Overlay accuracy across zoom/rotation is a verification item (project-plan §7); the API must return geometry in stated frames sufficient to support this. |
 | Offline | Cached projects usable offline; network calls are explicit user-configurable behaviors (project-plan §2). |
+
+The line editor's **Greek characters** palette inserts a complete selected character
+or combining sequence into the current diplomatic draft. It expands a partial
+grapheme selection to its boundaries and preserves adjacent source characters.
+The ordinary save and undo controls apply to the draft.
 
 ## 4. Open questions for reviewers
 

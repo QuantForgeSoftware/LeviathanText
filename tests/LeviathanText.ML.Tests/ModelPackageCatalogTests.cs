@@ -127,7 +127,8 @@ public class ModelPackageCatalogTests
             File.WriteAllBytes(Path.Combine(directory, "adapted-nomikos.onnx"), [1, 2, 3]);
 
             var defaultError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory));
-            Assert.Contains("explicit local CLI package", defaultError.Error.Message);
+            Assert.Equal(Contracts.ErrorCode.ModelIncompatible, defaultError.Error.Code);
+            Assert.Contains("Private NOMIKOS adaptations require", defaultError.Error.Message);
             var privateError = Assert.Throws<Contracts.LeviathanException>(() => OcrModelLoader.Load(directory, allowPrivateAdaptation: true));
             Assert.Equal(Contracts.ErrorCode.ModelIncompatible, privateError.Error.Code);
             Assert.Contains("private package manifest", privateError.Error.Message);

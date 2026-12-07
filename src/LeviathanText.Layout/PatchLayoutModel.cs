@@ -386,11 +386,19 @@ public sealed class PatchLayoutModel : IDisposable
 
     /// <summary>Check a four-column candidate before the ordinary two-column detection when requested.</summary>
     public LayoutResult DetectColumns(SKBitmap page, bool rightToLeft, bool recoverTiltedGutter, bool checkFourColumns)
+        => DetectColumns(page, rightToLeft, recoverTiltedGutter, checkFourColumns, checkThreeColumns: false);
+
+    /// <summary>Check regular three- and four-column writing separately before ordinary column detection.</summary>
+    public LayoutResult DetectColumns(SKBitmap page, bool rightToLeft, bool recoverTiltedGutter, bool checkFourColumns,
+        bool checkThreeColumns)
     {
         lock (_owner.Gate)
         {
             RequireAlive();
-            if (checkFourColumns && FourColumnGutterSearch.Propose(page) is { } nomination)
+            var proposals = checkFourColumns || checkThreeColumns
+                ? MultiColumnGutterSearch.Propose(page, includeThree: checkThreeColumns, includeFour: true)
+                : default;
+            if (checkFourColumns && proposals.Four is { } nomination)
             {
                 string positions = string.Join(',', nomination.Gutters.Select(x => x.ToString(CultureInfo.InvariantCulture)));
                 string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -406,11 +414,58 @@ public sealed class PatchLayoutModel : IDisposable
                         return four;
                 }
             }
+            if (proposals.Three is { Score: >= .93 } three && (proposals.Four?.Score ?? 0) < .50)
+            {
+                string positions = string.Join(',', three.Gutters.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+                string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                    $"{_modelHash}:three-column-search-v1:{positions}:{rightToLeft}")));
+                var layout = DetectColumnSlices(page, three.Gutters, rightToLeft, $"patch:{ModelVersion}-three-columns", hash);
+                if (layout is not null && HasThreeWritingColumns(layout, page.Height))
+                    return layout;
+            }
             var strict = DetectColumns(page, rightToLeft);
-            return recoverTiltedGutter && strict.ColumnBoundary is null
-                ? TiltedGutterRecovery.Recover(page, strict, rightToLeft, Detect)
-                : strict;
+            if (recoverTiltedGutter && strict.ColumnBoundary is null)
+                strict = TiltedGutterRecovery.Recover(page, strict, rightToLeft, Detect);
+            // Reassess a nearly vertical tilted split only if one proposed gutter
+            // still covers the entire established boundary from top to bottom.
+            double boundaryTolerance = page.Width * .032;
+            if (!checkThreeColumns || strict.ColumnBoundary is not null
+                || (strict.TiltedSplit is { } skewed && Math.Abs(skewed.TopX - skewed.BottomX) > boundaryTolerance)
+                || StaggeredThreeColumnGutterSearch.Propose(page) is not { } staggered
+                || (strict.TiltedSplit is { } tilted && !staggered.Any(position =>
+                    Math.Abs(position - tilted.TopX) <= boundaryTolerance
+                    && Math.Abs(position - tilted.BottomX) <= boundaryTolerance)))
+                return strict;
+
+            string staggeredPositions = string.Join(',', staggered.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+            const string recipe = "staggered-three-columns";
+            string staggeredHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{_modelHash}:{recipe}:{staggeredPositions}:{rightToLeft}")));
+            var staggeredLayout = DetectColumnSlices(page, staggered, rightToLeft, $"patch:{ModelVersion}-{recipe}", staggeredHash);
+            return staggeredLayout is not null && staggeredLayout.Lines.Count >= 1.45 * strict.Lines.Count
+                && HasThreeWritingColumns(staggeredLayout, page.Height) ? staggeredLayout : strict;
         }
+    }
+
+    private static bool HasThreeWritingColumns(LayoutResult layout, int height)
+    {
+        // A clear gutter can still border parchment or divide one irregular writing column.
+        int minimum = layout.VerticalColumns.Min(column => column.LineCount);
+        int maximum = layout.VerticalColumns.Max(column => column.LineCount);
+        if (minimum < 12 || minimum * 2 < maximum)
+            return false;
+
+        int offset = 0;
+        foreach (var column in layout.VerticalColumns)
+        {
+            var rows = layout.Lines.Skip(offset).Take(column.LineCount).ToArray();
+            offset += column.LineCount;
+            int[] widths = rows.Select(row => row.Right - row.Left).Order().ToArray();
+            if (widths[widths.Length / 2] < .62 * (column.Right - column.Left)
+                || rows.Max(row => row.Bottom) - rows.Min(row => row.Top) < .55 * height)
+                return false;
+        }
+        return true;
     }
 
     /// <summary>Decode bands from precomputed row probabilities (threshold tuning/analysis).</summary>
@@ -438,7 +493,8 @@ public sealed class PatchLayoutModel : IDisposable
         SKBitmap page, PreparedPage prepared, float[] probabilities, float threshold)
     {
         // Ink threshold for horizontal extents/density: reuse the paper-relative calibration.
-        var profile = RowFeatureExtractor.Profile(page);
+        var raster = new LayoutRaster(page);
+        float inkThreshold = RowFeatureExtractor.CalibrateInkThreshold(raster);
         var bands = DecodeBands(probabilities, prepared, threshold, _options.MinBandBins);
 
         var lines = new List<DetectedLine>();
@@ -446,7 +502,7 @@ public sealed class PatchLayoutModel : IDisposable
         {
             if (bottom - top < 2) continue;
             var (left, right, density) = RowFeatureExtractor.InkBounds(
-                page, top, bottom, profile.InkThreshold, prepared.CropLeft, prepared.CropRight);
+                raster, top, bottom, inkThreshold, prepared.CropLeft, prepared.CropRight);
             lines.Add(new DetectedLine
             {
                 Id = new EntityId(EntityKind.Region, $"patch{lines.Count:x4}"),

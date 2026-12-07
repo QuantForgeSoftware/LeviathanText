@@ -82,10 +82,11 @@ public sealed class LocalSlopeManifest
     internal static int WriteFromSlopedBody(string[] args)
     {
         bool trimFacingLeaf = args is [_, _, "--image", _, "--trim-facing-leaf"];
-        if (trimFacingLeaf)
+        bool paperSupportedGrid = args is [_, _, "--image", _, "--paper-supported-grid"];
+        if (trimFacingLeaf || paperSupportedGrid)
             args = args[..^1];
         if (args is not [var input, var output, "--image", var image])
-            throw new ArgumentException("Use image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf].");
+            throw new ArgumentException("Use image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid].");
         string directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(output));
         if (Path.Exists(directory) || new FileInfo(directory).LinkTarget is not null)
             throw new IOException("The recovered layout directory already exists. Choose a new path.");
@@ -107,7 +108,9 @@ public sealed class LocalSlopeManifest
             throw new InvalidDataException("Sloped body recovery requires horizontal writing.");
 
         var (rectangles, _) = ReadRectangles(page, width, height);
-        var proposal = BodyProfileLineRecovery.ProposeSlopedRun(decoded.Bitmap, rectangles);
+        var proposal = paperSupportedGrid
+            ? BodyProfileLineRecovery.ProposePaperSupportedGrid(decoded.Bitmap, rectangles)
+            : BodyProfileLineRecovery.ProposeSlopedRun(decoded.Bitmap, rectangles);
         if (proposal is null || HasOversizedBand(proposal.Lines))
         {
             Console.WriteLine("No supported sequence of separate sloping body lines was recovered.");

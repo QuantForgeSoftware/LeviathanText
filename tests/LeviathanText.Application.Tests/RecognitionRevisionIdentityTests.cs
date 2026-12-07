@@ -114,6 +114,19 @@ public sealed class RecognitionRevisionIdentityTests
         Assert.Equal(before, ContractJson.ToJson(fixture.Store.Project)); Assert.Equal(0, fixture.Store.Saves);
     }
 
+    [Fact]
+    public void Cancellation_at_the_persistence_boundary_leaves_no_partial_readings()
+    {
+        using var fixture = new Fixture(["first", "second"]);
+        using var cancellation = new CancellationTokenSource();
+        var before = ContractJson.ToJson(fixture.Store.Project);
+
+        Assert.Throws<OperationCanceledException>(() => fixture.Run("fixed-job", cancellation.Token, cancellation.Cancel));
+
+        Assert.Equal(before, ContractJson.ToJson(fixture.Store.Project));
+        Assert.Equal(0, fixture.Store.Saves);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly string _root = Directory.CreateTempSubdirectory("lt-recognition-identity-").FullName;
@@ -165,11 +178,12 @@ public sealed class RecognitionRevisionIdentityTests
             Store.Project = project with { Objects = [obj with { Surfaces = [page with { Revisions = revisions }] }] };
         }
         public TextRevision[] Raw() => Store.Project.Objects[0].Surfaces[0].Revisions.Where(r => r.Layer == TextLayer.L0RawRecognition).ToArray();
-        public void Run(string run) => new RecognitionPipeline(Store).Run(Store.Project, new(EntityKind.Surface, "page"), new()
-        {
-            ModelFactory = () => _model, LabelSetFactory = () => _labels, LeaveModelOpen = true,
-            ModelName = "generated", ModelVersion = "identity", RunId = run,
-        });
+        public void Run(string run, CancellationToken cancellation = default, Action? beforePersist = null) =>
+            new RecognitionPipeline(Store).Run(Store.Project, new(EntityKind.Surface, "page"), new()
+            {
+                ModelFactory = () => _model, LabelSetFactory = () => _labels, LeaveModelOpen = true,
+                ModelName = "generated", ModelVersion = "identity", RunId = run,
+            }, cancellation, beforePersist: beforePersist);
         public void Dispose() { _model.Dispose(); _scope.Dispose(); Directory.Delete(_root, true); }
     }
     public sealed class MemoryStore(NativeProject project) : IProjectStore

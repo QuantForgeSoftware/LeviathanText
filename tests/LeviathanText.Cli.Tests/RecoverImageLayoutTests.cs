@@ -120,6 +120,43 @@ public sealed class RecoverImageLayoutTests
     }
 
     [Fact]
+    public void Local_word_spacing_provenance_survives_recovery_and_rejects_different_models()
+    {
+        using var folder = new ScratchFolder();
+        var learned = Write(folder, "learned", [(20, 30), (31, 41), (42, 52), (53, 63), (60, 85), (79, 129)]);
+        var projection = Write(folder, "projection", [(8, 31), (32, 42), (43, 52), (53, 72), (73, 91),
+            (94, 110), (112, 133), (140, 160)]);
+        void SetModel(string path, string? checksum)
+        {
+            var document = JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+            var metadata = document["editionDraft"]!.AsObject();
+            metadata["wordDivisionModel"] = "greek-local-word-spacing-v1";
+            metadata["provider"] = "local-word-spacing";
+            if (checksum is null) metadata.Remove("wordDivisionModelSha256");
+            else metadata["wordDivisionModelSha256"] = checksum;
+            File.WriteAllText(path, document.ToJsonString());
+        }
+        SetModel(learned, CaptureHash);
+        var output = Path.Combine(folder.Path, "recovered.json");
+        foreach (var wrongModel in new[] { null, OtherCaptureHash })
+        {
+            SetModel(projection, wrongModel);
+            Assert.Equal(1, Program.Main(["image", "recover-layout", learned, projection, output]));
+            Assert.False(File.Exists(output));
+        }
+
+        SetModel(projection, CaptureHash);
+        Assert.Equal(0, Program.Main(["image", "recover-layout", learned, projection, output]));
+
+        var result = JsonNode.Parse(File.ReadAllBytes(output))!.AsObject();
+        Assert.True(result["layoutRecovery"]!["recovered"]!.GetValue<bool>());
+        Assert.Equal(CaptureHash, result["editionDraft"]!["wordDivisionModelSha256"]!.GetValue<string>());
+        Assert.Equal("greek-local-word-spacing-v1", result["editionDraft"]!["wordDivisionModel"]!.GetValue<string>());
+        Assert.Equal("local-word-spacing", result["editionDraft"]!["provider"]!.GetValue<string>());
+        Assert.Equal("original-projection-0", result["lines"]![0]!["sourceText"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Historical_receipts_and_a_renamed_copy_can_share_a_verified_capture()
     {
         using var folder = new ScratchFolder();

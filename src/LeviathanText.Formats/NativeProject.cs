@@ -52,6 +52,10 @@ public sealed record NativeObject
     public IReadOnlyList<NativeFragment> Fragments { get; init; } = [];
 
     public required IReadOnlyList<NativeSurface> Surfaces { get; init; }
+
+    /// <summary>Optional collection display order. Surfaces retain their source order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<EntityId>? PagePresentationOrder { get; init; }
 }
 
 /// <summary>A physical fragment grouping one or more surfaces of the same object.</summary>
@@ -163,6 +167,7 @@ public enum GeometryEditKind
     LineMerged,
     LineOrientation,
     RegionOrientation,
+    RegionOutline,
 }
 
 public sealed record GeometryEdit

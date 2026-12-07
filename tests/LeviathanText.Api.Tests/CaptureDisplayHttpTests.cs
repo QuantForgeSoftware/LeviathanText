@@ -71,6 +71,10 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
     private sealed class HeldDisplay(Gate gate) : ICaptureDisplayService, IDisposable
     {
         private readonly CaptureDisplayService _inner = new();
+        public Task<(Checksum Checksum, string Extension)> ValidateUploadAsync(string stagedPath,
+            CancellationToken cancellationToken) => _inner.ValidateUploadAsync(stagedPath, cancellationToken);
+        public Task<CaptureDisplayResult> RenderThumbnailAsync(NativeProject project, EntityId surface, EntityId capture,
+            CancellationToken cancellationToken) => _inner.RenderThumbnailAsync(project, surface, capture, cancellationToken);
         public async Task<CaptureDisplayResult> RenderAsync(NativeProject project, EntityId surface, EntityId capture, CancellationToken cancellationToken)
         {
             var rendered = await _inner.RenderAsync(project, surface, capture, cancellationToken);
@@ -130,6 +134,51 @@ public sealed partial class CaptureDisplayHttpTests : IDisposable
         Assert.Equal(new Checksum { Algorithm = "sha256", Digest = Hash(File.ReadAllBytes(image)) },
             Assert.Single(surface.Captures).Frame.ImageChecksum);
         Assert.DoesNotContain(image, await descriptorResponse.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Thumbnail_uses_small_distinct_preview_and_local_source_failure_keeps_project_readable()
+    {
+        using var factory = NewFactory();
+        using var client = factory.CreateClient();
+        string image = Path.Combine(_root, "thumbnail-source.jpg");
+        using (var bitmap = new SKBitmap(2048, 1024))
+        {
+            bitmap.Erase(SKColors.Bisque);
+            bitmap.SetPixel(40, 60, SKColors.DarkGreen);
+            using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 95);
+            File.WriteAllBytes(image, encoded.ToArray());
+        }
+        using var created = await client.PostAsJsonAsync("/api/v1/projects", new { name = "generated thumbnail collection" });
+        var project = (await created.Content.ReadFromJsonAsync<Dictionary<string, string>>())!["id"];
+        using var imported = await client.PostAsJsonAsync($"/api/v1/projects/{project}/import-image", new { imagePath = image });
+        var capture = (await imported.Content.ReadFromJsonAsync<Dictionary<string, string>>())!;
+        string route = Route(project, capture["surfaceId"], capture["captureId"]);
+        var stored = Snapshot(factory, project);
+        using var before = await client.GetAsync(route + "?includeImage=true");
+        before.EnsureSuccessStatusCode();
+        using var thumb = await client.GetAsync(route + "/thumbnail");
+        thumb.EnsureSuccessStatusCode();
+        Assert.Equal("image/png", thumb.Content.Headers.ContentType?.MediaType);
+        Assert.True(thumb.Headers.CacheControl?.NoStore);
+        Assert.NotEqual(before.Headers.ETag, thumb.Headers.ETag);
+        var png = await thumb.Content.ReadAsByteArrayAsync();
+        Assert.InRange(png.Length, 1, CaptureDisplayService.MaxThumbnailBytes);
+        Assert.NotEqual(Hash(File.ReadAllBytes(image)), Hash(png));
+        using var imageView = SKBitmap.Decode(png);
+        Assert.Equal((192, 96), (imageView.Width, imageView.Height));
+        using var imageRequest = ImageRequest(route, thumb.Headers.ETag!.Tag.Trim('"'));
+        using var refused = await client.SendAsync(imageRequest);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, refused.StatusCode);
+        using var after = await client.GetAsync(route + "?includeImage=true");
+        Assert.Equal(before.Headers.ETag, after.Headers.ETag);
+        Assert.Equal(await before.Content.ReadAsByteArrayAsync(), await after.Content.ReadAsByteArrayAsync());
+        File.Delete(image);
+        using var missing = await client.GetAsync(route + "/thumbnail");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.StatusCode);
+        using var intact = await client.GetAsync($"/api/v1/projects/{project}");
+        intact.EnsureSuccessStatusCode();
+        Assert.Equal(stored, Snapshot(factory, project));
     }
 
     [Theory]

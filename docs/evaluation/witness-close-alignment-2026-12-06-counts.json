@@ -1,0 +1,162 @@
+{
+  "selection": {
+    "tuningCase": {
+      "phase": "in-domain",
+      "page": "alexandrinus-69v"
+    },
+    "tuningSourcePins": {
+      "sourceSha256": "984fddee574527dc2430bc8812e0936ceb194eada554c6adad3e3738930358ff",
+      "referenceSha256": "9ef0953d509ac65c92587b4b6561074c297b24cc5d2f51a87fbc9256b2faaae4",
+      "layoutSha256": "73881c504b448f50b784570339977d794d0ef09f33a196970317d8dcaf0a485f",
+      "geometryReceiptSha256": "20fdcdf9e7d9f8eeaf3b4dc81e8546fffde953cf0e3d97e0250d11152552ec91",
+      "opticalSha256": "9d76c172c64cf5d04f4a8bf40e7ffcf984577ab81e7ec999a3bb29e8cc48f9c8",
+      "archivedCropAndReferenceBindings": 102
+    },
+    "tuningReviewedRows": 102,
+    "tuningExact": {
+      "pairs": 1,
+      "correct": 1,
+      "wrong": 0
+    },
+    "tuningPossible": {
+      "pairs": 100,
+      "correct": 100,
+      "wrong": 0
+    },
+    "comparisonDistanceLimit": 0.4,
+    "strictNfcDistanceLimit": 0.52,
+    "minimumBothDirectionsMargin": 0.075,
+    "minimumComparisonKeyScalars": 12,
+    "optionalLineScalarLimit": 256,
+    "optionalEditDistanceCellLimit": 8000000,
+    "protocolSha256": "92fe7c813aa8bf6de2b1c6026d9a815769f7f672c27bd16e5baab8919badd47c",
+    "sealedBeforeValidationSha256": "a6ed2e499137196e05d2c7672eeb3f3188c80101239e290e42ff066f528c5e97"
+  },
+  "validation": [
+    {
+      "case": "alexandrinus-79r",
+      "sourcePins": {
+        "sourceSha256": "e99d31a1797e38322e14e6d4520d706a44ad441eb73e3e5d88b88a1ffef7d0f9",
+        "referenceSha256": "9ef0953d509ac65c92587b4b6561074c297b24cc5d2f51a87fbc9256b2faaae4",
+        "layoutSha256": "e748324777d4acd5e8cb9cc74d9b981f609f53f46f07257108f4609b0629edd9",
+        "geometryReceiptSha256": "d5561dc6cb01f56bad6f57065b51cc5bb8fca3724043f81d30ca5c09b590b703",
+        "opticalSha256": "9d76c172c64cf5d04f4a8bf40e7ffcf984577ab81e7ec999a3bb29e8cc48f9c8",
+        "archivedCropAndReferenceBindings": 102
+      },
+      "reviewedRows": 102,
+      "exact": {
+        "pairs": 0,
+        "correct": 0,
+        "wrong": 0
+      },
+      "possible": {
+        "pairs": 83,
+        "correct": 83,
+        "wrong": 0
+      },
+      "ambiguousReferenceRows": 2,
+      "unmatchedReferenceRows": 17
+    },
+    {
+      "case": "walters-194v",
+      "sourcePins": {
+        "sourceSha256": "054657b3b8d36b1d4416875bf788148174f4cf18f59ef59ab7127ca9b1d2dad8",
+        "referenceSha256": "4e5098c5fd19e3caa1bff2313ed074b4108218d4ce3a44d4166ffc4b18f9e8b1",
+        "layoutSha256": "c13ea0b8c4091ab64db49f1aede086d4eba3cb29a2678d7060faa4cbe8796d5a",
+        "geometryReceiptSha256": "104680429eb85346e1d63760e5b5bda9e125fb624e22091ea2672a7f875e0911",
+        "opticalSha256": "ee9fd183b5711b844716efe6b218c3d27e5c2c0f7e5bbbca1fe21c823f647df8",
+        "archivedCropAndReferenceBindings": 23
+      },
+      "reviewedRows": 23,
+      "exact": {
+        "pairs": 0,
+        "correct": 0,
+        "wrong": 0
+      },
+      "possible": {
+        "pairs": 23,
+        "correct": 23,
+        "wrong": 0
+      },
+      "ambiguousReferenceRows": 0,
+      "unmatchedReferenceRows": 0
+    }
+  ],
+  "mountedFixture": [
+    {
+      "page": "alexandrinus-79r",
+      "sourceDimensions": [
+        2759,
+        3353
+      ],
+      "sourceSha256": "e99d31a1797e38322e14e6d4520d706a44ad441eb73e3e5d88b88a1ffef7d0f9",
+      "nativeRawReadings": 102,
+      "editionReferenceFileSha256": "f6deff818d4fbce3e13a0f3225ce4e869eea9c1000dac6f7347f4ea7825bbbbc",
+      "reviewedMaskAndCachedRawBindings": 102
+    },
+    {
+      "page": "walters-194v",
+      "sourceDimensions": [
+        1213,
+        1800
+      ],
+      "sourceSha256": "054657b3b8d36b1d4416875bf788148174f4cf18f59ef59ab7127ca9b1d2dad8",
+      "nativeRawReadings": 23,
+      "editionReferenceFileSha256": "c9cc9e209951776a7d2451104c03874a576bff9fed0d1ddd8623b0eea3edd858",
+      "reviewedMaskAndCachedRawBindings": 23
+    }
+  ],
+  "browser": {
+    "confirmed": [
+      {
+        "page": "alexandrinus-79r",
+        "exactDefaultPairs": 0,
+        "approximatePairs": 83,
+        "wrongPairs": 0,
+        "ambiguous": 2,
+        "unmatched": 17,
+        "correctStableCrop": true,
+        "exactModeInitially": true
+      },
+      {
+        "page": "walters-194v",
+        "exactDefaultPairs": 0,
+        "approximatePairs": 23,
+        "wrongPairs": 0,
+        "ambiguous": 0,
+        "unmatched": 0,
+        "correctStableCrop": true,
+        "exactModeInitially": true
+      }
+    ],
+    "duplicateControl": {
+      "withheldBothDuplicates": true,
+      "otherApproximatePairs": 82,
+      "wrongPairs": 0,
+      "ambiguousReferenceRows": 4,
+      "toggleRestoredExactMode": true
+    },
+    "navigationResetToExact": true,
+    "revocationConcealedAllResults": true,
+    "scopedReadsPerPreview": 1,
+    "additionalToggleOrCropRequests": 0,
+    "writeRequests": 0,
+    "newRecognitionRequests": 0,
+    "externalRequests": 0
+  },
+  "duplicateReferenceFileSha256": "0beb5612538d0201e9451579a26c608619d8293d3ab179c8137d1be49cb8cd7d",
+  "verification": {
+    "validationReceiptSha256": "74c576deed28db4a9806ff15b8cfef78ee9ffb121e2d2c51935dbeb023464788",
+    "nativeApiDllSha256": "4c2363c2f15975225327747cd851a86ad054a903ddbaa2ed23a3eabbfbb76466",
+    "compiledTypeScriptReplaySha256": "740fbf65954705b1d1fda35b89819e7dded1c08574f1a35bf1425692f3ebcae3",
+    "mountedReceiptSha256": "d1b180e8f7a663df4412b0e9e7e5c27c55b97c0bf444c54acf9b2519195468d6",
+    "browserIndexSha256": "5eb9eb097e7f1ea239a827b77e1fded1ead12d95a0898d54ef45192cb80b9cd2",
+    "focusedChromePass": 13,
+    "fullChromePass": 1421,
+    "chromeSeed": 17453,
+    "nativeProjectUnchanged": true,
+    "stockWorkflowModifications": 0,
+    "hostedRequests": 0,
+    "neonUsd": 0
+  }
+}

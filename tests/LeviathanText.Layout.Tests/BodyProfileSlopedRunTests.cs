@@ -56,6 +56,37 @@ public sealed class BodyProfileSlopedRunTests
         Assert.Null(BodyProfileLineRecovery.ProposeSlopedRun(page, FusedLayout()[..12]));
     }
 
+    [Fact]
+    public void Paper_grid_recovers_supported_gaps_and_leaves_a_complete_body_alone()
+    {
+        using var page = new SKBitmap(600, 800);
+        using var canvas = new SKCanvas(page);
+        using var paper = new SKPaint { Color = SKColors.AntiqueWhite };
+        using var ink = new SKPaint { Color = SKColors.Black, StrokeWidth = 6 };
+        canvas.Clear(SKColors.DarkSlateGray);
+        canvas.DrawRect(new SKRect(55, 45, 548, 747), paper);
+        for (int row = 0; row < 28; row++)
+        {
+            float y = 96 + 22 * row;
+            for (int x = 75; x < 515; x += 22)
+                canvas.DrawLine(x, y - .026f * (x - 300), x + 17, y - .026f * (x + 17 - 300), ink);
+        }
+        canvas.Flush();
+        var complete = Enumerable.Range(0, 28).Select(i => new SKRectI(45, 86 + 22 * i, 552, 106 + 22 * i)).ToArray();
+        var missing = complete.Where((_, i) => i is not (5 or 6 or 13 or 22)).ToArray();
+        var original = LineCropper.ChecksumOfBitmap(page);
+
+        var recovered = Assert.IsType<BodyProfileLineRecovery.SlopedRun>(
+            BodyProfileLineRecovery.ProposePaperSupportedGrid(page, missing));
+
+        Assert.Equal(28, recovered.Lines.Count);
+        Assert.InRange(recovered.Correction.VerticalPixelsPerColumn, -.04, -.014);
+        Assert.All(recovered.Lines.Zip(recovered.Lines.Skip(1)), pair =>
+            Assert.True(pair.First.Bottom <= pair.Second.Top));
+        Assert.Null(BodyProfileLineRecovery.ProposePaperSupportedGrid(page, complete));
+        Assert.Equal(original, LineCropper.ChecksumOfBitmap(page));
+    }
+
     [Theory]
     [InlineData(10, true, true)]
     [InlineData(-10, true, true)]

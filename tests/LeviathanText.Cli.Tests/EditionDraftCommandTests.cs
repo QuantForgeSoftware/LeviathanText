@@ -65,6 +65,52 @@ public sealed class EditionDraftCommandTests
     }
 
     [Fact]
+    public void Local_spacing_changes_only_single_spaces_and_keeps_raw_case_accents_and_source_bytes()
+    {
+        var directory = Directory.CreateTempSubdirectory("lt-local-spacing-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "ocr.json");
+            var output = Path.Combine(directory.FullName, "draft.json");
+            var model = Path.Combine(directory.FullName, "model.json");
+            const string raw = """
+                {"type":"ocr","imageSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "lines":[{"bbox":[1,2,3,4],"text":"𐅀Άβ γδ;  Ζ  η"},{"text":"ιν̅α"},{"text":""}]}
+                """;
+            File.WriteAllText(input, raw);
+            const string config = """
+                {"formatVersion":1,"additionThreshold":0.7,"removalThreshold":0.25,"lexicon":{},
+                 "features":{"bias":0,"L1:α":1},"weights":[-5,10]}
+                """;
+            File.WriteAllText(model, config);
+            Assert.Equal(0, Program.Main(["image", "edition-draft", input, output, "--local-word-division", model]));
+            using var document = JsonDocument.Parse(File.ReadAllText(output));
+            var draft = document.RootElement.GetProperty("editionDraft");
+            Assert.Equal("local-word-spacing", draft.GetProperty("provider").GetString());
+            Assert.Equal(GreekWordSpacingModel.Profile, draft.GetProperty("profile").GetString());
+            Assert.Equal("preserve", draft.GetProperty("casePolicy").GetString());
+            Assert.Equal(64, draft.GetProperty("wordDivisionModelSha256").GetString()!.Length);
+            Assert.Empty(draft.GetProperty("batches").EnumerateArray());
+            var lines = document.RootElement.GetProperty("lines");
+            Assert.Equal("𐅀Ά βγδ;  Ζ  η", lines[0].GetProperty("text").GetString());
+            Assert.Equal("𐅀Άβ γδ;  Ζ  η", lines[0].GetProperty("sourceText").GetString());
+            Assert.Equal([3], lines[0].GetProperty("insertedWordBoundaries").EnumerateArray().Select(item => item.GetInt32()));
+            Assert.Equal([4], lines[0].GetProperty("removedWordSpaces").EnumerateArray().Select(item => item.GetInt32()));
+            Assert.Equal("ιν̅α", lines[1].GetProperty("text").GetString());
+            Assert.Equal("blank-source", lines[2].GetProperty("wordDivisionStatus").GetString());
+            Assert.Equal(raw, File.ReadAllText(input));
+
+            var conflict = Path.Combine(directory.FullName, "conflict.json");
+            Assert.Equal(1, Program.Main(["image", "edition-draft", input, conflict, "--local-word-division", model, "--word-division"]));
+            Assert.False(File.Exists(conflict));
+            File.WriteAllText(model, config.Replace("0.25", "0.9", StringComparison.Ordinal));
+            Assert.Equal(1, Program.Main(["image", "edition-draft", input, conflict, "--local-word-division", model]));
+            Assert.False(File.Exists(conflict));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void External_proposals_are_validated_and_attributed()
     {
         var directory = Directory.CreateTempSubdirectory("lt-edition-external-");

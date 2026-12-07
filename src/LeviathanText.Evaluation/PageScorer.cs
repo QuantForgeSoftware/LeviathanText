@@ -49,21 +49,24 @@ public static class PageScorer
                 continue;
             }
 
-            int refLen = CanonicalText.ScalarLength(CanonicalText.Nfc(truth.Reference));
-            referenceScalars += refLen;
-
+            string normalizedReference = CanonicalText.Nfc(truth.Reference);
             if (string.IsNullOrEmpty(hypothesis))
             {
                 // Whole line missed: scored as a full deletion, not omitted.
+                int referenceLength = CanonicalText.ScalarLength(normalizedReference);
+                referenceScalars += referenceLength;
                 missed++;
-                distance += refLen;
-                outcomes.Add(new LineOutcome(truth.LineId, refLen, refLen, Missed: true, 0));
+                distance += referenceLength;
+                outcomes.Add(new LineOutcome(truth.LineId, referenceLength, referenceLength, Missed: true, 0));
                 continue;
             }
 
-            var score = RecognitionScorer.Score(truth.Reference, hypothesis);
-            distance += score.ScalarDistance;
-            outcomes.Add(new LineOutcome(truth.LineId, refLen, score.ScalarDistance, Missed: false, 0));
+            var reference = CanonicalText.ToScalars(normalizedReference);
+            var predicted = CanonicalText.ToScalars(CanonicalText.Nfc(hypothesis));
+            int lineDistance = EditScript.MeasureDistance(reference, predicted);
+            referenceScalars += reference.Count;
+            distance += lineDistance;
+            outcomes.Add(new LineOutcome(truth.LineId, reference.Count, lineDistance, Missed: false, 0));
         }
 
         double denominator = referenceScalars + blankInsertions;

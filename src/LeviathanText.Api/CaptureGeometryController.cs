@@ -21,6 +21,8 @@ public sealed class CaptureGeometryController(ICaptureDisplayService display, Ge
         IReadOnlyList<EntityId> ExpectedRegionLineIds, string? AuthorId = null);
     public sealed record UpdateGeometryRequest(IReadOnlyList<PointD> Polygon, IReadOnlyList<PointD> Baseline,
         LineGeometrySnapshot ExpectedGeometry, string? AuthorId = null);
+    public sealed record RegionOutlineRequest(IReadOnlyList<PointD> Polygon, IReadOnlyList<PointD> ExpectedPolygon,
+        long ExpectedVersion, string? AuthorId = null);
 
     [HttpPut("lines/{lineId}/geometry")]
     public Task<IActionResult> UpdateGeometry(string projectId, string surfaceId, string captureId, string lineId,
@@ -67,6 +69,17 @@ public sealed class CaptureGeometryController(ICaptureDisplayService display, Ge
             var (_, updated) = geometry.SetCaptureLineOrder(project, surface, capture, region, request.LineIds,
                 request.ExpectedRegionLineIds, MutationAttribution.Actor(HttpContext, request.AuthorId));
             return Ok(new { regionId, lineIds = updated.Lines.Where(l => l.RegionId == region).Select(l => l.Id.ToString()) });
+        });
+
+    [HttpPut("regions/{regionId}/outline")]
+    public Task<IActionResult> RegionOutline(string projectId, string surfaceId, string captureId, string regionId,
+        RegionOutlineRequest request, CancellationToken cancellationToken) =>
+        Mutate(projectId, surfaceId, captureId, cancellationToken, (project, surface, capture, descriptor) =>
+        {
+            var (updated, region) = geometry.SetRegionOutlineInCapture(project, surface, capture, descriptor,
+                EntityId.Parse(regionId, EntityKind.Region), request.Polygon, request.ExpectedPolygon,
+                request.ExpectedVersion, MutationAttribution.Actor(HttpContext, request.AuthorId));
+            return Ok(new { regionId, frameRef = region.FrameRef.ToString(), polygon = region.Polygon, version = updated.Version });
         });
 
     private async Task<IActionResult> Mutate(string projectId, string surfaceId, string captureId,

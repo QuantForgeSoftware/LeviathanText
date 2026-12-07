@@ -88,10 +88,11 @@ public static class Program
                 [new NoOpHandler(),
                  new LayoutDetectHandler(store, imageResolver, resolveLayoutModel),
                  new LayoutProjectHandler(store, imageResolver, jobStore, resolveLayoutModel,
-                     authorize: job => ProjectJobAuthorization.CanExecute(store, job)),
+                     authorize: job => ProjectJobAuthorization.CanExecute(store, job), namedResolver: OpenNamedLayoutProfile),
                  new RecognizeSurfaceHandler(store, imageResolver),
                  new RecognizeProjectHandler(store, imageResolver, jobStore,
-                     authorize: job => ProjectJobAuthorization.CanExecute(store, job)),
+                     authorize: job => ProjectJobAuthorization.CanExecute(store, job),
+                     localModelRoot: Environment.GetEnvironmentVariable("LeviathanText__Models__Directory")),
                  new ImportDirectoryHandler(store, jobStore)],
                 leaseDuration: TimeSpan.FromMilliseconds(LeaseDurationMilliseconds),
                 authorize: job => ProjectJobAuthorization.CanExecute(store, job),
@@ -229,6 +230,15 @@ public static class Program
             throw;
         }
         return models;
+    }
+
+    static NamedLayoutProfile? OpenNamedLayoutProfile(NamedLayoutJob requested)
+    {
+        var prefix = $"LeviathanText__Layout__Profiles__{requested.Kind}__{requested.Name}__";
+        var directory = Environment.GetEnvironmentVariable(prefix + "Directory");
+        if (string.IsNullOrWhiteSpace(directory)) return null;
+        var recovery = Environment.GetEnvironmentVariable(prefix + "Recovery") ?? "none";
+        return NamedLayoutProfile.Open(directory, recovery, requested.Version);
     }
 
     public sealed class NoOpHandler : IJobHandler

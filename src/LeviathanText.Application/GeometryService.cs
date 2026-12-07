@@ -179,6 +179,52 @@ public sealed class GeometryService(IProjectStore store)
         return (foundProject, updated, updatedRegion);
     }
 
+    /// <summary>Change only an existing region outline in the exact registered display frame.</summary>
+    public (NativeProject Project, NativeRegion Region) SetRegionOutlineInCapture(
+        NativeProject project, EntityId surfaceId, EntityId captureId, CaptureDisplayDescriptor display,
+        EntityId regionId, IReadOnlyList<PointD> polygon, IReadOnlyList<PointD> expectedPolygon,
+        long expectedVersion, string author = "manual-editor")
+    {
+        var capture = RequireDisplayFrame(project, surfaceId, captureId, display);
+        var (surface, region) = FindRegion(project, regionId);
+        if (surface.Id != surfaceId || region.FrameRef != capture.Frame.ImageRef)
+            throw InvalidFrame(regionId, "The region does not belong to the selected surface and raw source frame.");
+        if (project.Version != expectedVersion || !region.Polygon.SequenceEqual(expectedPolygon))
+            throw new LeviathanException(new LeviathanError
+            {
+                Code = ErrorCode.RevisionConflict, Scope = regionId.ToString(),
+                Message = "The project or region outline changed since it was loaded. Refresh the surface before saving.",
+            });
+
+        var proposed = polygon.ToArray();
+        RequireRawBounds(regionId, display, proposed, []);
+        RegionOutlineRules.Validate(surface, region, proposed);
+        if (region.Polygon.SequenceEqual(proposed)) return (project, region);
+
+        var replacement = region with { Polygon = proposed };
+        var updated = surface with
+        {
+            Regions = [.. surface.Regions.Select(item => item.Id == regionId ? replacement : item)],
+            GeometryEdits =
+            [
+                .. surface.GeometryEdits,
+                new GeometryEdit
+                {
+                    Id = $"ge-{Guid.NewGuid().ToString("N")[..12]}",
+                    Kind = GeometryEditKind.RegionOutline,
+                    At = DateTimeOffset.UtcNow,
+                    Author = author,
+                    RegionId = regionId,
+                    Before = JsonSerializer.Serialize(region.Polygon),
+                    After = JsonSerializer.Serialize(replacement.Polygon),
+                    Note = CaptureDisplayEvidence(display),
+                },
+            ],
+        };
+        project = WithSurface(project, updated);
+        return (project with { Version = store.SaveProject(project) }, replacement);
+    }
+
     /// <summary>
     /// Add a manually drawn line (the fallback when automatic layout misses one). A manual
     /// region is created when the surface has none; explicit geometry is required.

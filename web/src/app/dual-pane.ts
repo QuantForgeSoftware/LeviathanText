@@ -8,7 +8,14 @@ import { Component, computed, input, signal, SimpleChanges } from '@angular/core
 import { catchError, combineLatest, of, Subscription } from 'rxjs';
 import { WorkspaceComponentScope } from './workspace-component-scope';
 import { ApiClient, AnnotationView, currentDiplomaticReading } from './api-client';
-import { scalarCount, scalarDiff } from './text-utils';
+import { scalarDiff } from './text-utils';
+import { compareReadings } from './reading-diff';
+
+interface ReadingChoice {
+  id: string;
+  label: string;
+  text: string;
+}
 
 @Component({
   selector: 'app-dual-pane',
@@ -47,17 +54,65 @@ import { scalarCount, scalarDiff } from './text-utils';
           }
         </div>
       </div>
+      @if (readingChoices().length > 1) {
+        <details class="reading-comparison" (toggle)="setComparisonOpen(comparison.open)" #comparison>
+          <summary>Compare saved readings</summary>
+          @if (comparisonOpen()) {
+            <div class="compare-tools">
+              <label>First reading
+                <select #firstChoice [value]="comparisonFirst()" (change)="selectComparison('first', firstChoice.value)">
+                  @for (option of readingChoices(); track option.id) {
+                    <option [value]="option.id" [selected]="option.id === comparisonFirst()">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>Second reading
+                <select #secondChoice [value]="comparisonSecond()" (change)="selectComparison('second', secondChoice.value)">
+                  @for (option of readingChoices(); track option.id) {
+                    <option [value]="option.id" [selected]="option.id === comparisonSecond()">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if (readingDiff(); as comparison) {
+              <div class="panes comparison-results">
+                <p class="pane greek" aria-label="First reading text" [attr.dir]="direction() === 'rtl' || direction() === 'Rtl' ? 'rtl' : null"
+                   >@for (part of comparison.first; track $index) {
+                    @if (part.changed) {<mark class="changed">{{ part.text }}</mark>}
+                    @else {<ng-container>{{ part.text }}</ng-container>}
+                  } @empty {<span class="hint">Empty reading</span>}</p>
+                <p class="pane greek" aria-label="Second reading text" [attr.dir]="direction() === 'rtl' || direction() === 'Rtl' ? 'rtl' : null"
+                   >@for (part of comparison.second; track $index) {
+                    @if (part.changed) {<mark class="changed">{{ part.text }}</mark>}
+                    @else {<ng-container>{{ part.text }}</ng-container>}
+                  } @empty {<span class="hint">Empty reading</span>}</p>
+              </div>
+              @if (comparison.distance !== null) {
+                <p role="status" class="hint">{{ comparison.distance === 0 ? 'Same graphemes' : comparison.distance + ' grapheme edits' }}</p>
+              } @else {
+                <p role="status" class="hint">Showing the changed span between matching ends.</p>
+              }
+            }
+          }
+        </details>
+      }
       @if (imageLink()) { <a [href]="imageLink()" target="_blank" rel="noopener">Open capture preview</a> }
     </section>
   `,
   styles: [`
     .panes { display: flex; gap: 2rem; }
-    .pane { flex: 1; }
+    .pane { flex: 1; min-width: 0; }
     .greek { font-size: 1.4rem; margin: 0; }
     .hint { color: #667; font-size: 0.85rem; }
     .changed { background: rgba(255, 200, 0, 0.28); border-bottom: 1px solid #c90; }
     .boundary { color: #345; }
     .greek[dir="rtl"] { text-align: right; }
+    .reading-comparison { margin-block: .65rem; }
+    .reading-comparison summary { cursor: pointer; width: fit-content; }
+    .compare-tools { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .6rem; }
+    .compare-tools label, .compare-tools select { min-width: 0; max-width: 100%; }
+    .comparison-results .greek { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 38rem) { .comparison-results { flex-direction: column; gap: .65rem; } }
   `],
 })
 export class DualPane {
@@ -75,6 +130,16 @@ export class DualPane {
   protected readonly editorialBoundaries = computed(() => this.boundariesFor(this.editorialRevision()));
   protected readonly direction = signal<string | null>(null);
   protected readonly diff = computed(() => scalarDiff(this.diplomatic(), this.editorial()));
+  protected readonly readingChoices = signal<ReadingChoice[]>([]);
+  protected readonly comparisonOpen = signal(false);
+  protected readonly comparisonFirst = signal('');
+  protected readonly comparisonSecond = signal('');
+  protected readonly readingDiff = computed(() => {
+    const choices = this.readingChoices();
+    const first = choices.find(option => option.id === this.comparisonFirst());
+    const second = choices.find(option => option.id === this.comparisonSecond());
+    return this.comparisonOpen() && first && second ? compareReadings(first.text, second.text) : null;
+  });
 
   private readonly baseApi: ApiClient;
   private readonly scope: WorkspaceComponentScope;
@@ -88,6 +153,7 @@ export class DualPane {
     this.baseApi = api;
     this.scope = new WorkspaceComponentScope(state => {
       this.loadVersion++; this.request?.unsubscribe();
+      this.clearComparison();
       if (this.ready && state.status === 'active') this.load();
     });
   }
@@ -109,6 +175,7 @@ export class DualPane {
     this.editorial.set('—');
     this.hasEditorial.set(false);
     this.direction.set(null);
+    this.clearComparison();
     this.request = combineLatest({
       line: this.api.lineFresh(this.lineId()),
       annotations: this.api.annotations(this.lineId()).pipe(catchError(() => of([]))),
@@ -125,12 +192,43 @@ export class DualPane {
         this.editorial.set(latest?.text ?? '—');
         this.editorialRevision.set(latest?.id ?? null);
         this.annotations.set(annotations);
+        const modelReadings: ReadingChoice[] = [];
+        const ids = new Set<string>();
+        for (const revision of [...(line.revisions ?? [])].reverse()) {
+          if (revision.layer?.toLowerCase() !== 'l0rawrecognition' || ids.has(revision.id)) continue;
+          ids.add(revision.id);
+          modelReadings.push({ id: revision.id, label: revision.at
+            ? `${revision.author} · ${revision.at}` : revision.author, text: revision.text });
+        }
+        if (modelReadings.length) {
+          const choices = [...(diplomatic ? [{ id: diplomatic.id, label: 'Current diplomatic (L1)', text: diplomatic.text }] : []),
+            ...modelReadings, ...(latest ? [{ id: latest.id, label: 'Current editorial (L2)', text: latest.text }] : [])];
+          this.readingChoices.set(choices);
+          this.comparisonFirst.set(choices[0].id);
+          this.comparisonSecond.set(choices[1]?.id ?? '');
+        }
       },
       error: () => { /* Keep placeholders when the line itself is unavailable. */ },
     });
   }
 
   ngOnDestroy(): void { this.loadVersion++; this.request?.unsubscribe(); }
+
+  private clearComparison(): void {
+    this.readingChoices.set([]);
+    this.comparisonOpen.set(false);
+    this.comparisonFirst.set('');
+    this.comparisonSecond.set('');
+  }
+
+  protected setComparisonOpen(open: boolean): void {
+    if (this.workspaceAvailable()) this.comparisonOpen.set(open);
+  }
+
+  protected selectComparison(pane: 'first' | 'second', id: string): void {
+    if (!this.workspaceAvailable() || !this.readingChoices().some(option => option.id === id)) return;
+    (pane === 'first' ? this.comparisonFirst : this.comparisonSecond).set(id);
+  }
 
   private boundariesFor(revisionId: string | null): number[] {
     return revisionId === null ? [] : this.annotations()

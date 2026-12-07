@@ -38,6 +38,9 @@ public sealed class CtcLineBatch(ICtcRecognizer recognizer, LinePreprocessingPro
     public IReadOnlyList<RecognitionResult> Complete()
     {
         cancellation.ThrowIfCancellationRequested();
-        return _lines.Count == 0 ? [] : recognizer.Recognize(_lines);
+        if (_lines.Count == 0) return [];
+        return recognizer is NomikosCalamariRecognizer nomikos
+            ? nomikos.RecognizeBatch(_lines, cancellation)
+            : recognizer.Recognize(_lines);
     }
 }

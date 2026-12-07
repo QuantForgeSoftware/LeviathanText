@@ -124,4 +124,146 @@ public sealed class SearchServiceTests
         Assert.Empty(SearchService.Search(project, query, "literal").Hits);
         Assert.Equal(native, NativeJson.Save(project));
     }
+
+    [Fact]
+    public void Current_diplomatic_search_uses_the_bound_head_and_retains_scalar_ranges()
+    {
+        var project = ProjectWith(("ln1", "history"));
+        var page = project.Objects[0].Surfaces[0];
+        var original = page.Revisions.Single();
+        var current = original with
+        {
+            Id = new(EntityKind.TranscriptionRevision, "rev-current"),
+            Text = "📖α\u0301ς",
+            CreatedAt = original.CreatedAt.AddSeconds(1),
+        };
+        var unbound = original with
+        {
+            Id = new(EntityKind.TranscriptionRevision, "rev-unbound"),
+            CreatedAt = original.CreatedAt.AddSeconds(2),
+        };
+        var raw = unbound with { Id = new(EntityKind.TranscriptionRevision, "rev-raw"), Layer = TextLayer.L0RawRecognition };
+        var editorial = unbound with { Id = new(EntityKind.TranscriptionRevision, "rev-edition"), Layer = TextLayer.L2Editorial };
+        project = WithSurfaces(project, page with
+        {
+            Lines = [page.Lines.Single() with { DiplomaticRevisionId = current.Id }],
+            Revisions = [original, current, unbound, raw, editorial],
+        });
+        var before = NativeJson.Save(project);
+
+        Assert.Equal(new[] { original.Id, unbound.Id, raw.Id, editorial.Id },
+            SearchService.Search(project, "history").Hits.Select(hit => hit.RevisionId));
+        Assert.Empty(SearchService.Search(project, "history", "literal", SearchService.CurrentDiplomaticScope).Hits);
+        var literal = Assert.Single(SearchService.Search(project, "📖α\u0301", "literal", SearchService.CurrentDiplomaticScope).Hits);
+        var folded = Assert.Single(SearchService.Search(project, "ΆΣ", "base", SearchService.CurrentDiplomaticScope).Hits);
+        Assert.Equal(current.Id, literal.RevisionId);
+        Assert.Equal(new ScalarRange(0, 3), literal.Match);
+        Assert.Equal(new ScalarRange(1, 4), folded.Match);
+        Assert.Equal(4, folded.ScalarLength);
+        Assert.Equal(before, NativeJson.Save(project));
+    }
+
+    [Theory]
+    [InlineData("no-head")]
+    [InlineData("missing")]
+    [InlineData("other-line")]
+    [InlineData("other-layer")]
+    [InlineData("duplicate")]
+    [InlineData("blank")]
+    [InlineData("space")]
+    public void Invalid_or_empty_current_readings_do_not_fall_back_to_history(string binding)
+    {
+        var project = ProjectWith(("ln1", "history"));
+        var page = project.Objects[0].Surfaces[0];
+        var history = page.Revisions.Single();
+        var head = history with { Id = new(EntityKind.TranscriptionRevision, "rev-head") };
+        head = binding switch
+        {
+            "other-line" => head with { ScopeId = new(EntityKind.Line, "ln-other") },
+            "other-layer" => head with { Layer = TextLayer.L0RawRecognition },
+            "blank" => head with { Text = "" },
+            "space" => head with { Text = "  " },
+            _ => head,
+        };
+        var line = page.Lines.Single() with { DiplomaticRevisionId = binding == "no-head" ? null : head.Id };
+        project = WithSurfaces(project, page with
+        {
+            Lines = [line],
+            Revisions = binding switch
+            {
+                "no-head" or "missing" => [history],
+                "duplicate" => [history, head, head],
+                _ => [history, head],
+            },
+        });
+
+        Assert.Empty(SearchService.Search(project, "history", "literal", SearchService.CurrentDiplomaticScope).Hits);
+        Assert.Contains(SearchService.Search(project, "history").Hits, hit => hit.RevisionId == history.Id);
+    }
+
+    [Fact]
+    public void Current_diplomatic_search_requires_a_unique_revision_on_the_lines_current_page()
+    {
+        var project = ProjectWith(("ln1", "moved"));
+        var origin = project.Objects[0].Surfaces[0];
+        var destination = origin with { Id = new(EntityKind.Surface, "surf-destination") };
+        var unplaced = origin with { Lines = [] };
+        var stale = WithSurfaces(project, unplaced, destination with { Revisions = [] });
+        var moved = WithSurfaces(project, unplaced with { Revisions = [] }, destination);
+        var duplicate = WithSurfaces(project, unplaced, destination);
+        var duplicateLine = WithSurfaces(project, origin with { Revisions = [] }, destination);
+
+        Assert.Empty(SearchService.Search(stale, "moved", "literal", SearchService.CurrentDiplomaticScope).Hits);
+        Assert.Equal(origin.Id, Assert.Single(SearchService.Search(stale, "moved").Hits).SurfaceId);
+        Assert.Equal(destination.Id,
+            Assert.Single(SearchService.Search(moved, "moved", "literal", SearchService.CurrentDiplomaticScope).Hits).SurfaceId);
+        Assert.Empty(SearchService.Search(duplicate, "moved", "literal", SearchService.CurrentDiplomaticScope).Hits);
+        Assert.Empty(SearchService.Search(duplicateLine, "moved", "literal", SearchService.CurrentDiplomaticScope).Hits);
+    }
+
+    [Fact]
+    public void Workspace_search_retains_project_identity_and_exact_current_unicode_matches()
+    {
+        var first = ProjectWith(("shared-line", "📖α\u0301ς")) with
+        {
+            Id = new(EntityKind.Collection, "first"), Name = "First",
+        };
+        var second = ProjectWith(("shared-line", "ΑΣ")) with
+        {
+            Id = new(EntityKind.Collection, "second"), Name = "Second",
+        };
+        var result = SearchService.SearchWorkspace([first, second], "ΑΣ", "base");
+
+        Assert.Equal(2, result.TotalHits);
+        Assert.False(result.Truncated);
+        Assert.Equal(new[] { first.Id, second.Id }, result.Hits.Select(row => row.ProjectId));
+        Assert.Equal(new[] { "First", "Second" }, result.Hits.Select(row => row.ProjectName));
+        Assert.Equal(result.Hits[0].Hit.LineId, result.Hits[1].Hit.LineId);
+        Assert.Equal(new ScalarRange(1, 4), result.Hits[0].Hit.Match);
+        Assert.Single(SearchService.SearchWorkspace([first, second], "ΑΣ").Hits);
+    }
+
+    [Fact]
+    public void Workspace_search_counts_all_matches_but_applies_one_global_hit_limit()
+    {
+        var first = ProjectWith(Enumerable.Range(0, 120).Select(i => ($"line-{i}", "word")).ToArray()) with
+        {
+            Id = new(EntityKind.Collection, "first"),
+        };
+        var second = ProjectWith(Enumerable.Range(0, 110).Select(i => ($"line-{i}", "word")).ToArray()) with
+        {
+            Id = new(EntityKind.Collection, "second"),
+        };
+
+        var result = SearchService.SearchWorkspace([first, second], "word");
+
+        Assert.Equal(230, result.TotalHits);
+        Assert.True(result.Truncated);
+        Assert.Equal(200, result.Hits.Count);
+        Assert.All(result.Hits.Take(120), row => Assert.Equal(first.Id, row.ProjectId));
+        Assert.All(result.Hits.Skip(120), row => Assert.Equal(second.Id, row.ProjectId));
+    }
+
+    private static NativeProject WithSurfaces(NativeProject project, params NativeSurface[] surfaces) =>
+        project with { Objects = [project.Objects[0] with { Surfaces = surfaces }] };
 }

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using LeviathanText.Recognition;
 
@@ -17,6 +19,7 @@ public sealed record ModelPackageInfo(
 {
     public string? Attribution { get; init; }
     public string? Source { get; init; }
+    public string? TrainingReceiptSha256 { get; init; }
 }
 
 /// <summary>
@@ -52,6 +55,32 @@ public static class ModelPackageCatalog
         return Inspect(Path.Combine(root, name), tasks);
     }
 
+    /// <summary>Bind a queued recognition request to its installed weights, labels and preprocessing.</summary>
+    public static string RecognitionFingerprint(ModelPackageInfo package)
+    {
+        ModelPackageLimits.EnsurePackageDirectory(package.Directory);
+        if (NomikosModelPackage.IsPresent(package.Directory))
+        {
+            // Loading the published ONNX package verifies this fixed publisher hash.
+            return NomikosCalamariRecognizer.WeightsSha256;
+        }
+        if (NomikosAdaptationPackage.IsPresent(package.Directory))
+            return NomikosAdaptationPackage.Fingerprint(package.Directory);
+
+        string manifest = Path.Combine(package.Directory, RecognitionModelLoader.ManifestFileName);
+        string metadata = CheckpointStore.MetadataPath(package.Directory, package.ModelName, ".best");
+        string weights = CheckpointStore.ModelPath(package.Directory, package.ModelName, ".best");
+        ModelPackageLimits.EnsurePackageFile(manifest, ModelPackageLimits.MaxManifestBytes, "run manifest");
+        ModelPackageLimits.EnsurePackageFile(metadata, ModelPackageLimits.MaxMetadataBytes, "checkpoint metadata");
+        ModelPackageLimits.EnsurePackageFile(weights, ModelPackageLimits.MaxModelBytes, "model weights");
+        string metadataDigest = TrainingRunManifestWriter.FileDigest(metadata);
+        string weightsDigest = TrainingRunManifestWriter.FileDigest(weights);
+        if (metadataDigest.Length == 0 || weightsDigest.Length == 0)
+            throw new InvalidDataException("The installed checkpoint and its metadata must both be available.");
+        string digests = string.Join('\n', TrainingRunManifestWriter.FileDigest(manifest), metadataDigest, weightsDigest);
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(digests)));
+    }
+
     private static ModelPackageInfo? Inspect(string directory, IReadOnlyCollection<string>? tasks)
     {
         try
@@ -80,6 +109,18 @@ public static class ModelPackageCatalog
                 {
                     Attribution = NomikosCalamariRecognizer.Attribution,
                     Source = NomikosCalamariRecognizer.ModelUrl + "/tree/" + NomikosCalamariRecognizer.Revision,
+                };
+            }
+            if (string.Equals(task, ModelTasks.Recognition, StringComparison.OrdinalIgnoreCase) &&
+                NomikosAdaptationPackage.IsPresent(directory))
+            {
+                var adaptation = NomikosAdaptationPackage.Describe(directory);
+                return new ModelPackageInfo(Path.GetFileName(directory), directory, adaptation.ModelId,
+                    task, adaptation.FormatVersion, adaptation.Classes, 200, 0, Directory.GetLastWriteTimeUtc(directory))
+                {
+                    Attribution = $"{adaptation.ModelId} (local adaptation of {NomikosCalamariRecognizer.Attribution})",
+                    Source = NomikosCalamariRecognizer.ModelUrl + "/tree/" + NomikosCalamariRecognizer.Revision,
+                    TrainingReceiptSha256 = adaptation.TrainingReceiptSha256.ToLowerInvariant(),
                 };
             }
 

@@ -11,16 +11,17 @@ const l1Ack = (revisionId: string, merged = false) => ({
 describe('LineEditor (crash recovery)', () => {
   const lineId = 'ln-draft-test';
 
-  function setup(serverText: string) {
+  function setup(serverText: string, role?: 'Reader', nextLine?: Subject<{ line: string; diplomatic: string; history: [] }>) {
     const stub = {
-      line: () => of({ line: lineId, diplomatic: serverText, history: [] }),
+      line: (requestedLine: string) => requestedLine !== lineId && nextLine ? nextLine
+        : of({ line: requestedLine, diplomatic: serverText, history: [] }),
       annotations: () => of([]),
       appendRevision: () => of({ revisionId: 'rev-new' }),
       addAnnotation: () => of({ annotationId: 'ann-1' }),
     };
     TestBed.configureTestingModule({
       imports: [LineEditor],
-      providers: [provideWorkspaceTestAccess(), { provide: ApiClient, useValue: stub }],
+      providers: [provideWorkspaceTestAccess({ role }), { provide: ApiClient, useValue: stub }],
     });
     const fixture = TestBed.createComponent(LineEditor);
     fixture.componentRef.setInput('surfaceId', TEST_WORKSPACE_SURFACE_ID);
@@ -68,6 +69,147 @@ describe('LineEditor (crash recovery)', () => {
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
     expect(input.value).toBe('server only');
+  });
+
+  function changeAppearance(root: HTMLElement, label: string, value: string): void {
+    const select = [...root.querySelectorAll('.reading-appearance label')].find(item => item.textContent?.trim().startsWith(label))!
+      .querySelector('select')!;
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  it('scales the existing text field and changes typeface while retaining draft selection and keyboard undo', () => {
+    const original = 'α\u0314β';
+    const fixture = setup(original);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('input.greek')!;
+    const initial = Number.parseFloat(getComputedStyle(field).fontSize);
+    field.value += 'ω';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    field.setSelectionRange(0, 2);
+    changeAppearance(root, 'Text size', '175');
+    changeAppearance(root, 'Typeface', 'serif');
+    fixture.detectChanges();
+    expect(root.querySelector('input.greek')).toBe(field);
+    expect(getComputedStyle(field).fontFamily).toContain('Georgia');
+    expect(Number.parseFloat(getComputedStyle(field).fontSize)).toBeCloseTo(initial * 1.75, 1);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 2]);
+    expect(field.value).toBe(original + 'ω');
+    expect(readOwnedDraft(lineId)?.draftText).toBe(field.value);
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(field.value).toBe(original);
+  });
+
+  it('lets a reader change size and typeface while the diplomatic field remains read-only', () => {
+    const fixture = setup('ἄνθρωπος', 'Reader');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('input.greek')!;
+    const initial = Number.parseFloat(getComputedStyle(field).fontSize);
+    changeAppearance(root, 'Text size', '200');
+    changeAppearance(root, 'Typeface', 'mono');
+    fixture.detectChanges();
+    expect(getComputedStyle(field).fontFamily).toContain('Menlo');
+    expect(Number.parseFloat(getComputedStyle(field).fontSize)).toBeCloseTo(initial * 2, 1);
+    expect(field.readOnly).toBeTrue();
+    expect(field.value).toBe('ἄνθρωπος');
+    expect(root.querySelector('app-greek-character-palette')).toBeNull();
+    field.setSelectionRange(4, 4);
+    field.dispatchEvent(new Event('select', { bubbles: true }));
+    fixture.detectChanges();
+    expect(root.textContent).toContain('position 4');
+    for (const key of ['Tab', 'ArrowRight', 'c', 's', 'z']) {
+      const event = new KeyboardEvent('keydown', { key, ctrlKey: key.length === 1, bubbles: true, cancelable: true });
+      field.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(key === 's' || key === 'z');
+    }
+  });
+
+  it('keeps the selected appearance and controls after an adjacent line loads asynchronously', () => {
+    const next = new Subject<{ line: string; diplomatic: string; history: [] }>();
+    const fixture = setup('ἄνθρωπος', undefined, next);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    changeAppearance(root, 'Text size', '175');
+    changeAppearance(root, 'Typeface', 'sans');
+    fixture.detectChanges();
+    const nextId = 'ln-display-next';
+    fixture.componentRef.setInput('lineId', nextId);
+    fixture.detectChanges();
+    expect(root.querySelector('input.greek')).toBeNull();
+    next.next({ line: nextId, diplomatic: 'βίος', history: [] });
+    fixture.detectChanges();
+    const selects = [...root.querySelectorAll<HTMLSelectElement>('.reading-appearance select')];
+    expect(selects.map(select => select.value)).toEqual(['175', 'sans']);
+    const field = root.querySelector<HTMLInputElement>('input.greek')!;
+    expect(field.value).toBe('βίος');
+    expect(getComputedStyle(field).fontFamily).toContain('Helvetica Neue');
+  });
+
+  it('uses whole graphemes for palette insertions and keeps the exact text in the ordinary draft', () => {
+    const original = 'α\u0314𐅃β';
+    const selected = 'α\u0313\u0301\u0345';
+    const fixture = setup(original);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('input.greek') as HTMLInputElement;
+    const palette = fixture.nativeElement.querySelector('app-greek-character-palette') as HTMLElement;
+    const alpha = palette.querySelector<HTMLButtonElement>('button[aria-label="α with smooth breathing, acute, iota subscript"]')!;
+    const punctuation = palette.querySelector<HTMLButtonElement>('button[aria-label="Greek ano teleia"]')!;
+
+    input.setSelectionRange(3, 4);
+    alpha.click();
+    fixture.detectChanges();
+    expect(input.value).toBe('α\u0314' + selected + 'β');
+    expect(input.selectionStart).toBe(2 + selected.length);
+    expect(input.ownerDocument.activeElement).toBe(input);
+    expect(readOwnedDraft(lineId)?.draftText).toBe(input.value);
+
+    input.setSelectionRange(1, 1);
+    punctuation.click();
+    fixture.detectChanges();
+    expect(input.value).toBe('α\u0314\u0387' + selected + 'β');
+    expect(input.selectionStart).toBe(3);
+    expect(readOwnedDraft(lineId)?.draftText).toBe(input.value);
+    const undo = [...fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>]
+      .find(button => button.textContent?.trim() === 'Undo')!;
+    undo.click();
+    fixture.detectChanges();
+    expect(input.value).toBe('α\u0314' + selected + 'β');
+  });
+
+  it('uses custom mappings on the next line through exact draft insertion and the existing undo action', () => {
+    const original = 'α\u0314β';
+    const exact = 'Ι\u0305Ϲ\u0305';
+    const fixture = setup(original);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const label = (name: string) => [...root.querySelectorAll('app-greek-character-palette label')]
+      .find(item => item.textContent?.trim() === name)!.querySelector('input')!;
+    const button = (name: string) => [...root.querySelectorAll('button')].find(item => item.textContent?.trim() === name)!;
+    label('New or replacement key').value = 'nomen';
+    label('Greek text to insert').value = exact;
+    button('Set mapping').click();
+    expect(readOwnedDraft(lineId)?.draftText).toBe(original);
+
+    const next = 'ln-elected-next-line';
+    fixture.componentRef.setInput('lineId', next);
+    fixture.detectChanges();
+    const diplomatic = root.querySelector<HTMLInputElement>('input.greek')!;
+    diplomatic.setSelectionRange(1, 1);
+    const key = label('Custom mapping key');
+    key.value = 'nomen';
+    key.focus();
+    key.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(diplomatic.value).toBe('α\u0314' + exact + 'β');
+    expect(diplomatic.ownerDocument.activeElement).toBe(diplomatic);
+    expect(readOwnedDraft(next)?.draftText).toBe(diplomatic.value);
+    button('Undo').click();
+    fixture.detectChanges();
+    expect(diplomatic.value).toBe(original);
   });
 });
 
@@ -724,6 +866,209 @@ describe('LineEditor same-line pending writes', () => {
     return { api, fixture, edit, click, button, text, saved, refreshed, reviewed, payload };
   }
 
+  function saveAndNextSetup() {
+    const s = setup();
+    s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+    s.fixture.detectChanges();
+    const advance = jasmine.createSpy('saveAndAdvanceConfirmed');
+    s.fixture.componentInstance.saveAndAdvanceConfirmed.subscribe(advance);
+    s.edit('Ἀρχή,'); s.click('Save and next');
+    return { ...s, advance };
+  }
+
+  const mappedText = 'α\u0313\u0301\u0345';
+
+  function configureMappedGreek(s: ReturnType<typeof setup>, key = 'x'): HTMLInputElement {
+    const root = s.fixture.nativeElement as HTMLElement;
+    const input = (name: string) => [...root.querySelectorAll('app-greek-character-palette label')]
+      .find(label => label.textContent?.trim() === name)!.querySelector('input')!;
+    input('New or replacement key').value = key;
+    input('Greek text to insert').value = mappedText;
+    s.click('Set mapping');
+    return root.querySelector<HTMLInputElement>('input.greek')!;
+  }
+
+  function pressMappedKey(field: HTMLInputElement, key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
+    field.dispatchEvent(event);
+    return event;
+  }
+
+  it('keeps mapped keys off by default, preserves modified and IME input, and uses ordinary draft undo', () => {
+    const s = setup('α\u0314β');
+    const field = configureMappedGreek(s);
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeFalse();
+    s.click('Mapped keys insert into draft');
+    field.setSelectionRange(1, 2);
+    for (const options of [{ altKey: true }, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { isComposing: true }]) {
+      expect(pressMappedKey(field, 'x', options).defaultPrevented).toBeFalse();
+    }
+    expect(s.text()).toBe('α\u0314β');
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeTrue();
+    s.fixture.detectChanges();
+    expect(s.text()).toBe(mappedText + 'β');
+    expect(readOwnedDraft('ln-pending')?.draftText).toBe(mappedText + 'β');
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    pressMappedKey(field, 'z', { ctrlKey: true });
+    s.fixture.detectChanges();
+    expect(s.text()).toBe('α\u0314β');
+    expect(pressMappedKey(field, 'Escape').defaultPrevented).toBeTrue();
+    s.fixture.detectChanges();
+    expect(s.button('Mapped keys insert into draft').getAttribute('aria-pressed')).toBe('false');
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeFalse();
+  });
+
+  it('saves a mapped exact-parent correction once and advances only after confirmation of the precise reading', () => {
+    const s = setup();
+    s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+    const field = configureMappedGreek(s);
+    const advance = jasmine.createSpy('mapped advance');
+    s.fixture.componentInstance.saveAndAdvanceConfirmed.subscribe(advance);
+    s.click('Mapped keys save and advance');
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    field.setSelectionRange(0, 1);
+    expect(pressMappedKey(field, 'x', { repeat: true }).defaultPrevented).toBeTrue();
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeTrue();
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeTrue();
+    expect(s.api.appendRevision).toHaveBeenCalledOnceWith('ln-pending', 'L1Diplomatic', mappedText + 'β', 'human', 'rev-base', false);
+    expect(advance).not.toHaveBeenCalled();
+    s.saved.next(l1Ack('rev-mapped'));
+    expect(advance).not.toHaveBeenCalled();
+    s.refreshed.next(s.payload(mappedText + 'β', 'rev-mapped'));
+    s.fixture.detectChanges();
+    expect(advance).toHaveBeenCalledOnceWith({ lineId: 'ln-pending', nextLineId: 'ln-following' });
+  });
+
+  it('keeps existing drafts out of mapped save and clears the mode when mappings change', () => {
+    const s = setup();
+    s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+    const field = configureMappedGreek(s);
+    s.edit('αβω');
+    s.click('Mapped keys save and advance');
+    expect(s.button('Mapped keys save and advance').getAttribute('aria-pressed')).toBe('false');
+    s.click('Undo');
+    s.click('Mapped keys save and advance');
+    expect(s.button('Mapped keys save and advance').getAttribute('aria-pressed')).toBe('true');
+    s.edit('αβω');
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeTrue();
+    s.fixture.detectChanges();
+    expect(s.text()).toBe('αβω');
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    configureMappedGreek(s, 'y');
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeFalse();
+    expect(s.button('Mapped keys save and advance').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps a conflicted mapped replacement in the draft, disarms, and leaves navigation unchanged', () => {
+    const s = setup();
+    s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+    const field = configureMappedGreek(s);
+    const advance = jasmine.createSpy('conflicted mapped advance');
+    s.fixture.componentInstance.saveAndAdvanceConfirmed.subscribe(advance);
+    s.click('Mapped keys save and advance');
+    field.setSelectionRange(0, 1);
+    pressMappedKey(field, 'x');
+    s.saved.error({ status: 409 });
+    s.fixture.detectChanges();
+    expect(s.text()).toBe(mappedText + 'β');
+    expect(readOwnedDraft('ln-pending')?.draftText).toBe(mappedText + 'β');
+    expect(s.button('Mapped keys save and advance').getAttribute('aria-pressed')).toBe('false');
+    expect(pressMappedKey(field, 'x').defaultPrevented).toBeFalse();
+    expect(s.api.appendRevision).toHaveBeenCalledTimes(1);
+    expect(advance).not.toHaveBeenCalled();
+  });
+
+  it('advances after the exact unmerged L1 receipt becomes current', () => {
+    const s = saveAndNextSetup();
+    expect(s.advance).not.toHaveBeenCalled();
+    s.saved.next(l1Ack('rev-exact')); s.fixture.detectChanges();
+    expect(s.advance).not.toHaveBeenCalled();
+    s.refreshed.next(s.payload('Ἀρχή,', 'rev-exact')); s.fixture.detectChanges();
+    expect(s.advance).toHaveBeenCalledOnceWith({ lineId: 'ln-pending', nextLineId: 'ln-following' });
+    expect(s.fixture.componentInstance.hasNavigationWork()).toBeFalse();
+  });
+
+  for (const modifier of ['ctrlKey', 'metaKey'] as const) {
+    it(`uses ${modifier} and Enter only after the exact current confirmation`, () => {
+      const s = setup();
+      s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+      s.fixture.detectChanges();
+      const advance = jasmine.createSpy('saveAndAdvanceConfirmed');
+      s.fixture.componentInstance.saveAndAdvanceConfirmed.subscribe(advance);
+      s.edit('Ἀρχή,');
+      const field = s.fixture.nativeElement.querySelector('input.greek') as HTMLInputElement;
+      const key = new KeyboardEvent('keydown', { key: 'Enter', [modifier]: true, bubbles: true, cancelable: true });
+      field.dispatchEvent(key); s.fixture.detectChanges();
+      expect(key.defaultPrevented).toBeTrue();
+      expect(s.api.appendRevision).toHaveBeenCalledTimes(1);
+      expect(advance).not.toHaveBeenCalled();
+      s.saved.next(l1Ack('rev-exact'));
+      expect(advance).not.toHaveBeenCalled();
+      s.refreshed.next(s.payload('Ἀρχή,', 'rev-exact')); s.fixture.detectChanges();
+      expect(advance).toHaveBeenCalledOnceWith({ lineId: 'ln-pending', nextLineId: 'ln-following' });
+    });
+  }
+
+  it('leaves ordinary movement, composition, AltGr and repeated keys to the editor', () => {
+    const s = setup();
+    s.fixture.componentRef.setInput('nextLineId', 'ln-following');
+    s.fixture.detectChanges();
+    s.edit('Ἀρχή,');
+    const field = s.fixture.nativeElement.querySelector('input.greek') as HTMLInputElement;
+    const ordinaryKeys: KeyboardEventInit[] = [
+      { key: 'ArrowDown' }, { key: 'Enter' }, { key: 'Enter', ctrlKey: true, isComposing: true },
+      { key: 'Enter', ctrlKey: true, altKey: true }, { key: 'Enter', metaKey: true, shiftKey: true },
+      { key: 'Enter', ctrlKey: true, repeat: true },
+    ];
+    for (const options of ordinaryKeys) {
+      const key = new KeyboardEvent('keydown', { ...options, bubbles: true, cancelable: true });
+      field.dispatchEvent(key);
+      expect(key.defaultPrevented).toBeFalse();
+    }
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+    expect(s.text()).toBe('Ἀρχή,');
+  });
+
+  for (const condition of ['merged receipt', 'different current revision', 'changed next line']) {
+    it(`keeps the line open after ${condition}`, () => {
+      const s = saveAndNextSetup();
+      s.saved.next(l1Ack('rev-exact', condition === 'merged receipt'));
+      if (condition === 'changed next line') {
+        s.fixture.componentRef.setInput('nextLineId', 'ln-different');
+        s.fixture.detectChanges();
+      }
+      s.refreshed.next(s.payload('Ἀρχή,', condition === 'different current revision' ? 'rev-newer' : 'rev-exact'));
+      s.fixture.detectChanges();
+      expect(s.text()).toBe('Ἀρχή,');
+      expect(s.advance).not.toHaveBeenCalled();
+    });
+  }
+
+  it('retains later input and stays on the same line after the submitted text is confirmed', () => {
+    const s = saveAndNextSetup();
+    s.saved.next(l1Ack('rev-exact'));
+    s.edit('Ἀρχή, μετὰ.');
+    s.refreshed.next(s.payload('Ἀρχή,', 'rev-exact')); s.fixture.detectChanges();
+    expect(s.advance).not.toHaveBeenCalled();
+    expect(s.text()).toBe('Ἀρχή, μετὰ.');
+    expect(readOwnedDraft('ln-pending')?.draftText).toBe('Ἀρχή, μετὰ.');
+  });
+
+  for (const failure of ['conflict', 'lost acknowledgement', 'failed reread']) {
+    it(`does not advance on ${failure} and retains the recovery draft`, () => {
+      const s = saveAndNextSetup();
+      if (failure === 'failed reread') {
+        s.saved.next(l1Ack('rev-exact'));
+        s.refreshed.error({ status: 500 });
+      } else s.saved.error({ status: failure === 'conflict' ? 409 : 0 });
+      s.fixture.detectChanges();
+      expect(s.advance).not.toHaveBeenCalled();
+      expect(s.text()).toBe('Ἀρχή,');
+      expect(readOwnedDraft('ln-pending')?.draftText).toBe('Ἀρχή,');
+    });
+  }
+
   it('retains text typed after submission through acknowledgement and reconciliation', () => {
     const s = setup(); s.edit('αγ'); s.click('Save revision'); s.edit('αγδ');
     s.saved.next(l1Ack('rev-saved'));
@@ -766,6 +1111,25 @@ describe('LineEditor same-line pending writes', () => {
     s.refreshed.next(s.payload('αβ')); s.fixture.detectChanges();
     expect(s.text()).toBe('αγ');
     expect(readOwnedDraft('ln-pending')?.draftText).toBe('αγ');
+  });
+
+  it('reports a committed review only after receiving its exact current-revision receipt', () => {
+    const s = setup();
+    const recorded = jasmine.createSpy('reviewRecorded');
+    s.fixture.componentInstance.reviewRecorded.subscribe(recorded);
+    s.click('Accept');
+    expect(recorded).not.toHaveBeenCalled();
+    s.reviewed.next(acceptedReview);
+    expect(recorded).toHaveBeenCalledOnceWith('ln-pending');
+  });
+
+  it('does not report a review receipt for another revision', () => {
+    const s = setup();
+    const recorded = jasmine.createSpy('reviewRecorded');
+    s.fixture.componentInstance.reviewRecorded.subscribe(recorded);
+    s.click('Accept');
+    s.reviewed.next({ ...acceptedReview, revisionId: 'rev-other' });
+    expect(recorded).not.toHaveBeenCalled();
   });
 
   it('refuses acceptance and source-offset annotations while a draft is displayed', () => {

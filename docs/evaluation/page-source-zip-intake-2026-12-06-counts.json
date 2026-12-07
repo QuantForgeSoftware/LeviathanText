@@ -1,0 +1,101 @@
+{
+  "cases": [
+    {
+      "format": "leviathan-page",
+      "archiveSha256": "5cdedc052da668fbbec00714db84ae61bb6c7bffb846cbaf0dcbc9ac68a69631",
+      "sharedManifestSha256": "c5fd68dd48e9849148af5081caa844cc759a38d85d8ad23fdeaf3f8db8b78c74",
+      "versionIncrease": 1,
+      "exactReceiptAfterLoss": true,
+      "pages": [
+        {
+          "filename": "1352.png",
+          "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+          "pageMemberSha256": "44ff22d170272ddcf69d85a99642c5bf06642629839653470a3a82dba6c470c2",
+          "lines": 133,
+          "regions": 3,
+          "currentDiplomatic": 4,
+          "roundtripPageSha256": "4e77a2b264f620397a28eb91a62a52d06d737327aa6ce03e0a0466df8cc6b95c"
+        },
+        {
+          "filename": "256r.png",
+          "sourceSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+          "pageMemberSha256": "35942ecd6e70852f4c43b21e6d0af157c40bc9a5b6883d1c9254d84fc5aab53d",
+          "lines": 190,
+          "regions": 4,
+          "currentDiplomatic": 5,
+          "roundtripPageSha256": "2d1535002357d8489f7d49eac4be745ee620524ec22950be1a07f862663eb8fe"
+        }
+      ],
+      "nativeRoundtripArchiveSha256": "2acb1651645a42f6f0a14943654eea3146bb3aec062b3c782f609de3059fe83a",
+      "orderedRoundTripGeometryAndReadingsExact": true,
+      "confirmedMetsRetained": false,
+      "withheldCommittedResponse": true
+    },
+    {
+      "format": "escriptorium-page",
+      "archiveSha256": "dcfc521d16e8f4aa810dc77eef78ebb65dca63101ecbd620d6d9c07c87daf8c6",
+      "sharedManifestSha256": "631e2b1f228c4d295600c9181c4bb2ce27e28a938db39cd571ee5750472d67b7",
+      "versionIncrease": 1,
+      "pages": [
+        {
+          "filename": "1352.png",
+          "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+          "pageMemberSha256": "a48b61afce8745485cf4246b785ba23c8629b518d0376fbf4d276b1858413356",
+          "lines": 133,
+          "regions": 3,
+          "currentDiplomatic": 4,
+          "roundtripPageSha256": "a5e0a9e3d31e7e8dbc259baffe29d08eaffdf3a82828923a25e87549f58ef239"
+        },
+        {
+          "filename": "256r.png",
+          "sourceSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+          "pageMemberSha256": "52e5078f33e94b571196f921114053b3ffa8365bff45a31670e24ddfc23bd64e",
+          "lines": 190,
+          "regions": 4,
+          "currentDiplomatic": 5,
+          "roundtripPageSha256": "17ef925eb490cd926b0473649dba7d57de056e5700c843a5f46d299bac7c77dc"
+        }
+      ],
+      "nativeRoundtripArchiveSha256": "35e9c20e56b604d95ee443552e357ccefa52313d2b4c381f551f22b18623965b",
+      "orderedRoundTripGeometryAndReadingsExact": true,
+      "confirmedMetsRetained": true,
+      "withheldCommittedResponse": false
+    }
+  ],
+  "stockExportReceiptSha256": "c872ca30a1057bbc1743ee69b10e26d5b70eb717a58931ba2e525417994ab133",
+  "stockRuntimeReceiptSha256": "fe59784c45c5595cbc71bd175776c2eaace86753de2265fd36e8eaa86a8cc003",
+  "nativeApiDllSha256": "170f31701efa5ba0a9e0ba21fd6b0a833434fe6fa4c01167f00262739ac56bfc",
+  "sourceArchiveFormats": 2,
+  "sameSourceFileBytes": true,
+  "independentNativeReopen": true,
+  "distinctNewNativeIdentities": true,
+  "lostCommittedResponses": 1,
+  "totalPages": 4,
+  "sourcePagesPerCollection": 2,
+  "schemaValidNativeReExports": 4,
+  "stockSourceModifications": 0,
+  "newRecognitionRequests": 0,
+  "hostedCalls": 0,
+  "neonUsd": 0,
+  "mountedReceiptSha256": "93676779d8ce2b25a14e4f698500ab733f4c6d135e74be490cfbb85d2cbfa110",
+  "productionBrowserIndexSha256": "0fdf3a023644eaed8e9b6ec25b2fccbddeb917ee8fe507f239ccda6ea56c273d",
+  "pageSchema": "PAGE 2019-07-15",
+  "stockRuntime": {
+    "eScriptorium": "26.10",
+    "kraken": "7.1.1",
+    "imageSha256": "dfb46f560207e2d54e483d2aba928164ae543ec019b669f27631e55167b3825e"
+  },
+  "automatedTests": {
+    "focusedApiPassed": 17,
+    "fullApiPassed": 770,
+    "fullApiOptionalModelSkips": 3,
+    "focusedChromePassed": 4,
+    "fullChromePassed": 1425,
+    "jasmineSeed": 17453,
+    "failures": 0
+  },
+  "allRoundTripMasks": 646,
+  "allRoundTripBaselines": 646,
+  "allRoundTripRegions": 14,
+  "allRoundTripCurrentDiplomatic": 18
+}

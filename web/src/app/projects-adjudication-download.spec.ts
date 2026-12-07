@@ -22,7 +22,7 @@ describe('ProjectsPage authenticated adjudication download', () => {
     spyOn(ApiClient.prototype, 'listProjectsFresh').and.returnValue(of([{ id: 'A', name: 'Generated' }, { id: 'B', name: 'Generated B' }]));
     spyOn(ApiClient.prototype, 'stats').and.returnValue(of({} as any));
     spyOn(ApiClient.prototype, 'reviewSummary').and.returnValue(of({} as any));
-    spyOn(ApiClient.prototype, 'loadProjectFresh').and.callFake(id => of({ id, name: 'Generated', objects: [] } as any));
+    spyOn(ApiClient.prototype, 'loadProjectPageList').and.callFake(id => of({ id, name: 'Generated', objects: [] } as any));
     spyOn(ApiClient.prototype, 'forWorkspaceRequest').and.callFake(function(this: ApiClient, intent) { return controlledWorkspaceApi(this, intent); });
     source = new Subject(); spyOn(ApiClient.prototype, 'adjudicationCsv').and.returnValue(source);
     page = TestBed.createComponent(ProjectsPage).componentInstance;

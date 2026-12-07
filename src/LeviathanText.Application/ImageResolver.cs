@@ -16,21 +16,30 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
 
     public sealed record Result(NativeProject Project, NativeSurface Surface, NativeCapture Capture);
 
-    public Result EnsureLocal(NativeProject project, EntityId surfaceId)
+    public Result EnsureLocal(NativeProject project, EntityId surfaceId) =>
+        ResolvePrimary(project, surfaceId, saveBinding: true);
+
+    /// <summary>Prepare remote bytes and leave the capture binding for the caller's guarded project save.</summary>
+    internal Result PrepareLocal(NativeProject project, EntityId surfaceId, Action beforeCacheWrite) =>
+        ResolvePrimary(project, surfaceId, saveBinding: false, beforeCacheWrite);
+
+    private Result ResolvePrimary(NativeProject project, EntityId surfaceId, bool saveBinding, Action? beforeCacheWrite = null)
     {
         var surface = NativeImageTarget.Surface(project, surfaceId);
         var capture = NativeImageTarget.Capture(project, surface, "Surface has no capture.");
-        return EnsureLocal(project, surface, capture, allowRemote: true);
+        return EnsureLocal(project, surface, capture, allowRemote: true, saveBinding, beforeCacheWrite);
     }
 
     public Result EnsureLocalForFrame(NativeProject project, EntityId surfaceId, EntityId frameRef)
     {
         var surface = NativeImageTarget.Surface(project, surfaceId);
         var capture = NativeImageTarget.CaptureForFrame(project, surface, frameRef);
-        return EnsureLocal(project, surface, capture, allowRemote: ReferenceEquals(capture, surface.Captures[0]));
+        return EnsureLocal(project, surface, capture, allowRemote: ReferenceEquals(capture, surface.Captures[0]),
+            saveBinding: true, beforeCacheWrite: null);
     }
 
-    private Result EnsureLocal(NativeProject project, NativeSurface surface, NativeCapture capture, bool allowRemote)
+    private Result EnsureLocal(NativeProject project, NativeSurface surface, NativeCapture capture, bool allowRemote,
+        bool saveBinding, Action? beforeCacheWrite)
     {
         if (File.Exists(capture.ImageLocation))
         {
@@ -95,6 +104,7 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
             _ => ".jpg",
         };
         var path = Path.Combine(cacheDirectory, digest + extension);
+        beforeCacheWrite?.Invoke();
         if (File.Exists(path)) VerifySha256(digest, HashFile(path), path);
         else File.WriteAllBytes(path, bytes);
 
@@ -113,7 +123,8 @@ public sealed class ImageResolver(IProjectStore store, string cacheDirectory, Ht
                 ? o with { Surfaces = [.. o.Surfaces.Select(s => s.Id == surface.Id ? updatedSurface : s)] }
                 : o)],
         };
-        updatedProject = updatedProject with { Version = store.SaveProject(updatedProject) };
+        if (saveBinding)
+            updatedProject = updatedProject with { Version = store.SaveProject(updatedProject) };
         return new Result(updatedProject, updatedSurface, updatedCapture);
     }
     internal static void VerifyLocalChecksum(NativeCapture capture, string? observedSha256 = null)

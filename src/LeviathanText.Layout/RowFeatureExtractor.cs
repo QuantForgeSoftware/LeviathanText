@@ -61,34 +61,15 @@ public static class RowFeatureExtractor
                 Math.Min(width, right - marginX), Math.Min(height, bottom - marginY));
     }
 
-    public static PageProfile Profile(SKBitmap page)
+    public static PageProfile Profile(SKBitmap page) => Profile(new LayoutRaster(page));
+
+    internal static PageProfile Profile(LayoutRaster raster)
     {
-        var raster = new LayoutRaster(page);
         int width = raster.Width, height = raster.Height;
         int rowBytes = raster.RowBytes, pixelSize = raster.BytesPerPixel;
-        var (left, top, right, bottom) = ContentBounds(raster);
-
-        // Otsu within the content region (the surround would otherwise dominate).
-        int sampleStride = Math.Max(1, ((right - left) * (bottom - top)) / 200_000);
-        var histogram = new int[256];
-        long sampled = 0;
-        for (int y = top; y < bottom; y++)
-        {
-            int offset = y * rowBytes + left * pixelSize;
-            for (int x = left; x < right; x += sampleStride, offset += sampleStride * pixelSize)
-            {
-                float luminance = raster.Luminance(offset);
-                histogram[(int)(Math.Clamp(luminance, 0f, 1f) * 255f)]++;
-                sampled++;
-            }
-        }
-        int otsu = ProjectionProfileLayout.Otsu(histogram, (int)sampled);
-        // Paper-relative threshold: faint manuscript letters sit ~0.1-0.25 below the
-        // parchment tone, while global Otsu lands between parchment and dark borders
-        // (measured: letters at 0.60-0.75 vs paper 0.90 on real pages).
-        float paper = Percentile(histogram, (int)sampled, 0.95);
-        float paperRelative = Math.Clamp(paper - 0.12f, 0.05f, 0.90f);
-        float inkThreshold = paperRelative;
+        var bounds = ContentBounds(raster);
+        var (left, top, right, bottom) = bounds;
+        float inkThreshold = CalibrateInkThreshold(raster, bounds);
 
         var density = new float[height];
         var runs = new int[height];
@@ -120,14 +101,45 @@ public static class RowFeatureExtractor
         return new PageProfile(density, width, height, inkThreshold, runs, maxRun);
     }
 
+    internal static float CalibrateInkThreshold(LayoutRaster raster) =>
+        CalibrateInkThreshold(raster, ContentBounds(raster));
+
+    private static float CalibrateInkThreshold(LayoutRaster raster, (int Left, int Top, int Right, int Bottom) bounds)
+    {
+        var (left, top, right, bottom) = bounds;
+        int rowBytes = raster.RowBytes, pixelSize = raster.BytesPerPixel;
+        // Calibrate on the content region so the photograph surround cannot dominate the histogram.
+        int sampleStride = Math.Max(1, ((right - left) * (bottom - top)) / 200_000);
+        var histogram = new int[256];
+        long sampled = 0;
+        for (int y = top; y < bottom; y++)
+        {
+            int offset = y * rowBytes + left * pixelSize;
+            for (int x = left; x < right; x += sampleStride, offset += sampleStride * pixelSize)
+            {
+                float luminance = raster.Luminance(offset);
+                histogram[(int)(Math.Clamp(luminance, 0f, 1f) * 255f)]++;
+                sampled++;
+            }
+        }
+        // Paper-relative threshold: faint manuscript letters sit ~0.1-0.25 below the
+        // parchment tone, while global Otsu lands between parchment and dark borders
+        // (measured: letters at 0.60-0.75 vs paper 0.90 on real pages).
+        float paper = Percentile(histogram, (int)sampled, 0.95);
+        return Math.Clamp(paper - 0.12f, 0.05f, 0.90f);
+    }
+
     /// <summary>
     /// Ink bounds and density for a horizontal band, restricted to [minX, maxX). Uses the
     /// given ink threshold (paper-relative) so callers can reuse one page calibration.
     /// </summary>
     public static (int Left, int Right, double Density) InkBounds(
-        SKBitmap page, int top, int bottom, float inkThreshold, int minX, int maxX)
+        SKBitmap page, int top, int bottom, float inkThreshold, int minX, int maxX) =>
+        InkBounds(new LayoutRaster(page), top, bottom, inkThreshold, minX, maxX);
+
+    internal static (int Left, int Right, double Density) InkBounds(
+        LayoutRaster raster, int top, int bottom, float inkThreshold, int minX, int maxX)
     {
-        var raster = new LayoutRaster(page);
         int rowBytes = raster.RowBytes, pixelSize = raster.BytesPerPixel;
         int scanTop = Math.Max(0, top), scanBottom = Math.Min(raster.Height, bottom);
         int scanLeft = Math.Max(0, minX), scanRight = Math.Min(raster.Width, maxX);

@@ -44,6 +44,47 @@ public class DiplomaticExportTests
     }
 
     [Fact]
+    public void Structured_rows_keep_their_line_ids_and_internal_newlines_in_export_order()
+    {
+        var surface = SampleProject.Build().Objects[0].Surfaces[0];
+        var firstRegion = surface.Regions[0] with { ReadingOrderIndex = 1 };
+        var earlierRegion = firstRegion with { Id = new(EntityKind.Region, "earlier"), ReadingOrderIndex = 0 };
+        var original = surface.Lines[0];
+        var earlier = original with { Id = new(EntityKind.Line, "earlier"), RegionId = earlierRegion.Id, DiplomaticRevisionId = null };
+        var multiline = surface.Revisions[0] with { Text = "Ἀρχή,\nκαὶ τέλος." };
+        surface = surface with { Regions = [firstRegion, earlierRegion], Lines = [original, earlier], Revisions = [multiline] };
+
+        var (text, report, rows) = DiplomaticExport.ExportWithRows(surface, surface.Revisions);
+        Assert.Equal([earlier.Id, original.Id], rows.Select(row => row.LineId));
+        Assert.Equal(["[ln-earlier: not-yet-transcribed]", multiline.Text], rows.Select(row => row.Text));
+        Assert.Equal([false, true], rows.Select(row => row.HasSavedText));
+        Assert.Equal($"[ln-earlier: not-yet-transcribed]\n{multiline.Text}", text);
+        var (legacy, legacyReport) = DiplomaticExport.Export(surface, surface.Revisions);
+        Assert.Equal(legacy, text);
+        Assert.Equal(legacyReport.Entries, report.Entries);
+    }
+
+    [Fact]
+    public void Structured_rows_distinguish_saved_text_from_placeholders_and_blank_revisions()
+    {
+        var surface = SampleProject.Build().Objects[0].Surfaces[0];
+        var line = Assert.Single(surface.Lines);
+        var revision = surface.Revisions.Single(row => row.Id == line.DiplomaticRevisionId);
+        var placeholder = $"[{line.Id}: not-yet-transcribed]";
+        var missing = surface with { Lines = [line with { DiplomaticRevisionId = null }] };
+
+        var (_, _, absent) = DiplomaticExport.ExportWithRows(missing, [revision]);
+        var (_, _, exact) = DiplomaticExport.ExportWithRows(surface, [revision with { Text = placeholder }]);
+        var (_, _, blank) = DiplomaticExport.ExportWithRows(surface, [revision with { Text = " \t" }]);
+
+        Assert.Equal(placeholder, Assert.Single(absent).Text);
+        Assert.Equal(placeholder, Assert.Single(exact).Text);
+        Assert.False(Assert.Single(absent).HasSavedText);
+        Assert.True(Assert.Single(exact).HasSavedText);
+        Assert.False(Assert.Single(blank).HasSavedText);
+    }
+
+    [Fact]
     public void Loss_report_lists_all_dropped_categories()
     {
         var project = SampleProject.Build();

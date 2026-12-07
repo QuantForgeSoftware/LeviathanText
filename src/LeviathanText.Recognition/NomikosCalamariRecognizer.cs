@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -20,9 +22,14 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
     public const int LineHeight = 48;
     public const string ModelUrl = "https://huggingface.co/nomikos-project/greek-htr-calamari";
     public const string Attribution = "NOMIKOS Greek HTR (Calamari) by Astha Gupta and Krrish Agarwalla";
+    private const string ContextualConcurrencyVariable = "LeviathanText__Recognition__ContextualConcurrency";
+    private const int MinimumConcurrentLines = 32;
+    // Simultaneous page requests may reserve at most one extra caller across the process.
+    private static readonly SemaphoreSlim ContextualWorkerSlot = new(1, 1);
     private readonly InferenceSession _session;
     private readonly string[] _characters;
     private readonly bool _isAdaptation;
+    private readonly CtcCharacterTrigrams? _language;
     public string CodecHash { get; }
 
     public static void VerifyWeights(byte[] bytes)
@@ -63,7 +70,12 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
                 !Rune.TryGetRuneAt(character, 0, out var rune) || rune.Utf16SequenceLength != character.Length) ||
                 _characters.Distinct(StringComparer.Ordinal).Count() != classes))
                 throw new InvalidDataException("The adapted NOMIKOS codec must contain one distinct Unicode scalar per nonblank class.");
-            if (isAdaptation) ValidateGraph(classes);
+            if (isAdaptation)
+            {
+                ValidateGraph(classes);
+                if (metadata.TryGetValue(CtcCharacterTrigrams.MetadataKey, out var language))
+                    _language = CtcCharacterTrigrams.Read(language, classes);
+            }
             CodecHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\u001f', _characters))));
         }
         catch
@@ -87,7 +99,89 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
     }
 
     public IReadOnlyList<RecognitionResult> Recognize(IReadOnlyList<LineImage> lines)
+        => RecognizeSequentially(lines, CancellationToken.None);
+
+    internal IReadOnlyList<RecognitionResult> RecognizeBatch(IReadOnlyList<LineImage> lines, CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
+        if (_language is null || lines.Count < MinimumConcurrentLines || !OperatingSystem.IsMacOS() ||
+            RuntimeInformation.ProcessArchitecture != Architecture.Arm64 ||
+            Environment.GetEnvironmentVariable(ContextualConcurrencyVariable) != "2" ||
+            !ContextualWorkerSlot.Wait(0))
+            return RecognizeSequentially(lines, cancellation);
+
+        try
+        {
+            return RecognizeWithExtraCaller(lines, cancellation);
+        }
+        finally
+        {
+            ContextualWorkerSlot.Release();
+        }
+    }
+
+    private IReadOnlyList<RecognitionResult> RecognizeWithExtraCaller(
+        IReadOnlyList<LineImage> lines, CancellationToken cancellation)
+    {
+        var first = new List<int>();
+        var second = new List<int>();
+        long firstWidth = 0;
+        long secondWidth = 0;
+        foreach (int index in Enumerable.Range(0, lines.Count).OrderByDescending(index => lines[index].Width))
+        {
+            if (firstWidth <= secondWidth)
+            {
+                first.Add(index);
+                firstWidth += lines[index].Width;
+            }
+            else
+            {
+                second.Add(index);
+                secondWidth += lines[index].Width;
+            }
+        }
+        first.Sort();
+        second.Sort();
+
+        var results = new RecognitionResult[lines.Count];
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        try
+        {
+            // Both groups finish before the caller can dispose the session or persist a batch.
+            Parallel.Invoke(new ParallelOptions { MaxDegreeOfParallelism = 2, TaskScheduler = TaskScheduler.Default },
+                () => RecognizeGroup(first), () => RecognizeGroup(second));
+        }
+        catch (AggregateException error)
+        {
+            var failure = error.Flatten().InnerExceptions.FirstOrDefault(exception => exception is not OperationCanceledException);
+            if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+            cancellation.ThrowIfCancellationRequested();
+            throw;
+        }
+        cancellation.ThrowIfCancellationRequested();
+        return results;
+
+        void RecognizeGroup(List<int> indices)
+        {
+            try
+            {
+                var group = indices.Select(index => lines[index]).ToArray();
+                var readings = RecognizeSequentially(group, stop.Token);
+                for (int i = 0; i < indices.Count; i++)
+                    results[indices[i]] = readings[i];
+            }
+            catch
+            {
+                stop.Cancel();
+                throw;
+            }
+        }
+    }
+
+    private IReadOnlyList<RecognitionResult> RecognizeSequentially(
+        IReadOnlyList<LineImage> lines, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
         var results = new List<RecognitionResult>(lines.Count);
         if (lines.Count == 0) return results;
 
@@ -97,6 +191,7 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
         {
             foreach (var line in lines)
             {
+                cancellation.ThrowIfCancellationRequested();
                 if (line.Height != LineHeight || line.BackgroundValue != 1f)
                     throw new ArgumentException("NOMIKOS expects 48-pixel grayscale lines with a white background.", nameof(lines));
                 Memory<float> pixels = buffer.AsMemory(0, line.Pixels.Length);
@@ -119,13 +214,14 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
                     });
                 int steps = checked((int)outputLength[0]);
                 var scores = outputs[0].GetTensorDataAsSpan<float>()[..checked(steps * _characters.Length)];
-                results.Add(Decode(scores));
+                results.Add(_language is { } language ? DecodeWithContext(scores, language) : Decode(scores));
             }
         }
         finally
         {
             ArrayPool<float>.Shared.Return(buffer, clearArray: true);
         }
+        cancellation.ThrowIfCancellationRequested();
         return results;
     }
 
@@ -157,7 +253,41 @@ public sealed class NomikosCalamariRecognizer : ICtcRecognizer, IDisposable
             previous = best;
         }
 
-        string text = builder.ToString();
+        return BuildResult(builder.ToString(), tokens, probabilities);
+    }
+
+    private RecognitionResult DecodeWithContext(ReadOnlySpan<float> scores, CtcCharacterTrigrams language)
+    {
+        int frames = scores.Length / _characters.Length;
+        if (frames == 0) return new RecognitionResult(string.Empty, [], []);
+        // Keep long model outputs on the bounded-memory acoustic decoder.
+        if (frames > 2048 || scores.Length > 1_500_000) return Decode(scores);
+        var rows = new double[frames][];
+        for (int frame = 0; frame < frames; frame++)
+        {
+            var row = new double[_characters.Length];
+            rows[frame] = row;
+            double best = double.NegativeInfinity;
+            for (int c = 0; c < row.Length; c++)
+            {
+                double value = scores[frame * row.Length + c];
+                if (!double.IsFinite(value))
+                    throw new InvalidDataException("The private NOMIKOS contextual decoder requires finite CTC scores.");
+                row[c] = value;
+                best = Math.Max(best, value);
+            }
+            double sum = 0;
+            foreach (double value in row) sum += Math.Exp(value - best);
+            double shiftedLogSum = Math.Log(sum);
+            for (int c = 0; c < row.Length; c++) row[c] = (row[c] - best) - shiftedLogSum;
+        }
+        var tokens = CtcBeamDecoder.ContextualPrefixBeamSearch(rows, language);
+        var confidences = CtcBeamDecoder.BestContextualAlignment(rows, tokens).Select(frame => frame.Probability).ToArray();
+        return BuildResult(string.Concat(tokens.Select(c => _characters[c])), tokens, confidences);
+    }
+
+    private static RecognitionResult BuildResult(string text, IReadOnlyList<int> tokens, IReadOnlyList<double> probabilities)
+    {
         var spans = new List<GraphemeConfidence>();
         // The pinned codec emits one scalar per token. A combining cluster takes its least confident scalar.
         foreach (var cluster in Graphemes.Enumerate(text))

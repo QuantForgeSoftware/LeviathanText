@@ -1,0 +1,122 @@
+{
+  "pages": [
+    {
+      "imageFilename": "1352.png",
+      "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+      "sourceGeometryPreserved": true,
+      "underlyingReadingPreserved": true,
+      "exactSavedInsertion": true,
+      "savedReadingScalars": 12,
+      "newReadingRevisions": 1
+    },
+    {
+      "imageFilename": "256r.png",
+      "sourceSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+      "sourceGeometryPreserved": true,
+      "underlyingReadingPreserved": true,
+      "exactSavedInsertion": true,
+      "savedReadingScalars": 16,
+      "newReadingRevisions": 1
+    }
+  ],
+  "sourceArchiveSha256": "5cdedc052da668fbbec00714db84ae61bb6c7bffb846cbaf0dcbc9ac68a69631",
+  "publishedApiSha256": "170f31701efa5ba0a9e0ba21fd6b0a833434fe6fa4c01167f00262739ac56bfc",
+  "webIndexSha256": "62c88a4e41f2d34d5c87be42dca4c89c92e17aaddae1a958413fb5f5a4e7a7f6",
+  "sourcePages": 2,
+  "explicitRevisionWrites": 2,
+  "extraProjectWrites": 0,
+  "independentApiReopen": true,
+  "hostedRequests": 0,
+  "newRecognitionRequests": 0,
+  "neonUsd": 0,
+  "stockSourceChanges": 0,
+  "displayChecks": [
+    {
+      "case": "Vaticanus editor with draft",
+      "textSizePercent": 175,
+      "originalComputedPx": 20.8,
+      "selectedComputedPx": 36.4,
+      "markedComputedPx": 36.4,
+      "choice": "serif",
+      "computedInputFamily": "Georgia, \"Times New Roman\", serif",
+      "computedMarkedFamily": "Georgia, \"Times New Roman\", serif",
+      "computedSpanFamilies": [
+        "Georgia, \"Times New Roman\", serif"
+      ],
+      "platformFonts": [
+        {
+          "family": "Times New Roman",
+          "glyphs": 4
+        },
+        {
+          "family": "Georgia",
+          "glyphs": 8
+        }
+      ],
+      "sameInputElement": true,
+      "utf16SelectionPreserved": true,
+      "sameCropSha256": true
+    },
+    {
+      "case": "Sinaiticus editor with draft",
+      "textSizePercent": 125,
+      "originalComputedPx": 20.8,
+      "selectedComputedPx": 26,
+      "markedComputedPx": 26,
+      "choice": "sans",
+      "computedInputFamily": "\"Helvetica Neue\", \"Segoe UI\", system-ui, sans-serif",
+      "computedMarkedFamily": "\"Helvetica Neue\", \"Segoe UI\", system-ui, sans-serif",
+      "computedSpanFamilies": [
+        "\"Helvetica Neue\", \"Segoe UI\", system-ui, sans-serif"
+      ],
+      "platformFonts": [
+        {
+          "family": "Helvetica Neue",
+          "glyphs": 13
+        }
+      ],
+      "sameInputElement": true,
+      "utf16SelectionPreserved": true,
+      "sameCropSha256": true
+    },
+    {
+      "case": "Sinaiticus read-only",
+      "textSizePercent": 200,
+      "originalComputedPx": 20.8,
+      "selectedComputedPx": 41.6,
+      "markedComputedPx": 41.6,
+      "choice": "mono",
+      "computedInputFamily": "Menlo, Consolas, ui-monospace, monospace",
+      "computedMarkedFamily": "Menlo, Consolas, ui-monospace, monospace",
+      "computedSpanFamilies": [
+        "Menlo, Consolas, ui-monospace, monospace"
+      ],
+      "platformFonts": [
+        {
+          "family": "Menlo",
+          "glyphs": 13
+        }
+      ],
+      "sameInputElement": true,
+      "utf16SelectionPreserved": true,
+      "sameCropSha256": true
+    }
+  ],
+  "keyboardShortcutsConfirmed": [
+    "Control+Z",
+    "Control+S"
+  ],
+  "readerWritable": false,
+  "preSaveProjectWrites": 0,
+  "mountedCountsSha256": "7fc65a2502cdc04a51d2727aaf14dfdc8918dd70806f22db168723622ce3bfd6",
+  "productionBuildPassed": true,
+  "chrome": {
+    "fullPassed": 1438,
+    "focusedPassed": 75,
+    "newRegressionChecks": 3,
+    "failures": 0,
+    "seed": 18011,
+    "version": "158.0.0.0"
+  },
+  "nativeReaderTabTransitions": 2
+}

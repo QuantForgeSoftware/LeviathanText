@@ -4,6 +4,8 @@ using LeviathanText.Formats;
 
 namespace LeviathanText.Application;
 
+public sealed record DiplomaticBatchRow(EntityId LineId, EntityId? ParentRevisionId, string Text);
+
 /// <summary>
 /// Transcription write use cases (todo Phase 2: users transcribe/review with layers,
 /// revision-based undo and source-linked annotations). All writes go through the
@@ -13,6 +15,116 @@ namespace LeviathanText.Application;
 /// </summary>
 public sealed class TranscriptionService(IProjectStore store)
 {
+    public const int MaximumBatchReadings = 64;
+    public const int MaximumBatchLineLength = 4_096;
+
+    public (long Version, IReadOnlyList<TextRevision> Revisions) AppendDiplomaticBatch(
+        NativeProject project, EntityId surfaceId, EntityId frameRef, string? imageSha256, long expectedVersion,
+        IReadOnlyList<DiplomaticBatchRow>? rows, AgentRef author)
+    {
+        if (rows is null || rows.Count is < 1 or > MaximumBatchReadings)
+            throw InvalidTarget(surfaceId, $"Supply 1 to {MaximumBatchReadings} diplomatic readings.");
+        if (project.Version != expectedVersion)
+            throw Conflict(surfaceId, null, null, "The project changed after the batch preview. Review the readings again.");
+
+        var surface = NativeImageTarget.Surface(project, surfaceId);
+        var capture = NativeImageTarget.CaptureForFrame(project, surface, frameRef);
+        if (capture.Id != surface.Captures[0].Id)
+            throw InvalidTarget(surfaceId, "The batch must refer to the currently registered primary image frame.");
+        var checksum = capture.Frame.ImageChecksum;
+        if (checksum.Algorithm != "sha256" || !string.Equals(checksum.Digest, imageSha256, StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(capture.ImageLocation))
+            throw InvalidTarget(surfaceId, "The batch requires a verified local source image.");
+        ImageResolver.VerifyLocalChecksum(capture);
+
+        var targets = rows.Count == 1 ? null : new DiplomaticBatchTargets(project, surface, rows);
+        var revisions = new Dictionary<EntityId, TextRevision>();
+        var checkedLines = new HashSet<EntityId>();
+        foreach (var row in rows)
+        {
+            if (row is null || row.Text is null || row.Text.Length > MaximumBatchLineLength
+                || row.Text.Contains('\r') || row.Text.Contains('\n'))
+                throw InvalidTarget(surfaceId, $"Each reading must fit on one line with at most {MaximumBatchLineLength} UTF-16 code units.");
+            if (!checkedLines.Add(row.LineId))
+                throw InvalidTarget(row.LineId, "A batch may target each line only once.");
+
+            var (_, owner, line) = targets is null
+                ? FindLine(project, row.LineId)
+                : targets.FindLine(project, surfaceId, row.LineId);
+            if (owner.Id != surfaceId || line.FrameRef != frameRef)
+                throw InvalidTarget(row.LineId, "Every batch line must belong to the selected page and frame.");
+
+            var current = targets is null
+                ? CurrentRevision(project, surface, line.Id, TextLayer.L1Diplomatic, line)
+                : targets.CurrentRevision(line);
+            if (current?.Id != row.ParentRevisionId)
+                throw Conflict(line.Id, row.ParentRevisionId, current?.Id,
+                    "A diplomatic reading changed after the batch preview.");
+            if (current?.Text == row.Text)
+                continue;
+            revisions.Add(line.Id, NewRevision(line.Id, TextLayer.L1Diplomatic, row.Text, author, current?.Id));
+        }
+        if (revisions.Count == 0)
+            return (project.Version, []);
+
+        var updated = surface with
+        {
+            Revisions = [.. surface.Revisions, .. revisions.Values],
+            Lines = [.. surface.Lines.Select(line => revisions.TryGetValue(line.Id, out var revision)
+                ? line with { DiplomaticRevisionId = revision.Id } : line)],
+        };
+        return (store.SaveProject(WithSurface(project, updated)), revisions.Values.ToArray());
+    }
+
+    private sealed class DiplomaticBatchTargets
+    {
+        private readonly ILookup<EntityId, (NativeSurface Page, NativeLine Line)> _locations;
+        private readonly ILookup<EntityId, TextRevision> _currentOnPage;
+        private readonly ILookup<EntityId, TextRevision> _currentInProject;
+
+        public DiplomaticBatchTargets(NativeProject project, NativeSurface surface, IReadOnlyList<DiplomaticBatchRow> rows)
+        {
+            // Index only requested identities, with one project-wide check for each entity type.
+            var intendedIds = rows.Where(row => row is not null).Select(row => row.LineId).ToHashSet();
+            var pages = project.Objects.SelectMany(owner => owner.Surfaces);
+            _locations = pages.SelectMany(page => page.Lines.Where(line => intendedIds.Contains(line.Id))
+                    .Select(line => (Page: page, Line: line)))
+                .ToLookup(location => location.Line.Id);
+            var currentIds = surface.Lines.Where(line => intendedIds.Contains(line.Id) && line.DiplomaticRevisionId.HasValue)
+                .Select(line => line.DiplomaticRevisionId.GetValueOrDefault()).ToHashSet();
+            _currentOnPage = surface.Revisions.Where(revision => currentIds.Contains(revision.Id))
+                .ToLookup(revision => revision.Id);
+            _currentInProject = (currentIds.Count == 0 ? Enumerable.Empty<TextRevision>() :
+                pages.SelectMany(page => page.Revisions).Where(revision => currentIds.Contains(revision.Id)))
+                .ToLookup(revision => revision.Id);
+        }
+
+        public (NativeProject, NativeSurface, NativeLine) FindLine(NativeProject project, EntityId selectedPage, EntityId id)
+        {
+            var matches = _locations[id];
+            var matchCount = matches.Count();
+            if (matchCount == 0)
+                throw MissingLine(id);
+            if (matchCount != 1)
+                throw InvalidTarget(id, "The line identity is ambiguous; no transcription was saved.");
+            var (page, line) = matches.Single();
+            if (page.Id != selectedPage)
+                RequireUniqueSurface(project, page.Id);
+            return (project, page, line);
+        }
+
+        public TextRevision? CurrentRevision(NativeLine line)
+        {
+            if (line.DiplomaticRevisionId is not { } id)
+                return null;
+            var revision = _currentOnPage[id].FirstOrDefault()
+                ?? throw InvalidTarget(id, "The named diplomatic revision is missing; no transcription was saved.");
+            if (revision.ScopeId != line.Id || revision.Layer != TextLayer.L1Diplomatic || _currentInProject[id].Count() != 1)
+                throw InvalidTarget(id, "The current revision is ambiguous or belongs to another line/layer; no transcription was saved.");
+            return revision;
+        }
+    }
+
     public (NativeProject Project, NativeSurface Surface, TextRevision Revision) AppendLineRevision(
         NativeProject project, EntityId lineId, TextLayer layer, string text, AgentRef author, EntityId? parentRevisionId = null)
     {
@@ -33,16 +145,7 @@ public sealed class TranscriptionService(IProjectStore store)
                 Message = "Write targeted a superseded revision; rebase on the current revision.",
             });
 
-        var revision = new TextRevision
-        {
-            Id = new EntityId(EntityKind.TranscriptionRevision, Guid.NewGuid().ToString("N")[..12]),
-            ScopeId = lineId,
-            Layer = layer,
-            ParentRevisionId = current?.Id,
-            Author = author,
-            CreatedAt = DateTimeOffset.UtcNow,
-            Text = text,
-        };
+        var revision = NewRevision(lineId, layer, text, author, current?.Id);
 
         surface = surface with
         {
@@ -119,16 +222,7 @@ public sealed class TranscriptionService(IProjectStore store)
                 merged = result.Text != text;
             }
 
-            var revision = new TextRevision
-            {
-                Id = new EntityId(EntityKind.TranscriptionRevision, Guid.NewGuid().ToString("N")[..12]),
-                ScopeId = lineId,
-                Layer = layer,
-                ParentRevisionId = effectiveParent,
-                Author = author,
-                CreatedAt = DateTimeOffset.UtcNow,
-                Text = effectiveText,
-            };
+            var revision = NewRevision(lineId, layer, effectiveText, author, effectiveParent);
 
             surface = surface with
             {
@@ -185,6 +279,17 @@ public sealed class TranscriptionService(IProjectStore store)
         }
         return null;
     }
+
+    private static TextRevision NewRevision(EntityId lineId, TextLayer layer, string text, AgentRef author, EntityId? parent) => new()
+    {
+        Id = new EntityId(EntityKind.TranscriptionRevision, Guid.NewGuid().ToString("N")[..12]),
+        ScopeId = lineId,
+        Layer = layer,
+        ParentRevisionId = parent,
+        Author = author,
+        CreatedAt = DateTimeOffset.UtcNow,
+        Text = text,
+    };
 
     private static LeviathanException Conflict(EntityId lineId, EntityId? requested, EntityId? current, string message) =>
         new(new LeviathanError
@@ -516,13 +621,16 @@ public sealed class TranscriptionService(IProjectStore store)
             return (project, matches[0].Surface, matches[0].Line);
         }
 
-        throw new LeviathanException(new LeviathanError
+        throw MissingLine(lineId);
+    }
+
+    private static LeviathanException MissingLine(EntityId lineId) =>
+        new(new LeviathanError
         {
             Code = ErrorCode.InputMissing,
             Scope = lineId.ToString(),
             Message = "No such line in the project.",
         });
-    }
 
     private static void RequireUniqueSurface(NativeProject project, EntityId surfaceId)
     {

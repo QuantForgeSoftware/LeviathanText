@@ -103,3 +103,43 @@ describe('DualPane annotation coordinates', () => {
     expect(fixture.nativeElement.textContent).not.toContain('αβ');
   });
 });
+
+describe('DualPane saved-reading comparison', () => {
+  it('compares original saved model outputs by revision and clears them on a line switch', () => {
+    const model = (id: string, text: string, author: string) => ({
+      id, layer: 'L0RawRecognition', text, author, at: '',
+    });
+    const line = (lineId: string) => of(lineId === 'ln1' ? {
+      line: lineId, currentDiplomaticRevisionId: 'saved', diplomatic: 'Ἀγω· νῦν!',
+      history: [{ id: 'saved', text: 'Ἀγω· νῦν!', author: 'editor', at: '' }],
+      revisions: [model('old', 'Ἀγώ· νῦν;', 'NOMIKOS A'), model('new', 'Ἀγω· νῦν!', 'NOMIKOS B')],
+    } : { line: lineId, currentDiplomaticRevisionId: null, diplomatic: null, history: [] });
+    TestBed.configureTestingModule({
+      imports: [DualPane],
+      providers: [provideWorkspaceTestAccess({}), { provide: ApiClient, useValue: {
+        line, lineLayerHistory: () => of([]), annotations: () => of([]),
+      } }],
+    });
+    const fixture = TestBed.createComponent(DualPane);
+    fixture.componentRef.setInput('lineId', 'ln1');
+    fixture.componentRef.setInput('imageLink', '');
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const details = host.querySelector<HTMLDetailsElement>('.reading-comparison')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    expect(details.textContent).toContain('Same graphemes');
+    const second = details.querySelectorAll('select')[1];
+    second.value = 'old';
+    second.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(details.textContent).toContain('2 grapheme edits');
+    expect(Array.from(details.querySelectorAll('.comparison-results .greek'), pane => pane.textContent))
+      .toEqual(['Ἀγω· νῦν!', 'Ἀγώ· νῦν;']);
+    expect(Array.from(details.querySelectorAll('mark'), mark => mark.textContent)).toEqual(['ω', '!', 'ώ', ';']);
+    fixture.componentRef.setInput('lineId', 'ln2');
+    fixture.detectChanges();
+    expect(host.querySelector('.reading-comparison')).toBeNull();
+  });
+});

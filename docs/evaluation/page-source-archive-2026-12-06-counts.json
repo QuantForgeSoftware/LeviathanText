@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-06",
+  "scope": "selected PAGE plus verified local source images",
+  "mounted": {
+    "verification": [
+      {
+        "case": "ga03-1352",
+        "filename": "1352.png",
+        "actor": "mounted editor",
+        "lines": 133,
+        "currentL1": 4,
+        "exactCaptureSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+        "exactStandardXML": true,
+        "schemaConformant": true
+      },
+      {
+        "case": "ga01-256r",
+        "filename": "256r.png",
+        "actor": "mounted editor",
+        "lines": 190,
+        "currentL1": 5,
+        "exactCaptureSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+        "exactStandardXML": true,
+        "schemaConformant": true
+      },
+      {
+        "case": "ga03-1352",
+        "filename": "1352.png",
+        "actor": "authorized reader",
+        "lines": 133,
+        "currentL1": 4,
+        "exactCaptureSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+        "exactStandardXML": true,
+        "schemaConformant": true
+      },
+      {
+        "case": "ga01-256r",
+        "filename": "256r.png",
+        "actor": "authorized reader",
+        "lines": 190,
+        "currentL1": 5,
+        "exactCaptureSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+        "exactStandardXML": true,
+        "schemaConformant": true
+      }
+    ],
+    "workspaceProjectPreserved": true,
+    "apiSha256": "009fd5245765401d3b9ea168ab42f6b6fc72c4e5a7f3b63118c95ceb8f264f82",
+    "webIndexSha256": "ad998505f18f36ab0f2df7ec92b2ffa93d823cf49c2e0c76731620a360cb39e5",
+    "browser": {
+      "selectedSurfaces": 2,
+      "unselectedPreparedSurfaces": 1,
+      "downloaded": [
+        {
+          "route": "page-layout.zip",
+          "archiveBytes": 20352,
+          "downloadActions": 1,
+          "versionAndFrameBound": true,
+          "scopedGets": 2
+        },
+        {
+          "route": "page-source-layout.zip",
+          "archiveBytes": 10072486,
+          "downloadActions": 1,
+          "versionAndFrameBound": true,
+          "scopedGets": 2
+        }
+      ],
+      "sourceFetchesOutsideArchive": 0,
+      "hostedCalls": 0,
+      "neonUsd": 0
+    },
+    "privateTemporaryFilesRemaining": 0,
+    "sourceArchiveSha256": "5cdedc052da668fbbec00714db84ae61bb6c7bffb846cbaf0dcbc9ac68a69631",
+    "sourceArchiveBytes": 10072486,
+    "archiveMembers": {
+      "images/1352.png": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+      "page/001.page.xml": "44ff22d170272ddcf69d85a99642c5bf06642629839653470a3a82dba6c470c2",
+      "images/256r.png": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+      "page/002.page.xml": "35942ecd6e70852f4c43b21e6d0af157c40bc9a5b6883d1c9254d84fc5aab53d"
+    },
+    "hostedCalls": 0,
+    "neonUsd": 0,
+    "receiptSha256": "fa65d436e812648b3946ea60d84bb981b0de957beaa3820d15dced5526012810"
+  },
+  "stockReceiver": {
+    "escriptorium": "v26.10",
+    "stockImageDigest": "sha256:dfb46f560207e2d54e483d2aba928164ae543ec019b669f27631e55167b3825e",
+    "version": {
+      "django": "4.2.30",
+      "kraken": "7.1.1",
+      "exactParserSha256": "61993a252ed47d6823842383af94f819617c240d641d3bd5cd3657bdb0f8136a"
+    },
+    "archiveSha256": "5cdedc052da668fbbec00714db84ae61bb6c7bffb846cbaf0dcbc9ac68a69631",
+    "startingImages": 0,
+    "endingImages": 2,
+    "stockUploadAccepted": true,
+    "stockZipEntriesReported": 4,
+    "stockRows": [
+      {
+        "case": "ga03-1352",
+        "zipEntry": "page/001.page.xml",
+        "receivingImage": "1352.png",
+        "xmlSha256": "44ff22d170272ddcf69d85a99642c5bf06642629839653470a3a82dba6c470c2",
+        "exactImageSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+        "exactBaselines": 133,
+        "exactPolygons": 133,
+        "exactReadingOrder": true,
+        "exactExternalIds": true,
+        "exactRegions": 3,
+        "exactDiplomaticTexts": 4
+      },
+      {
+        "case": "ga01-256r",
+        "zipEntry": "page/002.page.xml",
+        "receivingImage": "256r.png",
+        "xmlSha256": "35942ecd6e70852f4c43b21e6d0af157c40bc9a5b6883d1c9254d84fc5aab53d",
+        "exactImageSha256": "5958d938fb9eb3cd3bd68f371219573382029af928b7ebcbf1e7a11980389577",
+        "exactBaselines": 190,
+        "exactPolygons": 190,
+        "exactReadingOrder": true,
+        "exactExternalIds": true,
+        "exactRegions": 4,
+        "exactDiplomaticTexts": 5
+      }
+    ],
+    "sourceBytesExact": true,
+    "sourcePageOrderExact": true,
+    "uncheckedSourceAbsent": true,
+    "stockSourceChanges": 0,
+    "recognitionRuns": 0,
+    "hostedCalls": 0,
+    "neonUsd": 0,
+    "internalNetwork": "Docker internal, no host ports, no pulls",
+    "isolatedResourcesReleased": true,
+    "reportSha256": "15b3a310937482806562d8b7ee54d5406121664e70b1963c13d929b5e5dd9da1",
+    "runtimeReceiptSha256": "fe59784c45c5595cbc71bd175776c2eaace86753de2265fd36e8eaa86a8cc003"
+  },
+  "verification": {
+    "focusedNativeApiTestsPassed": 8,
+    "focusedChromeTestsPassed": 7,
+    "fullNativeApiTestsPassed": 739,
+    "fullNativeApiTestsSkipped": 2,
+    "fullNativeApiTestsFailed": 0,
+    "fullChromeTestsPassed": 1401,
+    "chromeJasmineSeed": 17453,
+    "productionBrowserBuildPassed": true
+  }
+}

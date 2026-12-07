@@ -38,6 +38,17 @@ public static class Program
         }
     }
 
+    private static (string Id, (string Grapheme, int Count)[] Unknown)[] DevelopmentVocabularyGaps(
+        IReadOnlyList<LabeledLine> lines, IReadOnlySet<string> trainingLabels) =>
+        lines.Select((line, index) =>
+        {
+            var unknown = Graphemes.Enumerate(line.Text).Select(g => g.Text)
+                .Where(g => !trainingLabels.Contains(g)).GroupBy(g => g, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => (Grapheme: g.Key, Count: g.Count())).ToArray();
+            return (Id: line.SourceId ?? $"dev[{index}]", Unknown: unknown);
+        }).Where(line => line.Unknown.Length != 0).ToArray();
+
     private static int ImportLineText(string storePath, string[] args)
     {
         var layer = TextLayer.L1Diplomatic;
@@ -421,8 +432,37 @@ public static class Program
         if (rest is ["image", "body-slope-manifest", ..])
             return LocalSlopeManifest.WriteFromRecoveredBody(rest[2..]);
 
+        if (rest is ["image", "supplied-baseline-manifest", ..])
+            return SuppliedBaselineManifest.WriteFromReviewedPage(rest[2..]);
+
         if (rest is ["image", "recover-sloped-body", ..])
             return LocalSlopeManifest.WriteFromSlopedBody(rest[2..]);
+
+        if (rest is ["validate", "reviewed-dataset", var datasetFile])
+        {
+            var dataset = ReviewedDatasetLoader.Load(datasetFile, LinePreprocessingProfile.P01Otsu(CrnnModel.InputHeight));
+            var vocabulary = dataset.Lines.Train.SelectMany(line => Graphemes.Enumerate(line.Text).Select(g => g.Text))
+                .ToHashSet(StringComparer.Ordinal);
+            var absent = DevelopmentVocabularyGaps(dataset.Lines.Dev, vocabulary);
+            Console.WriteLine(LeviathanText.Contracts.Serialization.ContractJson.ToJson(new
+            {
+                dataset.Manifest.Format, dataset.ManifestSha256,
+                sourcePages = dataset.Manifest.Pages.Count,
+                trainingLines = dataset.Lines.Train.Count,
+                developmentLines = dataset.Lines.Dev.Count,
+                lockedLinesLoaded = 0,
+                developmentLinesWithOutOfVocabularyGraphemes = absent.Length,
+                developmentOutOfVocabularyOccurrences = absent.Sum(row => row.Unknown.Sum(item => item.Count)),
+            }));
+            return 0;
+        }
+
+        if (rest.Contains(SuppliedBaselineManifest.Option))
+        {
+            if (rest is not ["image", "ocr", _, _, ..])
+                throw new ArgumentException($"Use {SuppliedBaselineManifest.Option} with image ocr and PAGE XML.");
+            return ImageOcr(rest);
+        }
 
         using var store = new LocalStore(storePath);
         var projects = new ProjectService(store);
@@ -528,9 +568,14 @@ public static class Program
             case "import" when rest.Length >= 4 && rest[1] == "iiif":
             {
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
-                var (imported, manifest, warnings) = interchange.ImportIiif(project, rest[3]);
-                Console.WriteLine($"imported object {imported.Id}, surface {imported.Surfaces[0].Id}, " +
-                                  $"captures {imported.Surfaces[0].Captures.Count}");
+                bool manuscriptPages = rest.Skip(4).Contains("--pages");
+                var (imported, manifest, warnings) = interchange.ImportIiif(project, rest[3], manuscriptPages);
+                if (manuscriptPages)
+                    Console.WriteLine($"imported object {imported.Id}, pages {imported.Surfaces.Count}, " +
+                                      $"captures {imported.Surfaces.Sum(surface => surface.Captures.Count)}");
+                else
+                    Console.WriteLine($"imported object {imported.Id}, surface {imported.Surfaces[0].Id}, " +
+                                      $"captures {imported.Surfaces[0].Captures.Count}");
                 if (manifest.ManifestLabel is not null) Console.WriteLine($"manifest: {manifest.ManifestLabel}");
                 if (manifest.RightsStatement is not null) Console.WriteLine($"attribution: {manifest.RightsStatement}");
                 if (manifest.RightsUri is not null) Console.WriteLine($"declared rights: {manifest.RightsUri}");
@@ -1582,6 +1627,8 @@ public static class Program
                 bool detectColumns = Array.IndexOf(rest, "--columns", 4) >= 0;
                 bool recoverTiltedGutter = Array.IndexOf(rest, "--recover-tilted-gutter", 4) >= 0;
                 bool checkFourColumns = Array.IndexOf(rest, "--check-four-columns", 4) >= 0;
+                bool checkThreeColumns = Array.IndexOf(rest, "--check-three-columns", 4) >= 0;
+                bool recoverColumnLines = Array.IndexOf(rest, "--recover-column-lines", 4) >= 0;
                 int? columnGutterX = null;
                 int[]? columnGutters = null;
                 if (Value("--column-gutter") is { } gutter)
@@ -1614,6 +1661,10 @@ public static class Program
                     throw new ArgumentException("--recover-tilted-gutter requires --columns and --model.");
                 if (checkFourColumns && (!detectColumns || modelPath is null || columnGutterX is not null || columnGutters is not null))
                     throw new ArgumentException("--check-four-columns requires --columns and --model with automatic gutters.");
+                if (checkThreeColumns && (!detectColumns || modelPath is null || columnGutterX is not null || columnGutters is not null))
+                    throw new ArgumentException("--check-three-columns requires --columns and --model with automatic gutters.");
+                if (recoverColumnLines && !checkThreeColumns)
+                    throw new ArgumentException("--recover-column-lines requires --check-three-columns.");
                 if (alternateOnFusedSlope && (modelPath is null || alternatePath is null))
                     throw new ArgumentException("--alternate-on-fused-slope requires --model and --alternate-model.");
                 var project = projects.Load(EntityId.Parse(rest[2], EntityKind.Collection));
@@ -1639,7 +1690,10 @@ public static class Program
                     recoverTiltedGutter: recoverTiltedGutter,
                     columnGutterX: columnGutterX,
                     columnGutters: columnGutters,
-                    checkFourColumns: checkFourColumns);
+                    checkFourColumns: checkFourColumns,
+                    checkThreeColumns: checkThreeColumns,
+                    recoverColumnLines: recoverColumnLines,
+                    normalizeLayoutContrast: rest.Contains("--normalize-layout-contrast"));
                 Console.WriteLine(outcome.LineCount == 0 && outcome.Surface.Regions.Count == 0
                     ? $"detected 0 lines ({outcome.Method}). {outcome.Surface.Id} is available for another layout pass."
                     : $"detected {outcome.LineCount} lines ({outcome.Method}) in region(s) of {outcome.Surface.Id}");
@@ -1652,12 +1706,28 @@ public static class Program
 
             case "train" when rest.Length >= 3 && rest[1] == "lines":
             {
-                // Self-service training: PAGE+image corpus -> checkpoint -> model package.
+                // Prepare the explicitly split snapshot or the legacy PAGE and image directory before fitting.
                 var dataDir = rest[2];
-                var outDir = rest.Length >= 5 && rest[3] == "--out" ? rest[4] : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".leviathantext", "models", "trained");
-                var epochs = rest.Length >= 7 && rest[5] == "--epochs" ? int.Parse(rest[6]) : 120;
+                string? FlagValue(string name)
+                {
+                    int index = Array.IndexOf(rest, name, 3);
+                    if (index < 0) return null;
+                    if (index == rest.Length - 1 || rest[index + 1].StartsWith("--", StringComparison.Ordinal) ||
+                        Array.LastIndexOf(rest, name) != index)
+                        throw new ArgumentException($"{name} requires one value.");
+                    return rest[index + 1];
+                }
+
+                var declaredOutput = FlagValue("--out");
+                var outDir = declaredOutput ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".leviathantext", "models", "trained");
+                var epochs = FlagValue("--epochs") is { } epochCount ? int.Parse(epochCount) : 120;
+                if (epochs < 1) throw new ArgumentException("--epochs requires a positive integer.");
                 var profileStrict = rest.Contains("--profile-strict");
+                var initializeFrom = FlagValue("--initialize-from");
+                if (initializeFrom is not null && (declaredOutput is null || Directory.Exists(outDir) ||
+                    File.Exists(outDir) || new FileInfo(outDir).LinkTarget is not null))
+                    throw new ArgumentException("--initialize-from requires --out with a new model package directory.");
 
                 int DiagnosticsOption(string name, int fallback, int maximum)
                 {
@@ -1670,8 +1740,12 @@ public static class Program
                 int diagnosticsEvery = DiagnosticsOption("--diagnostics-every", 0, int.MaxValue);
                 int diagnosticsSamples = DiagnosticsOption("--diagnostics-samples", 3, 100);
 
-                var preprocessing = LinePreprocessingProfile.P01Otsu(CrnnModel.InputHeight);
-                var snapshot = P01LineDataset.LoadPartitions(dataDir, DatasetPartitionAccess.TrainDev, preprocessingProfile: preprocessing);
+                using var initial = initializeFrom is null ? null : TrainingInitializationSource.Open(initializeFrom);
+                var preprocessing = initial?.PreprocessingProfile ?? LinePreprocessingProfile.P01Otsu(CrnnModel.InputHeight);
+                var reviewed = !Directory.Exists(dataDir) && Path.GetExtension(dataDir).Equals(".zip", StringComparison.OrdinalIgnoreCase)
+                    ? ReviewedDatasetLoader.Load(dataDir, preprocessing) : null;
+                var snapshot = reviewed?.Lines
+                    ?? P01LineDataset.LoadPartitions(dataDir, DatasetPartitionAccess.TrainDev, preprocessingProfile: preprocessing);
                 if (profileStrict)
                 {
                     // Exclude labels with scalars outside the transcription profile (markup
@@ -1691,15 +1765,15 @@ public static class Program
                 var vocabulary = snapshot.Train
                     .SelectMany(l => LeviathanText.Core.Unicode.Graphemes.Enumerate(l.Text).Select(g => g.Text))
                     .Distinct(StringComparer.Ordinal).ToList();
-                var trainingLabels = vocabulary.ToHashSet(StringComparer.Ordinal);
-                var developmentOov = snapshot.Dev.Select((line, index) =>
+                var trainingLabels = (initial?.Package.Labels.Labels ?? vocabulary).ToHashSet(StringComparer.Ordinal);
+                if (initial is not null)
                 {
-                    var unknown = Graphemes.Enumerate(line.Text).Select(g => g.Text)
-                        .Where(g => !trainingLabels.Contains(g)).GroupBy(g => g, StringComparer.Ordinal)
-                        .OrderBy(g => g.Key, StringComparer.Ordinal)
-                        .Select(g => (Grapheme: g.Key, Count: g.Count())).ToArray();
-                    return (Id: line.SourceId ?? $"dev[{index}]", Unknown: unknown);
-                }).Where(line => line.Unknown.Length != 0).ToArray();
+                    if (snapshot.Dev.Count == 0)
+                        throw new ArgumentException("--initialize-from requires a development split with labeled lines.");
+                    if (vocabulary.Any(label => !trainingLabels.Contains(label)))
+                        throw new ArgumentException("Training labels contain graphemes outside the initialization package alphabet.");
+                }
+                var developmentOov = DevelopmentVocabularyGaps(snapshot.Dev, trainingLabels);
                 if (developmentOov.Length != 0)
                 {
                     int occurrences = developmentOov.Sum(line => line.Unknown.Sum(g => g.Count));
@@ -1711,70 +1785,47 @@ public static class Program
                             $"'{g.Grapheme}' ({string.Join(" ", g.Grapheme.EnumerateRunes().Select(r => $"U+{r.Value:X4}"))}) ×{g.Count}")));
                     return 1;
                 }
-                var labels = new LabelSet(vocabulary);
+                var labels = initial?.Package.Labels ?? new LabelSet(vocabulary);
 
                 var checkpointDir = Path.Combine(Path.GetTempPath(), "lt-train-cli", Guid.NewGuid().ToString("N"));
                 var config = new TrainingConfig
                 {
-                    Epochs = epochs, BatchSize = 8, LearningRate = 3e-3, Seed = 42,
-                    EarlyStoppingPatience = epochs, HiddenSize = 64,
+                    Epochs = epochs, BatchSize = 8, LearningRate = initial is null ? 3e-3 : 3e-4, Seed = 42,
+                    EarlyStoppingPatience = epochs, HiddenSize = initial?.Package.Model.HiddenSize ?? 64,
                     ModelName = Path.GetFileName(Path.TrimEndingDirectorySeparator(outDir)),
                     CheckpointDirectory = checkpointDir,
                     DiagnosticsEveryNEpochs = diagnosticsEvery,
                     DiagnosticsSampleCount = diagnosticsSamples,
                     PreprocessingProfile = preprocessing,
                 };
-                using var model = new CrnnModel(labels.NumClasses, config.HiddenSize);
+                using var newModel = initial is null ? new CrnnModel(labels.NumClasses, config.HiddenSize) : null;
+                var model = initial?.Package.Model ?? newModel!;
                 using var trainer = new CtcTrainer(model, labels, config);
+                var initialization = initial is null ? null : new TrainingInitialization(initial.Digest, trainer.Evaluate(snapshot.Dev).Cer);
                 var run = trainer.Fit(snapshot.Train, snapshot.Dev);
 
                 var splitAssignment = string.Join('\n', snapshot.WitnessSplitMap.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"));
-                var splitHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                    System.Text.Encoding.UTF8.GetBytes(splitAssignment))).ToLowerInvariant();
-                var bestDigest = File.Exists(CheckpointStore.ModelPath(checkpointDir, config.ModelName, ".best"))
-                    ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                        File.ReadAllBytes(CheckpointStore.ModelPath(checkpointDir, config.ModelName, ".best")))).ToLowerInvariant()
-                    : "";
-
-                var manifest = new TrainingRunManifest
-                {
-                    ModelName = config.ModelName,
-                    ConfigHash = config.ComputeHash(),
-                    NumClasses = labels.NumClasses,
-                    HiddenSize = config.HiddenSize,
-                    WidthDownsampleFactor = CrnnModel.DefaultWidthDownsampleFactor,
-                    InputHeightPixels = CrnnModel.InputHeight,
-                    Dropout = 0,
-                    AugmentTraining = false,
-                    WeightDecay = 0,
-                    TrainLines = snapshot.Train.Count,
-                    DevLines = snapshot.Dev.Count,
-                    TestLockedLines = null,
-                    LoadedPartitions = snapshot.LoadedPartitions,
-                    SplitHash = splitHash,
-                    LabelSetHash = CheckpointStore.LabelSetHash(labels),
-                    CheckpointDigest = bestDigest,
-                    BestValidationCer = run.BestValidationCer,
-                    EpochsCompleted = run.EpochsCompleted,
-                    PreprocessingProfile = preprocessing,
-                    Preprocessing = preprocessing.Describe(),
-                    DiagnosticsEveryNEpochs = config.DiagnosticsEveryNEpochs,
-                    DiagnosticsSampleCount = config.DiagnosticsSampleCount,
-                    CreatedAt = DateTimeOffset.UtcNow,
-                    History = run.History,
-                };
-                var package = ModelPackageWriter.Write(outDir, checkpointDir, config.ModelName, manifest,
-                    "Pilot model trained from a PAGE/image corpus; labels not expert-adjudicated.");
+                var splitHash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(splitAssignment)));
+                var manifest = TrainingRunManifestWriter.Create(model, labels, config, run, snapshot.Train.Count, snapshot.Dev.Count,
+                    testLockedLines: null, splitHash: splitHash, loadedPartitions: snapshot.LoadedPartitions)
+                    with { Initialization = initialization };
+                var packageNote = reviewed is null ? "Pilot model trained from a PAGE/image corpus; labels not expert-adjudicated."
+                    : "Pilot model trained from saved accepted diplomatic labels in an explicitly split reviewed dataset.";
+                var package = initialization is null
+                    ? ModelPackageWriter.Write(outDir, checkpointDir, config.ModelName, manifest, packageNote)
+                    : ModelPackageWriter.WriteNew(outDir, checkpointDir, config.ModelName, manifest,
+                        packageNote + " Fine-tuning starts a fresh optimizer from the recorded native checkpoint.");
 
                 var recognitionRunId = $"run-{Guid.NewGuid().ToString("N")[..12]}";
-                store.SaveRun(new RunRecord
+                var recordedRun = new RunRecord
                 {
                     Id = recognitionRunId,
                     Kind = "recognition",
                     Name = config.ModelName,
                     CreatedAt = DateTimeOffset.UtcNow,
                     CreatedBy = "cli",
-                    DatasetDigest = splitHash,
+                    DatasetDigest = reviewed?.ManifestSha256 ?? splitHash,
                     Config = new Dictionary<string, string>
                     {
                         ["epochs"] = config.Epochs.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -1798,9 +1849,23 @@ public static class Program
                     },
                     History = [.. run.History.Select(h => h.ValidationCer)],
                     Artifacts = [package.Directory, package.ModelPath, package.ManifestPath],
-                    Notes = "PAGE-derived labels; not specialist-adjudicated. Locked test label contents were not loaded; their line count is unknown.",
-                });
+                    Notes = reviewed is null
+                        ? "PAGE-derived labels; not specialist-adjudicated. Locked test label contents were not loaded; their line count is unknown."
+                        : "Saved reviewed L1 labels. The development split follows the dataset manifest.",
+                };
+                if (initialization is not null)
+                {
+                    recordedRun = recordedRun with
+                    {
+                        Config = new Dictionary<string, string>(recordedRun.Config)
+                            { ["initialCheckpointSha256"] = initialization.CheckpointSha256 },
+                        Metrics = new Dictionary<string, double>(recordedRun.Metrics)
+                            { ["initialDevCer"] = initialization.DevelopmentCer },
+                    };
+                }
+                store.SaveRun(recordedRun);
 
+                if (initialization is not null) Console.WriteLine($"initial development CER {initialization.DevelopmentCer:0.###}");
                 Console.WriteLine($"trained {config.ModelName}: best dev CER {run.BestValidationCer:0.###} over {run.EpochsCompleted} epochs");
                 Console.WriteLine($"recorded run: {recognitionRunId}");
                 Console.WriteLine($"package: {package.Directory}");
@@ -1930,26 +1995,32 @@ public static class Program
             throw new ArgumentException($"XML OCR supports --format text or json (not '{format}').");
 
         bool captureNeon = args.Contains("--neon-capture");
+        var baselineManifest = SuppliedBaselineManifest.ReadOption(args);
         var slopeManifest = LocalSlopeManifest.ReadOption(args);
         if (slopeManifest is not null && (captureNeon || format != "json"))
             throw new ArgumentException("Local slope correction requires --format json and a local recognition run.");
-        if (slopeManifest is not null && (Path.Exists(output) || new FileInfo(output).LinkTarget is not null))
-            throw new IOException("Local slope output already exists. Choose a new path.");
+        bool requiresNewOutput = slopeManifest is not null || baselineManifest is not null;
+        if (requiresNewOutput && (Path.Exists(output) || new FileInfo(output).LinkTarget is not null))
+            throw new IOException(slopeManifest is not null ? "Local slope output already exists. Choose a new path."
+                : "Baseline rectification output already exists. Choose a new path.");
         using var neonOutput = captureNeon ? NeonOpticalArchive.AcquireOutput(output, format) : null;
-        var (content, layoutSha256) = captureNeon || slopeManifest is not null
+        var (content, layoutSha256) = captureNeon || requiresNewOutput
             ? NeonOpticalArchive.ReadLayout(xmlPath)
             : (File.ReadAllText(xmlPath), string.Empty);
         var kind = LegacyFormats.Detect(content);
-        if (slopeManifest is not null && kind != LegacyFormat.Page)
-            throw new ArgumentException("Local slope correction requires PAGE XML.");
+        if (requiresNewOutput && kind != LegacyFormat.Page)
+            throw new ArgumentException(slopeManifest is not null ? "Local slope correction requires PAGE XML."
+                : "Baseline rectification requires PAGE XML.");
         (IReadOnlyList<NativeRegion> Regions, IReadOnlyList<NativeLine> Lines,
             IReadOnlyList<TextRevision> Revisions, IReadOnlyList<PageXml.ImportIssue> Unsupported) parsed;
         string? declaredImage = null;
         IReadOnlyDictionary<EntityId, string>? pageSourceIds = null;
+        PageXml.PageImportResult? pageImport = null;
         switch (kind)
         {
             case LegacyFormat.Page:
                 var page = PageXml.Import(content, new EntityId(EntityKind.Capture, "xml"), new Checksum { Algorithm = "unavailable", Digest = "pending" });
+                pageImport = page;
                 parsed = (page.Regions, page.Lines, page.Revisions, page.Unsupported);
                 declaredImage = page.ImageFilename;
                 pageSourceIds = page.SourceIds;
@@ -1982,7 +2053,7 @@ public static class Program
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
         IOcrLineModel OpenModel() => openModel is null ? NeonOcrOptions.Open(args) : openModel(args);
-        using var ordinaryModel = slopeManifest is null ? OpenModel() : null;
+        using var ordinaryModel = requiresNewOutput ? null : OpenModel();
         ordinaryModel?.RequireStandardGeometry();
         using var decoded = ImageDecoder.Decode(imagePath);
         IReadOnlyList<NativeLine> selected = parsed.Lines.Where(line => line.Polygon.Count >= 3 || line.Baseline.Count >= 2).ToList();
@@ -1991,17 +2062,26 @@ public static class Program
             selected = layoutOptions.Apply(selected, decoded.Bitmap.Width, decoded.Bitmap.Height, ImageLayoutOptions.Bounds);
         var corrections = slopeManifest?.Bind(layoutSha256, decoded.SourceChecksum,
             decoded.Bitmap.Width, decoded.Bitmap.Height, selected, pageSourceIds!);
-        using var slopeModel = slopeManifest is not null ? OpenModel() : null;
-        if (slopeModel is not null)
+        var reviewed = baselineManifest?.Bind(content, layoutSha256, decoded.SourceChecksum,
+            decoded.Bitmap.Width, decoded.Bitmap.Height, pageImport!, selected);
+        using var correctionModel = requiresNewOutput ? OpenModel() : null;
+        if (correctionModel is not null)
         {
-            LocalSlopeManifest.RequireNomikos(slopeModel);
-            slopeModel.RequireStandardGeometry();
+            if (baselineManifest is not null && correctionModel is not LineRecognitionPackage { Recognizer: NomikosCalamariRecognizer })
+                throw new ArgumentException($"{SuppliedBaselineManifest.Option} requires an explicit local NOMIKOS --package.");
+            if (slopeManifest is not null)
+                LocalSlopeManifest.RequireNomikos(correctionModel);
+            correctionModel.RequireStandardGeometry();
         }
-        var loaded = ordinaryModel ?? slopeModel!;
+        var loaded = ordinaryModel ?? correctionModel!;
+        using var rgbaSource = reviewed is not null && reviewed.Values.Any(line => line.Warp is not null)
+            ? decoded.Bitmap.Copy(SKColorType.Rgba8888) ?? throw new InvalidOperationException("Cannot copy source pixels for baseline rectification.")
+            : null;
         var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
         var batch = neonOutput is null ? loaded.StartBatch() : NeonOpticalArchive.StartBatch(loaded, neonOutput,
             Path.GetFileName(imagePath), linetype, decoded.SourceChecksum.Digest, layoutSha256, boxes);
         List<object>? shiftedCrops = slopeManifest is null ? null : [];
+        List<object>? rectifiedCrops = baselineManifest is null ? null : [];
         IReadOnlyList<RecognitionResult> results;
         try
         {
@@ -2013,22 +2093,49 @@ public static class Program
                 if (geometry.Count < 2) continue;
                 var points = geometry.Select(p => new SKPoint((float)p.X, (float)p.Y)).ToArray();
                 var cropOptions = linetype != "baselines" && line.Polygon.Count >= 3 ? loaded.PolygonCrop : null;
-                var shifted = corrections is not null && corrections.TryGetValue(line.Id, out var correction)
-                    ? LineSlopeCropper.TryExtract(decoded.Bitmap, points, correction) : null;
-                var extracted = shifted ?? LineCropper.Extract(decoded.Bitmap, points, cropOptions);
-                try
+                var authored = reviewed?.GetValueOrDefault(line.Id);
+                if (authored?.Warp is { } warp)
                 {
-                    batch.Add(extracted.Bitmap);
+                    using var opticalCrop = SuppliedBaselineCropper.Extract(rgbaSource!, warp);
+                    batch.Add(opticalCrop);
+                    rectifiedCrops!.Add(new
+                    {
+                        sourceLineId = authored.SourceLineId,
+                        outputRowIndex = boxes.Count,
+                        transform = warp.Kind == SuppliedBaselineCropper.Method.Piecewise ? "piecewise" : "linear",
+                        sourceLeft = warp.SourceLeft,
+                        rectifiedTop = warp.RectifiedTop,
+                        width = warp.Width,
+                        height = warp.Height,
+                        cropSha256 = LineCropper.ChecksumOfBitmap(opticalCrop).Digest,
+                        anchorX = warp.Kind == SuppliedBaselineCropper.Method.Linear ? (double?)warp.AnchorX : null,
+                        slope = warp.Kind == SuppliedBaselineCropper.Method.Linear ? (double?)warp.Slope : null,
+                        anchorY = warp.Kind == SuppliedBaselineCropper.Method.Piecewise ? (double?)warp.AnchorY : null,
+                        knots = warp.Kind == SuppliedBaselineCropper.Method.Piecewise
+                            ? warp.Knots.Select(point => new[] { point.X, point.Y }).ToArray() : null,
+                    });
+                }
+                else
+                {
+                    var shifted = corrections is not null && corrections.TryGetValue(line.Id, out var correction)
+                        ? LineSlopeCropper.TryExtract(decoded.Bitmap, points, correction) : null;
+                    var extracted = shifted ?? LineCropper.Extract(decoded.Bitmap, points, cropOptions);
+                    using var opticalCrop = extracted.Bitmap;
+                    batch.Add(opticalCrop);
                     if (shifted is not null)
                         shiftedCrops!.Add(new { sourceLineId = pageSourceIds![line.Id], cropSha256 = shifted.DerivativeChecksum.Digest });
-                    boxes.Add((
-                        (int)Math.Floor(points.Min(p => p.X)), (int)Math.Floor(points.Min(p => p.Y)),
-                        (int)Math.Ceiling(points.Max(p => p.X)), (int)Math.Ceiling(points.Max(p => p.Y))));
+                    if (authored is not null)
+                        rectifiedCrops!.Add(new
+                        {
+                            sourceLineId = authored.SourceLineId, outputRowIndex = boxes.Count, transform = "ordinary",
+                            sourceLeft = extracted.AppliedCrop.Left, rectifiedTop = extracted.AppliedCrop.Top,
+                            width = extracted.AppliedCrop.Width, height = extracted.AppliedCrop.Height,
+                            cropSha256 = extracted.DerivativeChecksum.Digest,
+                        });
                 }
-                finally
-                {
-                    extracted.Bitmap.Dispose();
-                }
+                boxes.Add((
+                    (int)Math.Floor(points.Min(p => p.X)), (int)Math.Floor(points.Min(p => p.Y)),
+                    (int)Math.Ceiling(points.Max(p => p.X)), (int)Math.Ceiling(points.Max(p => p.Y))));
             }
 
             results = batch.Complete();
@@ -2064,6 +2171,12 @@ public static class Program
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
                 localSlope = slopeManifest is null ? null : new { manifestSha256 = slopeManifest.Sha256, shiftedCrops },
+                suppliedBaselineRectification = baselineManifest is null ? null : new
+                {
+                    recipe = SuppliedBaselineManifest.Recipe, sourcePageSha256 = layoutSha256,
+                    manifestSha256 = baselineManifest.Sha256, authoredBy = baselineManifest.AuthoredBy,
+                    weightsSha256 = ((LineRecognitionPackage)loaded).CheckpointDigest, crops = rectifiedCrops,
+                },
             }, loaded)
             : string.Join(Environment.NewLine, entries.Select(entry => entry.text)) + Environment.NewLine;
         if (neonOutput is not null)
@@ -2072,7 +2185,7 @@ public static class Program
         {
             var directory = Path.GetDirectoryName(Path.GetFullPath(output));
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-            if (slopeManifest is null)
+            if (!requiresNewOutput)
                 File.WriteAllText(output, outputText);
             else
             {
@@ -2150,6 +2263,8 @@ public static class Program
             throw new ArgumentException("--neon-capture requires PAGE or ALTO input.");
         if (args.Contains(LocalSlopeManifest.Option))
             throw new ArgumentException("Local slope correction requires PAGE XML.");
+        if (args.Contains(SuppliedBaselineManifest.Option))
+            throw new ArgumentException("Reviewed baseline rectification requires PAGE XML.");
         var mode = Flag("--mode") ?? "segment";
         var format = Flag("--format") ?? "text";
         var layoutOptions = ImageLayoutOptions.Read(args);
@@ -2520,27 +2635,30 @@ public static class Program
               leviathan image segment <input-image> <output> [--format json|page|alto] [--direction horizontal-lr|horizontal-rl]
               leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto]
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
-              leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json>]
+              leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json> | --local-word-division <model.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
-              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>]
+              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>|--rectify-supplied-baselines <file>]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>
               leviathan [--store <path>] import dir <projectId> <page-xml-dir>
-              leviathan [--store <path>] import iiif <projectId> <manifest.json>
+              leviathan [--store <path>] import iiif <projectId> <manifest.json> [--pages]
               leviathan [--store <path>] import pdf <projectId> <document.pdf> [--out <dir>] [--dpi 200] [--max-pages 500] [--text]
               leviathan migrate rebind-images <projectId> <old-root> <new-root> [--dry-run] [--relative-base <absolute-path>]
               leviathan migrate inventory <existing-tree> [--out <report.json|csv>] [--csv] [--limit N] [--no-hash]
               leviathan migrate import <existing-tree> <new-project-name> [--limit N] [--out <ledger.csv>] [--audit]
               leviathan validate tei <record.xml> [--schema <tei.xsd>] [--expect-schema-sha256 <hash>] [--strict]
+              leviathan validate reviewed-dataset <reviewed-dataset.zip>
+              leviathan [--store <path>] train lines <page-xml-dir|reviewed-dataset.zip> [--out <dir>] [--epochs N] [--profile-strict] [--initialize-from <native-package-dir>]
               leviathan layout compare <truth.xml> <prediction.xml> --metric vertical-iou|center-distance --threshold <value>
-              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns [--rtl-columns] [[--check-four-columns] [--recover-tilted-gutter]|--column-gutter X|--column-gutters X1,X2[,X3]]] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope [--preserve-primary-rows]]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
+              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns [--rtl-columns] [--normalize-layout-contrast] [[--check-three-columns [--recover-column-lines]] [--check-four-columns] [--recover-tilted-gutter]|--column-gutter X|--column-gutters X1,X2[,X3]]] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope [--preserve-primary-rows]]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
               leviathan [--store <path>] layout review-fused-lines <projectId> <surfaceId> [--max-pixels N]
               leviathan image recover-layout <learned.json> <projection.json> <output.json> [--guarded] [--allow-legacy-unverified-capture]
               leviathan image neon-preview <layout.page.xml> --image <photo> --archive <frozen-run-dir> [--batch-size N] [--provider google|opencode] [--reuse-batches]
               leviathan image neon-replay <layout.page.xml> <output.json> --image <photo> --archive <frozen-run-dir> --package <local-package> [--batch-size N] [--provider google|opencode] [--reuse-batches]
               leviathan image body-slope-manifest <layout.page.xml> <new-slope.json> --image <photo>
-              leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf]
+              leviathan image supplied-baseline-manifest <reviewed.page.xml> <new.json> --authored-by <name> (--line <original-PAGE-id> ... | --reviewed-page) [--image <photo>]
+              leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId> [--standard-layout <filename> | --escriptorium <filename> --raw-model <identity>]
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]

@@ -92,6 +92,71 @@ public sealed class ApiMembershipTests
 
     private const string AdminKey = "membership-admin-key-0123456789";
 
+    [Fact]
+    public async Task Current_diplomatic_search_requires_membership_on_each_read()
+    {
+        using var factory = new MembershipFactory();
+        using var admin = WithKey(factory.CreateClient(), AdminKey);
+        var (readerId, readerKey) = await CreateUser(admin, "search-reader", "reader");
+        using var reader = WithKey(factory.CreateClient(), readerKey);
+        var project = ApiAttributionTests.Seed(factory);
+        var route = $"/api/v1/projects/{project.Id}/search?q=αβ&scope=current-diplomatic";
+
+        using (var denied = await reader.GetAsync(route))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            Assert.DoesNotContain("αβ", await denied.Content.ReadAsStringAsync());
+        }
+        using var granted = await admin.PostAsJsonAsync($"/api/v1/projects/{project.Id}/members", new { userId = readerId });
+        Assert.Equal(HttpStatusCode.OK, granted.StatusCode);
+        using (var allowed = await reader.GetAsync(route))
+        {
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+            Assert.Contains("\"totalHits\":1", await allowed.Content.ReadAsStringAsync());
+        }
+        using var revoked = await admin.DeleteAsync($"/api/v1/projects/{project.Id}/members/{readerId}");
+        Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
+        using var afterRevoke = await reader.GetAsync(route);
+        Assert.Equal(HttpStatusCode.Forbidden, afterRevoke.StatusCode);
+    }
+
+    [Fact]
+    public async Task Workspace_diplomatic_search_counts_and_returns_only_readable_collections()
+    {
+        using var factory = new MembershipFactory();
+        using var admin = WithKey(factory.CreateClient(), AdminKey);
+        var (readerId, readerKey) = await CreateUser(admin, "workspace-search-reader", "reader");
+        var (_, outsiderKey) = await CreateUser(admin, "workspace-search-outsider", "reader");
+        using var reader = WithKey(factory.CreateClient(), readerKey);
+        using var outsider = WithKey(factory.CreateClient(), outsiderKey);
+        using var anonymous = factory.CreateClient();
+        var first = ApiAttributionTests.Seed(factory);
+        var second = ApiAttributionTests.Seed(factory);
+        var privateCollection = ApiAttributionTests.Seed(factory);
+        const string path = "/api/v1/search/current-diplomatic?q=ΑΒ&mode=base";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
+        foreach (var id in new[] { first.Id, second.Id })
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/projects/{id}/members",
+                new { userId = readerId })).StatusCode);
+
+        async Task AssertVisible(HttpClient client, params EntityId[] expected)
+        {
+            using var response = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal(expected.Length, json.RootElement.GetProperty("totalHits").GetInt32());
+            Assert.Equal(expected.Select(id => id.ToString()).Order(), json.RootElement.GetProperty("hits")
+                .EnumerateArray().Select(hit => hit.GetProperty("projectId").GetString()!).Order());
+        }
+
+        await AssertVisible(reader, first.Id, second.Id);
+        await AssertVisible(outsider);
+        await AssertVisible(admin, first.Id, second.Id, privateCollection.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/projects/{second.Id}/members/{readerId}")).StatusCode);
+        await AssertVisible(reader, first.Id);
+    }
+
     private sealed class MembershipFactory(bool enabled = true) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

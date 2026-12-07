@@ -1,5 +1,19 @@
 # LeviathanText — actionable work list
 
+## eScriptorium feature parity — December 6, 2026
+
+[Feature comparison, implementation sequence and acceptance criteria](docs/tasks/escriptorium-feature-parity-plan-2026-12-06.md). Baseline: eScriptorium v26.10. This is planned work; existing OCR, review, collaboration, registry and interchange capabilities are reused.
+
+- [x] Audit the current source against pinned eScriptorium releases/documentation and identify 16 missing or partial capability areas.
+- [ ] **M0:** Design additive document/transcription/taxonomy/dataset/model/artifact contracts and migrations; implement them with their consuming milestone.
+- [ ] **M1 / ES-01–02:** Browser uploads, document/page management, selected-page jobs and registered crop/rotation workflows. Start with uploads into existing collections.
+- [ ] **M2 / ES-03–04, ES-11:** Named transcriptions, comparison/copy, continuous editing, virtual keyboards and font settings.
+- [ ] **M3 / ES-05–06:** Vector baseline/region tools, masks, custom ontologies, image/text annotations and usage overview.
+- [ ] **M4 / ES-07–08:** Browser dataset selection and native training jobs; model versions, library, downloads and direct-user sharing.
+- [ ] **M5 / ES-09–10, ES-14–15:** Corpus search/replace, witness/forced alignment, IIIF P2/METS, selected asynchronous exports and OpenAPI.
+- [ ] **M6 / ES-12–13:** Teams and document/model access, browser account workflows, resource accounting and qualified device/worker scheduling.
+- [ ] **M7 / ES-16:** Qualify semantic region models, curved-line extraction, additional model families and selected RTL/vertical profiles.
+
 ## Gemini 4 Neon recognition
 
 - [x] Expose and verify the opt-in Bezae sigma draft profiles on the direct Greek manuscript benchmark.

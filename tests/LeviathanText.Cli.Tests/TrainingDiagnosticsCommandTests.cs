@@ -23,7 +23,7 @@ public sealed class TrainingDiagnosticsCommandTests : IDisposable
     }
 
     [FittingFact]
-    public void Train_command_packages_requested_diagnostics()
+    public void Train_command_packages_diagnostics_and_can_initialize_a_new_run()
     {
         TorchSharp.torch.set_num_threads(1);
         var dataDirectory = Path.Combine(_root, "data");
@@ -66,6 +66,25 @@ public sealed class TrainingDiagnosticsCommandTests : IDisposable
         Assert.Single(epoch.ValidationEvaluation!.Diagnostics.Samples);
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(package, "run-manifest.json")));
         Assert.True(json.RootElement.GetProperty("History")[0].TryGetProperty("ValidationEvaluation", out _));
+        Assert.Null(manifest.Initialization);
+
+        var weightsOnly = Path.Combine(_root, "initialization");
+        Directory.CreateDirectory(weightsOnly);
+        foreach (var file in Directory.GetFiles(package).Where(path => Path.GetExtension(path) != ".optim"))
+            File.Copy(file, Path.Combine(weightsOnly, Path.GetFileName(file)));
+        var warm = Path.Combine(_root, "warm");
+        var initArgs = new[] { "--store", Path.Combine(_root, "store.db"), "train", "lines", dataDirectory,
+            "--initialize-from", weightsOnly, "--epochs", "1", "--out" };
+        Assert.Equal(0, LeviathanText.Cli.Program.Main([.. initArgs, warm]));
+
+        var warmManifest = TrainingRunManifestWriter.Read(Path.Combine(warm, "run-manifest.json"));
+        Assert.Equal(new TrainingInitialization(manifest.CheckpointDigest, manifest.BestValidationCer), warmManifest.Initialization);
+        Assert.Equal(manifest.PreprocessingProfile, warmManifest.PreprocessingProfile);
+        Assert.Equal(manifest.LabelSetHash, warmManifest.LabelSetHash);
+        Assert.Equal(1, Assert.Single(warmManifest.History).GlobalStep);
+        Assert.Equal(1, LeviathanText.Cli.Program.Main([.. initArgs, weightsOnly]));
+        Assert.Equal(manifest.CheckpointDigest, TrainingRunManifestWriter.FileDigest(Path.Combine(weightsOnly, "package.best.model")));
+        Assert.Empty(Directory.GetFiles(weightsOnly, "*.optim"));
     }
 
     public void Dispose()

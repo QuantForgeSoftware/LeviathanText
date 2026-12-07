@@ -322,9 +322,14 @@ public sealed class NativeAiWorkspaceTests : IDisposable
             $"{{\"proposal\":{issued},\"acceptorId\":\"local-editor\"}}", Encoding.UTF8, "application/json"))).StatusCode);
         Assert.Equal(saved, NativeJson.Save(Load(restarted, before.Id)));
         var surfaceId = before.Objects[0].Surfaces[0].Id;
-        var exported = await restartedClient.GetStringAsync($"/api/v1/projects/{before.Id}/surfaces/{surfaceId}/diplomatic");
-        using var diplomatic = JsonDocument.Parse(exported);
+        using var exported = await restartedClient.GetAsync($"/api/v1/projects/{before.Id}/surfaces/{surfaceId}/diplomatic");
+        exported.EnsureSuccessStatusCode();
+        Assert.True(exported.Headers.CacheControl!.NoStore);
+        using var diplomatic = JsonDocument.Parse(await exported.Content.ReadAsStringAsync());
         Assert.Contains("αβγδε", diplomatic.RootElement.GetProperty("text").GetString());
+        var diplomaticRow = Assert.Single(diplomatic.RootElement.GetProperty("rows").EnumerateArray());
+        Assert.Equal(before.Objects[0].Surfaces[0].Lines[0].Id.ToString(), diplomaticRow.GetProperty("lineId").GetString());
+        Assert.Equal("αβγδε", diplomaticRow.GetProperty("text").GetString());
         var csv = await restartedClient.GetStringAsync($"/api/v1/projects/{before.Id}/lines.csv");
         Assert.Contains("αβγδε", csv);
         var bundleBytes = await restartedClient.GetByteArrayAsync($"/api/v1/projects/{before.Id}/bundle");

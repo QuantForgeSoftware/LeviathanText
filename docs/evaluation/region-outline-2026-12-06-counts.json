@@ -1,0 +1,59 @@
+{
+  "manuscript": "GA 03",
+  "folio": "1352",
+  "fixture": {
+    "sourceSha256": "6c0e7d66cea308f95311ba6e314d52a8371c32a52a2c003e02446522651bac25",
+    "sourceWidth": 1212,
+    "sourceHeight": 1673,
+    "geometryAndReadings": "Existing native three-region test fixture with current saved diplomatic readings"
+  },
+  "native": {
+    "regions": 3,
+    "changedRegions": 1,
+    "movedVertices": 1,
+    "sourcePixelDelta": [0, 10],
+    "versionIncrease": 1,
+    "newAuditRecords": 1,
+    "preservedLines": 133,
+    "preservedRevisionRecords": 5,
+    "preservedCurrentL1": 4,
+    "sourceBytesExact": true,
+    "reopenedThroughApiRestart": true
+  },
+  "browser": {
+    "authorizedOutlineWrites": 1,
+    "successfulResponsesWithheld": 1,
+    "withheldHttpStatus": 200,
+    "currentOutlineMatchedDraftByRead": true,
+    "reopenedEditedOutline": true,
+    "exactIfMatch": true,
+    "exactExpectedVersion": true,
+    "externalRequests": 0
+  },
+  "standardPageRoundTrip": {
+    "schema": "PAGE 2019-07-15",
+    "validatedFiles": 2,
+    "regions": 3,
+    "lineMasks": 133,
+    "lineBaselines": 133,
+    "currentL1": 4,
+    "regionOrderExact": true,
+    "lineOrderExact": true,
+    "receivingImageSha256Exact": true
+  },
+  "verification": {
+    "focusedApiPass": 14,
+    "fullApiPass": 756,
+    "fullApiOptionalSkip": 3,
+    "focusedChromePass": 17,
+    "fullChromePass": 1408,
+    "chromeSeed": 17453,
+    "mountedReceiptSha256": "7e1707faadd3e8d742d0b85f7c78afb6ee06f46558856ebfc528a877b719c902",
+    "editedPageSha256": "bd142e58ed3c0e80c5b75dd2b617f751378936889ccf02997c01122fa9a1e512",
+    "receivingPageSha256": "a853db255d1ab9a215744fcd7373f35fc9660f7c5e1c5642b41cd3cd2d7c2bde",
+    "apiDllSha256": "964434c2b60595328bcbb977bfba1a2da2387c0db2b5c035ec8462a7b2ea450e",
+    "stockWorkflowModifications": 0,
+    "hostedRequests": 0,
+    "neonUsd": 0
+  }
+}

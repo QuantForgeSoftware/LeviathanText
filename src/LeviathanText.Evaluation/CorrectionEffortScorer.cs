@@ -111,11 +111,12 @@ public static class CorrectionEffortScorer
         var rawScalars = CanonicalText.ToScalars(CanonicalText.Nfc(raw));
         var finalScalars = CanonicalText.ToScalars(CanonicalText.Nfc(final));
 
-        var editsWithoutAssistance = EditScript.Compute(referenceScalars, rawScalars).Distance;
-        var editsWithAssistance = EditScript.Compute(rawScalars, finalScalars).Distance;
+        var editsWithoutAssistance = EditScript.MeasureDistance(referenceScalars, rawScalars);
+        var editsWithAssistance = EditScript.MeasureDistance(rawScalars, finalScalars);
+        var editsAgainstFinal = EditScript.MeasureDistance(referenceScalars, finalScalars);
 
-        var rawCer = RecognitionScorer.Score(reference, raw).ScalarCer;
-        var finalCer = RecognitionScorer.Score(reference, final).ScalarCer;
+        var rawCer = RecognitionScorer.Cer(editsWithoutAssistance, referenceScalars.Count, rawScalars.Count);
+        var finalCer = RecognitionScorer.Cer(editsAgainstFinal, referenceScalars.Count, finalScalars.Count);
 
         var findings = audits.Select(audit => Classify(audit, referenceScalars, rawScalars)).ToArray();
         var accepted = findings.Where(f => f.Disposition == SuggestionDisposition.Accepted).ToArray();
