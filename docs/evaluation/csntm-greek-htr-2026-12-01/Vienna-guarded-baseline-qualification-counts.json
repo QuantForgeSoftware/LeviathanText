@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "scoring": "Strict Unicode NFC scalar Levenshtein by supplied physical line",
+  "stockArchiveSha256": "29f43d14f6893eec9a7d9c1d03c5472c7430e1cb3c5694ab1627e92838b693cf",
+  "stockRuntimeReceiptSha256": "eb99deba38b734d393fd548e7adfacc7b5fdb78f1f68c1578fc2a3883154c0ca",
+  "stockRuntime": {
+    "inputReceiptSha256": "7f547b2da27c5613e1b7b6f0228fc52a743457da45e7dd06313c5985c1f140fc",
+    "runtimeSha256": "2f0df8746935bb4a8abf78f924b1886705ddcc80e67830965a61b8ad4d945a26",
+    "unchangedStockArchiveSha256": "29f43d14f6893eec9a7d9c1d03c5472c7430e1cb3c5694ab1627e92838b693cf",
+    "stockResults": [
+      {
+        "scope": "matched",
+        "lines": 5,
+        "outputSha256": "9a076e7c7726e44269464c9aa7bd3c5a65bb062ae4299c9f14d594ff62e4aa82",
+        "stockSeconds": 2.98,
+        "exactSourceLineIds": 5,
+        "exactPolygons": 5,
+        "exactBaselines": 5
+      }
+    ],
+    "isolatedContainersAndNetworkRemoved": true,
+    "hostedRequests": 0,
+    "neonUsd": 0
+  },
+  "stockInputs": {
+    "folio": "0084r",
+    "scopes": [
+      "matched"
+    ],
+    "photoSha256": "a3bbf120464f5b87a096439761b5b504f2e551b300975486c34cefa81c7aed85",
+    "pageSha256": "8033dd37208774eb2529a9a184320093047888cbd481c9947c38fae7317e15f7",
+    "freezeSha256": "9a5e01f4e0de93d5ae87aafca954bdc6dce9f67491b6266cfd2f585435f92f07",
+    "dimensions": [
+      4179,
+      6041
+    ],
+    "suppliedLines": 5,
+    "modelSha256": "d6534abdd09e0570644804f8afe94e39732a7ee219a5165229d5609b39e213bf",
+    "workflowSha256": "2296d47f2b9f9d18f7cd58c0027da6fbe3dd27ecd7321ffa37bdf8555ca25dbc",
+    "launcherSha256": "31bb6218ba124afcb2ec2f645412d8fb493afa3edda4538c3c8a07cf303b21f0",
+    "expectedRuntimeSha256": "2f0df8746935bb4a8abf78f924b1886705ddcc80e67830965a61b8ad4d945a26",
+    "localImages": {
+      "postgres@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd": "sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd",
+      "redis@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483": "sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483",
+      "registry.gitlab.com/scripta/escriptorium@sha256:dfb46f560207e2d54e483d2aba928164ae543ec019b669f27631e55167b3825e": "sha256:dfb46f560207e2d54e483d2aba928164ae543ec019b669f27631e55167b3825e"
+    },
+    "allowPull": false,
+    "publishedPorts": 0,
+    "network": "isolated Docker internal network",
+    "hostedRequests": 0
+  },
+  "newNeonCalls": 0,
+  "neonUsd": 0,
+  "regression": {
+    "0094r": {
+      "rows": [
+        {
+          "id": "L066",
+          "scalars": 153,
+          "baseline": 47,
+          "guarded": 24,
+          "stock": 92,
+          "retry": "steep-segments"
+        },
+        {
+          "id": "L067",
+          "scalars": 78,
+          "baseline": 14,
+          "guarded": 14,
+          "stock": 44,
+          "retry": null
+        },
+        {
+          "id": "L029",
+          "scalars": 93,
+          "baseline": 29,
+          "guarded": 30,
+          "stock": 47,
+          "retry": "steep-segments"
+        },
+        {
+          "id": "L061",
+          "scalars": 169,
+          "baseline": 37,
+          "guarded": 37,
+          "stock": 83,
+          "retry": null
+        }
+      ],
+      "totals": {
+        "scalars": 493,
+        "baseline": 127,
+        "guarded": 105,
+        "stock": 266
+      },
+      "baselineSha256": "b39c61ef4d38d045df0386b7eedb0e57d8ddf24c48d19be336180640efe348db",
+      "guardedSha256": "f88feb9677bb9aaba4333eade83a1265eb39a1a541a946006d14d254a9d6ba41"
+    },
+    "0094v": {
+      "rows": [
+        {
+          "id": "L048",
+          "scalars": 147,
+          "baseline": 60,
+          "guarded": 30,
+          "stock": 65,
+          "retry": "steep-segments"
+        },
+        {
+          "id": "L019",
+          "scalars": 141,
+          "baseline": 75,
+          "guarded": 24,
+          "stock": 50,
+          "retry": "steep-segments"
+        },
+        {
+          "id": "L031",
+          "scalars": 132,
+          "baseline": 65,
+          "guarded": 36,
+          "stock": 58,
+          "retry": "outside-contour-endpoints"
+        },
+        {
+          "id": "L053",
+          "scalars": 129,
+          "baseline": 95,
+          "guarded": 15,
+          "stock": 37,
+          "retry": "steep-segments"
+        }
+      ],
+      "totals": {
+        "scalars": 549,
+        "baseline": 295,
+        "guarded": 105,
+        "stock": 210
+      },
+      "baselineSha256": "cd3a495c939ee6b4ecc3e92a95e9b34873fa38271499ffb68332aeda1499ad22",
+      "guardedSha256": "8b8751402f9375dbffa264b9b07e35cef8c741b2c8934c62d90418576464d6c1"
+    }
+  },
+  "unseen": {
+    "folio": "84r",
+    "scope": "Five consecutive body rows r03–r07 from the top panel, supplied polygons and baselines. Rows r01, r02 and r08 were excluded before OCR because review had not resolved their readings.",
+    "imageUrl": "https://api.onb.ac.at/iiif/presentation/v3/manifest/13228923/canvas/180",
+    "transcriptionSource": "Walz, Rhetores Graeci V (1833), pp. 79–80, and the corresponding photographed lines",
+    "transcriptionUrl": "https://archive.org/details/bub_gb_HbwnwMa4OUsC/page/79/mode/2up",
+    "verification": "Two independent image readings reconciled at the manuscript against Walz V, pp. 79–80. Conventional abbreviations expanded where agreed, manuscript-specific readings preserved. No OCR was used for transcription, geometry review, or selection.",
+    "imageSha256": "a3bbf120464f5b87a096439761b5b504f2e551b300975486c34cefa81c7aed85",
+    "pageSha256": "8033dd37208774eb2529a9a184320093047888cbd481c9947c38fae7317e15f7",
+    "referenceSha256": "fbd97e86a8ae2184849d73568dde11690f13cf062211519bd6c1e4fd38c4c19b",
+    "freezeSha256": "9a5e01f4e0de93d5ae87aafca954bdc6dce9f67491b6266cfd2f585435f92f07",
+    "opticalWeightsSha256": "0874b2fc97ae624595149fb1dcdd20d2b7f19de02c3a88008847cd208bcf8865",
+    "baselineSha256": "2dca078ea8edb810b867f3dbe5ea1e00b70c8ceae84b964a3e9f106d4817c475",
+    "guardedSha256": "259d6618c2326d153e66dec50f93acf4d5b3fe4ebc610fcce22adc087fef5c4d",
+    "stockOutputSha256": "9a076e7c7726e44269464c9aa7bd3c5a65bb062ae4299c9f14d594ff62e4aa82",
+    "totals": {
+      "scalars": 649,
+      "baseline": 99,
+      "guarded": 103,
+      "stock": 398,
+      "lines": 5,
+      "retriedCrops": 5,
+      "improved": 2,
+      "regressed": 2
+    },
+    "rows": [
+      {
+        "id": "r03",
+        "scalars": 132,
+        "baseline": 18,
+        "guarded": 20,
+        "stock": 68,
+        "retry": "steep-segments",
+        "originalCropSha256": "edfdbc495ba0a34c28954652d83386367bec60d2ee87c8421fabdc27b5cff6c5",
+        "guardedCropSha256": "27ebe969efc38ac4579befd4f63ea12f21857563dd998fdb87454268989e814a"
+      },
+      {
+        "id": "r04",
+        "scalars": 135,
+        "baseline": 14,
+        "guarded": 21,
+        "stock": 96,
+        "retry": "steep-segments",
+        "originalCropSha256": "1c127ef0df88f9198086ad2a7404dddd0cbb9c4f37b14c10d71a7a491c50df3d",
+        "guardedCropSha256": "ddc01b1be760de7210fc5e576f1fa6ecf9ad632833d2b4f355fb221ea7dec92c"
+      },
+      {
+        "id": "r05",
+        "scalars": 125,
+        "baseline": 31,
+        "guarded": 27,
+        "stock": 83,
+        "retry": "steep-segments",
+        "originalCropSha256": "2bf9a73c5b983130c24c0bdb405cd53ff9bdc527e645362893a93390c92da1e1",
+        "guardedCropSha256": "c46cfa61337ae7bfb19e2b900463eb5a97e8bf0b2a9edada3e0570d6cf6ca6dc"
+      },
+      {
+        "id": "r06",
+        "scalars": 127,
+        "baseline": 16,
+        "guarded": 16,
+        "stock": 67,
+        "retry": "steep-segments",
+        "originalCropSha256": "d263fa890ae4bcf8ff1af280d9547a9f3941c82b4497e7464d63e2bcfb5d0f40",
+        "guardedCropSha256": "01cdb78f20cb7d6816bfd0a061b698c9df966f808b95a8b0c0d22b7cb525766e"
+      },
+      {
+        "id": "r07",
+        "scalars": 130,
+        "baseline": 20,
+        "guarded": 19,
+        "stock": 84,
+        "retry": "steep-segments",
+        "originalCropSha256": "aacb33b362b2be5f9eec3a5c54be69c428a205c38e897798926daa930ce8495b",
+        "guardedCropSha256": "b9f4f4632fb6cbce0cb26324d5506b2ce78f7ccf92d72e0e19cd702032f98c6d"
+      }
+    ]
+  }
+}

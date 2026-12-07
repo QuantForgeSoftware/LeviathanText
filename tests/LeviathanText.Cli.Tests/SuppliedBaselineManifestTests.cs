@@ -143,6 +143,21 @@ public sealed class SuppliedBaselineManifestTests
         Assert.Equal("prior local reading", File.ReadAllText(fixture.OutputPath));
     }
 
+    [Fact]
+    public void Guarded_retry_requires_a_single_switch_and_a_reviewed_local_manifest()
+    {
+        using var fixture = new SourceFixture();
+        const string retry = SuppliedBaselineManifest.RetryOption;
+
+        Assert.Throws<ArgumentException>(() => SuppliedBaselineManifest.ReadOption([.. fixture.Args[..^2], retry]));
+        Assert.Throws<ArgumentException>(() => SuppliedBaselineManifest.ReadOption([.. fixture.Args, retry, retry]));
+        Assert.Throws<ArgumentException>(() => SuppliedBaselineManifest.ReadOption([.. fixture.Args, retry, "--model", "gemini-4-neon"]));
+        Assert.True(SuppliedBaselineManifest.ReadOption([.. fixture.Args, retry])!.GuardedRetry);
+        Assert.False(SuppliedBaselineManifest.ReadOption(fixture.Args)!.GuardedRetry);
+        Assert.Equal(1, Program.Main(["--store", fixture.StorePath, .. fixture.Args[..^2], retry]));
+        Assert.False(File.Exists(fixture.StorePath));
+    }
+
     private sealed class SourceFixture : IDisposable
     {
         private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("lt-authored-baseline-");

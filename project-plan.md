@@ -20,6 +20,12 @@ Expose Neon in the same image, XML, surface and project OCR workflows as the loc
 - [x] Replay the frozen inputs offline. Find overlapping passages on ten of 23 sides, with six exact boundary pairs. Verify exact OCR preservation and distinguish readable variants from full or partial lookup flags.
 - [x] Record the evaluation, source hashes, and limitations. Verify the .NET and browser suites and the evidence totals. [Unseen-manuscript evaluation](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
 
+### Vienna guarded baseline retry qualification
+
+- [x] Add an opt-in retry for reviewed PAGE baselines rejected for local slope or endpoint geometry. Preserve the source contour and the existing fallback on unqualified lines.
+- [x] Freeze five independently verified supplied lines on Vienna f. 84r before OCR. Run the same photo, polygons, and baselines through local OCR and pinned stock eScriptorium + Kraken with zero Neon use.
+- [x] Reproduce the f. 94v diagnostic through the CLI. On f. 84r, the original crop scored **15.25%**, the retry **15.87%**, and stock **61.33%** strict CER. Keep the retry opt-in and record the scope and verification. [CSNTM report, page 148](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=148)
+
 ## CSNTM manuscript recognition comparison
 
 - [x] Run Gemini 4 Neon with LeviathanText’s frozen 384-pixel detector on Basel GA 1, folios 279r–280v. Strict full-page CER was **37.96%** with the new detector, **38.38%** with projection, and **41.16%** with stock eScriptorium + Kraken. [December 4 CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf) · [Count evidence](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04-counts.json)

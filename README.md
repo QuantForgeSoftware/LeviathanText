@@ -138,6 +138,18 @@ On native Apple Silicon, set `LeviathanText__Recognition__ContextualConcurrency=
 
 A private graph can include the `leviathan_ctc_character_trigrams_v1` metadata field to enable character-context decoding. The field contains integer tuples `[older, previous, label, count]` from the fitting corpus in the graph's codec. The start context is `[-2, -1]`. Graph verification covers the context counts as well as the weights. The recognizer takes confidence values from the optical alignment, and uses greedy optical decoding for long outputs that exceed the contextual work budget. [Vienna native and supplied-line results](docs/evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#december-7-eight-hour-competitive-follow-up)
 
+For reviewed PAGE lines with curved baselines, generate a source-bound manifest and opt into the guarded retry with a local NOMIKOS package.
+
+```bash
+leviathan image supplied-baseline-manifest layout.page.xml review.json \
+  --image page.jpg --authored-by 'Page reviewer' --reviewed-page
+leviathan image ocr layout.page.xml readings.json --image page.jpg \
+  --format json --package /path/to/local-nomikos \
+  --rectify-supplied-baselines review.json --guarded-baseline-retry
+```
+
+The retry resamples a reviewed curve when steep segments block piecewise rectification. It can trim endpoints that run at most 32 source pixels outside the contour. The usual slope, extent, and source-frame checks still apply. The JSON identifies each accepted retry and its optical crop. The supplied PAGE, image, and existing output files are preserved.
+
 ### Greek New Testament passage identification
 
 On a surface believed to contain Greek New Testament text, open **Identify a New Testament passage** and choose the saved diplomatic reading or raw OCR. The lookup runs locally against the [Patriarchal Greek New Testament reference](data/new-testament/README.md). For an incomplete surface it analyzes the longest contiguous saved reading and shows how many lines were included.

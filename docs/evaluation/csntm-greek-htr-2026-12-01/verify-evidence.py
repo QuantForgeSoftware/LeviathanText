@@ -17,6 +17,7 @@ GEOMETRY = "December-6-CSNTM-layout-evidence.zip"
 NUMERIC = "December-6-CSNTM-numeric-evidence.zip"
 WORKFLOW = "December-6-CSNTM-workflow-evidence.zip"
 FOLLOWUP = "December-7-CSNTM-evidence.zip"
+GUARDED_BASELINE = "Vienna-guarded-baseline-qualification-counts.json"
 SUPPLEMENTS = {
     GEOMETRY: "verify_leading.py",
     NUMERIC: "verify_pages.py",
@@ -280,6 +281,71 @@ def verify_followup(record):
         raise ValueError("The report totals differ from the verified December 7 evidence.")
 
 
+def verify_guarded_baseline(record, stock_hash):
+    if record["evidenceName"] != GUARDED_BASELINE:
+        raise ValueError("The Vienna guarded baseline evidence name does not match.")
+    payload = (REPORT / GUARDED_BASELINE).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != record["evidenceSha256"]:
+        raise ValueError("The Vienna guarded baseline evidence checksum does not match.")
+    evidence = json.loads(payload)
+    unseen = evidence["unseen"]
+    arms = ("scalars", "baseline", "guarded", "stock")
+    rows = unseen["rows"]
+    reference_rows = [("r03", 132), ("r04", 135), ("r05", 125), ("r06", 127), ("r07", 130)]
+    if unseen["folio"] != record["folio"] or record["folio"] != "84r" or [
+        (row["id"], row["scalars"]) for row in rows
+    ] != reference_rows:
+        raise ValueError("The frozen Vienna f. 84r scoring scope does not match.")
+    totals = {key: sum(row[key] for row in rows) for key in arms}
+    totals.update(
+        lines=len(rows),
+        retriedCrops=sum(row["retry"] is not None for row in rows),
+        improved=sum(row["guarded"] < row["baseline"] for row in rows),
+        regressed=sum(row["guarded"] > row["baseline"] for row in rows),
+    )
+    if totals != unseen["totals"] or totals != record["unseen"]:
+        raise ValueError("The Vienna f. 84r report totals differ from the verified rows.")
+    if any(
+        (row["retry"] is None) != (row["originalCropSha256"] == row["guardedCropSha256"])
+        for row in rows
+    ):
+        raise ValueError("A Vienna crop checksum contradicts the reported retry.")
+    regression = {}
+    for side, sample in evidence["regression"].items():
+        regression[side] = {key: sum(row[key] for row in sample["rows"]) for key in arms}
+        if regression[side] != sample["totals"]:
+            raise ValueError(f"The Vienna regression totals do not match for {side}.")
+    if regression != record["regression"] or set(regression) != {"0094r", "0094v"}:
+        raise ValueError("The Vienna regression report totals differ from the verified rows.")
+
+    inputs, runtime = evidence["stockInputs"], evidence["stockRuntime"]
+    for receipt, digest in (
+        (inputs, runtime["inputReceiptSha256"]), (runtime, evidence["stockRuntimeReceiptSha256"]),
+    ):
+        serialized = (json.dumps(receipt, indent=2) + "\n").encode("utf-8")
+        if hashlib.sha256(serialized).hexdigest() != digest:
+            raise ValueError("The Vienna stock receipt checksum does not match.")
+    matched, = runtime["stockResults"]
+    if (
+        evidence["stockArchiveSha256"] != stock_hash
+        or runtime["unchangedStockArchiveSha256"] != stock_hash
+        or inputs["photoSha256"] != unseen["imageSha256"]
+        or inputs["pageSha256"] != unseen["pageSha256"]
+        or inputs["freezeSha256"] != unseen["freezeSha256"]
+        or runtime["runtimeSha256"] != inputs["expectedRuntimeSha256"]
+        or matched["outputSha256"] != unseen["stockOutputSha256"]
+        or inputs["scopes"] != ["matched"]
+        or matched["scope"] != "matched"
+        or any(matched[key] != len(rows) for key in ("lines", "exactSourceLineIds", "exactPolygons", "exactBaselines"))
+    ):
+        raise ValueError("The Vienna stock comparison did not verify against the frozen matched geometry.")
+    if any((record["neonUsd"], evidence["neonUsd"], evidence["newNeonCalls"],
+            inputs["hostedRequests"], runtime["hostedRequests"], runtime["neonUsd"])):
+        raise ValueError("The Vienna run contains unexpected hosted inference or spend.")
+    print(GUARDED_BASELINE, record["evidenceSha256"], flush=True)
+    print("Cross-checked the Vienna supplied-line counts, stock runtime and zero-credit run.")
+
+
 def main():
     counts = json.loads((REPORT / COUNTS).read_bytes())
     stock = counts["offlineOrdinaryCliTransfer"]["checks"]["stockReadOnlyRescore"]
@@ -292,6 +358,8 @@ def main():
     verify_current_summary(december)
     if "decemberSevenCompetitiveFollowUp" in counts:
         verify_followup(counts["decemberSevenCompetitiveFollowUp"])
+    if "viennaGuardedBaselineRetry" in counts:
+        verify_guarded_baseline(counts["viennaGuardedBaselineRetry"], stock["archivedEvidenceZipSha256"])
 
 
 if __name__ == "__main__":

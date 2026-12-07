@@ -13,7 +13,9 @@ namespace LeviathanText.Cli;
 internal sealed class SuppliedBaselineManifest
 {
     public const string Option = "--rectify-supplied-baselines";
+    public const string RetryOption = "--guarded-baseline-retry";
     public const string Recipe = "supplied-baseline-rectification-v1";
+    public const string RetryRecipe = "guarded-baseline-retry-v1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -24,16 +26,18 @@ internal sealed class SuppliedBaselineManifest
 
     private readonly Document _document;
 
-    private SuppliedBaselineManifest(Document document, string sha256)
+    private SuppliedBaselineManifest(Document document, string sha256, bool guardedRetry = false)
     {
         _document = document;
         Sha256 = sha256;
+        GuardedRetry = guardedRetry;
     }
 
     public string Sha256 { get; }
     public string AuthoredBy => _document.AuthoredBy;
+    public bool GuardedRetry { get; }
 
-    internal sealed record ReviewedLine(string SourceLineId, SuppliedBaselineCropper.Rectification? Warp);
+    internal sealed record ReviewedLine(string SourceLineId, SuppliedBaselineCropper.Rectification? Warp, string? RetryReason);
 
     internal static int WriteFromReviewedPage(string[] args)
     {
@@ -128,6 +132,9 @@ internal sealed class SuppliedBaselineManifest
     public static SuppliedBaselineManifest? ReadOption(string[] args)
     {
         int index = Array.IndexOf(args, Option);
+        int retryIndex = Array.IndexOf(args, RetryOption);
+        if (retryIndex >= 0 && (retryIndex < 4 || index < 0 || Array.LastIndexOf(args, RetryOption) != retryIndex))
+            throw new ArgumentException($"Supply {RetryOption} once with {Option}.");
         if (index < 0)
             return null;
         string path = RequiredValue(args, Option);
@@ -158,7 +165,7 @@ internal sealed class SuppliedBaselineManifest
             document.ImageWidth <= 0 || document.ImageHeight <= 0 || string.IsNullOrWhiteSpace(document.AuthoredBy) ||
             document.Lines is not { Length: > 0 })
             throw new InvalidDataException("Reviewed baseline manifest requires version 1, source hashes, frame dimensions, an author and authored lines.");
-        return new SuppliedBaselineManifest(document, Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        return new SuppliedBaselineManifest(document, Convert.ToHexStringLower(SHA256.HashData(bytes)), retryIndex >= 0);
     }
 
     public IReadOnlyDictionary<EntityId, ReviewedLine> Bind(string alreadyParsedXml, string pageSha256,
@@ -204,8 +211,15 @@ internal sealed class SuppliedBaselineManifest
                 throw new InvalidDataException($"PAGE line '{id}' lies outside the bound source frame.");
             try
             {
-                var warp = SuppliedBaselineCropper.TryPlan(width, height, ToPixels(line.Polygon), ToPixels(line.Baseline));
-                bound.Add(line.Id, new ReviewedLine(id, warp));
+                var warp = SuppliedBaselineCropper.TryPlan(width, height, ToPixels(line.Polygon), ToPixels(line.Baseline),
+                    GuardedRetry, out var retry);
+                string? retryReason = retry switch
+                {
+                    SuppliedBaselineCropper.RetryReason.SteepSegments => "steep-segments",
+                    SuppliedBaselineCropper.RetryReason.OutsideContourEndpoints => "outside-contour-endpoints",
+                    _ => null,
+                };
+                bound.Add(line.Id, new ReviewedLine(id, warp, retryReason));
             }
             catch (ArgumentException ex)
             {

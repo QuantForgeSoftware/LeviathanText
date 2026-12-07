@@ -461,7 +461,7 @@ public static class Program
             return 0;
         }
 
-        if (rest.Contains(SuppliedBaselineManifest.Option))
+        if (rest.Contains(SuppliedBaselineManifest.Option) || rest.Contains(SuppliedBaselineManifest.RetryOption))
         {
             if (rest is not ["image", "ocr", _, _, ..])
                 throw new ArgumentException($"Use {SuppliedBaselineManifest.Option} with image ocr and PAGE XML.");
@@ -2107,6 +2107,7 @@ public static class Program
                         sourceLineId = authored.SourceLineId,
                         outputRowIndex = boxes.Count,
                         transform = warp.Kind == SuppliedBaselineCropper.Method.Piecewise ? "piecewise" : "linear",
+                        retryReason = authored.RetryReason,
                         sourceLeft = warp.SourceLeft,
                         rectifiedTop = warp.RectifiedTop,
                         width = warp.Width,
@@ -2180,6 +2181,7 @@ public static class Program
                 {
                     recipe = SuppliedBaselineManifest.Recipe, sourcePageSha256 = layoutSha256,
                     manifestSha256 = baselineManifest.Sha256, authoredBy = baselineManifest.AuthoredBy,
+                    retryPolicy = baselineManifest.GuardedRetry ? SuppliedBaselineManifest.RetryRecipe : null,
                     weightsSha256 = ((LineRecognitionPackage)loaded).CheckpointDigest, crops = rectifiedCrops,
                 },
             }, loaded)
@@ -2268,7 +2270,7 @@ public static class Program
             throw new ArgumentException("--neon-capture requires PAGE or ALTO input.");
         if (args.Contains(LocalSlopeManifest.Option))
             throw new ArgumentException("Local slope correction requires PAGE XML.");
-        if (args.Contains(SuppliedBaselineManifest.Option))
+        if (args.Contains(SuppliedBaselineManifest.Option) || args.Contains(SuppliedBaselineManifest.RetryOption))
             throw new ArgumentException("Reviewed baseline rectification requires PAGE XML.");
         var mode = Flag("--mode") ?? "segment";
         var (format, identifyNewTestament) = NewTestamentCommand.ReadOcrOptions(args, Flag("--format"));
@@ -2645,7 +2647,7 @@ public static class Program
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
               Add --new-testament to image OCR for JSON with a passage and possible variants.
               leviathan new-testament identify <greek-text-file>
-              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>|--rectify-supplied-baselines <file>]
+              leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>|--rectify-supplied-baselines <file> [--guarded-baseline-retry]]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]
               leviathan [--store <path>] import page <projectId> <page.xml>

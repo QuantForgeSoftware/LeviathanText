@@ -6,6 +6,11 @@ namespace LeviathanText.Imaging;
 public static class SuppliedBaselineCropper
 {
     public enum Method { Linear, Piecewise }
+    public enum RetryReason { SteepSegments, OutsideContourEndpoints }
+
+    private const double MaximumPiecewiseSlope = .45;
+    private const int RetryKnotSpacing = 192;
+    private const int MaximumEndpointOverrun = 32;
 
     /// <summary>Source Y = rectified Y + the vertical offset at the same source X.</summary>
     public sealed class Rectification
@@ -48,7 +53,13 @@ public static class SuppliedBaselineCropper
     /// <summary>Validates the source coordinates. Returns null for a healthy or unsuitable baseline.</summary>
     public static Rectification? TryPlan(int width, int height, IReadOnlyList<SKPoint> polygon,
         IReadOnlyList<SKPoint> baseline)
+        => TryPlan(width, height, polygon, baseline, guardedRetry: false, out _);
+
+    /// <summary>Retries rejected curves using only the already reviewed source geometry.</summary>
+    public static Rectification? TryPlan(int width, int height, IReadOnlyList<SKPoint> polygon,
+        IReadOnlyList<SKPoint> baseline, bool guardedRetry, out RetryReason? retryReason)
     {
+        retryReason = null;
         ArgumentNullException.ThrowIfNull(polygon);
         ArgumentNullException.ThrowIfNull(baseline);
         if (width <= 0 || height <= 0 || polygon.Count < 3 || baseline.Count < 2 ||
@@ -65,6 +76,45 @@ public static class SuppliedBaselineCropper
         if (trace.Length < 2)
             throw new ArgumentException("The reviewed baseline must have at least two distinct horizontal positions.");
 
+        var original = PlanForTrace(width, height, polygon, trace, left, right, bandHeight);
+        if (!guardedRetry || original?.Kind == Method.Piecewise || trace.Length < 6)
+            return original;
+
+        double first = trace[0].X, last = trace[^1].X;
+        var defaults = new LineCropper.CropParameters();
+        bool overrun = first < left - defaults.HorizontalMarginPx || last > right + defaults.HorizontalMarginPx;
+        if (overrun)
+        {
+            if (first < left - MaximumEndpointOverrun || last > right + MaximumEndpointOverrun)
+                return original;
+            first = Math.Max(first, left);
+            last = Math.Min(last, right);
+        }
+        else if (HasBoundedSlope(trace) || Fit(trace).Residual < CurveThreshold(bandHeight))
+        {
+            return original;
+        }
+
+        int intervals = (int)Math.Ceiling((last - first) / RetryKnotSpacing);
+        if (intervals < 5) return original;
+        var resampled = new BaselineKnot[intervals + 1];
+        for (int i = 0; i <= intervals; i++)
+        {
+            double x = i == 0 ? first : i == intervals ? last
+                : Math.Round(first + (last - first) * i / intervals);
+            resampled[i] = new BaselineKnot(x, Interpolate(trace, x));
+        }
+        var candidate = PlanForTrace(width, height, polygon, resampled, left, right, bandHeight, isRetry: true);
+        if (candidate?.Kind != Method.Piecewise || !ContainsContour(candidate, polygon))
+            return original;
+
+        retryReason = overrun ? RetryReason.OutsideContourEndpoints : RetryReason.SteepSegments;
+        return candidate;
+    }
+
+    private static Rectification? PlanForTrace(int width, int height, IReadOnlyList<SKPoint> polygon,
+        BaselineKnot[] trace, double left, double right, double bandHeight, bool isRetry = false)
+    {
         var defaults = new LineCropper.CropParameters();
         double span = trace[^1].X - trace[0].X;
         if (span < .65 * (right - left) || trace[0].X < left - defaults.HorizontalMarginPx ||
@@ -72,13 +122,8 @@ public static class SuppliedBaselineCropper
             trace.Max(p => p.Y) - trace.Min(p => p.Y) > 1.10 * bandHeight)
             return null;
 
-        double anchorX = trace.Average(p => p.X), anchorY = trace.Average(p => p.Y);
-        double slope = trace.Sum(p => (p.X - anchorX) * (p.Y - anchorY)) /
-            trace.Sum(p => (p.X - anchorX) * (p.X - anchorX));
-        double residual = trace.Max(p => Math.Abs((p.X - anchorX) * slope + anchorY - p.Y));
-        bool piecewise = trace.Length >= 6 && residual >= Math.Max(3, .08 * bandHeight) &&
-            trace.Zip(trace.Skip(1)).All(pair =>
-                Math.Abs((pair.Second.Y - pair.First.Y) / (pair.Second.X - pair.First.X)) <= .45);
+        var (anchorX, anchorY, slope, residual) = Fit(trace);
+        bool piecewise = trace.Length >= 6 && residual >= CurveThreshold(bandHeight) && HasBoundedSlope(trace);
         if (!piecewise && (Math.Abs(Math.Atan(slope) * 180 / Math.PI) > 7 || Math.Abs(slope) * (right - left) < 2))
             return null;
 
@@ -106,7 +151,11 @@ public static class SuppliedBaselineCropper
         int bottom = checked((int)Math.Ceiling(maximum + padding));
         int rectifiedHeight = checked(bottom - top);
         if (rectifiedHeight < 1 || rectifiedHeight > height * 2L)
+        {
+            if (isRetry) return null;
             throw new ArgumentException("The rectification extent exceeds the source frame.");
+        }
+        if (isRetry && rectifiedHeight > ImageDecoder.MaxDimension) return null;
         var ordinary = LineCropper.PlanCrop(width, height, polygon);
         ImageDecoder.RequireSourceDimensions(ordinary.Width, rectifiedHeight, "baseline-rectification");
         return new Rectification(piecewise ? Method.Piecewise : Method.Linear, ordinary.Left, top,
@@ -117,6 +166,44 @@ public static class SuppliedBaselineCropper
             minimum = Math.Min(minimum, y);
             maximum = Math.Max(maximum, y);
         }
+    }
+
+    private static double CurveThreshold(double bandHeight) => Math.Max(3, .08 * bandHeight);
+
+    private static bool HasBoundedSlope(BaselineKnot[] trace) => trace.Zip(trace.Skip(1)).All(pair =>
+        Math.Abs((pair.Second.Y - pair.First.Y) / (pair.Second.X - pair.First.X)) <= MaximumPiecewiseSlope);
+
+    private static (double AnchorX, double AnchorY, double Slope, double Residual) Fit(BaselineKnot[] trace)
+    {
+        double anchorX = trace.Average(p => p.X), anchorY = trace.Average(p => p.Y);
+        double slope = trace.Sum(p => (p.X - anchorX) * (p.Y - anchorY)) /
+            trace.Sum(p => (p.X - anchorX) * (p.X - anchorX));
+        double residual = trace.Max(p => Math.Abs((p.X - anchorX) * slope + anchorY - p.Y));
+        return (anchorX, anchorY, slope, residual);
+    }
+
+    private static bool ContainsContour(Rectification crop, IReadOnlyList<SKPoint> polygon)
+    {
+        bool Fits(double x, double y)
+        {
+            double row = y - crop.At(x) - crop.RectifiedTop;
+            return x >= crop.SourceLeft && x <= crop.SourceLeft + crop.Width - 1 &&
+                row >= 0 && row <= crop.Height - 1;
+        }
+
+        for (int i = 0; i < polygon.Count; i++)
+        {
+            var a = polygon[i];
+            var b = polygon[(i + 1) % polygon.Count];
+            if (!Fits(a.X, a.Y)) return false;
+            foreach (var knot in crop.Knots)
+            {
+                if (knot.X <= Math.Min(a.X, b.X) || knot.X >= Math.Max(a.X, b.X)) continue;
+                double y = a.Y + (b.Y - a.Y) * (knot.X - a.X) / (b.X - a.X);
+                if (!Fits(knot.X, y)) return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>Resamples vertically from an RGBA snapshot, with white beyond the original frame.</summary>

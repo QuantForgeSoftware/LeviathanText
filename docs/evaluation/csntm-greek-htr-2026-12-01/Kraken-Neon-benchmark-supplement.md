@@ -456,3 +456,13 @@ The independent terminal checks covered the 470-minute layout-preview trial, 440
 A separate 120-minute test on generated lines ran 9 pairs of simultaneous native fine-tunes. Each pair published one valid package and cleanly refused the second process. Every winning package reproduced the held-out generated reading after reopen.
 
 [Reproducible numeric archive](December-7-CSNTM-evidence.zip) · [Verifier](verify-evidence.py) · [Report](CSNTM-LeviathanText-Neon-2026-12-04.pdf) · [Report counts](CSNTM-LeviathanText-Neon-2026-12-04-counts.json)
+
+### Vienna guarded baseline retry on unseen f. 84r
+
+The same local NOMIKOS checkpoint read 5 independently verified supplied lines with the original crop and the guarded retry. The pinned stock eScriptorium + Kraken workflow received the same photograph and PAGE geometry. Strict Unicode NFC CER includes case, accents, punctuation, and spaces. [Austrian National Library canvas](https://api.onb.ac.at/iiif/presentation/v3/manifest/13228923/canvas/180) · [Walz edition](https://archive.org/details/bub_gb_HbwnwMa4OUsC/page/79/mode/2up)
+
+| Input | Original crop | Guarded retry | Stock eScriptorium + Kraken |
+| --- | ---: | ---: | ---: |
+| Vienna f. 84r, supplied lines | 99/649 (15.25%) | 103/649 (15.87%) | 398/649 (61.33%) |
+
+The retry changed 5 optical crops, improved 2 lines, and worsened 2, adding 4 edits overall. The retry remains opt-in. The earlier Vienna f. 94v result reproduced 295 versus 105 edits over 549 scalars, with stock at 210 edits. The local checkpoint was adapted on Vienna ff. 86–92. Folio 84r was outside adaptation and parameter selection. The supplied-line test does not measure full-page recognition or transfer to another manuscript. Neon spend was $0. [Count and provenance evidence](Vienna-guarded-baseline-qualification-counts.json) · [Updated CSNTM report](CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=148)

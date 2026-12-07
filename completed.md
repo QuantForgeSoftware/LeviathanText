@@ -5,11 +5,12 @@ and in-progress checklist items; plan narrative and reference records (contracts
 register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule recorded in
 `lessons.md`.
 
-Archive build: 2026-12-07 (Greek New Testament lookup and unseen-manuscript evaluation).
-Entries preserve their original commit references and links. 511 items.
+Archive build: 2026-12-07 (Vienna guarded baseline retry).
+Entries preserve their original commit references and links. 512 items.
 
 ## Greek manuscript OCR comparison
 
+- [x] Implement the opt-in guarded baseline retry and test it on five verified lines from unseen Vienna f. 84r. The original crop scored 15.25%, the guarded retry 15.87%, and stock 61.33% strict CER. No new Neon spend. [CSNTM report, page 148](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=148)
 - [x] Evaluate New Testament lookup on saved OCR from six unseen witnesses and six non-New-Testament control sides. Verify passage boundaries, 29 authentic variant loci, exact output preservation, and zero new Neon spend. [Evaluation and evidence](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
 - [x] Added offline Greek New Testament passage identification and variant review for saved readings and CLI OCR. Verified Bezae f. 37v against the archived scan with exact preservation of all 33 OCR rows. [Plan](project-plan.md#greek-new-testament-passage-identification) · [Usage](README.md#greek-new-testament-passage-identification)
 - [x] Completed the December 6–7 eight-hour competitive follow-up. Verified the expanded stock comparison, eight operational trials and nine paired native training publication runs. New Neon spend was $0. [Time-boxed checklist](project-plan.md#eight-hour-competitive-follow-up--december-67-2026) · [CSNTM report](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf)

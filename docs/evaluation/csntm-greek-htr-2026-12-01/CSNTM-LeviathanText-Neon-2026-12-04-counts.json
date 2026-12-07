@@ -243409,5 +243409,35 @@
         "stockWins": 14
       }
     }
+  },
+  "viennaGuardedBaselineRetry": {
+    "evidenceName": "Vienna-guarded-baseline-qualification-counts.json",
+    "evidenceSha256": "814c47f2356ca8acf38879a36f862ba1c37774b9ca44030dd6a9406103702b39",
+    "folio": "84r",
+    "unseen": {
+      "scalars": 649,
+      "baseline": 99,
+      "guarded": 103,
+      "stock": 398,
+      "lines": 5,
+      "retriedCrops": 5,
+      "improved": 2,
+      "regressed": 2
+    },
+    "regression": {
+      "0094r": {
+        "scalars": 493,
+        "baseline": 127,
+        "guarded": 105,
+        "stock": 266
+      },
+      "0094v": {
+        "scalars": 549,
+        "baseline": 295,
+        "guarded": 105,
+        "stock": 210
+      }
+    },
+    "neonUsd": 0
   }
 }
