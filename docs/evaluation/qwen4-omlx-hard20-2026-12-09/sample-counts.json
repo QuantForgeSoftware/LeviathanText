@@ -1,0 +1,1791 @@
+{
+  "protocol": {
+    "model": "Qwen4-35B-A3B-oQ4e-mtp",
+    "provider": "oMLX local",
+    "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+    "prompt": "Transcribe each supplied image in attachment order. Each image shows one line of handwritten Greek. Preserve case, accents, breathings, punctuation and spaces. Render abbreviations as written. Use the visible text of each line. Make a brief visual inspection and commit to your best reading; do not repeatedly speculate or reconstruct missing text from memory. Use the replacement character � for unreadable characters, or an empty string if the entire line is unreadable. Return ONLY a JSON array of strings, exactly one string per image, in attachment order. Do not supply commentary or Markdown fences.",
+    "selectionSha256": "5da59f95e48f81f4fc906bd986a9a57edc4a46353adc1308ce63cf6a5037d548",
+    "maxTokens": 2048,
+    "temperature": 0,
+    "enableThinking": false,
+    "batchSize": 9
+  },
+  "summary": {
+    "qwen": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 16928,
+        "referenceScalars": 26882,
+        "cer": 0.62971505096347
+      },
+      "strict": {
+        "edits": 23243,
+        "referenceScalars": 26882,
+        "cer": 0.8646306078416784
+      }
+    },
+    "nativeCurrent": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 16646,
+        "referenceScalars": 26882,
+        "cer": 0.6192247600624954
+      },
+      "strict": {
+        "edits": 16939,
+        "referenceScalars": 26882,
+        "cer": 0.6301242467078343
+      }
+    },
+    "neon": {
+      "pages": 0,
+      "caseInsensitive": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      },
+      "strict": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      }
+    },
+    "graniteDoclingV2": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 22182,
+        "referenceScalars": 26882,
+        "cer": 0.8251618183170895
+      },
+      "strict": {
+        "edits": 25257,
+        "referenceScalars": 26882,
+        "cer": 0.9395506286734618
+      }
+    },
+    "stock": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 21431,
+        "referenceScalars": 26882,
+        "cer": 0.7972249088609479
+      },
+      "strict": {
+        "edits": 21530,
+        "referenceScalars": 26882,
+        "cer": 0.8009076705602262
+      }
+    }
+  },
+  "paired": {
+    "qwen": {
+      "qwen": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16928,
+          "referenceScalars": 26882,
+          "cer": 0.62971505096347
+        },
+        "strict": {
+          "edits": 23243,
+          "referenceScalars": 26882,
+          "cer": 0.8646306078416784
+        }
+      },
+      "baseline": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16928,
+          "referenceScalars": 26882,
+          "cer": 0.62971505096347
+        },
+        "strict": {
+          "edits": 23243,
+          "referenceScalars": 26882,
+          "cer": 0.8646306078416784
+        }
+      },
+      "better": 0,
+      "tied": 20,
+      "worse": 0
+    },
+    "nativeCurrent": {
+      "qwen": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16928,
+          "referenceScalars": 26882,
+          "cer": 0.62971505096347
+        },
+        "strict": {
+          "edits": 23243,
+          "referenceScalars": 26882,
+          "cer": 0.8646306078416784
+        }
+      },
+      "baseline": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16646,
+          "referenceScalars": 26882,
+          "cer": 0.6192247600624954
+        },
+        "strict": {
+          "edits": 16939,
+          "referenceScalars": 26882,
+          "cer": 0.6301242467078343
+        }
+      },
+      "better": 10,
+      "tied": 1,
+      "worse": 9
+    },
+    "neon": {
+      "qwen": {
+        "pages": 0,
+        "caseInsensitive": {
+          "edits": 0,
+          "referenceScalars": 0,
+          "cer": null
+        },
+        "strict": {
+          "edits": 0,
+          "referenceScalars": 0,
+          "cer": null
+        }
+      },
+      "baseline": {
+        "pages": 0,
+        "caseInsensitive": {
+          "edits": 0,
+          "referenceScalars": 0,
+          "cer": null
+        },
+        "strict": {
+          "edits": 0,
+          "referenceScalars": 0,
+          "cer": null
+        }
+      },
+      "better": 0,
+      "tied": 0,
+      "worse": 0
+    },
+    "graniteDoclingV2": {
+      "qwen": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16928,
+          "referenceScalars": 26882,
+          "cer": 0.62971505096347
+        },
+        "strict": {
+          "edits": 23243,
+          "referenceScalars": 26882,
+          "cer": 0.8646306078416784
+        }
+      },
+      "baseline": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 22182,
+          "referenceScalars": 26882,
+          "cer": 0.8251618183170895
+        },
+        "strict": {
+          "edits": 25257,
+          "referenceScalars": 26882,
+          "cer": 0.9395506286734618
+        }
+      },
+      "better": 20,
+      "tied": 0,
+      "worse": 0
+    },
+    "stock": {
+      "qwen": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 16928,
+          "referenceScalars": 26882,
+          "cer": 0.62971505096347
+        },
+        "strict": {
+          "edits": 23243,
+          "referenceScalars": 26882,
+          "cer": 0.8646306078416784
+        }
+      },
+      "baseline": {
+        "pages": 20,
+        "caseInsensitive": {
+          "edits": 21431,
+          "referenceScalars": 26882,
+          "cer": 0.7972249088609479
+        },
+        "strict": {
+          "edits": 21530,
+          "referenceScalars": 26882,
+          "cer": 0.8009076705602262
+        }
+      },
+      "better": 19,
+      "tied": 0,
+      "worse": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "ga2766-137v",
+      "rank": 1,
+      "rows": 35,
+      "imageSha256": "ede371fbcbfb92e5a9eb96935341a9ebea2287540dcda266c028619579612009",
+      "referenceSha256": "6999801f5b21e4e9dd3cde08505ca0d08db45fb592b64d12853baf9779c439e1",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "e8a528987c28079baacf85418a9510696c2dff1d7fc25bb4f5a2f73d41075104",
+          "outputRows": 35,
+          "emptyRows": 9,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 808,
+            "referenceScalars": 1021,
+            "cer": 0.791380999020568
+          },
+          "strict": {
+            "edits": 817,
+            "referenceScalars": 1021,
+            "cer": 0.8001958863858962
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "534e15cf825a57cb925d21ad0e8ce35e2cc796879723d905cbeb3fab2fd2b7ea",
+          "outputRows": 22,
+          "emptyRows": 5,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 905,
+            "referenceScalars": 1021,
+            "cer": 0.8863858961802155
+          },
+          "strict": {
+            "edits": 906,
+            "referenceScalars": 1021,
+            "cer": 0.8873653281096964
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "c5676fcfcf93274baed0ca2bd5964ab05f97badc9f3681c4e3f6f502dbf4ee87",
+          "outputRows": 35,
+          "emptyRows": 3,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 902,
+            "referenceScalars": 1021,
+            "cer": 0.8834476003917727
+          },
+          "strict": {
+            "edits": 904,
+            "referenceScalars": 1021,
+            "cer": 0.8854064642507345
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 797,
+            "referenceScalars": 1021,
+            "cer": 0.7806072477962782
+          },
+          "strict": {
+            "edits": 801,
+            "referenceScalars": 1021,
+            "cer": 0.7845249755142018
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga038-plate-xii-left-16d0ff6c",
+      "rank": 2,
+      "rows": 29,
+      "imageSha256": "16d0ff6cacff796562af9b51d732f7ea11bb7e7274600286f645a994709eac2d",
+      "referenceSha256": "2b1529e03ce6dca001716aef8013e16adbc0b238ec241633d313db479938746b",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "9bfb5e07abc07d33d9b658184abd2f5aaaccda9416504a906599b3cf6dec84f0",
+          "outputRows": 29,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 584,
+            "referenceScalars": 752,
+            "cer": 0.776595744680851
+          },
+          "strict": {
+            "edits": 590,
+            "referenceScalars": 752,
+            "cer": 0.7845744680851063
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "50ae91731b29dbec90471c21cd7106c06d7f5b0d3bced82401cf64edd9840246",
+          "outputRows": 54,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 680,
+            "referenceScalars": 752,
+            "cer": 0.9042553191489362
+          },
+          "strict": {
+            "edits": 683,
+            "referenceScalars": 752,
+            "cer": 0.9082446808510638
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "c7ca9d810a37471613d270b80d5eb80937673008bb32ca4f1d4e1eecaef92331",
+          "outputRows": 29,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 692,
+            "referenceScalars": 752,
+            "cer": 0.9202127659574468
+          },
+          "strict": {
+            "edits": 711,
+            "referenceScalars": 752,
+            "cer": 0.9454787234042553
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 557,
+            "referenceScalars": 752,
+            "cer": 0.7406914893617021
+          },
+          "strict": {
+            "edits": 654,
+            "referenceScalars": 752,
+            "cer": 0.8696808510638298
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga038-plate-xxxvi-left-3d0879f9",
+      "rank": 3,
+      "rows": 27,
+      "imageSha256": "3d0879f91445a37bec37683c3ad77599823771bef821c8f2dfe593f4b7929351",
+      "referenceSha256": "1813bf8d8f5e728fb8f7df69938322ccb4f36ea59c60de065830eb61a37b123f",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "b0192521c1ea8fbea0a7496b6b6a95112d605c93f83e0f5a1b85700a401178b4",
+          "outputRows": 27,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 621,
+            "referenceScalars": 807,
+            "cer": 0.7695167286245354
+          },
+          "strict": {
+            "edits": 626,
+            "referenceScalars": 807,
+            "cer": 0.7757125154894672
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "098afcb0b5bb4bdafec1cf1131626aabb005c1c2c89db2391772fe6793aee65b",
+          "outputRows": 58,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 818,
+            "referenceScalars": 807,
+            "cer": 1.01363073110285
+          },
+          "strict": {
+            "edits": 822,
+            "referenceScalars": 807,
+            "cer": 1.0185873605947955
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "f7142cc132727c553d059c77b16363372257d931742cb4166ca365a0988f7ff0",
+          "outputRows": 27,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 762,
+            "referenceScalars": 807,
+            "cer": 0.9442379182156134
+          },
+          "strict": {
+            "edits": 764,
+            "referenceScalars": 807,
+            "cer": 0.9467162329615861
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 597,
+            "referenceScalars": 807,
+            "cer": 0.7397769516728625
+          },
+          "strict": {
+            "edits": 669,
+            "referenceScalars": 807,
+            "cer": 0.828996282527881
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga038-plate-xii-right-e31a08c3",
+      "rank": 4,
+      "rows": 28,
+      "imageSha256": "e31a08c379f863d74f2fedd34e29f873dde7395a219ec72d0f5089aeaa396065",
+      "referenceSha256": "f5531ef8e83db362cd5c4b792375db6a83e6ee4976d4af04541e4c094d0788c2",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "380c135cf916a4189db21302397c4120eb4cd57b5c8fcd858edb34789a8abd89",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 571,
+            "referenceScalars": 749,
+            "cer": 0.7623497997329773
+          },
+          "strict": {
+            "edits": 575,
+            "referenceScalars": 749,
+            "cer": 0.7676902536715621
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "c61a9aab3bb10defa674f55bab9f9b9ab4ae8f6099fdf34794d12c7faafa13a4",
+          "outputRows": 59,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 680,
+            "referenceScalars": 749,
+            "cer": 0.9078771695594126
+          },
+          "strict": {
+            "edits": 682,
+            "referenceScalars": 749,
+            "cer": 0.910547396528705
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "b0292f39d89c3440ab600989b7307634e2572f43dd1d4346f99f5e33d79c7972",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 694,
+            "referenceScalars": 749,
+            "cer": 0.9265687583444593
+          },
+          "strict": {
+            "edits": 713,
+            "referenceScalars": 749,
+            "cer": 0.951935914552737
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 571,
+            "referenceScalars": 749,
+            "cer": 0.7623497997329773
+          },
+          "strict": {
+            "edits": 690,
+            "referenceScalars": 749,
+            "cer": 0.9212283044058746
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga038-plate-xxxvi-right-e26e19fc",
+      "rank": 5,
+      "rows": 28,
+      "imageSha256": "e26e19fcdf4846f1e35b0aede8605e091e20792bf61ad47f16713ab106369377",
+      "referenceSha256": "fe0b1897e72a99cfb6672d760202affa1818b18775bf9d56e3df409ce6b0d56c",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "fa6d1fc07a5cb32d1ee1b7fd02d84639cc59ba59fa17aed080772e013c44f9a0",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 648,
+            "referenceScalars": 853,
+            "cer": 0.7596717467760844
+          },
+          "strict": {
+            "edits": 656,
+            "referenceScalars": 853,
+            "cer": 0.7690504103165299
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "0e554fc40bd7adfd58bf3c88a1fd53d44fa39474847acc8deeb311f2793c6629",
+          "outputRows": 61,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 827,
+            "referenceScalars": 853,
+            "cer": 0.9695193434935522
+          },
+          "strict": {
+            "edits": 830,
+            "referenceScalars": 853,
+            "cer": 0.9730363423212193
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "f4b2097116f02357ead81fd1223426d6499451049fbd0e53ffcaf15cb44a73be",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 744,
+            "referenceScalars": 853,
+            "cer": 0.8722157092614302
+          },
+          "strict": {
+            "edits": 793,
+            "referenceScalars": 853,
+            "cer": 0.9296600234466589
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 633,
+            "referenceScalars": 853,
+            "cer": 0.7420867526377491
+          },
+          "strict": {
+            "edits": 731,
+            "referenceScalars": 853,
+            "cer": 0.8569753810082064
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga09-200v-cd0db54b",
+      "rank": 6,
+      "rows": 23,
+      "imageSha256": "cd0db54b9f4710db968a852514cfaa5d6dda0abf13f2191c60726821f3c48fcf",
+      "referenceSha256": "32f11f1a84d306993468b965a1b81cca877a368c67e88abcc906ee7d13b6b5fe",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "f6c32fa7744f0c3d03709e9a86d04f7a5fd7bf39caf51d681650db4f6d44905c",
+          "outputRows": 23,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 396,
+            "referenceScalars": 544,
+            "cer": 0.7279411764705882
+          },
+          "strict": {
+            "edits": 411,
+            "referenceScalars": 544,
+            "cer": 0.7555147058823529
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "d56351bf361e2be28a60d7f10fc3bc18351eadecfab8eaf98de527ea85fcd3d8",
+          "outputRows": 49,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 488,
+            "referenceScalars": 544,
+            "cer": 0.8970588235294118
+          },
+          "strict": {
+            "edits": 490,
+            "referenceScalars": 544,
+            "cer": 0.9007352941176471
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "534abfe9fbf030fa97e786d9663732dfa6bfe8eecd9878a5fd2d0483f4ebfa91",
+          "outputRows": 23,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 519,
+            "referenceScalars": 544,
+            "cer": 0.9540441176470589
+          },
+          "strict": {
+            "edits": 531,
+            "referenceScalars": 544,
+            "cer": 0.9761029411764706
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 483,
+            "referenceScalars": 544,
+            "cer": 0.8878676470588235
+          },
+          "strict": {
+            "edits": 553,
+            "referenceScalars": 544,
+            "cer": 1.0165441176470589
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga2766-140v",
+      "rank": 7,
+      "rows": 31,
+      "imageSha256": "e4df2bce4c9b76b08ea0b38ade41ab4e369fa82db16578b5a85b84bdf761df97",
+      "referenceSha256": "c284b39b9febed2da92aa3ef35b6c714eff61d057512561b57d0eac51964bbda",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "6904951965f4fac6aa0c30504bd31dfe3bb90b24cbcf8e910d2adfb13e6ef6e0",
+          "outputRows": 31,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 858,
+            "referenceScalars": 1380,
+            "cer": 0.6217391304347826
+          },
+          "strict": {
+            "edits": 862,
+            "referenceScalars": 1380,
+            "cer": 0.6246376811594203
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "468109202afa2bb7b42b81750b540221c7c4292e9a3414b812a8b8478848afab",
+          "outputRows": 38,
+          "emptyRows": 4,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1092,
+            "referenceScalars": 1380,
+            "cer": 0.7913043478260869
+          },
+          "strict": {
+            "edits": 1097,
+            "referenceScalars": 1380,
+            "cer": 0.7949275362318841
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "a03d393bb9ba23e8d3b464213f756fd2c054af8c4e7b607e047424d627c39ea7",
+          "outputRows": 31,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1297,
+            "referenceScalars": 1380,
+            "cer": 0.9398550724637681
+          },
+          "strict": {
+            "edits": 1297,
+            "referenceScalars": 1380,
+            "cer": 0.9398550724637681
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1032,
+            "referenceScalars": 1380,
+            "cer": 0.7478260869565218
+          },
+          "strict": {
+            "edits": 1047,
+            "referenceScalars": 1380,
+            "cer": 0.758695652173913
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga01-255r-1b696af6",
+      "rank": 8,
+      "rows": 145,
+      "imageSha256": "1b696af6ec5a1c36f29d9a12096f9f988099343f03365032c5c4b634f17466af",
+      "referenceSha256": "8a48c5ef5246e4789841e2e87029ed94561c129799b79ff393f1659f6159d923",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "5385747f8d9e77be48085a5a519c35e7cad8ee0e1d2c8139bad9904074459621",
+          "outputRows": 145,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1971,
+            "referenceScalars": 3187,
+            "cer": 0.6184499529337936
+          },
+          "strict": {
+            "edits": 2006,
+            "referenceScalars": 3187,
+            "cer": 0.6294320677753373
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "3f8d9935298b1350c4bd81f9349e04be2d5e7970340530dc3f849c2ea2c5de45",
+          "outputRows": 200,
+          "emptyRows": 3,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2441,
+            "referenceScalars": 3187,
+            "cer": 0.7659240665202385
+          },
+          "strict": {
+            "edits": 2448,
+            "referenceScalars": 3187,
+            "cer": 0.7681204894885473
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "fe9f15429a2b1df01272e71258c1b21c558e11c0907ade0f6b313f8f77070733",
+          "outputRows": 145,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2238,
+            "referenceScalars": 3187,
+            "cer": 0.7022278004392846
+          },
+          "strict": {
+            "edits": 2958,
+            "referenceScalars": 3187,
+            "cer": 0.9281455914653279
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1836,
+            "referenceScalars": 3187,
+            "cer": 0.5760903671164104
+          },
+          "strict": {
+            "edits": 2844,
+            "referenceScalars": 3187,
+            "cer": 0.892375274552871
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga01-258v-89097ece",
+      "rank": 9,
+      "rows": 149,
+      "imageSha256": "89097eceee5909f06f711bc0c0dfd60d921fa7571b31240d1989f6138f959cdd",
+      "referenceSha256": "a657094917347ac78e5f75d9abf733e29961dab0ac2727d593bcd2fac9657f0e",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "650571a16b43a956197cec1e5c20c2fafb9faaf169cde1f1e8308ebacf508caf",
+          "outputRows": 149,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2024,
+            "referenceScalars": 3277,
+            "cer": 0.6176380836130607
+          },
+          "strict": {
+            "edits": 2074,
+            "referenceScalars": 3277,
+            "cer": 0.6328959414098261
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "4d546e7ab64af03e12695a90ed71ccbfa8764841fc4ca38d90f10f17d6cc4512",
+          "outputRows": 192,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2564,
+            "referenceScalars": 3277,
+            "cer": 0.7824229478181264
+          },
+          "strict": {
+            "edits": 2573,
+            "referenceScalars": 3277,
+            "cer": 0.7851693622215441
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "eec9e26472999e816f3e5a371e5b556e227deba67c0cf01b9ec7ed51453c7a60",
+          "outputRows": 149,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2385,
+            "referenceScalars": 3277,
+            "cer": 0.7277998169057064
+          },
+          "strict": {
+            "edits": 3053,
+            "referenceScalars": 3277,
+            "cer": 0.9316447970704913
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1844,
+            "referenceScalars": 3277,
+            "cer": 0.5627097955447056
+          },
+          "strict": {
+            "edits": 2903,
+            "referenceScalars": 3277,
+            "cer": 0.8858712236801953
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-62v",
+      "rank": 10,
+      "rows": 23,
+      "imageSha256": "28dee28214fc10e8e3392ba436cf0924dbc790205b2229d0ce60170451bca04f",
+      "referenceSha256": "e29d90da5d5db7354eca7625e91aa76336bc61641c9002161cfc5b91b305dcdb",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "cd21c69fb0587b7c317d55310dfa3795f56ec428153fd15eb566ec2ef150e43e",
+          "outputRows": 23,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 412,
+            "referenceScalars": 677,
+            "cer": 0.6085672082717873
+          },
+          "strict": {
+            "edits": 417,
+            "referenceScalars": 677,
+            "cer": 0.6159527326440177
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "3705c1db4f3667299972e64b153f6a4cb0050a34e701260789cb75e4d7cc58b2",
+          "outputRows": 40,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 516,
+            "referenceScalars": 677,
+            "cer": 0.7621861152141802
+          },
+          "strict": {
+            "edits": 522,
+            "referenceScalars": 677,
+            "cer": 0.7710487444608567
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "ffe0669d7ba0bfe1e121a84b487e8d3643b5fa7b971c51d31ae4e04cfae53e0e",
+          "outputRows": 23,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 601,
+            "referenceScalars": 677,
+            "cer": 0.8877400295420975
+          },
+          "strict": {
+            "edits": 607,
+            "referenceScalars": 677,
+            "cer": 0.896602658788774
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 385,
+            "referenceScalars": 677,
+            "cer": 0.568685376661743
+          },
+          "strict": {
+            "edits": 645,
+            "referenceScalars": 677,
+            "cer": 0.9527326440177253
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga2766-138r",
+      "rank": 11,
+      "rows": 31,
+      "imageSha256": "c49d1c39a3b5de44944b57bae9bb926654c9a99f3e3f22ede350dffa33fff261",
+      "referenceSha256": "46c755192983f8777422f94ffd8f1781120225a28bb9d54df754dc4ce5b5e983",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "99ef44ee671b31526b67dfc3b6cf8e0b980454d829cf88749e16d42f0367da3b",
+          "outputRows": 31,
+          "emptyRows": 4,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 798,
+            "referenceScalars": 1330,
+            "cer": 0.6
+          },
+          "strict": {
+            "edits": 802,
+            "referenceScalars": 1330,
+            "cer": 0.6030075187969924
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "25bcbda8bd043fe8a12f3637ea9bd7e646857dac25f53cd3a851a7ca10f211c7",
+          "outputRows": 42,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 997,
+            "referenceScalars": 1330,
+            "cer": 0.749624060150376
+          },
+          "strict": {
+            "edits": 1004,
+            "referenceScalars": 1330,
+            "cer": 0.7548872180451128
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "cd34765209a3f7ae07549b72a4c3edbcaaf82ac38a246bef4030d593d920a5ea",
+          "outputRows": 31,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1219,
+            "referenceScalars": 1330,
+            "cer": 0.9165413533834587
+          },
+          "strict": {
+            "edits": 1219,
+            "referenceScalars": 1330,
+            "cer": 0.9165413533834587
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 993,
+            "referenceScalars": 1330,
+            "cer": 0.7466165413533835
+          },
+          "strict": {
+            "edits": 999,
+            "referenceScalars": 1330,
+            "cer": 0.7511278195488722
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga2766-142v",
+      "rank": 12,
+      "rows": 35,
+      "imageSha256": "3f217b56efb33b5825a54747542f895645bbd9f0793308f0d56234eb6b0469cf",
+      "referenceSha256": "a7fdbedf9ef94098706052cdbc47288c7fd58c14c8611bea03b4407b632f3bc6",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "1ff13321582cd64f5692dc5eec595b2da81fcc98326bdfa72c2db2b4258038c8",
+          "outputRows": 35,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 928,
+            "referenceScalars": 1579,
+            "cer": 0.5877137428752375
+          },
+          "strict": {
+            "edits": 937,
+            "referenceScalars": 1579,
+            "cer": 0.5934135528815706
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "75efa0eb0c84777e87695ae7c952e84bafdfac15d6b6bb75eb18db601ef56205",
+          "outputRows": 61,
+          "emptyRows": 7,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1181,
+            "referenceScalars": 1579,
+            "cer": 0.7479417352754908
+          },
+          "strict": {
+            "edits": 1186,
+            "referenceScalars": 1579,
+            "cer": 0.7511082963901203
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "8e78549d5cc4c36c086fddd2cbe03cbd6d477ee8b17a79b1e0b28143bf58eb22",
+          "outputRows": 35,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1478,
+            "referenceScalars": 1579,
+            "cer": 0.9360354654844838
+          },
+          "strict": {
+            "edits": 1478,
+            "referenceScalars": 1579,
+            "cer": 0.9360354654844838
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1207,
+            "referenceScalars": 1579,
+            "cer": 0.7644078530715643
+          },
+          "strict": {
+            "edits": 1224,
+            "referenceScalars": 1579,
+            "cer": 0.7751741608613046
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-54v",
+      "rank": 13,
+      "rows": 26,
+      "imageSha256": "b61cf2b74d74fd3dde3963a9ad92afe24df08e167950f0043ee4ec5edc47c06c",
+      "referenceSha256": "ed333f7e2d8916e477d807d9fd56eec506d31c62ebc679b6c87aee29cd613884",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "ed91cce0e7765e5a6a4eb6ce7e9ac2fb7cffc249fdfe7261a482622309cf7692",
+          "outputRows": 26,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 421,
+            "referenceScalars": 721,
+            "cer": 0.5839112343966713
+          },
+          "strict": {
+            "edits": 429,
+            "referenceScalars": 721,
+            "cer": 0.59500693481276
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "1f802a3ecb774f4b44d24ae64e4dbfbbf9ac939411d3872881f42ab16d0cd854",
+          "outputRows": 31,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 561,
+            "referenceScalars": 721,
+            "cer": 0.7780859916782247
+          },
+          "strict": {
+            "edits": 565,
+            "referenceScalars": 721,
+            "cer": 0.7836338418862691
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "6cb071c5791a5cb40e0c1d1f4569455e5e99edc1f128387b1619c25f5f823ff2",
+          "outputRows": 26,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 625,
+            "referenceScalars": 721,
+            "cer": 0.8668515950069348
+          },
+          "strict": {
+            "edits": 693,
+            "referenceScalars": 721,
+            "cer": 0.9611650485436893
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 492,
+            "referenceScalars": 721,
+            "cer": 0.6823855755894591
+          },
+          "strict": {
+            "edits": 705,
+            "referenceScalars": 721,
+            "cer": 0.9778085991678225
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-61r",
+      "rank": 14,
+      "rows": 24,
+      "imageSha256": "a2be056d20489cafc6ebb52e1a8f2f53a8ed8d498435eee4d82557a55f62e0e9",
+      "referenceSha256": "9a13172f48c58c6f5e7c877fa6826acfa4a989f9f7540d5996aa024b464f8954",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "0ef5f0ff0e59587e0a77d1fbb43a56231e6c4fd1ab3f65496aeaeab6ddcf0c31",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 401,
+            "referenceScalars": 698,
+            "cer": 0.5744985673352435
+          },
+          "strict": {
+            "edits": 407,
+            "referenceScalars": 698,
+            "cer": 0.5830945558739254
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "937fad35348fea56cd2db2bd22ce86cb99f9948c439cb74ade6096e71aaae498",
+          "outputRows": 32,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 487,
+            "referenceScalars": 698,
+            "cer": 0.6977077363896849
+          },
+          "strict": {
+            "edits": 496,
+            "referenceScalars": 698,
+            "cer": 0.7106017191977078
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "65ce8432e07930ab477ceee3412991b4e5204f3a34ff3f0519148c73d2361591",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 816,
+            "referenceScalars": 698,
+            "cer": 1.169054441260745
+          },
+          "strict": {
+            "edits": 822,
+            "referenceScalars": 698,
+            "cer": 1.177650429799427
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 448,
+            "referenceScalars": 698,
+            "cer": 0.6418338108882522
+          },
+          "strict": {
+            "edits": 511,
+            "referenceScalars": 698,
+            "cer": 0.7320916905444126
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga01-252v-1c9e6ca2",
+      "rank": 15,
+      "rows": 167,
+      "imageSha256": "1c9e6ca23a6dfc532605e79a4ab70aad167dc18df4841db12967e5061e758f83",
+      "referenceSha256": "0b13bd6d51876b7a4769de776262890212b159458b5a896995ef5df4d2e0ed3f",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "8094009568b1ee91208101d9324b52fbe4cafab8599b86bda5a94410f09ca99c",
+          "outputRows": 167,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1867,
+            "referenceScalars": 3311,
+            "cer": 0.5638779824826337
+          },
+          "strict": {
+            "edits": 1923,
+            "referenceScalars": 3311,
+            "cer": 0.5807913017215343
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "378f12f58298072af4aef013772df5b12657aee0b5fa0002a316ca2a20a05e3a",
+          "outputRows": 193,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2613,
+            "referenceScalars": 3311,
+            "cer": 0.7891875566294171
+          },
+          "strict": {
+            "edits": 2620,
+            "referenceScalars": 3311,
+            "cer": 0.7913017215342797
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "6dd95dc4076db1d57775ba6bc791ea5703440c2d3b29b15d6d684b6c81aa752a",
+          "outputRows": 167,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2402,
+            "referenceScalars": 3311,
+            "cer": 0.7254605859257022
+          },
+          "strict": {
+            "edits": 3073,
+            "referenceScalars": 3311,
+            "cer": 0.9281183932346723
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1639,
+            "referenceScalars": 3311,
+            "cer": 0.4950166112956811
+          },
+          "strict": {
+            "edits": 3027,
+            "referenceScalars": 3311,
+            "cer": 0.9142253095741468
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga01-259r-ab4fa776",
+      "rank": 16,
+      "rows": 176,
+      "imageSha256": "ab4fa7766c9f242a4b6c800d15e4abca3c47d7030a7dd1f036e824089464233a",
+      "referenceSha256": "71477e4b49e08aa34c992d68f8f78216ab662154f50bbeb8f403bda0559fe402",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "2d354edeba4a28ae09b5451c175fdfd1f3c383e94d7beef2983b9a0820815c80",
+          "outputRows": 176,
+          "emptyRows": 3,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1821,
+            "referenceScalars": 3244,
+            "cer": 0.5613440197287299
+          },
+          "strict": {
+            "edits": 1867,
+            "referenceScalars": 3244,
+            "cer": 0.5755240443896424
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "4f0856673468409d62511acb2a0899a2897f7ccfae787d89cadfe9e28c27e2c3",
+          "outputRows": 200,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2559,
+            "referenceScalars": 3244,
+            "cer": 0.7888409371146733
+          },
+          "strict": {
+            "edits": 2569,
+            "referenceScalars": 3244,
+            "cer": 0.7919235511713933
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "b5a070029db1e05b5f3affb65788d307790c590e4e2b7fed4f0c7a92aa4a6f13",
+          "outputRows": 176,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2259,
+            "referenceScalars": 3244,
+            "cer": 0.6963625154130703
+          },
+          "strict": {
+            "edits": 3015,
+            "referenceScalars": 3244,
+            "cer": 0.9294081381011098
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 1643,
+            "referenceScalars": 3244,
+            "cer": 0.5064734895191122
+          },
+          "strict": {
+            "edits": 2904,
+            "referenceScalars": 3244,
+            "cer": 0.8951911220715166
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-60v",
+      "rank": 17,
+      "rows": 26,
+      "imageSha256": "638e500b49fe837c3ac414db0c99f88acb94af43435b460fa2f33f19ff497476",
+      "referenceSha256": "58f8c0382c448ee2bcb27bd80807cd7ea7142332d1dfb0eeb590a5c56c00c167",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "827e34a94e02b0341082e6a47af1bc8ccf718e707e65cad8f616c0511747ac2e",
+          "outputRows": 26,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 380,
+            "referenceScalars": 678,
+            "cer": 0.56047197640118
+          },
+          "strict": {
+            "edits": 382,
+            "referenceScalars": 678,
+            "cer": 0.5634218289085545
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "bae182e8e5f80eece41ae8fff836486bf35aa6a1517835e4458ee743fd3ebe38",
+          "outputRows": 42,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 492,
+            "referenceScalars": 678,
+            "cer": 0.7256637168141593
+          },
+          "strict": {
+            "edits": 494,
+            "referenceScalars": 678,
+            "cer": 0.7286135693215339
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "8b11174769666ba5acb82d25bf5de85804e18065991761752cf162f56d5155ea",
+          "outputRows": 26,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 689,
+            "referenceScalars": 678,
+            "cer": 1.0162241887905605
+          },
+          "strict": {
+            "edits": 743,
+            "referenceScalars": 678,
+            "cer": 1.0958702064896755
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 463,
+            "referenceScalars": 678,
+            "cer": 0.6828908554572272
+          },
+          "strict": {
+            "edits": 578,
+            "referenceScalars": 678,
+            "cer": 0.8525073746312685
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-59r",
+      "rank": 18,
+      "rows": 25,
+      "imageSha256": "0724fc924f5a5e8d0a3ceb0e3cfbcea36a416e7a4e59489fa7b2dc50972bb67c",
+      "referenceSha256": "d06d14727e39996f04a135197f77bfa20813cb02473e76604b21a8167875a070",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "5bef521d01d465d4774bb63da4b764dd97489932c9a4795213bf702f473b2630",
+          "outputRows": 25,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 379,
+            "referenceScalars": 680,
+            "cer": 0.5573529411764706
+          },
+          "strict": {
+            "edits": 384,
+            "referenceScalars": 680,
+            "cer": 0.5647058823529412
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "ac583ca2c8895f0ec17566d46ea504f84ac7c86db0f6fe7e7aceee465e09530e",
+          "outputRows": 37,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 483,
+            "referenceScalars": 680,
+            "cer": 0.7102941176470589
+          },
+          "strict": {
+            "edits": 488,
+            "referenceScalars": 680,
+            "cer": 0.7176470588235294
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "03af26462d222cf3f41e64079eb0b0906c14e7c2fd3eaca4f4bbd38592d2248f",
+          "outputRows": 25,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 632,
+            "referenceScalars": 680,
+            "cer": 0.9294117647058824
+          },
+          "strict": {
+            "edits": 643,
+            "referenceScalars": 680,
+            "cer": 0.9455882352941176
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 372,
+            "referenceScalars": 680,
+            "cer": 0.5470588235294118
+          },
+          "strict": {
+            "edits": 618,
+            "referenceScalars": 680,
+            "cer": 0.9088235294117647
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga036-63r",
+      "rank": 19,
+      "rows": 24,
+      "imageSha256": "e8d434284cf89dc255d4df776336366b658778ef166c76d01ff923a2fd5811d2",
+      "referenceSha256": "c250559d6ef2b3df557680451cd58901810a668c97bfe0cb5c524fccdb44cfcd",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "db64ecf78444b1008de5d5756412ec534790b0277b1e1e7165951defea8d9ebc",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 367,
+            "referenceScalars": 671,
+            "cer": 0.5469448584202683
+          },
+          "strict": {
+            "edits": 378,
+            "referenceScalars": 671,
+            "cer": 0.563338301043219
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "67285c883c5ba249bca28513246a6795c80839a4db5e5e1b9312d21fbf067e67",
+          "outputRows": 33,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 458,
+            "referenceScalars": 671,
+            "cer": 0.6825633383010432
+          },
+          "strict": {
+            "edits": 462,
+            "referenceScalars": 671,
+            "cer": 0.6885245901639344
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "d08d96179062992215cac8fba1da26baf72824dc102579e7bce79b2d7fb61c68",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 618,
+            "referenceScalars": 671,
+            "cer": 0.9210134128166915
+          },
+          "strict": {
+            "edits": 619,
+            "referenceScalars": 671,
+            "cer": 0.9225037257824144
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 379,
+            "referenceScalars": 671,
+            "cer": 0.5648286140089419
+          },
+          "strict": {
+            "edits": 578,
+            "referenceScalars": 671,
+            "cer": 0.8614008941877794
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    },
+    {
+      "id": "ga1320-231v",
+      "rank": 20,
+      "rows": 21,
+      "imageSha256": "8ee56f4800343e6bf8b2160616e703c61a708ca88c60c6c90989cc466a0b071f",
+      "referenceSha256": "6bdbf5c982cfdec7d64d65d4132aba41757cb93cc1166e96a7a8157cbfc46bc6",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "9920e197a8895971c0adc7363e8a611479286fd6f0dda12124def7895139a11e",
+          "outputRows": 21,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 391,
+            "referenceScalars": 723,
+            "cer": 0.5408022130013831
+          },
+          "strict": {
+            "edits": 396,
+            "referenceScalars": 723,
+            "cer": 0.5477178423236515
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "d3f405b38be3c802663593b1670b891a63823433e3cac0d8dde96e24bb3d5ff6",
+          "outputRows": 48,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 589,
+            "referenceScalars": 723,
+            "cer": 0.8146611341632088
+          },
+          "strict": {
+            "edits": 593,
+            "referenceScalars": 723,
+            "cer": 0.8201936376210235
+          }
+        },
+        "graniteDoclingV2": {
+          "status": "success",
+          "ocrSha256": "6ce04dd39887fbd11241978c56790b86406c1befc5c1c2a3c365ccf657b5cb2a",
+          "outputRows": 21,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 610,
+            "referenceScalars": 723,
+            "cer": 0.8437067773167358
+          },
+          "strict": {
+            "edits": 621,
+            "referenceScalars": 723,
+            "cer": 0.8589211618257261
+          }
+        },
+        "qwen": {
+          "status": "success",
+          "caseInsensitive": {
+            "edits": 557,
+            "referenceScalars": 723,
+            "cer": 0.7704011065006916
+          },
+          "strict": {
+            "edits": 562,
+            "referenceScalars": 723,
+            "cer": 0.7773167358229599
+          }
+        },
+        "neon": {
+          "status": "no verified archived match"
+        }
+      }
+    }
+  ],
+  "originalBatches": 128,
+  "verifiedRequests": 253,
+  "singleCropRecoveryRequests": 17,
+  "invalidResponses": 75,
+  "validCrops": 1073,
+  "emptyCrops": 41,
+  "independentlyVerifiedDistances": 40,
+  "usage": {
+    "prompt_tokens": 183256,
+    "completion_tokens": 26762
+  },
+  "wallSeconds": 301.23106694221497,
+  "historicalNeonSeparateCohorts": {
+    "basel-fresh": {
+      "pages": 4,
+      "referenceScalars": 6027,
+      "caseInsensitiveEdits": 2158,
+      "caseInsensitiveCER": 0.35805541728886675,
+      "strictReferenceScalars": 6027,
+      "strictEdits": 2313,
+      "strictCER": 0.3837730214036834
+    },
+    "bezae-fresh": {
+      "pages": 4,
+      "referenceScalars": 4734,
+      "caseInsensitiveEdits": 257,
+      "caseInsensitiveCER": 0.05428812843261512,
+      "strictReferenceScalars": 4734,
+      "strictEdits": 258,
+      "strictCER": 0.05449936628643853
+    }
+  }
+}

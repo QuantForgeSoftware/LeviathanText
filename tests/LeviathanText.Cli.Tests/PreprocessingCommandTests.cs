@@ -38,12 +38,20 @@ public sealed class PreprocessingCommandTests : IDisposable
 
     private int Run(params string[] args) => LeviathanText.Cli.Program.Main(["--store", Path.Combine(_root, "store.db"), .. args]);
 
-    private string Package(LinePreprocessingProfile? profile)
+    private string Package(LinePreprocessingProfile? profile, bool forceAlpha = false)
     {
         var directory = Path.Combine(_root, "package-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var labels = new LabelSet(["α", "β"]);
         using var model = new CrnnModel(labels.NumClasses, hiddenSize: 8, inputHeight: 32);
+        if (forceAlpha)
+        {
+            using var noGrad = TorchSharp.torch.no_grad();
+            foreach (var parameter in model.parameters()) parameter.zero_();
+            var bias = model.named_parameters().Single(p => p.name == "_fc.bias").parameter;
+            using var alpha = bias[1];
+            alpha.fill_(10);
+        }
         string path = CheckpointStore.ModelPath(directory, "test", ".best");
         model.save(path);
         CheckpointStore.WriteMetadata(directory, "test", new CheckpointMetadata
@@ -115,6 +123,27 @@ public sealed class PreprocessingCommandTests : IDisposable
         Assert.Equal(0, Run("evaluate", "lines", Path.Combine(_root, "data"), "--package", package, "--image-ext", ".png",
             "--out", Path.Combine(_root, "evaluation.csv")));
         Assert.True(File.Exists(Path.Combine(_root, "evaluation.csv")));
+    }
+
+    [Fact]
+    public void Line_evaluation_case_option_changes_only_scoring_and_records_the_recipe()
+    {
+        foreach (string xml in Directory.GetFiles(Path.Combine(_root, "data"), "*.xml"))
+            File.WriteAllText(xml, File.ReadAllText(xml).Replace("<Unicode>αβ</Unicode>", "<Unicode>Α</Unicode>"));
+        string package = Package(LinePreprocessingProfile.P01Otsu(32), forceAlpha: true);
+        foreach (bool sensitive in new[] { false, true })
+        {
+            string csv = Path.Combine(_root, sensitive ? "strict.csv" : "normal.csv");
+            string[] option = sensitive ? ["--case-sensitive"] : [];
+            Assert.Equal(0, Run(["evaluate", "lines", Path.Combine(_root, "data"), "--package", package,
+                "--image-ext", ".png", "--out", csv, .. option]));
+            using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(csv, ".json")));
+            var root = report.RootElement;
+            Assert.Equal(sensitive ? 1.0 : 0.0, root.GetProperty("scalarCer").GetDouble());
+            Assert.Equal(sensitive ? "StrictNfc" : "CaseInsensitiveNfc", root.GetProperty("context").GetProperty("comparisonProfile").GetString());
+            Assert.Contains(sensitive ? "case-sensitive" : "full case fold", root.GetProperty("context").GetProperty("comparisonRecipe").GetString());
+            Assert.Contains(",Α,α,", File.ReadAllText(csv));
+        }
     }
 
     [Fact]

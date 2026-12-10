@@ -6,6 +6,17 @@ namespace LeviathanText.Evaluation.Tests;
 public sealed class VlmBenchmarkScorerTests
 {
     [Fact]
+    public void Natural_comparisons_ignore_case_unless_explicitly_selected()
+    {
+        VlmBenchmarkReference[] references = [Reference("x", "ΣΟΣ")];
+        VlmBenchmarkOutput[] outputs = [Output("x", "σος")];
+        var normal = VlmBenchmarkScorer.ScoreRun(references, outputs);
+        Assert.Equal(0, normal.Overall.MicroCer);
+        Assert.Equal(VlmBenchmarkScorer.PolicyVersion, normal.PolicyVersion);
+        Assert.Equal(1, VlmBenchmarkScorer.ScoreRun(references, outputs, TextComparisonProfile.StrictNfc).Overall.MicroCer);
+    }
+
+    [Fact]
     public void NaturalAccuracyExcludesGroundingControlsAndTheirSyntheticDenominators()
     {
         var result = VlmBenchmarkScorer.ScoreRun(
@@ -42,14 +53,14 @@ public sealed class VlmBenchmarkScorerTests
     {
         var result = VlmBenchmarkScorer.ScoreRun(
             [Reference("canonical", "ά"), Reference("literal", "Σ ϲά")],
-            [Output("canonical", "α\u0301"), Output("literal", "σςα")]);
+            [Output("canonical", "α\u0301"), Output("literal", "σςα")], TextComparisonProfile.StrictNfc);
 
         Assert.Equal(0, result.Rows[0].ScalarDistance);
         Assert.Equal(1, result.Rows[0].ReferenceScalars);
         Assert.Equal(4, result.Rows[1].ScalarDistance);
         Assert.Equal(1, result.Rows[1].Deletions);
         Assert.Equal(3, result.Rows[1].Substitutions);
-        Assert.Equal(VlmBenchmarkScorer.PolicyVersion, result.PolicyVersion);
+        Assert.Equal(VlmBenchmarkScorer.StrictPolicyVersion, result.PolicyVersion);
     }
 
     [Fact]

@@ -1,4 +1,6 @@
-# Web
+# LeviathanText web workspace
+
+The browser workspace for [LeviathanText](../README.md), created and maintained by **John Baima**. Project steward: **Quant Forge Software**.
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.40.
 

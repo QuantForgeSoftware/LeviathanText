@@ -1,6 +1,6 @@
 # LeviathanText
 
-Copyright (c) 2026 John Baima (QuantForgeSoftware).
+Copyright (c) 2026 John Baima (Quant Forge Software).
 
 LeviathanText's original software and accompanying project documentation
 are licensed under the Apache License, Version 2.0. See LICENSE.
@@ -37,3 +37,9 @@ Packaged builds include exact available upstream runtime notices, Angular's
 browser-license output, and runtime package metadata under third-party/.
 The inventory records unresolved coverage; it is not a complete native
 component SBOM or a redistribution-compliance certification.
+
+Unicode case-folding data
+The Evaluation case-insensitive profile embeds CaseFolding-15.0.0.txt,
+Copyright 2022 Unicode, Inc., from https://www.unicode.org/Public/15.0.0/ucd/CaseFolding.txt.
+The data retains its upstream header; Unicode License V3 is included in
+src/LeviathanText.Evaluation/Unicode/LICENSE.txt.

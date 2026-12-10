@@ -1,5 +1,7 @@
-<!-- Copyright (c) 2026 QuantForgeSoftware. All rights reserved. -->
+<!-- Copyright (c) 2026 Quant Forge Software. All rights reserved. -->
 # Transcription handbook — annotator guide (pilot draft)
+
+LeviathanText is created and maintained by **John Baima**. Project steward: **Quant Forge Software**.
 
 Contract source: [`docs/contracts/greek-transcription.md`](../contracts/greek-transcription.md) (`C0-0.4-draft`) and [`docs/contracts/examples.md`](../contracts/examples.md). **This handbook is a proposal until the Greek specialist adjudicates the open decision points** (listed at the end). It describes how to label; it does not overrule the specialist.
 

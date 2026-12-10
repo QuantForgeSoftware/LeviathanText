@@ -44,7 +44,12 @@ public static class LineEvaluationReport
 
     public static (IReadOnlyList<Row> Rows, Summary Summary) Build(
         IEnumerable<(string Reference, string? Hypothesis)> pairs, int top = 10)
+        => Build(pairs, TextComparisonProfile.CaseInsensitiveNfc, top);
+
+    public static (IReadOnlyList<Row> Rows, Summary Summary) Build(
+        IEnumerable<(string Reference, string? Hypothesis)> pairs, TextComparisonProfile profile, int top = 10)
     {
+        if (!Enum.IsDefined(profile)) throw new ArgumentOutOfRangeException(nameof(profile));
         var rows = new List<Row>();
         var analyses = new List<ErrorAnalysisReport>();
         int index = 0, referenceScalars = 0, distance = 0, markErrors = 0;
@@ -52,8 +57,8 @@ public static class LineEvaluationReport
         foreach (var (reference, hypothesis) in pairs)
         {
             var produced = hypothesis ?? string.Empty;
-            var score = RecognitionScorer.Score(reference, produced);
-            var analysis = ErrorAnalysis.Analyze(reference, produced, top);
+            var score = RecognitionScorer.Score(reference, produced, profile);
+            var analysis = ErrorAnalysis.Analyze(reference, produced, profile, top);
             rows.Add(new Row(index, reference, produced,
                 score.ReferenceScalarLength, score.HypothesisScalarLength, score.ScalarDistance,
                 score.ScalarCer,

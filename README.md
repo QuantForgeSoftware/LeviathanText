@@ -3,6 +3,8 @@
 
 An independent Greek recognition and scholarly transcription platform — focused first on **Koine and Classical Greek manuscripts, papyri, and inscriptions**. C# backend, CLI, and training; TypeScript/Angular browser workspace. It is not a fork of Kraken and has no Kraken or Python runtime dependency. Interoperability is defined through documented public file formats (PAGE XML, TEI P5/EpiDoc, IIIF) only.
 
+Created and maintained by **John Baima**. Project steward: **Quant Forge Software**.
+
 ## License and contributions
 
 Original project software and accompanying project documentation are licensed under the [Apache License, Version 2.0](LICENSE), unless a file or directory identifies separate terms. See [NOTICE](NOTICE) for attribution and scope. Third-party dependencies and assets retain their own licenses. Dataset images, transcriptions, annotations and model weights require separately recorded rights; this software license does not grant blanket rights to them. User documents and outputs are not relicensed by using LeviathanText. Copyright notices, including historical “all rights reserved” wording, do not override the Apache grant for covered original project material.
@@ -159,9 +161,36 @@ leviathan new-testament identify manuscript-reading.txt
 leviathan image ocr manuscript.jpg result.json --new-testament
 ```
 
+Open **Change project GNT base text** in the lookup panel. Choose **Use my GNT reference**, enter the edition and version, select a UTF-8 TSV file, and click **Save project GNT base text**. The app uses the saved reference for every manuscript page in the project, including after you reopen it. Project editors can replace the reference or save the bundled Patriarchal GNT to restore the default. Results show the edition, verse count and SHA-256. The lookup preserves saved OCR and diplomatic text.
+
+Custom references use one verse per row: OSIS NT book code, chapter, verse and Greek text, separated by tabs, without a header. Locations must be unique and increasing within each book; keep each book together. A subset is allowed and its verse count is reported. Inputs are limited to 4 MiB and 20,000 verses. [Format and provenance](data/new-testament/README.md)
+
+Use the same reference with CLI lookup, image OCR metadata and review commands:
+
+```bash
+leviathan new-testament identify manuscript-reading.txt --reference my-gnt.tsv --reference-name 'Edition and version'
+leviathan image ocr manuscript.jpg result.json --new-testament --reference my-gnt.tsv --reference-name 'Edition and version'
+leviathan new-testament assist raw-ocr.json review.json --reference my-gnt.tsv --reference-name 'Edition and version'
+leviathan new-testament apply raw-ocr.json review.json assisted.json --reference my-gnt.tsv --reference-name 'Edition and version'
+```
+
+`apply` requires the exact reference bytes and edition name used to prepare the review. If either changes, prepare a new review. Comparing against another edition changes which readings are flagged, not the observed manuscript text. [Runtime-reference validation](docs/evaluation/new-testament-runtime-reference-2026-12-08.md)
+
 The JSON output retains the observed text and adds `newTestament` with the reference edition, likely verse range, similarity, and possible additions, omissions, and substitutions. The lookup tolerates scriptio continua and differences in case, accents, and punctuation. It preserves the original readings and exact observed excerpts. An ambiguous or weak match returns `match: null`. Check differences against the image to distinguish textual variants from OCR errors and spelling differences.
 
 The saved-OCR evaluation reports citation accuracy, abstentions, and variant flagging across 23 sides from six unseen witnesses. [Evaluation](docs/evaluation/new-testament-lookup-unseen-2026-12-07.md)
+
+To use the reference during OCR correction, prepare an image-review file from saved raw OCR JSON:
+
+```bash
+leviathan new-testament assist raw-ocr.json review.json
+# Review the differences against the manuscript image and edit review.json.
+leviathan new-testament apply raw-ocr.json review.json assisted.json
+```
+
+Every difference starts as `unreviewed` and preserves the observed reading. Set `decision` to `keep` to retain a manuscript reading, or to `correct` with explicit `replacement` text and an `imageEvidence` note after checking the image. Corrections also require `review.reviewedBy`. A correction may differ from the reference edition; copy only what the image supports, preserving case, marks, spacing and line breaks. The reference alternative is never applied automatically.
+
+The result contains the complete original OCR document under `rawOcr`, a separate `assisted.lines` reading, and the review decisions. Source-file and reference hashes bind the review to its inputs. Existing outputs are refused. This local CLI workflow changes no project revisions and makes no new model requests. [Review format, examples and validation](docs/evaluation/new-testament-assisted-review-2026-12-08.md)
 
 ### Gemini 4 Neon for Greek manuscript lines
 

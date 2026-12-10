@@ -151,14 +151,14 @@ public sealed class VlmStructuredOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task Decoded_unicode_is_exact_while_the_score_is_explicitly_NFC()
+    public async Task Decoded_unicode_is_exact_while_the_score_defaults_to_casefold_NFC()
     {
         const string text = "α\u0313\u0301𐅀 ";
         var output = await Run(JsonSerializer.Serialize(new { transcription = text }));
         var report = (await Score(output, text))["reports"]![0]!;
         Assert.Equal(text, report["contentFormatAssessment"]![0]!["decodedTranscription"]!.GetValue<string>());
         Assert.Equal(0, report["strictDerivedScore"]!["overall"]!["microCer"]!.GetValue<double>());
-        Assert.Equal("VLM-NFC-SCALAR-1", report["strictDerivedScore"]!["policyVersion"]!.GetValue<string>());
+        Assert.Equal(LeviathanText.Evaluation.VlmBenchmarkScorer.PolicyVersion, report["strictDerivedScore"]!["policyVersion"]!.GetValue<string>());
     }
 
     [Theory]

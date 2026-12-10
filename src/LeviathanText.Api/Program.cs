@@ -551,6 +551,7 @@ api.MapGet("projects/{id}", (ProjectService projects, HttpContext http, string i
         return Results.Json(new
         {
             project.Id, project.Name, project.Version,
+            GntReference = NewTestamentEndpoint.Summarize(project.GntReference),
             RegisteredPageLayoutFilename = ProjectBundle.RegisteredPageLayoutFilename(project, surface.Id),
             Objects = new[] { new
             {
@@ -1559,6 +1560,7 @@ api.MapGet("projects/{id}/search", (ProjectService projects, string id, string q
 api.MapGet("search/current-diplomatic", WorkspaceSearchEndpoint.Search);
 api.MapPost("projects/{id}/surfaces/{surfaceId}/identify-new-testament", NewTestamentEndpoint.IdentifyInProject)
     .WithMetadata(new NewTestamentEndpoint.ReadOnlyLookup());
+api.MapPut("projects/{id}/gnt-reference", NewTestamentEndpoint.SaveReference);
 api.MapPost("surfaces/{surfaceId}/identify-new-testament", NewTestamentEndpoint.IdentifySurface)
     .WithMetadata(new NewTestamentEndpoint.ReadOnlyLookup());
 

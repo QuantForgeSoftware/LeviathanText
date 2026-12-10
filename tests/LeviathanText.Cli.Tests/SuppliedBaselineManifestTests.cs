@@ -10,6 +10,36 @@ namespace LeviathanText.Cli.Tests;
 public sealed class SuppliedBaselineManifestTests
 {
     [Fact]
+    public void Generated_PAGE_geometry_records_machine_provenance_without_claiming_review()
+    {
+        using var fixture = new SourceFixture();
+        Assert.Equal(0, Program.Main(fixture.BuilderArgs("--generated-by", "Kraken 7.1.1 / blla", "--line", "author-supplied")));
+        var document = JsonNode.Parse(File.ReadAllText(fixture.OutputPath))!;
+        Assert.Equal("Kraken 7.1.1 / blla", document["generatedBy"]!.GetValue<string>());
+        Assert.Equal(document["authoredBy"]!.GetValue<string>(), document["generatedBy"]!.GetValue<string>());
+        Assert.Equal("author-supplied", Assert.Single(fixture.Bind(fixture.OutputPath)).Value.SourceLineId);
+        var manifest = SuppliedBaselineManifest.ReadOption([.. fixture.Args[..^1], fixture.OutputPath])!;
+        Assert.Equal("Kraken 7.1.1 / blla", manifest.GeneratedBy);
+        document["generatedBy"] = "different generator";
+        File.WriteAllText(fixture.OutputPath, document.ToJsonString());
+        Assert.Throws<InvalidDataException>(() => SuppliedBaselineManifest.ReadOption([.. fixture.Args[..^1], fixture.OutputPath]));
+    }
+
+    [Fact]
+    public void Generated_whole_page_requires_explicit_baselines_and_does_not_accept_review_flags()
+    {
+        using var fixture = new SourceFixture();
+        Assert.Equal(1, Program.Main(fixture.BuilderArgs("--generated-by", "Kraken", "--reviewed-page")));
+        Assert.Equal(1, Program.Main(fixture.BuilderArgs("--authored-by", "Editor", "--all-lines")));
+        Assert.Equal(1, Program.Main(fixture.BuilderArgs("--generated-by", "Kraken", "--authored-by", "Editor", "--line", "author-supplied")));
+        Assert.Equal(1, Program.Main(fixture.BuilderArgs("--generated-by", "Kraken", "--all-lines")));
+        fixture.RewritePage("<Coords points=\"10,2 90,2 90,17 10,17\"/>",
+            "<Coords points=\"10,2 90,2 90,17 10,17\"/><Baseline points=\"10,15 90,15\"/>");
+        Assert.Equal(0, Program.Main(fixture.BuilderArgs("--generated-by", "Kraken", "--all-lines")));
+        Assert.Equal(2, fixture.Bind(fixture.OutputPath).Count);
+    }
+
+    [Fact]
     public void Manifest_binds_only_the_reviewed_original_id_and_geometry()
     {
         using var fixture = new SourceFixture();

@@ -1,5 +1,7 @@
 # Contributing to LeviathanText
 
+The official project is led by **John Baima** and stewarded by **Quant Forge Software**.
+
 Read [GOVERNANCE.md](GOVERNANCE.md), [LICENSE](LICENSE), [DCO](DCO) and the relevant contracts in [docs/contracts/](docs/contracts/) before submitting a contribution.
 
 ## Acceptance rule

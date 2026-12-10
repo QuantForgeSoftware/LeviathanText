@@ -1,5 +1,7 @@
-<!-- Copyright (c) 2026 QuantForgeSoftware. SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright (c) 2026 Quant Forge Software. SPDX-License-Identifier: Apache-2.0 -->
 # LeviathanText user and tester manual
+
+LeviathanText is created and maintained by **John Baima**. Project steward: **Quant Forge Software**.
 
 Current checkout guide, **November 10, 2026**. Audience: project owner, annotators, Greek specialists and volunteer testers. This is pilot software. A successful automated test or export does not establish a correct Greek reading. Use the exact build identified by the operator; an older frozen tester environment does not automatically include current checkout changes.
 

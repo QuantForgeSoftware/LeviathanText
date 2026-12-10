@@ -101,7 +101,12 @@ public static class CorrectionEffortScorer
         string final,
         IReadOnlyList<SuggestionAudit>? suggestions = null,
         CorrectionTime? time = null)
+        => Score(reference, raw, final, TextComparisonProfile.CaseInsensitiveNfc, suggestions, time);
+
+    public static CorrectionEffortScore Score(string reference, string raw, string final,
+        TextComparisonProfile profile, IReadOnlyList<SuggestionAudit>? suggestions = null, CorrectionTime? time = null)
     {
+        if (!Enum.IsDefined(profile)) throw new ArgumentOutOfRangeException(nameof(profile));
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(raw);
         ArgumentNullException.ThrowIfNull(final);
@@ -113,10 +118,10 @@ public static class CorrectionEffortScorer
 
         var editsWithoutAssistance = EditScript.MeasureDistance(referenceScalars, rawScalars);
         var editsWithAssistance = EditScript.MeasureDistance(rawScalars, finalScalars);
-        var editsAgainstFinal = EditScript.MeasureDistance(referenceScalars, finalScalars);
 
-        var rawCer = RecognitionScorer.Cer(editsWithoutAssistance, referenceScalars.Count, rawScalars.Count);
-        var finalCer = RecognitionScorer.Cer(editsAgainstFinal, referenceScalars.Count, finalScalars.Count);
+        // Accuracy follows the selected profile; actual edits, labor and audit spans remain literal.
+        var rawCer = RecognitionScorer.Score(reference, raw, profile).ScalarCer;
+        var finalCer = RecognitionScorer.Score(reference, final, profile).ScalarCer;
 
         var findings = audits.Select(audit => Classify(audit, referenceScalars, rawScalars)).ToArray();
         var accepted = findings.Where(f => f.Disposition == SuggestionDisposition.Accepted).ToArray();

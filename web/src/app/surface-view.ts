@@ -13,7 +13,7 @@ import { WorkspaceComponentScope, WorkspaceAccessGate, uniqueWorkspaceProject } 
 import { WORKSPACE_ACCESS } from './workspace-access-types';
 import type { WorkspaceAccess, WorkspaceAccessState } from './workspace-access-types';
 import { ApiClient, CaptureDisplayDescriptor, DiplomaticExport, GeometryPoint, LayoutDetectionOptions, LayoutProfile, PageUploadIssue, ProjectPayload, RecognitionModelInfo } from './api-client';
-import type { NewTestamentIdentification, NewTestamentReading } from './api-client';
+import type { NewTestamentIdentification, NewTestamentReading, ProjectGntReference } from './api-client';
 import { changedDiplomaticRows, confirmDiplomaticBatch, orderedSurfaceLines, previewDiplomaticBatch } from './diplomatic-batch';
 import type { DiplomaticBatchPreview } from './diplomatic-batch';
 import { LineEditor } from './line-editor';
@@ -265,11 +265,45 @@ interface ColumnPreview {
               <option value="raw">Saved OCR text (L0)</option>
             </select>
           </label>
+          <p>Project GNT base text: {{ savedGntReference()?.name ?? 'Bundled Patriarchal GNT' }}</p>
+          @if (workspaceCanEdit()) {
+            <details>
+              <summary>Change project GNT base text</summary>
+              <fieldset [disabled]="newTestamentSaving()">
+                <label>GNT base text
+                  <select #gntBase [value]="newTestamentBase()" (change)="selectNewTestamentBase(gntBase.value)">
+                    <option value="bundled">Bundled Patriarchal GNT</option>
+                    <option value="custom">Use my GNT reference</option>
+                  </select>
+                </label>
+                @if (newTestamentBase() === 'custom') {
+                  <label>Reference edition name
+                    <input #gntName type="text" maxlength="200" [value]="newTestamentReferenceName()"
+                           (input)="setNewTestamentReferenceName(gntName.value)" placeholder="Edition and version" />
+                  </label>
+                  <label>GNT reference file
+                    <input type="file" accept=".tsv,.txt,text/plain" (change)="loadNewTestamentReference($event)" />
+                  </label>
+                  <p class="hint">Use UTF-8 TSV with book, chapter, verse and Greek text, no header, up to 4 MiB.
+                    Use NT book codes such as Matt, John or 1Cor. Keep locations unique and ordered within each book.</p>
+                  @if (newTestamentReferenceLoading()) { <p role="status">Loading GNT reference…</p> }
+                  @if (newTestamentReferenceFile(); as file) { <p>Selected reference: {{ file.filename }}</p> }
+                }
+                <p>Saving applies this reference to all manuscript pages in the project.</p>
+                <button type="button" (click)="saveNewTestamentReference()"
+                        [disabled]="!newTestamentReferenceReady() || newTestamentBusy()">Save project GNT base text</button>
+              </fieldset>
+            </details>
+          }
           <button type="button" (click)="identifyNewTestament()"
-                  [disabled]="newTestamentBusy() || (newTestamentReading() === 'raw' && recognizeBusy())">Find passage</button>
+                  [disabled]="newTestamentBusy() || newTestamentSaving() || (newTestamentReading() === 'raw' && recognizeBusy())">Find passage</button>
           @if (newTestamentBusy()) { <p role="status">Comparing the selected reading…</p> }
           @else if (newTestamentStatus()) { <p role="status">{{ newTestamentStatus() }}</p> }
           @if (newTestamentResult(); as result) {
+            <p>Reference edition {{ result.reference }}@if (result.referenceVerses) { · {{ result.referenceVerses }} reference verses }</p>
+            @if (result.referenceSha256) {
+              <details><summary>Reference identity</summary><p class="reference-digest">SHA-256 {{ result.referenceSha256 }}</p></details>
+            }
             @if (result.hasText && result.analyzedLines < result.totalLines) {
               <p>Compared {{ result.analyzedLines }} of {{ result.totalLines }} surface lines from the selected layer.</p>
             }
@@ -277,7 +311,6 @@ interface ColumnPreview {
               <p role="status"><strong>Likely passage</strong> {{ match.start }}@if (match.end !== match.start) { – {{ match.end }} }
                 <span class="hint">({{ match.similarity * 100 | number:'1.0-0' }}% text similarity)</span>
               </p>
-              <p>Reference edition {{ result.reference }}</p>
               @if (match.referenceExcerpt) {
                 <details>
                   <summary>Reference excerpt</summary>
@@ -477,6 +510,8 @@ interface ColumnPreview {
     .batch-readings { text-align: start; margin-bottom: .55rem; }
     .batch-readings td { white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: .75rem; }
     .new-testament { margin-block: .65rem; }
+    .new-testament label { display: block; margin-block: .45rem; }
+    .reference-digest { overflow-wrap: anywhere; }
   `],
   imports: [LineEditor, DualPane, GeometryEditor, DecimalPipe, SessionPanel, FragmentPanel, WitnessAlignmentPanel],
 })
@@ -490,6 +525,9 @@ export class SurfaceView implements OnDestroy, OnChanges {
       this.diplomaticLoadVersion++;
       this.clearFusedReview();
       this.clearNewTestament();
+      this.savedGntReference.set(null);
+      this.newTestamentSaving.set(false);
+      this.resetNewTestamentReference();
       this.resetLayoutProfiles();
       this.reviewQueueLoadVersion++;
       this.reviewQueue.set([]);
@@ -656,6 +694,17 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected readonly newTestamentBusy = signal(false);
   protected readonly newTestamentStatus = signal('');
   protected readonly newTestamentResult = signal<NewTestamentIdentification | null>(null);
+  protected readonly savedGntReference = signal<ProjectGntReference | null>(null);
+  protected readonly newTestamentSaving = signal(false);
+  protected readonly newTestamentBase = signal<'bundled' | 'custom'>('bundled');
+  protected readonly newTestamentReferenceName = signal('');
+  protected readonly newTestamentReferenceFile = signal<{ filename: string; tsv: string } | null>(null);
+  protected readonly newTestamentReferenceLoading = signal(false);
+  protected readonly newTestamentReferenceReady = computed(() => this.newTestamentBase() === 'bundled'
+    || (!!this.newTestamentReferenceFile() && !this.newTestamentReferenceLoading()
+      && this.newTestamentReferenceName().trim().length > 0
+      && this.newTestamentReferenceName().length <= 200 && !/[\u0000-\u001f\u007f-\u009f]/.test(this.newTestamentReferenceName())));
+  private newTestamentReferenceAttempt = 0;
   private newTestamentRequest: Subscription | null = null;
   protected readonly reviewQueuePreviewSize = 10;
   protected readonly reviewQueue = signal<{ lineId: string; meanConfidence: number | null; emptyOutput: boolean }[]>([]);
@@ -786,20 +835,96 @@ export class SurfaceView implements OnDestroy, OnChanges {
   protected identifyNewTestament(): void {
     const intent = this.captureExportIntent();
     const reading = this.newTestamentReading();
-    if (!intent || this.newTestamentBusy() || (reading === 'raw' && this.recognizeBusy())) return;
+    if (!intent || this.newTestamentBusy() || this.newTestamentSaving() || (reading === 'raw' && this.recognizeBusy())) return;
     this.clearNewTestament();
     this.newTestamentBusy.set(true);
-    this.newTestamentRequest = this.scope.request(this.baseApi, intent.projectId, intent.current)
-      .identifyNewTestament(intent.surfaceId, reading).pipe(finalize(() => this.newTestamentBusy.set(false))).subscribe({
+    const api = this.scope.request(this.baseApi, intent.projectId, intent.current);
+    this.newTestamentRequest = api.identifyNewTestament(intent.surfaceId, reading)
+      .pipe(finalize(() => this.newTestamentBusy.set(false))).subscribe({
         next: result => {
           if (!intent.current()) return;
-          if (result.reading === reading) this.newTestamentResult.set(result);
-          else this.newTestamentStatus.set('The returned passage does not match the selected reading.');
+          if (result.reading !== reading) {
+            this.newTestamentStatus.set('The returned passage does not match the selected reading.');
+            return;
+          }
+          if (result.projectGntReference !== undefined) this.savedGntReference.set(result.projectGntReference);
+          this.newTestamentResult.set(result);
         },
         error: error => {
           if (intent.current()) this.newTestamentStatus.set(error.error?.message || 'Could not identify a New Testament passage.');
         },
       });
+  }
+
+  protected selectNewTestamentBase(value: string): void {
+    if (!this.workspaceAvailable() || (value !== 'bundled' && value !== 'custom') || value === this.newTestamentBase()) return;
+    this.clearNewTestament();
+    this.resetNewTestamentReference();
+    this.newTestamentBase.set(value);
+  }
+
+  protected setNewTestamentReferenceName(value: string): void {
+    if (!this.workspaceAvailable()) return;
+    this.clearNewTestament();
+    this.newTestamentReferenceName.set(value);
+  }
+
+  protected async loadNewTestamentReference(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const intent = this.captureExportIntent();
+    if (!intent || this.newTestamentBase() !== 'custom') return;
+    const attempt = ++this.newTestamentReferenceAttempt;
+    this.clearNewTestament();
+    this.newTestamentReferenceFile.set(null);
+    this.newTestamentReferenceLoading.set(!!file);
+    if (!file) return;
+    const current = () => attempt === this.newTestamentReferenceAttempt && intent.current() && this.newTestamentBase() === 'custom';
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error('Use a GNT reference of at most 4 MiB.');
+      const bytes = await file.arrayBuffer();
+      if (!current()) return;
+      const tsv = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+      if (!tsv.trim()) throw new Error('The GNT reference contains no verses.');
+      this.newTestamentReferenceFile.set({ filename: file.name, tsv });
+    } catch (error) {
+      if (current()) this.newTestamentStatus.set(error instanceof Error ? error.message : 'Could not read the UTF-8 GNT reference.');
+    } finally {
+      if (attempt === this.newTestamentReferenceAttempt) this.newTestamentReferenceLoading.set(false);
+    }
+  }
+
+  protected saveNewTestamentReference(): void {
+    const intent = this.captureExportIntent();
+    if (!intent || !this.workspaceCanEdit() || !this.newTestamentReferenceReady()
+      || this.newTestamentSaving() || this.newTestamentBusy()) return;
+    const file = this.newTestamentReferenceFile();
+    const reference = this.newTestamentBase() === 'custom' && file
+      ? { name: this.newTestamentReferenceName().trim(), tsv: file.tsv } : null;
+    this.clearNewTestament();
+    this.newTestamentSaving.set(true);
+    this.scope.request(this.baseApi, intent.projectId, intent.current)
+      .saveProjectGntReference(intent.projectId, reference, this.savedGntReference())
+      .pipe(finalize(() => { if (intent.current()) this.newTestamentSaving.set(false); })).subscribe({
+        next: result => {
+          if (!intent.current()) return;
+          this.savedGntReference.set(result.gntReference);
+          this.resetNewTestamentReference();
+          this.newTestamentStatus.set('Project GNT base text saved.');
+        },
+        error: error => {
+          if (intent.current()) this.newTestamentStatus.set(error.error?.message || 'Could not save the project GNT base text.');
+        },
+      });
+  }
+
+  private resetNewTestamentReference(): void {
+    this.newTestamentReferenceAttempt++;
+    this.newTestamentReferenceLoading.set(false);
+    this.newTestamentReferenceFile.set(null);
+    this.newTestamentReferenceName.set('');
+    this.newTestamentBase.set(this.savedGntReference() ? 'custom' : 'bundled');
   }
 
   private clearNewTestament(): void {
@@ -1599,6 +1724,9 @@ export class SurfaceView implements OnDestroy, OnChanges {
   private onWorkspaceState(state: WorkspaceAccessState): void {
     this.stopPresence(); this.clearPreview();
     this.clearNewTestament();
+    this.savedGntReference.set(null);
+    this.newTestamentSaving.set(false);
+    this.resetNewTestamentReference();
     if (state.status !== 'active') {
       this.identityReady.set(false); this.descendantAccess.refresh();
       this.sessionId = null; this.sessionNode.set(''); this.recognizeBusy.set(false);
@@ -1694,6 +1822,8 @@ export class SurfaceView implements OnDestroy, OnChanges {
       if (!surface || this.editingLineId() && !surface.lines.some(line => line.id === this.editingLineId())) {
         this.quarantineSurfaceIdentity(); return;
       }
+      this.savedGntReference.set(payload.gntReference ?? null);
+      this.resetNewTestamentReference();
       this.validatedProject = this.projectId(); this.validatedSurface = this.surfaceId();
       this.setLayoutLines(surface);
       this.registeredPageLayoutFilename.set(payload.registeredPageLayoutFilename ?? null);
@@ -1833,6 +1963,7 @@ export class SurfaceView implements OnDestroy, OnChanges {
     globalThis.removeEventListener('storage', this.storageChanged);
     this.clearPreview();
     this.clearNewTestament();
+    this.resetNewTestamentReference();
     this.stopPresence();
     this.descendantAccess.destroy();
     if (!this.scope.active() || !this.scope.mayEdit()) return;

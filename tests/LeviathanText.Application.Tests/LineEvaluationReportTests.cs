@@ -6,6 +6,18 @@ namespace LeviathanText.Application.Tests;
 public class LineEvaluationReportTests
 {
     [Fact]
+    public void Default_ignores_case_and_explicit_option_scores_it_without_rewriting_text()
+    {
+        var (rows, normal) = LineEvaluationReport.Build([("ΣΟΣ", "σος")]);
+        Assert.Equal(0, normal.ScalarDistance);
+        Assert.Empty(normal.TopSubstitutions);
+        Assert.Equal("ΣΟΣ", rows[0].Reference);
+        Assert.Equal("σος", rows[0].Hypothesis);
+        var (_, strict) = LineEvaluationReport.Build([("ΣΟΣ", "σος")], LeviathanText.Evaluation.TextComparisonProfile.StrictNfc);
+        Assert.Equal(3, strict.ScalarDistance);
+    }
+
+    [Fact]
     public void Scores_lines_and_keeps_mark_errors_and_confusions_separate()
     {
         var (rows, summary) = LineEvaluationReport.Build(

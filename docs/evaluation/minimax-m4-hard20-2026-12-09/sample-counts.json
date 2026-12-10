@@ -1,0 +1,2940 @@
+{
+  "status": "incomplete",
+  "evaluationComplete": false,
+  "finalization": {
+    "model": "minimax-m4",
+    "pagesTotal": 20,
+    "pagesAttempted": 9,
+    "pagesWithModelResponses": 8,
+    "pagesComplete": 0,
+    "batchesTotal": 128,
+    "batchesAttempted": 50,
+    "pendingBatches": 87,
+    "validBatches": 28,
+    "rowsReceived": 220,
+    "requestPayloadsReconstructedAndVerified": true,
+    "pages": [
+      {
+        "id": "ga2766-137v",
+        "status": "incomplete",
+        "expectedRows": 35,
+        "receivedRows": 27,
+        "batches": 4,
+        "attemptedBatches": 4,
+        "modelResponseBatches": 4,
+        "validBatches": 3,
+        "missingBatches": [
+          {
+            "firstRow": 28,
+            "rows": 8,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga038-plate-xii-left-16d0ff6c",
+        "status": "incomplete",
+        "expectedRows": 29,
+        "receivedRows": 11,
+        "batches": 4,
+        "attemptedBatches": 4,
+        "modelResponseBatches": 4,
+        "validBatches": 2,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga038-plate-xxxvi-left-3d0879f9",
+        "status": "incomplete",
+        "expectedRows": 27,
+        "receivedRows": 18,
+        "batches": 3,
+        "attemptedBatches": 3,
+        "modelResponseBatches": 3,
+        "validBatches": 2,
+        "missingBatches": [
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga038-plate-xii-right-e31a08c3",
+        "status": "incomplete",
+        "expectedRows": 28,
+        "receivedRows": 10,
+        "batches": 4,
+        "attemptedBatches": 4,
+        "modelResponseBatches": 4,
+        "validBatches": 2,
+        "missingBatches": [
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga038-plate-xxxvi-right-e26e19fc",
+        "status": "incomplete",
+        "expectedRows": 28,
+        "receivedRows": 10,
+        "batches": 4,
+        "attemptedBatches": 4,
+        "modelResponseBatches": 4,
+        "validBatches": 2,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga09-200v-cd0db54b",
+        "status": "incomplete",
+        "expectedRows": 23,
+        "receivedRows": 5,
+        "batches": 3,
+        "attemptedBatches": 3,
+        "modelResponseBatches": 3,
+        "validBatches": 1,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga2766-140v",
+        "status": "incomplete",
+        "expectedRows": 31,
+        "receivedRows": 22,
+        "batches": 4,
+        "attemptedBatches": 4,
+        "modelResponseBatches": 4,
+        "validBatches": 3,
+        "missingBatches": [
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga01-255r-1b696af6",
+        "status": "pending",
+        "expectedRows": 145,
+        "receivedRows": 117,
+        "batches": 17,
+        "attemptedBatches": 17,
+        "modelResponseBatches": 15,
+        "validBatches": 13,
+        "missingBatches": [
+          {
+            "firstRow": 46,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 64,
+            "rows": 9,
+            "httpStatus": 200,
+            "error": "ValueError: Incomplete response: length",
+            "cause": "invalid-completion",
+            "pending": false,
+            "finishReasons": [
+              "length"
+            ]
+          },
+          {
+            "firstRow": 136,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 145,
+            "rows": 1,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          }
+        ]
+      },
+      {
+        "id": "ga01-258v-89097ece",
+        "status": "pending",
+        "expectedRows": 149,
+        "receivedRows": 0,
+        "batches": 17,
+        "attemptedBatches": 7,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 28,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 37,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 46,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 55,
+            "rows": 9,
+            "httpStatus": 429,
+            "error": "HTTP 429",
+            "cause": "quota",
+            "pending": true,
+            "finishReasons": []
+          },
+          {
+            "firstRow": 64,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 73,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 82,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 91,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 100,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 109,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 118,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 127,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 136,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 145,
+            "rows": 5,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-62v",
+        "status": "pending",
+        "expectedRows": 23,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 5,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga2766-138r",
+        "status": "pending",
+        "expectedRows": 31,
+        "receivedRows": 0,
+        "batches": 4,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 28,
+            "rows": 4,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga2766-142v",
+        "status": "pending",
+        "expectedRows": 35,
+        "receivedRows": 0,
+        "batches": 4,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 28,
+            "rows": 8,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-54v",
+        "status": "pending",
+        "expectedRows": 26,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 8,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-61r",
+        "status": "pending",
+        "expectedRows": 24,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 6,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga01-252v-1c9e6ca2",
+        "status": "pending",
+        "expectedRows": 167,
+        "receivedRows": 0,
+        "batches": 19,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 28,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 37,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 46,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 55,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 64,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 73,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 82,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 91,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 100,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 109,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 118,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 127,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 136,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 145,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 154,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 163,
+            "rows": 5,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga01-259r-ab4fa776",
+        "status": "pending",
+        "expectedRows": 176,
+        "receivedRows": 0,
+        "batches": 20,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 28,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 37,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 46,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 55,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 64,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 73,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 82,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 91,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 100,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 109,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 118,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 127,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 136,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 145,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 154,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 163,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 172,
+            "rows": 5,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-60v",
+        "status": "pending",
+        "expectedRows": 26,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 8,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-59r",
+        "status": "pending",
+        "expectedRows": 25,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 7,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga036-63r",
+        "status": "pending",
+        "expectedRows": 24,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 6,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      },
+      {
+        "id": "ga1320-231v",
+        "status": "pending",
+        "expectedRows": 21,
+        "receivedRows": 0,
+        "batches": 3,
+        "attemptedBatches": 0,
+        "modelResponseBatches": 0,
+        "validBatches": 0,
+        "missingBatches": [
+          {
+            "firstRow": 1,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 10,
+            "rows": 9,
+            "cause": "not-attempted",
+            "pending": true
+          },
+          {
+            "firstRow": 19,
+            "rows": 3,
+            "cause": "not-attempted",
+            "pending": true
+          }
+        ]
+      }
+    ]
+  },
+  "matchedBaselineSummary": {
+    "nativeCurrent": {
+      "pages": 0,
+      "caseInsensitive": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      },
+      "strict": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      }
+    },
+    "stock": {
+      "pages": 0,
+      "caseInsensitive": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      },
+      "strict": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      }
+    }
+  },
+  "model": "minimax-m4",
+  "provider": "opencode-go",
+  "selection": "20 highest nativeCurrent case-insensitive CER in frozen 789-page benchmark; tie-break page ID ascending; selected before inference",
+  "selectionSha256": "5da59f95e48f81f4fc906bd986a9a57edc4a46353adc1308ce63cf6a5037d548",
+  "pages": 20,
+  "crops": 1073,
+  "witnessCounts": {
+    "ga2766": 4,
+    "ga038": 4,
+    "ga09": 1,
+    "ga01": 4,
+    "ga036": 6,
+    "ga1320": 1
+  },
+  "summary": {
+    "nativeCurrent": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 16646,
+        "referenceScalars": 26882,
+        "cer": 0.6192247600624954
+      },
+      "strict": {
+        "edits": 16939,
+        "referenceScalars": 26882,
+        "cer": 0.6301242467078343
+      }
+    },
+    "stock": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 21431,
+        "referenceScalars": 26882,
+        "cer": 0.7972249088609479
+      },
+      "strict": {
+        "edits": 21530,
+        "referenceScalars": 26882,
+        "cer": 0.8009076705602262
+      }
+    },
+    "minimaxM4": {
+      "pages": 0,
+      "caseInsensitive": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      },
+      "strict": {
+        "edits": 0,
+        "referenceScalars": 0,
+        "cer": null
+      }
+    }
+  },
+  "cases": [
+    {
+      "rank": 1,
+      "id": "ga2766-137v",
+      "witness": "ga2766",
+      "folio": "137v",
+      "imageSha256": "ede371fbcbfb92e5a9eb96935341a9ebea2287540dcda266c028619579612009",
+      "referenceSha256": "6999801f5b21e4e9dd3cde08505ca0d08db45fb592b64d12853baf9779c439e1",
+      "rows": 35,
+      "layoutSha256": "35f749e3836b598e783bc5374f98bd72e855807254d08fd451d8a2c919e0cd5f",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "e8a528987c28079baacf85418a9510696c2dff1d7fc25bb4f5a2f73d41075104",
+          "outputRows": 35,
+          "emptyRows": 9,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 808,
+            "referenceScalars": 1021,
+            "cer": 0.791380999020568
+          },
+          "strict": {
+            "edits": 817,
+            "referenceScalars": 1021,
+            "cer": 0.8001958863858962
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "534e15cf825a57cb925d21ad0e8ce35e2cc796879723d905cbeb3fab2fd2b7ea",
+          "outputRows": 22,
+          "emptyRows": 5,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 905,
+            "referenceScalars": 1021,
+            "cer": 0.8863858961802155
+          },
+          "strict": {
+            "edits": 906,
+            "referenceScalars": 1021,
+            "cer": 0.8873653281096964
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga2766-137v",
+            "status": "incomplete",
+            "expectedRows": 35,
+            "receivedRows": 27,
+            "missingBatches": [
+              {
+                "firstRow": 28,
+                "rows": 8,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 2,
+      "id": "ga038-plate-xii-left-16d0ff6c",
+      "witness": "ga038",
+      "folio": "plate-xii-left",
+      "imageSha256": "16d0ff6cacff796562af9b51d732f7ea11bb7e7274600286f645a994709eac2d",
+      "referenceSha256": "2b1529e03ce6dca001716aef8013e16adbc0b238ec241633d313db479938746b",
+      "rows": 29,
+      "layoutSha256": "13eb225d1995ba950cd816f05126277fc46a7c2326debd3b639358ab45510903",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "9bfb5e07abc07d33d9b658184abd2f5aaaccda9416504a906599b3cf6dec84f0",
+          "outputRows": 29,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 584,
+            "referenceScalars": 752,
+            "cer": 0.776595744680851
+          },
+          "strict": {
+            "edits": 590,
+            "referenceScalars": 752,
+            "cer": 0.7845744680851063
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "50ae91731b29dbec90471c21cd7106c06d7f5b0d3bced82401cf64edd9840246",
+          "outputRows": 54,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 680,
+            "referenceScalars": 752,
+            "cer": 0.9042553191489362
+          },
+          "strict": {
+            "edits": 683,
+            "referenceScalars": 752,
+            "cer": 0.9082446808510638
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga038-plate-xii-left-16d0ff6c",
+            "status": "incomplete",
+            "expectedRows": 29,
+            "receivedRows": 11,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "id": "ga038-plate-xxxvi-left-3d0879f9",
+      "witness": "ga038",
+      "folio": "plate-xxxvi-left",
+      "imageSha256": "3d0879f91445a37bec37683c3ad77599823771bef821c8f2dfe593f4b7929351",
+      "referenceSha256": "1813bf8d8f5e728fb8f7df69938322ccb4f36ea59c60de065830eb61a37b123f",
+      "rows": 27,
+      "layoutSha256": "92f55dd968543c4d2c9f05661bca30ecff374288e02a896dbf87157d74323d1c",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "b0192521c1ea8fbea0a7496b6b6a95112d605c93f83e0f5a1b85700a401178b4",
+          "outputRows": 27,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 621,
+            "referenceScalars": 807,
+            "cer": 0.7695167286245354
+          },
+          "strict": {
+            "edits": 626,
+            "referenceScalars": 807,
+            "cer": 0.7757125154894672
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "098afcb0b5bb4bdafec1cf1131626aabb005c1c2c89db2391772fe6793aee65b",
+          "outputRows": 58,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 818,
+            "referenceScalars": 807,
+            "cer": 1.01363073110285
+          },
+          "strict": {
+            "edits": 822,
+            "referenceScalars": 807,
+            "cer": 1.0185873605947955
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga038-plate-xxxvi-left-3d0879f9",
+            "status": "incomplete",
+            "expectedRows": 27,
+            "receivedRows": 18,
+            "missingBatches": [
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "id": "ga038-plate-xii-right-e31a08c3",
+      "witness": "ga038",
+      "folio": "plate-xii-right",
+      "imageSha256": "e31a08c379f863d74f2fedd34e29f873dde7395a219ec72d0f5089aeaa396065",
+      "referenceSha256": "f5531ef8e83db362cd5c4b792375db6a83e6ee4976d4af04541e4c094d0788c2",
+      "rows": 28,
+      "layoutSha256": "c75ad10ecff0d1c4f080a4dfadee9145f302dbf846638d01070cbd09270cd529",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "380c135cf916a4189db21302397c4120eb4cd57b5c8fcd858edb34789a8abd89",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 571,
+            "referenceScalars": 749,
+            "cer": 0.7623497997329773
+          },
+          "strict": {
+            "edits": 575,
+            "referenceScalars": 749,
+            "cer": 0.7676902536715621
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "c61a9aab3bb10defa674f55bab9f9b9ab4ae8f6099fdf34794d12c7faafa13a4",
+          "outputRows": 59,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 680,
+            "referenceScalars": 749,
+            "cer": 0.9078771695594126
+          },
+          "strict": {
+            "edits": 682,
+            "referenceScalars": 749,
+            "cer": 0.910547396528705
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga038-plate-xii-right-e31a08c3",
+            "status": "incomplete",
+            "expectedRows": 28,
+            "receivedRows": 10,
+            "missingBatches": [
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 5,
+      "id": "ga038-plate-xxxvi-right-e26e19fc",
+      "witness": "ga038",
+      "folio": "plate-xxxvi-right",
+      "imageSha256": "e26e19fcdf4846f1e35b0aede8605e091e20792bf61ad47f16713ab106369377",
+      "referenceSha256": "fe0b1897e72a99cfb6672d760202affa1818b18775bf9d56e3df409ce6b0d56c",
+      "rows": 28,
+      "layoutSha256": "2374d8b2d07c36010f3d1266ddc5782ac794eb2fa086b27904fa7b79f0445e36",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "fa6d1fc07a5cb32d1ee1b7fd02d84639cc59ba59fa17aed080772e013c44f9a0",
+          "outputRows": 28,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 648,
+            "referenceScalars": 853,
+            "cer": 0.7596717467760844
+          },
+          "strict": {
+            "edits": 656,
+            "referenceScalars": 853,
+            "cer": 0.7690504103165299
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "0e554fc40bd7adfd58bf3c88a1fd53d44fa39474847acc8deeb311f2793c6629",
+          "outputRows": 61,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 827,
+            "referenceScalars": 853,
+            "cer": 0.9695193434935522
+          },
+          "strict": {
+            "edits": 830,
+            "referenceScalars": 853,
+            "cer": 0.9730363423212193
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga038-plate-xxxvi-right-e26e19fc",
+            "status": "incomplete",
+            "expectedRows": 28,
+            "receivedRows": 10,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 6,
+      "id": "ga09-200v-cd0db54b",
+      "witness": "ga09",
+      "folio": "200v",
+      "imageSha256": "cd0db54b9f4710db968a852514cfaa5d6dda0abf13f2191c60726821f3c48fcf",
+      "referenceSha256": "32f11f1a84d306993468b965a1b81cca877a368c67e88abcc906ee7d13b6b5fe",
+      "rows": 23,
+      "layoutSha256": "712d88641bd86369e324161b4e0c3fc086e1e142d7e919276a668e72f2721fcd",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "f6c32fa7744f0c3d03709e9a86d04f7a5fd7bf39caf51d681650db4f6d44905c",
+          "outputRows": 23,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 396,
+            "referenceScalars": 544,
+            "cer": 0.7279411764705882
+          },
+          "strict": {
+            "edits": 411,
+            "referenceScalars": 544,
+            "cer": 0.7555147058823529
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "d56351bf361e2be28a60d7f10fc3bc18351eadecfab8eaf98de527ea85fcd3d8",
+          "outputRows": 49,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 488,
+            "referenceScalars": 544,
+            "cer": 0.8970588235294118
+          },
+          "strict": {
+            "edits": 490,
+            "referenceScalars": 544,
+            "cer": 0.9007352941176471
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga09-200v-cd0db54b",
+            "status": "incomplete",
+            "expectedRows": 23,
+            "receivedRows": 5,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 7,
+      "id": "ga2766-140v",
+      "witness": "ga2766",
+      "folio": "140v",
+      "imageSha256": "e4df2bce4c9b76b08ea0b38ade41ab4e369fa82db16578b5a85b84bdf761df97",
+      "referenceSha256": "c284b39b9febed2da92aa3ef35b6c714eff61d057512561b57d0eac51964bbda",
+      "rows": 31,
+      "layoutSha256": "e415e0488f293820159c708e7e0740bba3a3f64665446a9140ba6dbf7df356a1",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "6904951965f4fac6aa0c30504bd31dfe3bb90b24cbcf8e910d2adfb13e6ef6e0",
+          "outputRows": 31,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 858,
+            "referenceScalars": 1380,
+            "cer": 0.6217391304347826
+          },
+          "strict": {
+            "edits": 862,
+            "referenceScalars": 1380,
+            "cer": 0.6246376811594203
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "468109202afa2bb7b42b81750b540221c7c4292e9a3414b812a8b8478848afab",
+          "outputRows": 38,
+          "emptyRows": 4,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1092,
+            "referenceScalars": 1380,
+            "cer": 0.7913043478260869
+          },
+          "strict": {
+            "edits": 1097,
+            "referenceScalars": 1380,
+            "cer": 0.7949275362318841
+          }
+        },
+        "minimaxM4": {
+          "status": "incomplete",
+          "failure": {
+            "id": "ga2766-140v",
+            "status": "incomplete",
+            "expectedRows": 31,
+            "receivedRows": 22,
+            "missingBatches": [
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 8,
+      "id": "ga01-255r-1b696af6",
+      "witness": "ga01",
+      "folio": "255r",
+      "imageSha256": "1b696af6ec5a1c36f29d9a12096f9f988099343f03365032c5c4b634f17466af",
+      "referenceSha256": "8a48c5ef5246e4789841e2e87029ed94561c129799b79ff393f1659f6159d923",
+      "rows": 145,
+      "layoutSha256": "92011f2126b6ad942ca785018c5e089437336f7770f74bd50f9fc4edeb7dd0d5",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "5385747f8d9e77be48085a5a519c35e7cad8ee0e1d2c8139bad9904074459621",
+          "outputRows": 145,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1971,
+            "referenceScalars": 3187,
+            "cer": 0.6184499529337936
+          },
+          "strict": {
+            "edits": 2006,
+            "referenceScalars": 3187,
+            "cer": 0.6294320677753373
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "3f8d9935298b1350c4bd81f9349e04be2d5e7970340530dc3f849c2ea2c5de45",
+          "outputRows": 200,
+          "emptyRows": 3,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2441,
+            "referenceScalars": 3187,
+            "cer": 0.7659240665202385
+          },
+          "strict": {
+            "edits": 2448,
+            "referenceScalars": 3187,
+            "cer": 0.7681204894885473
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga01-255r-1b696af6",
+            "status": "pending",
+            "expectedRows": 145,
+            "receivedRows": 117,
+            "missingBatches": [
+              {
+                "firstRow": 46,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 64,
+                "rows": 9,
+                "httpStatus": 200,
+                "error": "ValueError: Incomplete response: length",
+                "cause": "invalid-completion",
+                "pending": false,
+                "finishReasons": [
+                  "length"
+                ]
+              },
+              {
+                "firstRow": 136,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 145,
+                "rows": 1,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 9,
+      "id": "ga01-258v-89097ece",
+      "witness": "ga01",
+      "folio": "258v",
+      "imageSha256": "89097eceee5909f06f711bc0c0dfd60d921fa7571b31240d1989f6138f959cdd",
+      "referenceSha256": "a657094917347ac78e5f75d9abf733e29961dab0ac2727d593bcd2fac9657f0e",
+      "rows": 149,
+      "layoutSha256": "56bf77585aa2f069854038a4b8be3bce1c43ce4a1099dafdc1ce7f1d099d1af8",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "650571a16b43a956197cec1e5c20c2fafb9faaf169cde1f1e8308ebacf508caf",
+          "outputRows": 149,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2024,
+            "referenceScalars": 3277,
+            "cer": 0.6176380836130607
+          },
+          "strict": {
+            "edits": 2074,
+            "referenceScalars": 3277,
+            "cer": 0.6328959414098261
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "4d546e7ab64af03e12695a90ed71ccbfa8764841fc4ca38d90f10f17d6cc4512",
+          "outputRows": 192,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2564,
+            "referenceScalars": 3277,
+            "cer": 0.7824229478181264
+          },
+          "strict": {
+            "edits": 2573,
+            "referenceScalars": 3277,
+            "cer": 0.7851693622215441
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga01-258v-89097ece",
+            "status": "pending",
+            "expectedRows": 149,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 28,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 37,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 46,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 55,
+                "rows": 9,
+                "httpStatus": 429,
+                "error": "HTTP 429",
+                "cause": "quota",
+                "pending": true,
+                "finishReasons": []
+              },
+              {
+                "firstRow": 64,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 73,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 82,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 91,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 100,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 109,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 118,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 127,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 136,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 145,
+                "rows": 5,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 10,
+      "id": "ga036-62v",
+      "witness": "ga036",
+      "folio": "62v",
+      "imageSha256": "28dee28214fc10e8e3392ba436cf0924dbc790205b2229d0ce60170451bca04f",
+      "referenceSha256": "e29d90da5d5db7354eca7625e91aa76336bc61641c9002161cfc5b91b305dcdb",
+      "rows": 23,
+      "layoutSha256": "57ee75ca6c27b0a18bbc5c09e9953cc91aeb84fcda67a5c08d1e80d1d528df2c",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "cd21c69fb0587b7c317d55310dfa3795f56ec428153fd15eb566ec2ef150e43e",
+          "outputRows": 23,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 412,
+            "referenceScalars": 677,
+            "cer": 0.6085672082717873
+          },
+          "strict": {
+            "edits": 417,
+            "referenceScalars": 677,
+            "cer": 0.6159527326440177
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "3705c1db4f3667299972e64b153f6a4cb0050a34e701260789cb75e4d7cc58b2",
+          "outputRows": 40,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 516,
+            "referenceScalars": 677,
+            "cer": 0.7621861152141802
+          },
+          "strict": {
+            "edits": 522,
+            "referenceScalars": 677,
+            "cer": 0.7710487444608567
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-62v",
+            "status": "pending",
+            "expectedRows": 23,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 5,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 11,
+      "id": "ga2766-138r",
+      "witness": "ga2766",
+      "folio": "138r",
+      "imageSha256": "c49d1c39a3b5de44944b57bae9bb926654c9a99f3e3f22ede350dffa33fff261",
+      "referenceSha256": "46c755192983f8777422f94ffd8f1781120225a28bb9d54df754dc4ce5b5e983",
+      "rows": 31,
+      "layoutSha256": "209b8fb26c35aebba04f35b7f0545845712b8f2ea85f3d3f01ff374ca867a548",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "99ef44ee671b31526b67dfc3b6cf8e0b980454d829cf88749e16d42f0367da3b",
+          "outputRows": 31,
+          "emptyRows": 4,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 798,
+            "referenceScalars": 1330,
+            "cer": 0.6
+          },
+          "strict": {
+            "edits": 802,
+            "referenceScalars": 1330,
+            "cer": 0.6030075187969924
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "25bcbda8bd043fe8a12f3637ea9bd7e646857dac25f53cd3a851a7ca10f211c7",
+          "outputRows": 42,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 997,
+            "referenceScalars": 1330,
+            "cer": 0.749624060150376
+          },
+          "strict": {
+            "edits": 1004,
+            "referenceScalars": 1330,
+            "cer": 0.7548872180451128
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga2766-138r",
+            "status": "pending",
+            "expectedRows": 31,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 28,
+                "rows": 4,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 12,
+      "id": "ga2766-142v",
+      "witness": "ga2766",
+      "folio": "142v",
+      "imageSha256": "3f217b56efb33b5825a54747542f895645bbd9f0793308f0d56234eb6b0469cf",
+      "referenceSha256": "a7fdbedf9ef94098706052cdbc47288c7fd58c14c8611bea03b4407b632f3bc6",
+      "rows": 35,
+      "layoutSha256": "9e2945cade0d6c49ac77cf89e59f431e2daf1ca250858fcb740ecb8124f9ec8d",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "1ff13321582cd64f5692dc5eec595b2da81fcc98326bdfa72c2db2b4258038c8",
+          "outputRows": 35,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 928,
+            "referenceScalars": 1579,
+            "cer": 0.5877137428752375
+          },
+          "strict": {
+            "edits": 937,
+            "referenceScalars": 1579,
+            "cer": 0.5934135528815706
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "75efa0eb0c84777e87695ae7c952e84bafdfac15d6b6bb75eb18db601ef56205",
+          "outputRows": 61,
+          "emptyRows": 7,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1181,
+            "referenceScalars": 1579,
+            "cer": 0.7479417352754908
+          },
+          "strict": {
+            "edits": 1186,
+            "referenceScalars": 1579,
+            "cer": 0.7511082963901203
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga2766-142v",
+            "status": "pending",
+            "expectedRows": 35,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 28,
+                "rows": 8,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 13,
+      "id": "ga036-54v",
+      "witness": "ga036",
+      "folio": "54v",
+      "imageSha256": "b61cf2b74d74fd3dde3963a9ad92afe24df08e167950f0043ee4ec5edc47c06c",
+      "referenceSha256": "ed333f7e2d8916e477d807d9fd56eec506d31c62ebc679b6c87aee29cd613884",
+      "rows": 26,
+      "layoutSha256": "da008f6229633ccf2da37e281e16e9d528d6005297aa5a2527f8509a91ba7ebc",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "ed91cce0e7765e5a6a4eb6ce7e9ac2fb7cffc249fdfe7261a482622309cf7692",
+          "outputRows": 26,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 421,
+            "referenceScalars": 721,
+            "cer": 0.5839112343966713
+          },
+          "strict": {
+            "edits": 429,
+            "referenceScalars": 721,
+            "cer": 0.59500693481276
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "1f802a3ecb774f4b44d24ae64e4dbfbbf9ac939411d3872881f42ab16d0cd854",
+          "outputRows": 31,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 561,
+            "referenceScalars": 721,
+            "cer": 0.7780859916782247
+          },
+          "strict": {
+            "edits": 565,
+            "referenceScalars": 721,
+            "cer": 0.7836338418862691
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-54v",
+            "status": "pending",
+            "expectedRows": 26,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 8,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 14,
+      "id": "ga036-61r",
+      "witness": "ga036",
+      "folio": "61r",
+      "imageSha256": "a2be056d20489cafc6ebb52e1a8f2f53a8ed8d498435eee4d82557a55f62e0e9",
+      "referenceSha256": "9a13172f48c58c6f5e7c877fa6826acfa4a989f9f7540d5996aa024b464f8954",
+      "rows": 24,
+      "layoutSha256": "3a87dd2d647f4baade35265b71e1c42be4659674d9b71087a4939b45875291fc",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "0ef5f0ff0e59587e0a77d1fbb43a56231e6c4fd1ab3f65496aeaeab6ddcf0c31",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 401,
+            "referenceScalars": 698,
+            "cer": 0.5744985673352435
+          },
+          "strict": {
+            "edits": 407,
+            "referenceScalars": 698,
+            "cer": 0.5830945558739254
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "937fad35348fea56cd2db2bd22ce86cb99f9948c439cb74ade6096e71aaae498",
+          "outputRows": 32,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 487,
+            "referenceScalars": 698,
+            "cer": 0.6977077363896849
+          },
+          "strict": {
+            "edits": 496,
+            "referenceScalars": 698,
+            "cer": 0.7106017191977078
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-61r",
+            "status": "pending",
+            "expectedRows": 24,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 6,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 15,
+      "id": "ga01-252v-1c9e6ca2",
+      "witness": "ga01",
+      "folio": "252v",
+      "imageSha256": "1c9e6ca23a6dfc532605e79a4ab70aad167dc18df4841db12967e5061e758f83",
+      "referenceSha256": "0b13bd6d51876b7a4769de776262890212b159458b5a896995ef5df4d2e0ed3f",
+      "rows": 167,
+      "layoutSha256": "be2b7e35dfa540c433b5b784956947a52218efb759fd1cd3b98f15d0e0c7bd16",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "8094009568b1ee91208101d9324b52fbe4cafab8599b86bda5a94410f09ca99c",
+          "outputRows": 167,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1867,
+            "referenceScalars": 3311,
+            "cer": 0.5638779824826337
+          },
+          "strict": {
+            "edits": 1923,
+            "referenceScalars": 3311,
+            "cer": 0.5807913017215343
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "378f12f58298072af4aef013772df5b12657aee0b5fa0002a316ca2a20a05e3a",
+          "outputRows": 193,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2613,
+            "referenceScalars": 3311,
+            "cer": 0.7891875566294171
+          },
+          "strict": {
+            "edits": 2620,
+            "referenceScalars": 3311,
+            "cer": 0.7913017215342797
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga01-252v-1c9e6ca2",
+            "status": "pending",
+            "expectedRows": 167,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 28,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 37,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 46,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 55,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 64,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 73,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 82,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 91,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 100,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 109,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 118,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 127,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 136,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 145,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 154,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 163,
+                "rows": 5,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 16,
+      "id": "ga01-259r-ab4fa776",
+      "witness": "ga01",
+      "folio": "259r",
+      "imageSha256": "ab4fa7766c9f242a4b6c800d15e4abca3c47d7030a7dd1f036e824089464233a",
+      "referenceSha256": "71477e4b49e08aa34c992d68f8f78216ab662154f50bbeb8f403bda0559fe402",
+      "rows": 176,
+      "layoutSha256": "e348bbc1c6da91728049a75c9acc1673f3401a85474b222886c713960e576740",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "2d354edeba4a28ae09b5451c175fdfd1f3c383e94d7beef2983b9a0820815c80",
+          "outputRows": 176,
+          "emptyRows": 3,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 1821,
+            "referenceScalars": 3244,
+            "cer": 0.5613440197287299
+          },
+          "strict": {
+            "edits": 1867,
+            "referenceScalars": 3244,
+            "cer": 0.5755240443896424
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "4f0856673468409d62511acb2a0899a2897f7ccfae787d89cadfe9e28c27e2c3",
+          "outputRows": 200,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 2559,
+            "referenceScalars": 3244,
+            "cer": 0.7888409371146733
+          },
+          "strict": {
+            "edits": 2569,
+            "referenceScalars": 3244,
+            "cer": 0.7919235511713933
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga01-259r-ab4fa776",
+            "status": "pending",
+            "expectedRows": 176,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 28,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 37,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 46,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 55,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 64,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 73,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 82,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 91,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 100,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 109,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 118,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 127,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 136,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 145,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 154,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 163,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 172,
+                "rows": 5,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 17,
+      "id": "ga036-60v",
+      "witness": "ga036",
+      "folio": "60v",
+      "imageSha256": "638e500b49fe837c3ac414db0c99f88acb94af43435b460fa2f33f19ff497476",
+      "referenceSha256": "58f8c0382c448ee2bcb27bd80807cd7ea7142332d1dfb0eeb590a5c56c00c167",
+      "rows": 26,
+      "layoutSha256": "a4f0ba01076c150f4f62812e2611cb05bcce64831f470dee652b30136e883131",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "827e34a94e02b0341082e6a47af1bc8ccf718e707e65cad8f616c0511747ac2e",
+          "outputRows": 26,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 380,
+            "referenceScalars": 678,
+            "cer": 0.56047197640118
+          },
+          "strict": {
+            "edits": 382,
+            "referenceScalars": 678,
+            "cer": 0.5634218289085545
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "bae182e8e5f80eece41ae8fff836486bf35aa6a1517835e4458ee743fd3ebe38",
+          "outputRows": 42,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 492,
+            "referenceScalars": 678,
+            "cer": 0.7256637168141593
+          },
+          "strict": {
+            "edits": 494,
+            "referenceScalars": 678,
+            "cer": 0.7286135693215339
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-60v",
+            "status": "pending",
+            "expectedRows": 26,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 8,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 18,
+      "id": "ga036-59r",
+      "witness": "ga036",
+      "folio": "59r",
+      "imageSha256": "0724fc924f5a5e8d0a3ceb0e3cfbcea36a416e7a4e59489fa7b2dc50972bb67c",
+      "referenceSha256": "d06d14727e39996f04a135197f77bfa20813cb02473e76604b21a8167875a070",
+      "rows": 25,
+      "layoutSha256": "00a414d62ccdde4c3703c3f0124070e5127e5861d3a4f7f1a0d93da26b65b347",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "5bef521d01d465d4774bb63da4b764dd97489932c9a4795213bf702f473b2630",
+          "outputRows": 25,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 379,
+            "referenceScalars": 680,
+            "cer": 0.5573529411764706
+          },
+          "strict": {
+            "edits": 384,
+            "referenceScalars": 680,
+            "cer": 0.5647058823529412
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "ac583ca2c8895f0ec17566d46ea504f84ac7c86db0f6fe7e7aceee465e09530e",
+          "outputRows": 37,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 483,
+            "referenceScalars": 680,
+            "cer": 0.7102941176470589
+          },
+          "strict": {
+            "edits": 488,
+            "referenceScalars": 680,
+            "cer": 0.7176470588235294
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-59r",
+            "status": "pending",
+            "expectedRows": 25,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 7,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 19,
+      "id": "ga036-63r",
+      "witness": "ga036",
+      "folio": "63r",
+      "imageSha256": "e8d434284cf89dc255d4df776336366b658778ef166c76d01ff923a2fd5811d2",
+      "referenceSha256": "c250559d6ef2b3df557680451cd58901810a668c97bfe0cb5c524fccdb44cfcd",
+      "rows": 24,
+      "layoutSha256": "34e6d47787c6d2c61478df28480a2504a54dee3a3864ab7ee42de170ba29c7ca",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "db64ecf78444b1008de5d5756412ec534790b0277b1e1e7165951defea8d9ebc",
+          "outputRows": 24,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 367,
+            "referenceScalars": 671,
+            "cer": 0.5469448584202683
+          },
+          "strict": {
+            "edits": 378,
+            "referenceScalars": 671,
+            "cer": 0.563338301043219
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "67285c883c5ba249bca28513246a6795c80839a4db5e5e1b9312d21fbf067e67",
+          "outputRows": 33,
+          "emptyRows": 2,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 458,
+            "referenceScalars": 671,
+            "cer": 0.6825633383010432
+          },
+          "strict": {
+            "edits": 462,
+            "referenceScalars": 671,
+            "cer": 0.6885245901639344
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga036-63r",
+            "status": "pending",
+            "expectedRows": 24,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 6,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "rank": 20,
+      "id": "ga1320-231v",
+      "witness": "ga1320",
+      "folio": "231v",
+      "imageSha256": "8ee56f4800343e6bf8b2160616e703c61a708ca88c60c6c90989cc466a0b071f",
+      "referenceSha256": "6bdbf5c982cfdec7d64d65d4132aba41757cb93cc1166e96a7a8157cbfc46bc6",
+      "rows": 21,
+      "layoutSha256": "02cc253a38d34f6034153284acfe2883303be8a7c5520e38fd6ba12a179a6ddb",
+      "scores": {
+        "nativeCurrent": {
+          "status": "success",
+          "ocrSha256": "9920e197a8895971c0adc7363e8a611479286fd6f0dda12124def7895139a11e",
+          "outputRows": 21,
+          "emptyRows": 0,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 391,
+            "referenceScalars": 723,
+            "cer": 0.5408022130013831
+          },
+          "strict": {
+            "edits": 396,
+            "referenceScalars": 723,
+            "cer": 0.5477178423236515
+          }
+        },
+        "stock": {
+          "status": "success",
+          "ocrSha256": "d3f405b38be3c802663593b1670b891a63823433e3cac0d8dde96e24bb3d5ff6",
+          "outputRows": 48,
+          "emptyRows": 1,
+          "replacementCharacters": 0,
+          "caseInsensitive": {
+            "edits": 589,
+            "referenceScalars": 723,
+            "cer": 0.8146611341632088
+          },
+          "strict": {
+            "edits": 593,
+            "referenceScalars": 723,
+            "cer": 0.8201936376210235
+          }
+        },
+        "minimaxM4": {
+          "status": "pending",
+          "failure": {
+            "id": "ga1320-231v",
+            "status": "pending",
+            "expectedRows": 21,
+            "receivedRows": 0,
+            "missingBatches": [
+              {
+                "firstRow": 1,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 10,
+                "rows": 9,
+                "cause": "not-attempted",
+                "pending": true
+              },
+              {
+                "firstRow": 19,
+                "rows": 3,
+                "cause": "not-attempted",
+                "pending": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "pairedComparisons": {
+    "nativeCurrent": {
+      "caseInsensitive": {
+        "better": 0,
+        "tie": 0,
+        "worse": 0
+      },
+      "strict": {
+        "better": 0,
+        "tie": 0,
+        "worse": 0
+      }
+    },
+    "stock": {
+      "caseInsensitive": {
+        "better": 0,
+        "tie": 0,
+        "worse": 0
+      },
+      "strict": {
+        "better": 0,
+        "tie": 0,
+        "worse": 0
+      }
+    }
+  },
+  "requests": 67,
+  "successfulRequests": 28,
+  "http200Responses": 44,
+  "invalidCompletions": 16,
+  "interruptedRequests": 2,
+  "interruptedRequestUsageUnknown": true,
+  "httpStatusCounts": {
+    "200": 44,
+    "429": 19,
+    "403": 2,
+    "401": 2
+  },
+  "usage": {
+    "prompt_tokens": 155751,
+    "completion_tokens": 1018058,
+    "total_tokens": 1173809,
+    "cost": 0,
+    "prompt_tokens_details.cached_tokens": 11372,
+    "completion_tokens_details.reasoning_tokens": 1014422
+  },
+  "providerReceiptTotals": {
+    "list_cost": 3.2720515999999993,
+    "allowance": 13.088206399999997
+  },
+  "billingSources": {
+    "go": 44
+  },
+  "newNeonCalls": 0,
+  "verification": {
+    "independentScores": 80,
+    "method": "Myers bit-vector versus independent C++ dynamic programming",
+    "unicodeVersion": "15.0.0",
+    "cropHashesVerified": 1073,
+    "publicationFilesUnchanged": 7,
+    "sourceHashesVerified": true,
+    "completePageResponseBatchesVerified": 0,
+    "responseBatchesVerified": 28,
+    "finalizationSha256": "daff4fe9686cb4d9e51b6373a05824760b6045135771ade0d3da9b7bdfdcd4a7",
+    "finalizerRequestPayloadsReconstructedAndVerified": true,
+    "outputsReconstructedFromRawResponses": true
+  },
+  "limitations": [
+    "Retrospective stress sample selected using known local OCR errors; not a representative or unseen holdout.",
+    "Frozen native line coverage limits both local recognition and M4; this does not test fresh layout detection.",
+    "Case-insensitive NFC/full-fold/NFC CER retains accents, punctuation, spaces and line breaks. Strict NFC CER is secondary."
+  ]
+}

@@ -3,6 +3,7 @@
     <RootNamespace>LeviathanText.Evaluation</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Unicode/CaseFolding-15.0.0.txt" />
     <ProjectReference Include="../LeviathanText.Contracts/LeviathanText.Contracts.csproj" />
     <ProjectReference Include="../LeviathanText.Core/LeviathanText.Core.csproj" />
   </ItemGroup>

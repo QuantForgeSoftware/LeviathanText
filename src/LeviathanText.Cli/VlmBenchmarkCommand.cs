@@ -265,6 +265,10 @@ public static class VlmBenchmarkCommand
         if (maxRetainedTextCodeUnits is <= 0 or > MaxRetainedTextCodeUnits)
             throw new ArgumentOutOfRangeException(nameof(maxRetainedTextCodeUnits));
         var options = ParseScoreOptions(args[2..]);
+        var comparisonProfile = options.ContainsKey("--case-sensitive")
+            ? TextComparisonProfile.StrictNfc : TextComparisonProfile.CaseInsensitiveNfc;
+        VlmBenchmarkRunScore Compare(IEnumerable<VlmBenchmarkReference> expectedReferences, IEnumerable<VlmBenchmarkOutput> observedOutputs)
+            => VlmBenchmarkScorer.ScoreRun(expectedReferences, observedOutputs, comparisonProfile);
         var output = Path.GetFullPath(Required(options, "--out"));
         if (File.Exists(output) || Directory.Exists(output)) throw new IOException("Score output already exists.");
         var directory = Path.GetFullPath(args[1]);
@@ -424,14 +428,15 @@ public static class VlmBenchmarkCommand
             var parsedReports = plan.GroupBy(r => (r.Mode, r.Repetition)).Select(group => new
             {
                 mode = group.Key.Mode, repetition = group.Key.Repetition,
-                score = VlmBenchmarkScorer.ScoreRun(references, rows.Where(r => r.Request.Mode == group.Key.Mode
+                score = Compare(references, rows.Where(r => r.Request.Mode == group.Key.Mode
                     && r.Request.Repetition == group.Key.Repetition).Select(r => r.Output)),
                 parsedOutputs = group.Select(r => new { r.SampleId, page = pages.GetValueOrDefault((r.SampleId, r.Mode, r.Repetition)) }),
             }).ToArray();
             using var parsedFile = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
             VlmCredentialOptions.WriteScore(parsedFile, new
             {
-                protocol = Protocol, purpose = "exploratory", responseFormat = NemotronParse.Format,
+                protocol = Protocol, purpose = "exploratory",
+                comparisonProfile = comparisonProfile.ToString(), comparisonRecipe = TextComparison.Recipe(comparisonProfile), responseFormat = NemotronParse.Format,
                 referenceSha256 = Hash(referenceBytes), inputManifestSha256 = Hash(inputBytes),
                 runManifestSha256 = Hash(runBytes), resultsSha256 = resultsHash,
                 plannedRequests = plan.Count, recordedResults = rows.Count, missingResults = plan.Count - rows.Count,
@@ -455,8 +460,8 @@ public static class VlmBenchmarkCommand
                 return new
                 {
                     mode = group.Key.Mode, repetition = group.Key.Repetition,
-                    rawRepresentationScore = VlmBenchmarkScorer.ScoreRun(references, groupRows.Select(r => r.Output)),
-                    strictDerivedScore = VlmBenchmarkScorer.ScoreRun(references,
+                    rawRepresentationScore = Compare(references, groupRows.Select(r => r.Output)),
+                    strictDerivedScore = Compare(references,
                         derivedRows.Where(r => r.Request.Mode == group.Key.Mode && r.Request.Repetition == group.Key.Repetition).Select(r => r.Output)),
                     schemaValidCount = content.Count(a => a.SchemaValid),
                     completedSchemaValidCount = groupRows.Count(r => r.Output.Status == VlmCompletionStatus.Completed
@@ -467,7 +472,8 @@ public static class VlmBenchmarkCommand
             using var structuredFile = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
             VlmCredentialOptions.WriteScore(structuredFile, new
             {
-                protocol = Protocol, purpose = "exploratory", outputContractVersion = VlmStructuredOutput.Contract,
+                protocol = Protocol, purpose = "exploratory",
+                comparisonProfile = comparisonProfile.ToString(), comparisonRecipe = TextComparison.Recipe(comparisonProfile), outputContractVersion = VlmStructuredOutput.Contract,
                 responseFormat = VlmStructuredOutput.Format, responseSchemaSha256 = VlmStructuredOutput.SchemaSha256,
                 referenceSha256 = Hash(referenceBytes), inputManifestSha256 = Hash(inputBytes), runManifestSha256 = Hash(runBytes), resultsSha256 = resultsHash,
                 plannedRequests = plan.Count, recordedResults = rows.Count, missingResults = plan.Count - rows.Count,
@@ -484,13 +490,14 @@ public static class VlmBenchmarkCommand
         var reports = plan.GroupBy(r => (r.Mode, r.Repetition)).Select(group => new
         {
             mode = group.Key.Mode, repetition = group.Key.Repetition,
-            score = VlmBenchmarkScorer.ScoreRun(references, rows.Where(r => r.Request.Mode == group.Key.Mode && r.Request.Repetition == group.Key.Repetition)
+            score = Compare(references, rows.Where(r => r.Request.Mode == group.Key.Mode && r.Request.Repetition == group.Key.Repetition)
                 .Select(row => row.Output).ToList()),
         }).ToList();
         using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
         VlmCredentialOptions.WriteScore(file, new
         {
-            protocol = Protocol, purpose = "exploratory", referenceSha256 = Hash(referenceBytes),
+            protocol = Protocol, purpose = "exploratory",
+                comparisonProfile = comparisonProfile.ToString(), comparisonRecipe = TextComparison.Recipe(comparisonProfile), referenceSha256 = Hash(referenceBytes),
             inputManifestSha256 = Hash(inputBytes), runManifestSha256 = Hash(runBytes), resultsSha256 = resultsHash,
             plannedRequests = plan.Count, recordedResults = rows.Count, missingResults = plan.Count - rows.Count,
             completionScope = "transport-protocol-only", contentFormatAndGroundingReview = "pending",
@@ -573,7 +580,7 @@ public static class VlmBenchmarkCommand
         };
         return Parse(args, allowed);
     }
-    private static Dictionary<string, string> ParseScoreOptions(string[] args) => Parse(args, ["--references", "--out"]);
+    private static Dictionary<string, string> ParseScoreOptions(string[] args) => Parse(args, ["--references", "--out", "--case-sensitive"]);
     private static Dictionary<string, string> Parse(string[] args, string[] allowed)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -581,7 +588,7 @@ public static class VlmBenchmarkCommand
         {
             var key = args[i];
             if (!allowed.Contains(key) || result.ContainsKey(key)) throw new ArgumentException($"Unknown/duplicate option: {key}");
-            if (key == "--allow-provisional") result.Add(key, "true");
+            if (key is "--allow-provisional" or "--case-sensitive") result.Add(key, "true");
             else if (++i < args.Length && !args[i].StartsWith("--", StringComparison.Ordinal)) result.Add(key, args[i]);
             else throw new ArgumentException($"Missing value: {key}");
         }

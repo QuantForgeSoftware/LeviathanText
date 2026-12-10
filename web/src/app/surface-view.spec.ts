@@ -48,6 +48,7 @@ describe('SurfaceView native AI save refresh', () => {
       forWorkspaceRequest: jasmine.createSpy('forWorkspaceRequest'),
       recognizeSurface: jasmine.createSpy('recognizeSurface').and.returnValue(of({ lines: 1, skipped: 0, reviewQueue: [] })),
       identifyNewTestament: jasmine.createSpy('identifyNewTestament'),
+      saveProjectGntReference: jasmine.createSpy('saveProjectGntReference'),
       loadProjectFresh: jasmine.createSpy('loadProjectFresh').and.callFake(() => of({
         id: 'col-fixture', name: 'fixture', objects: [{ id: 'obj-fixture', surfaces: [{
           id: 'surf-fixture', kind: 'page', captures: [], regions: layout?.regions ?? [{ id: 'reg-fixture' }],
@@ -781,6 +782,78 @@ describe('SurfaceView native AI save refresh', () => {
     s.fixture.detectChanges();
     expect(s.button('.new-testament', 'Find passage').disabled).toBeFalse();
     expect(panel.textContent).not.toContain('John 1:1');
+  });
+
+  async function chooseGnt(s: ReturnType<typeof setup>, file: File, name = 'Controlled GNT') {
+    const panel = s.fixture.nativeElement.querySelector('.new-testament') as HTMLElement;
+    const base = panel.querySelector('select:has(option[value="custom"])') as HTMLSelectElement;
+    base.value = 'custom'; base.dispatchEvent(new Event('change')); s.fixture.detectChanges();
+    const edition = panel.querySelector('input[maxlength="200"]') as HTMLInputElement;
+    edition.value = name; edition.dispatchEvent(new Event('input'));
+    const input = panel.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    await (s.fixture.componentInstance as unknown as { loadNewTestamentReference(event: Event): Promise<void> })
+      .loadNewTestamentReference({ target: input } as unknown as Event);
+    s.fixture.detectChanges();
+    return { panel, base, edition };
+  }
+
+  it('saves a named project reference and looks up the page without reuploading it', async () => {
+    const s = setup();
+    const tsv = 'John\t1\t18\tΘεὸν οὐδεὶς ἑώρακε πώποτε\n';
+    const { panel } = await chooseGnt(s, new File([tsv], 'comparison.tsv'));
+    const gntReference = { name: 'Controlled GNT', sha256: 'fixture-checksum', verseCount: 1 };
+    s.api.saveProjectGntReference.and.returnValue(of({ gntReference }));
+    s.click('.new-testament', 'Save project GNT base text');
+    expect(s.api.saveProjectGntReference).toHaveBeenCalledOnceWith('col-fixture', { name: 'Controlled GNT', tsv }, null);
+    expect(panel.textContent).toContain('Project GNT base text: Controlled GNT');
+    expect(panel.textContent).not.toContain('comparison.tsv');
+    s.api.identifyNewTestament.and.returnValue(of({ reference: 'Controlled GNT', referenceSha256: gntReference.sha256,
+      referenceVerses: 1, projectGntReference: gntReference, reading: 'diplomatic', hasText: true,
+      analyzedLines: 1, totalLines: 2, match: { start: 'John 1:18', end: 'John 1:18', similarity: 1, variants: [] } }));
+    s.click('.new-testament', 'Find passage');
+    expect(s.api.identifyNewTestament).toHaveBeenCalledOnceWith('surf-fixture', 'diplomatic');
+    expect(panel.textContent).toContain(gntReference.sha256);
+    expect(s.editorText()).toBe('αβ');
+    expect(s.api.appendRevision).not.toHaveBeenCalled();
+  });
+
+  it('refuses oversized and invalid UTF-8 files and requires an edition name before lookup', async () => {
+    const s = setup();
+    const huge = new File(['x'], 'large.tsv'); Object.defineProperty(huge, 'size', { value: 4 * 1024 * 1024 + 1 });
+    const { panel } = await chooseGnt(s, huge);
+    expect(panel.textContent).toContain('at most 4 MiB');
+    expect(s.button('.new-testament', 'Save project GNT base text').disabled).toBeTrue();
+    await chooseGnt(s, new File([new Uint8Array([255])], 'invalid.tsv'));
+    expect(s.button('.new-testament', 'Save project GNT base text').disabled).toBeTrue();
+    await chooseGnt(s, new File(['John\t1\t1\tλόγος\n'], 'valid.tsv'), '');
+    expect(s.button('.new-testament', 'Save project GNT base text').disabled).toBeTrue();
+    expect(s.api.saveProjectGntReference).not.toHaveBeenCalled();
+  });
+
+  it('discards a pending GNT file load when the reference choice changes', async () => {
+    const s = setup();
+    let release!: (value: ArrayBuffer) => void;
+    const file = new File(['test'], 'stale.tsv');
+    spyOn(file, 'arrayBuffer').and.returnValue(new Promise<ArrayBuffer>(resolve => release = resolve));
+    const loading = chooseGnt(s, file);
+    const panel = s.fixture.nativeElement.querySelector('.new-testament') as HTMLElement;
+    const base = panel.querySelector('select:has(option[value="custom"])') as HTMLSelectElement;
+    base.value = 'bundled'; base.dispatchEvent(new Event('change'));
+    release(new TextEncoder().encode('John\t1\t1\tλόγος\n').buffer);
+    await loading;
+    expect(panel.textContent).not.toContain('stale.tsv');
+    expect(s.button('.new-testament', 'Find passage').disabled).toBeFalse();
+  });
+
+  it('clears the custom GNT file and name when the surface changes', async () => {
+    const s = setup();
+    await chooseGnt(s, new File(['John\t1\t1\tλόγος\n'], 'private-reference.tsv'));
+    s.fixture.componentRef.setInput('surfaceId', 'another-surface'); s.fixture.detectChanges();
+    const component = s.fixture.componentInstance as unknown as { newTestamentBase(): string; newTestamentReferenceName(): string; newTestamentReferenceFile(): unknown };
+    expect(component.newTestamentBase()).toBe('bundled');
+    expect(component.newTestamentReferenceName()).toBe('');
+    expect(component.newTestamentReferenceFile()).toBeNull();
   });
 
   for (const key of ['Enter', ' ']) {

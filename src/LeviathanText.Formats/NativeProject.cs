@@ -22,7 +22,12 @@ public sealed record NativeProject
     public long Version { get; init; }
 
     public required IReadOnlyList<NativeObject> Objects { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeGntReference? GntReference { get; init; }
 }
+
+public sealed record NativeGntReference(string Name, string Tsv, string Sha256, int VerseCount);
 
 public sealed record NativeObject
 {

@@ -24,11 +24,27 @@ public static partial class BodyProfileLineRecovery
             return null;
 
         int top = Math.Max(Round(.11 * height), Round(existing.Min(b => b.Top) * scale - .145 * height));
-        int bottom = Math.Min(Round(.91 * height), Round(existing.Max(b => b.Bottom) * scale + .115 * height));
+        int fullBottom = Round(.91 * height);
+        int boundedBottom = Math.Min(fullBottom, Round(existing.Max(b => b.Bottom) * scale + .115 * height));
+        var (positions, stripes) = PaperGridStripes(luminance, height);
+        // A longer search must not refit an already supported body against a facing
+        // leaf, or discard it when unrelated ink makes the longer fit fail.
+        if (FitPaperGrid(page, existing, scale, height, top, boundedBottom, positions, stripes) is { } bounded)
+            return ExtendPaperGrid(page, bounded, scale, fullBottom, existing.Count);
+        return boundedBottom == fullBottom ? null :
+            FitPaperGrid(page, existing, scale, height, top, fullBottom, positions, stripes)?.Run;
+    }
+
+    internal sealed record PaperGridFit(SlopedRun Run, int[] Centers, double[] Profile,
+        int[] Core, double[][] Aligned, int Pitch, double Contrast, double Slope,
+        double Anchor, (int Left, int Right) Edges);
+
+    private static PaperGridFit? FitPaperGrid(SKBitmap page, IReadOnlyList<SKRectI> existing,
+        double scale, int height, int top, int bottom, int[] positions, double[][] stripes, bool sourceGeometry = false, bool isolatedRecount = false)
+    {
         if (bottom - top < .45 * height)
             return null;
 
-        var (positions, stripes) = PaperGridStripes(luminance, height);
         double anchor = (ProfileWidth - 1) / 2.0;
         var core = positions.Select((x, i) => (x, i))
             .Where(item => item.x >= .30 * ProfileWidth && item.x <= .70 * ProfileWidth)
@@ -74,14 +90,75 @@ public static partial class BodyProfileLineRecovery
                 stripe[y] = PaperGridInterpolate(stripes[i], y + offset);
         }
         var centers = PaperGridRows(common, core, aligned, top, bottom, pitch, contrast);
-        if (centers.Length < existing.Count + 2 || centers.Length > 1.85 * existing.Count ||
+        // Several sub-half-pitch strips can inflate a broken detector's raw count.
+        // Only the source-polygon repair may discount this fragmented geometry;
+        // the legacy rectangular recovery keeps its original count contract.
+        int fragments = sourceGeometry ? existing.Count(r => r.Height * scale < .50 * pitch) : 0;
+        int supportedExisting = fragments >= 3 ? existing.Count - fragments : existing.Count;
+        bool recount = isolatedRecount && centers.Length < supportedExisting + 2;
+        if (centers.Length < (recount ? .80 * existing.Count : supportedExisting + 2) || centers.Length > 1.85 * existing.Count ||
             centers[^1] - centers[0] < .45 * height)
             return null;
 
         var edges = PaperGridHorizontalBounds(positions, aligned, centers, anchor, pitch, contrast);
-        if (edges.Right - edges.Left < .46 * ProfileWidth)
+        if (edges.Right - edges.Left < .46 * ProfileWidth ||
+            recount && Math.Abs(slope) * (edges.Right - edges.Left) < .75 * pitch)
             return null;
-        return BuildPaperGrid(page, scale, centers, common, pitch, slope, anchor, edges);
+        var run = BuildPaperGrid(page, scale, centers, common, pitch, slope, anchor, edges, sourceGeometry);
+        return run is null ? null : new(run, centers, common, core, aligned, pitch, contrast, slope, anchor, edges);
+    }
+
+    internal static SlopedRun ExtendPaperGrid(SKBitmap page, PaperGridFit fitted, double scale,
+        int bottom, int existingCount)
+    {
+        int pitch = fitted.Pitch;
+        int top = fitted.Centers[^2] - Round(.49 * pitch);
+        var candidates = PaperGridSupportedRows(fitted.Profile, fitted.Core, fitted.Aligned,
+            top, bottom, pitch, fitted.Contrast);
+        var centers = fitted.Centers.ToList();
+        foreach (int candidate in candidates)
+        {
+            int gap = candidate - centers[^1];
+            if (gap < .60 * pitch)
+                continue;
+            if (gap > 1.42 * pitch)
+                break;
+            centers.Add(candidate);
+        }
+        if (centers.Count == fitted.Centers.Length || centers.Count > 1.85 * existingCount)
+            return fitted.Run;
+
+        var extended = BuildPaperGrid(page, scale, centers.ToArray(), fitted.Profile, pitch,
+            fitted.Slope, fitted.Anchor, fitted.Edges);
+        if (extended is null)
+            return fitted.Run;
+
+        var rows = fitted.Run.Lines.ToList();
+        foreach (var candidate in extended.Lines.Skip(fitted.Centers.Length))
+        {
+            // Keep the old terminal rectangle too: rebuilding its lower cut would
+            // change its padded pixels even when every center remained unchanged.
+            var row = candidate with { Top = Math.Max(candidate.Top, rows[^1].Bottom) };
+            if (row.Height * scale < .5 * pitch)
+                return fitted.Run;
+            rows.Add(row);
+        }
+        var band = fitted.Run.Correction.SourceBand;
+        var correction = fitted.Run.Correction with
+        {
+            SourceBand = band with { Bottom = Math.Max(band.Bottom, extended.Correction.SourceBand.Bottom) },
+        };
+        foreach (var row in rows)
+        {
+            try
+            {
+                LineSlopeCropper.Validate(page.Width, page.Height,
+                    [new(row.Left, row.Top), new(row.Right, row.Top), new(row.Right, row.Bottom), new(row.Left, row.Bottom)],
+                    correction);
+            }
+            catch (ArgumentException) { return fitted.Run; }
+        }
+        return new(rows.ToArray(), correction);
     }
 
     private static (int[] Positions, double[][] Profiles) PaperGridStripes(byte[] luminance, int height)
@@ -202,17 +279,7 @@ public static partial class BodyProfileLineRecovery
     private static int[] PaperGridRows(double[] common, int[] core, double[][] aligned, int top, int bottom,
         int pitch, double contrast)
     {
-        var separated = new List<int>();
-        int distance = Round(pitch * .48);
-        foreach (int peak in LocalPeaks(common, top, bottom).OrderByDescending(i => common[i]).ThenByDescending(i => i))
-            if (separated.All(i => Math.Abs(peak - i) >= distance))
-                separated.Add(peak);
-        int near = Math.Max(2, Round(.21 * pitch));
-        int far = Round(.49 * pitch);
-        double threshold = Math.Max(.014, contrast * .31);
-        var rows = separated.Where(y => Prominence(common, top, bottom, y) >= contrast * .23 &&
-            core.Count(s => RangeExtreme(aligned[s], y - near, y + near, maximum: true) -
-                RangeExtreme(aligned[s], y - far, y + far, maximum: false) > threshold) >= 4).Order().ToArray();
+        var rows = PaperGridSupportedRows(common, core, aligned, top, bottom, pitch, contrast);
         if (rows.Length < 2)
             return [];
         var supported = new bool[rows.Length - 1];
@@ -228,6 +295,22 @@ public static partial class BodyProfileLineRecovery
         if (accepted < .73 * supported.Length)
             return [];
         return rows.Where((_, i) => i > 0 && supported[i - 1] || i < supported.Length && supported[i]).ToArray();
+    }
+
+    private static int[] PaperGridSupportedRows(double[] common, int[] core, double[][] aligned,
+        int top, int bottom, int pitch, double contrast)
+    {
+        var separated = new List<int>();
+        int distance = Round(pitch * .48);
+        foreach (int peak in LocalPeaks(common, top, bottom).OrderByDescending(i => common[i]).ThenByDescending(i => i))
+            if (separated.All(i => Math.Abs(peak - i) >= distance))
+                separated.Add(peak);
+        int near = Math.Max(2, Round(.21 * pitch));
+        int far = Round(.49 * pitch);
+        double threshold = Math.Max(.014, contrast * .31);
+        return separated.Where(y => Prominence(common, top, bottom, y) >= contrast * .23 &&
+            core.Count(s => RangeExtreme(aligned[s], y - near, y + near, maximum: true) -
+                RangeExtreme(aligned[s], y - far, y + far, maximum: false) > threshold) >= 4).Order().ToArray();
     }
 
     private static double RangeExtreme(double[] values, int start, int end, bool maximum)
@@ -271,7 +354,7 @@ public static partial class BodyProfileLineRecovery
     }
 
     private static SlopedRun? BuildPaperGrid(SKBitmap page, double scale, int[] centers, double[] profile,
-        int pitch, double slope, double anchor, (int Left, int Right) edges)
+        int pitch, double slope, double anchor, (int Left, int Right) edges, bool sourceGeometry = false)
     {
         int[] cuts = new int[centers.Length + 1];
         cuts[0] = centers[0] - Round(.56 * pitch);
@@ -309,7 +392,7 @@ public static partial class BodyProfileLineRecovery
 
         var slopeCorrection = new LineSlopeCropper.Correction(new(left, bandTop, right, bandBottom),
             left, right - 1, sourceAnchor, slope);
-        foreach (var row in rows)
+        foreach (var row in sourceGeometry ? [] : rows)
         {
             try
             {

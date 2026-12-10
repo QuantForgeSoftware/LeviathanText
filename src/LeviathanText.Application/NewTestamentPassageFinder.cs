@@ -1,10 +1,15 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using LeviathanText.Evaluation;
 
 namespace LeviathanText.Application;
 
-public sealed record NewTestamentIdentification(string Reference, string Reading, bool HasText, NewTestamentMatch? Match);
+public sealed record NewTestamentIdentification(string Reference, string Reading, bool HasText, NewTestamentMatch? Match)
+{
+    public string? ReferenceSha256 { get; init; }
+    public int ReferenceVerses { get; init; }
+}
 
 public sealed record NewTestamentMatch(string Start, string End, double Similarity, string ReferenceExcerpt,
     IReadOnlyList<NewTestamentVariant> Variants);
@@ -22,23 +27,29 @@ public static class NewTestamentPassageFinder
     private const int MaximumSeedOccurrences = 160;
     private const int MaximumWindows = 12;
     private static readonly char[] GreekLetters = BuildGreekLetters();
-    private static readonly Lazy<Corpus> Reference = new(LoadCorpus);
+    private static readonly ConditionalWeakTable<NewTestamentReference, Corpus> Corpora = new();
 
-    public static NewTestamentIdentification Identify(string text, string reading, CancellationToken cancellationToken = default)
+    public static NewTestamentIdentification Identify(string text, string reading, CancellationToken cancellationToken = default,
+        NewTestamentReference? reference = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (text.Length > MaximumSourceLength)
             throw new ArgumentException($"Compare at most {MaximumSourceLength:N0} UTF-16 code units at a time.", nameof(text));
 
         bool hasText = !string.IsNullOrWhiteSpace(text);
-        var unmatched = new NewTestamentIdentification(ReferenceName, reading, hasText, null);
+        reference ??= NewTestamentReference.Default;
+        var unmatched = new NewTestamentIdentification(reference.Name, reading, hasText, null)
+        {
+            ReferenceSha256 = reference.Sha256,
+            ReferenceVerses = reference.VerseCount,
+        };
         var query = Normalize(text);
         int length = query.Letters.Length;
         if (length is < MinimumGreekLetters or > MaximumGreekLetters)
             return unmatched;
 
         cancellationToken.ThrowIfCancellationRequested();
-        var corpus = Reference.Value;
+        var corpus = Corpora.GetValue(reference, LoadCorpus);
         var matches = FindMatches(query.Letters, corpus, cancellationToken);
         if (matches.Count == 0)
             return unmatched;
@@ -215,20 +226,9 @@ public static class NewTestamentPassageFinder
         return variants;
     }
 
-    private static Corpus LoadCorpus()
+    private static Corpus LoadCorpus(NewTestamentReference reference)
     {
-        using var stream = typeof(NewTestamentPassageFinder).Assembly.GetManifestResourceStream("PatriarchalGreekNewTestament.tsv")
-            ?? throw new InvalidOperationException("The embedded Greek New Testament reference is missing.");
-        using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
-        var verses = new List<(string Book, string Citation, string Text)>();
-        while (reader.ReadLine() is { } row)
-        {
-            var fields = row.Split('\t', 4);
-            if (fields.Length != 4 || fields.Any(string.IsNullOrWhiteSpace))
-                throw new InvalidDataException("Invalid Greek New Testament reference row.");
-            verses.Add((fields[0], $"{fields[0]} {fields[1]}:{fields[2]}", fields[3]));
-        }
-
+        var verses = reference.Verses;
         var books = verses.GroupBy(verse => verse.Book).Select(group =>
         {
             var source = new StringBuilder();

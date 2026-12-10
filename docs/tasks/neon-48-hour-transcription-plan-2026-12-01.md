@@ -36,6 +36,13 @@ Strict NFC CER counts case, accents, punctuation, whitespace and page line break
 - [ ] Recheck per-page latency, provider token counts and cost after freezing a candidate. Use direct Google billing for hosted tests and preserve the **$5** reserve.
 - [ ] Repeat the fixed-baseline comparison on an unseen witness before making a broader manuscript claim.
 
+### December 3 offline verification
+
+- [x] Reproduce all 130 frozen Basel detections and every ordered crop in the 18 image batches. Check for identical previously metered batches. None of the 48 archived direct batches checked matched a new ordered batch.
+- [x] Compare the two native layouts using the same stock and Basel-fitted NOMIKOS checkpoints. The fitted model moved from **52.73%** strict full-page CER with projection to **26.03%** with the 384-pixel detector. The opt-in Welsby renderer brought the latter to **25.97%**. [Offline comparison](../evaluation/csntm-greek-htr-2026-12-01/Kraken-Neon-benchmark-supplement.md#native-detector-with-local-ocr)
+- [x] Run targeted CLI, layout, mocked transport and scoring tests with external network access blocked. All 164 passed. Exercise the offline edition renderer over the frozen row order and verify the two fixed baselines from their archived readings.
+- [x] Score direct Neon on the frozen 384-pixel detections after verifying Google credit above the $5 reserve. On December 4, LeviathanText scored **37.96%** strict full-page CER, compared with **38.38%** for projection + Neon and **41.16%** for stock eScriptorium + Kraken. [December 4 CSNTM report](../evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf)
+
 ## Next run protocol
 
 - [ ] Record the release and checkpoint hash for eScriptorium + Kraken, the LeviathanText candidate revision and settings, and the photographed sides. Fix recognition and edition settings on development pages before opening holdout references.

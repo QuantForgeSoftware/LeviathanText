@@ -31,7 +31,12 @@ public sealed record PageScore(
 public static class PageScorer
 {
     public static PageScore Evaluate(IEnumerable<(LineTruth Truth, LinePrediction? Prediction)> lines)
+        => Evaluate(lines, TextComparisonProfile.CaseInsensitiveNfc);
+
+    public static PageScore Evaluate(IEnumerable<(LineTruth Truth, LinePrediction? Prediction)> lines,
+        TextComparisonProfile profile)
     {
+        if (!Enum.IsDefined(profile)) throw new ArgumentOutOfRangeException(nameof(profile));
         int lineCount = 0, referenceScalars = 0, distance = 0, missed = 0, blankInsertions = 0;
         var outcomes = new List<LineOutcome>();
 
@@ -42,14 +47,14 @@ public static class PageScorer
 
             if (truth.IsBlank)
             {
-                int inserted = string.IsNullOrEmpty(hypothesis) ? 0 : CanonicalText.ScalarLength(CanonicalText.Nfc(hypothesis));
+                int inserted = string.IsNullOrEmpty(hypothesis) ? 0 : CanonicalText.ScalarLength(TextComparison.Normalize(hypothesis, profile));
                 blankInsertions += inserted;
                 distance += inserted;
                 outcomes.Add(new LineOutcome(truth.LineId, 0, inserted, Missed: false, inserted));
                 continue;
             }
 
-            string normalizedReference = CanonicalText.Nfc(truth.Reference);
+            string normalizedReference = TextComparison.Normalize(truth.Reference, profile);
             if (string.IsNullOrEmpty(hypothesis))
             {
                 // Whole line missed: scored as a full deletion, not omitted.
@@ -62,7 +67,7 @@ public static class PageScorer
             }
 
             var reference = CanonicalText.ToScalars(normalizedReference);
-            var predicted = CanonicalText.ToScalars(CanonicalText.Nfc(hypothesis));
+            var predicted = CanonicalText.ToScalars(TextComparison.Normalize(hypothesis, profile));
             int lineDistance = EditScript.MeasureDistance(reference, predicted);
             referenceScalars += reference.Count;
             distance += lineDistance;

@@ -1,6 +1,6 @@
 # LeviathanText governance
 
-Project steward: **QuantForgeSoftware**. Lead maintainer: **John Baima**.
+Project steward: **Quant Forge Software**. Lead maintainer: **John Baima**.
 
 ## Open software and an accountable official project
 

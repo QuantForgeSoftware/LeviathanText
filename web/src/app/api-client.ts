@@ -108,8 +108,14 @@ export interface RecognitionModelInfo {
 
 export type NewTestamentReading = 'diplomatic' | 'raw';
 
+export interface NewTestamentReferenceInput { name: string; tsv: string; }
+export interface ProjectGntReference { name: string; sha256: string; verseCount: number; }
+
 export interface NewTestamentIdentification {
   reference: string;
+  referenceSha256?: string;
+  referenceVerses?: number;
+  projectGntReference?: ProjectGntReference | null;
   reading: NewTestamentReading;
   hasText: boolean;
   analyzedLines: number;
@@ -1127,11 +1133,19 @@ export class ApiClient {
     }>(`${prefix}/surfaces/${encodeURIComponent(surfaceId)}/recognize`, { model });
   }
 
-  identifyNewTestament(surfaceId: string, reading: NewTestamentReading): Observable<NewTestamentIdentification> {
+  identifyNewTestament(surfaceId: string, reading: NewTestamentReading,
+                       reference?: NewTestamentReferenceInput): Observable<NewTestamentIdentification> {
     const project = this.workspaceProjectId;
     const prefix = project ? `/api/v1/projects/${encodeURIComponent(project)}` : '/api/v1';
     return this.http.post<NewTestamentIdentification>(
-      `${prefix}/surfaces/${encodeURIComponent(surfaceId)}/identify-new-testament`, { reading });
+      `${prefix}/surfaces/${encodeURIComponent(surfaceId)}/identify-new-testament`,
+      reference ? { reading, reference } : { reading });
+  }
+
+  saveProjectGntReference(projectId: string, reference: NewTestamentReferenceInput | null,
+                          expected: ProjectGntReference | null): Observable<{ gntReference: ProjectGntReference | null }> {
+    return this.http.put<{ gntReference: ProjectGntReference | null }>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/gnt-reference`, { reference, expected });
   }
 
   providers(): Observable<{ providers: { configRef: string; settings: { modelId: string } }[] }> {
@@ -1239,6 +1253,7 @@ export interface RegionOutlineReceipt {
 
 /** Minimal projection of the native project payload needed by the workspace. */
 export interface ProjectPayload {
+  gntReference?: ProjectGntReference | null;
   id: string;
   name: string;
   registeredPageLayoutFilename?: string | null;

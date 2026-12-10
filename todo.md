@@ -1,5 +1,13 @@
 # LeviathanText — actionable work list
 
+## Configurable GNT reference — December 8, 2026
+
+- [x] Implement and verify runtime GNT selection in app/API/CLI, then update the four-page CSNTM report. [Validation and usage](docs/evaluation/new-testament-runtime-reference-2026-12-08.md).
+
+## Project attribution — December 8, 2026
+
+[Completed attribution and verification](completed.md#project-attribution--december-8-2026).
+
 ## eScriptorium feature parity — December 6, 2026
 
 [Feature comparison, implementation sequence and acceptance criteria](docs/tasks/escriptorium-feature-parity-plan-2026-12-06.md). Baseline: eScriptorium v26.10. This is planned work; existing OCR, review, collaboration, registry and interchange capabilities are reused.
@@ -632,3 +640,220 @@ The scheduled development window ended at **2026-11-07 05:00 CST / 11:00 UTC**. 
 
 
 - [ ] Owner/tester completes the [remaining readiness actions](docs/handoffs/tester-environment-2026-11-09.md#what-still-needs-john--the-tester): tester identity/machine, session contact and private credential delivery; actual tester input/fonts/download destination and browser review controls. Remote access remains unqualified; local loopback session is prepared.
+
+## GA 1219 sloped-line recovery — 2026-12-08
+
+- [x] Reproduce truncated sloped-body recovery on folio 209r and fix image-supported extent without a hardcoded line count.
+- [x] Verify 22 body rows and same-model OCR against frozen Kraken.
+- [x] Compare other original pages and run focused layout/CLI tests; document default versus opt-in scope.
+
+Initial measurement (superseded implementation): 22 recovered body rows, 47/938 strict edits; all 15 original control-page geometries and actual OCR outputs unchanged. The broader audit and anchored replacement are recorded below. Layout 130 passed/14 skipped; CLI slope 11 passed. Opt-in scope and exact before/after evidence: [report](docs/evaluation/ga1219-sloped-tail-recovery-2026-12-08.md).
+
+## Kraken handwriting transfer — 2026-12-08
+
+- [x] Compare frozen Kraken geometry with our recognizer; evaluate optional prewarp polygon masking inspired by pinned Apache-2.0 Kraken.
+- [x] Preserve GA1219 fixed result, measure all16 pages, verify crop invariants and provenance, document limitations.
+
+Outcome: explicit machine-generated PAGE baseline import is available; all 16 actual builder/OCR reruns match the measured 3,649/16,474 edits. Mixed page gains prevent a default switch; native 209r remains 22 rows/47 edits. Rejected masking removed after 15 regressions. Full CLI 799 passed/5 skipped. [Report](docs/evaluation/kraken-handwriting-transfer-2026-12-08.md).
+
+## Complete CSNTM benchmark rerun — 2026-12-08
+
+- [x] Inventory and freeze complete eligible unique-image full-page cohort, including missing assets and historical-only exclusions.
+- [x] Fresh current native/local and separate imported-geometry runs; pinned Kraken outputs combine fresh inference and verified historical cache reuse, all rescored. Cache audit found 161 eligible historical images; four remaining duplicate passes were avoided after the user corrected the rerun policy. User omitted new Neon on December 8 and retained the $5 cap; actual new provider spend is $0.
+- [x] Independently verify scores/provenance and deliver visually inspected concise CSNTM report (target four pages; maximum ten).
+- [x] Bind eight historical Neon images and references to the current inventory and independently rescore all 16 raw/edition outputs; keep historical inference explicitly separate.
+
+## Sloped-tail regression repair and v2 verification — 2026-12-08
+
+The complete frozen audit found material regressions beyond the original 15-page control. Current-detector inputs: 787 unchanged, one improvement and one regression (+25 edits pooled). Earlier-detector inputs: 774 unchanged, 13 improvements and two regressions (-1,368 edits pooled); GA1219 199v falls back from an accepted 18-row recovery to 12 original rows. Preserve all v1 evidence.
+
+- [x] Retain an accepted bounded body when extended search fails; append only source-supported tail rows under fixed body bounds/slope/pitch without changing accepted prefix crops.
+- [x] Test failed-extension retention and prefix pixel preservation; verify 22 body lines and no OCR regression on GA1219 209r.
+- [x] Freeze the source-only v2 recipe and rerun both 789-image local policies into separate directories; all scores independently verified. Against the old bounded algorithm: earlier policy 14 wins/775 ties/0 losses; current policy 2 wins/787 ties/0 losses. Preserve 3,715 accepted prefix crop pixels and OCR lines. Stock inference remains unchanged.
+- [x] Finish stock and imported-geometry inference, package complete verification, and qualify the CSNTM report with development exposure.
+
+Final complete result: 789 images / 906,951 reference scalars. Current local policy 242,870 edits (26.78% CER); earlier local policy 303,220 (33.43%); fixed Kraken 461,254 (50.86%). Current wins 729, ties 1 and loses 59 against Kraken. Kraken provenance is 785 fresh outputs plus four verified historical results, all rescored. Hybrid import succeeds on 776 images (30.20% versus native 26.26% on the same images); 13 vertical/collapsed-baseline page failures remain explicit. All 3,143 successful run scores passed independent full-DP verification; all 776 imported geometries and scores also passed separate ordered-geometry/.NET checks. Historical Neon only, $0 new spend. Worst overall fixed-policy gap: Vienna Phil. gr. 130, 94v (97.92% versus 48.40%; native emits six crops for 59 reference lines); the separate Vienna-specific profile was not used. Delivered and visually inspected all four report pages, editable Word copy and 31-member hash-verified numeric evidence bundle. Development/training exposure and fixed-policy scope are explicit. [Four-page CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf).
+
+## Vienna 94v line coverage and report update — 2026-12-08
+
+- [x] Diagnose six-crop failure and repair image-supported body detection to capture all 59 lines without folio-specific counts or reference-driven geometry.
+- [x] Verify actual ordered line coverage and same-recognizer OCR against unchanged Kraken; preserve the previous benchmark.
+- [x] Check all 789 fixed-policy images for layout/OCR regressions, investigate changes, and independently verify resulting scores.
+- [x] Update and visually inspect the four-page CSNTM PDF and editable Word report with exact scope, comparative results and evidence. No new Neon inference.
+
+Verified outcome: the new optional `image recover-dense-body <PAGE> <new-directory> --image <photo>` stage produces 59 ordered curved body crops from source pixels, without folio identifiers, reference text/geometry or a required output count. The same frozen recognizer improves Vienna 94v from 8,192/8,366 edits (97.92%) to 3,212/8,366 (38.39%); unchanged Kraken is 4,049/8,366 (48.40%). Independent post-hoc geometry review confirms 59 distinct ordered rows; mean annotated-baseline inclusion is 94.14%, with remaining glyph-edge clipping disclosed. This is optional recovery, not a global default switch.
+
+The exact stage ran on all 789 images: one adoption/improvement, 788 abstentions with byte-identical geometry/manifests/OCR, zero regressions and zero failures. Independent full-DP scoring verified all 789 updated local scores. The pooled local result is 237,890/906,951 (26.23%), against unchanged Kraken 50.86%; 730 wins, one tie, 58 losses. GA1219 209r stays at 22 rows and 47 edits. Full Layout 140 passed/14 skipped; CLI 802 passed/5 skipped. All 789 Kraken outputs were hash-verified and reused; no Neon calls or spend.
+
+Updated and visually inspected the four-page PDF and editable Word report; the 38-member numeric evidence manifest and portable verifier pass. Prior delivery is preserved in `.artifacts/experiments/vienna-94v-repair-2026-12-08/prior-delivery/`. Final regression/source freeze, independent receipts and coverage review reside in that experiment directory. [Updated CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf).
+
+## GA 036 75v detection, recognition and case-insensitive scoring — 2026-12-08
+
+- [x] Fix source-supported body-line coverage and recognition on GA03675v; preserve Vienna and GA1219 repairs and avoid reference-driven inference.
+- [x] Make normal scoring case-insensitive by default with an explicit case-sensitive option; apply the same primary metric across every workflow and preserve raw OCR and strict secondary scores, retaining accents/punctuation/spacing/newline penalties.
+- [x] Compare against hash-verified unchanged Kraken, audit all789 images for regressions, and independently verify final primary/secondary scores.
+- [x] Update and visually inspect the four-page CSNTM PDF/Word report and evidence with exact normalization, exposure, results and limitations. No new Neon inference.
+
+Verified outcome: optional `image recover-isolated-body` traces 24 body rows on GA 036 75v. On identical rectified crops, the generic recognizer makes 339/659 case-insensitive edits and the existing GA 036 profile makes 180/659 (27.31%), against the previous 451/659 (68.44%) and unchanged Kraken 443/659 (67.22%). The profile excludes leaf 75 and is applied consistently to all 101 GA 036 images; no new training occurred.
+
+The frozen 789-image audit adopts geometry only on 75r/75v: 101 images improve, 688 remain unchanged, zero regressions. Vienna 94v retains 59 rows and GA1219 209r retains 22. Default scoring is NFC / Unicode 15 full default case fold / NFC; explicit `--case-sensitive` is available for line evaluation and VLM scoring. Raw OCR remains unchanged. All 9,474 primary/strict metrics and 5,561 normalization strings pass independent verification. New primary totals: current 212,461/907,154 (23.42%), previous 229,245/907,154 (25.27%), unchanged Kraken 457,350/907,154 (50.42%). Worst remaining gap: GA1219 199v, 76.81% versus 58.36%.
+
+Validation: Layout 145 passed/14 skipped; Evaluation 99 passed; report tests 5 passed; CLI 807 verified (full suite 806 plus added deterministic default/strict integration), 5 existing skips. Four-page PDF and Word report rendered and visually checked; numeric evidence and all ZIP hashes verified. No new Neon calls or spend. Prior delivery preserved in `.artifacts/experiments/ga036-75v-repair-2026-12-08/prior-delivery/`. [Updated CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf).
+
+## GA 036 83v merged-line recovery — 2026-12-08
+
+- [x] Extend the 75v source-only recovery to merged body crops already inside the writing area, preserving well-segmented pages and existing repairs.
+- [x] Visually verify target coverage; compare the same fixed GA 036 profile with unchanged Kraken using default case-insensitive scores.
+- [x] Apply the frozen rule to all 789 images, verify unchanged caches and independently check scores and regressions.
+- [x] Update and visually verify the four-page CSNTM PDF/Word report and numeric evidence. No new Kraken or Neon inference.
+
+Verified outcome: `isolated-strong-ink-body-v2` extends the optional 75v recovery to overlapping tall crops already within the writing area. Source-derived shear aligns regular body rows; a separately supported compact edge fragment adds the short final continuation. GA03683v has 25 physical crops (24 full rows plus continuation), visually verified in order. Unchanged GA036 profile improves from 510/714 (71.43%) to 146/714 (20.45%) case-insensitive CER; unchanged Kraken is 429/714 (60.08%). No reference text or required line count enters detection.
+
+The frozen stage ran on all789 images: two adoptions/improvements (83v and GA1242 146r), 787 exact-cache ties, zero regressions. GA1242 improves750→358 edits with the same generic recognizer and 29 main-body rows, but a short bottom continuation remains uncaptured; glyph-edge clipping and marginal overlap are disclosed. Previous75v geometry is exactly preserved, and Vienna59/GA1219 209r22-row outputs retain byte-identical OCR. Current total211,705/907,154 (23.34%), previous212,461 (23.42%), Kraken457,350 (50.42%). All11,052 primary/strict metrics independently verified; allcachedimage/layout/model/OCR hashes checked. An initial harness manifest-flag error was archived and corrected without changing detection or recognition policy, and both affected cases were successfully rerun.
+
+Validation: Layout148passed/14skipped, CLI807passed/5skipped, zero failures. Four-page PDF/Word report rendered and allpages visually inspected; public numeric ZIP hashes and portable verifier pass. Prior delivery archived under `.artifacts/experiments/ga036-83v-repair-2026-12-08/prior-delivery/`. No new Kraken/Neon inference or paid spend. [Updated CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf).
+
+## GA 1219 199v line detection and recognition — 2026-12-08
+
+- [x] Diagnose current fourteen-crop failure versus earlier successful source-derived geometry; implement a guarded general recovery without reference-driven inference.
+- [x] Visually check ordered source coverage and evaluate recognition with fixed models against unchanged Kraken, using default case-insensitive scoring.
+- [x] Reject coverage-losing replacements using source-only guards, preserve the initial audit, and verify prior-row coverage on every final adoption.
+- [x] Freeze and audit the rule on all 789 images, independently verify scores/caches and investigate regressions.
+- [x] Update and visually inspect the four-page CSNTM PDF/Word report and verified numeric evidence. No new Kraken/Neon inference.
+
+Verified outcome: new optional `image recover-paper-body <PAGE> <new-directory> --image <photo>` exports image-supported sloping rows as source polygons with bound baselines. The legacy rectangular cropper rejected the valid199v grid because slope shifts exceeded narrow crop heights; its validation remains unchanged. The new rectifier path captures22 ordered body rows, independently visually checked. Same generic recognizer:712/927 (76.81%)→153/927 (16.50%) case-insensitive CER; unchanged Kraken541/927 (58.36%). Raw updated transcription and actual source overlay are saved in the experiment.
+
+Initial9-adoption candidate improved CER on all9, but old/new coverage review found6 replacements dropping previously covered body/header/footer text. Preserved this rejected audit; added general guards against unsupported internal grid gaps and loss of reliable prior-row coverage. No folio, reference or score inputs enter these guards. Target22 polygons/baselines remain exactly identical. Final frozen uniform789 audit:3 improvements (199v,GA1242131r,GA2766146r),786 exact-cache ties,zero score regressions/zero failures. All3 final source geometries visually checked against prior coverage. Existing75v/83v/Vienna94v/GA1219209r outputs retain byte-identical OCR; no perfect-glyph coverage claim.
+
+Final primary total210,484/907,154 (23.20%), previous211,705 (23.34%), Kraken457,350 (50.42%). Strict secondary215,845/906,951 (23.80%). Independent verification confirms12,630 metrics and5,566 normalization strings, with all frozen image/reference/layout/model/OCR hashes checked. Largest remaining gap is Vatican rhetoric299r:36.62% versus21.72%. Final tests: Layout158passed/14skipped;CLI809passed/5skipped;zero failures. No new training, Kraken inference, Neon calls or paid spend.
+
+Four-page PDF and Word report rendered and allpages visually inspected; portable numeric evidence verifier and ZIP hashes pass. Prior delivery preserved under `.artifacts/experiments/ga1219-199v-repair-2026-12-08/prior-delivery/`; rejected initialcandidate under `candidate-v1-audit/`, final789 outputs under `composite-final/`. [Updated CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf).
+
+## Vatican rhetoric 299r recovery and recognition — 2026-12-08
+
+- [x] Diagnose layout and optical errors on 299r, and verify the repaired line coverage and recognition.
+- [x] Compare with frozen Kraken and check all 789 images for score and coverage regressions.
+- [x] Update and verify the four-page CSNTM report and companion evidence.
+
+The existing shipped fused, edge, periodic, first-line and body recovery flags separate the merged transition on 299r and recover 33 ordered body rows from 32 crops. The configured Vatican policy adopts geometry only when it adds a supported row and preserves prior coverage. The other three Vatican layouts were retained. The existing Vatican profile was fitted on six other leaves and selected on 13r. Both decisions are documented in the frozen local workflow. No production code or model training changes were required.
+
+On 299r, case-insensitive CER went from 902/2,463 (36.62%) to 858/2,463 (34.84%) with layout alone and 393/2,463 (15.96%) with the adapted profile. Kraken scored 535/2,463 (21.72%). All four Vatican images improved, with 785 byte-identical local outputs. The full benchmark is 208,519/907,154 (22.99%), compared with 23.20% previously and 50.42% for Kraken. No new Kraken or Neon inference was required. Some straight crop boundaries still clip glyphs and include watermark pixels.
+
+The four-page PDF and Word report were rendered and visually checked. The portable numeric evidence verifier passed. Independent scoring checked 14,208 metrics.
+
+## GA 1219 205r recovery and recognition — 2026-12-08
+
+- [x] Diagnose the current crops and repair line detection. Verify source coverage and compare recognition with frozen Kraken.
+- [x] Freeze and audit the rule across all 789 images, checking scores and coverage.
+- [x] Update and verify the four-page CSNTM report and numeric evidence.
+
+The source-paper recovery no longer treats multiple sub-half-pitch fragments as full rows for eligibility. Prior coverage checks still apply. On 205r, the recovered 22 ordered rows reduce case-insensitive CER from 520/949 (54.79%) to 87/949 (9.17%) with the same recognizer. Kraken scored 387/949 (40.78%). Straight crops still clip some bowed ends and include some marginal material.
+
+The frozen 789-image audit improved six GA 1219 pages and preserved 783 OCR outputs byte for byte. All six layouts were visually checked for whole body-row losses. Total CER fell from 22.99% to 22.72%, compared with 50.42% for Kraken. Independent verification checked 15,786 metrics. Layout tests passed 161 with 14 skipped. CLI tests passed 809 with 5 skipped. The four-page PDF and Word report were rendered and reviewed, and the portable numeric evidence verifier passed.
+
+## Vienna 94r recovery and recognition — 2026-12-08
+
+- [x] Diagnose mixed layout and optical errors, then verify the corrected coverage and recognition on 94r.
+- [x] Compare with saved Kraken and audit 789 images for regressions in coverage and scores.
+- [x] Update and verify the four-page CSNTM report and numeric evidence.
+
+Applied the existing Vienna detector and recognizer as fixed profiles. On 94r, the geometry matches 52 of 52 ordered rows against 44 for the previous layout. Combined case-insensitive CER is 3,597/7,717 (46.61%), compared with 5,700 (73.86%) before and 4,855 (62.91%) for Kraken. The same-layout recognition control makes 3,948 errors (51.16%). Straight crops may cross glyphs in the mixed-script passage.
+
+The geometry policy adopts 86r and 94r by source coverage. On 86r, the new layout separates three more rows but makes 362 more edits than the Vienna recognizer on prior geometry. It still improves against the previous benchmark. The 59-row 94v layout stays in place. Both 94 sides were excluded from profile fitting and selection. Two 86 sides overlap fitting. The 789-image audit found four improvements, 785 byte-identical outputs and no score regressions. Pooled CER fell from 22.72% to 21.97%. All 17,364 score metrics were independently verified. No fresh Kraken or Neon inference. Four report pages rendered and visually reviewed. The portable numeric evidence verifier passed.
+
+## GA 226 171r recovery and recognition — 2026-12-08
+
+- [x] Diagnose and repair line coverage and recognition on 171r. Compare with frozen Kraken.
+- [x] Audit all 789 images for score and coverage regressions.
+- [x] Update the four-page CSNTM report and verify the numeric evidence.
+
+The paper-grid recovery can recount overly wide strips when a source-supported grid shows enough slope. Existing gap and prior-coverage checks remain in force. GA 226 171r now yields 26 ordered main-body rows. The same recognizer makes 91/1,068 case-insensitive errors (8.52%), compared with 434/1,068 (40.64%) before and 332/1,068 (31.09%) for Kraken. Some glyph edges still cross straight crop boundaries.
+
+Only 171r changed in the frozen 789-image audit, with 788 byte-identical outputs and zero regressions. Pooled CER improves from 21.97% to 21.93%. Checks rejected three proposals that would lose prior row coverage and one unsupported gap. Layout tests passed 166 with 14 skipped. CLI tests passed 809 with 5 skipped. Independently verified 18,942 metrics. Four report pages rendered and visually checked. The portable numeric evidence verifier passed.
+
+## Remaining Kraken wins, grouped audit — 2026-12-08
+
+- [x] Freeze all seven positive case-insensitive Kraken gaps from the 789-image baseline.
+- [x] Examine every page and repair layout or recognition where source evidence supports adoption.
+- [x] Run the combined regression audit and record outcomes. Keep the CSNTM report untouched for this pass.
+
+All seven original disadvantages were examined and repaired with source-reviewed layouts. GA 02 uses one existing recognition profile across all 12 benchmark images. Its fitting and selection used earlier physical leaves; the three target pages are outside those leaves. The accepted PAGE inputs and explicit rectification modes are pinned in the local batch handoff. The reviewed layouts are opt-in corrections for these images. Production detector sources and the five existing publication files match their prior hashes.
+
+The combined audit improved 16 images and verified 773 byte-identical OCR outputs, with zero score regressions. Case-insensitive CER fell from 21.93% to 20.95%. All seven repaired images now beat saved Kraken, and there are zero Kraken wins or ties in the frozen 789-image cohort. GA 2766 146v remains difficult at 53.38% CER. The surviving seam text is included. Independent scoring verified the batch. No new CSNTM report was generated.
+
+## Closest 15 Kraken comparisons, grouped audit — 2026-12-08
+
+- [x] Freeze the 15 smallest case-insensitive CER gaps from the latest 789-image benchmark.
+- [x] Examine each source image and qualify candidate repairs for coverage and OCR.
+- [x] Validate the combined result on all 789 benchmark images.
+- [x] Update and visually verify the four-page CSNTM report and companion evidence.
+
+The frozen repairs improved all 15 targeted pages, with 774 byte-identical outputs and zero primary or strict regressions. Pooled case-insensitive CER fell from 20.95% to 20.41%. Kraken remained at 50.42%. The 15 source-reviewed layouts are opt-in overrides for the matched images. No new model training or paid inference was used.
+
+Delivered the visually checked four-page [CSNTM report](docs/evaluation/csntm-complete-rerun-2026-12-08/CSNTM-benchmark-2026-12-08.pdf), editable Word file and verified numeric evidence.
+
+## Morpheus interlinears and OCR batch — 2026-12-08
+
+- [x] Pin the 789-image OCR ledger and the one-page Morpheus spacing rule.
+- [x] Generate and validate the candidate transcription and interlinear for every image.
+- [x] Independently score the candidates against raw LeviathanText and saved Kraken, and review regressions.
+- [x] Verify that the existing CSNTM report and companion files are unchanged.
+
+Verified 789 interlinears and 4,734 scores. The 482 proposed spaces yielded 54 improvements, 558 ties and 177 regressions under both scoring options. Pooled case-insensitive CER was 20.410% raw, 20.424% with Morpheus spacing and 50.416% for saved Kraken. The proposals remain separate from the raw OCR. All five CSNTM files matched their prior hashes.
+
+## Morpheus false splits on the 177 regressed pages — 2026-12-08
+
+- [x] Freeze the exact 177 pages that regressed in the Morpheus batch.
+- [x] Prevent false splits in the Morpheus toolkit and verify representative forms.
+- [x] Rerun and independently score only the 177 pages using the new rule.
+- [x] Verify that previous results and the CSNTM report are unchanged.
+
+The Morpheus toolkit protects whole forms that parse without accents and requires written boundary evidence before suggesting a split. The targeted rerun withdrew 276 of 293 proposed spaces. All 177 pages improved versus the first Morpheus pass. Against raw OCR, 174 tied and three improved under both scoring profiles. Independent verification covered 1,416 scores. All 3,160 pinned prior artifacts and the five CSNTM files retained their hashes.
+
+## SQLite export for manuscript readings — 2026-12-08
+
+- [x] Locate the archived New Testament variant evidence and Morpheus reading files.
+- [x] Build a portable SQLite export with provenance and original reading locations.
+- [x] Verify database integrity and sample lookups from an independent process.
+
+Verified a portable SQLite export with 29 independently transcribed variants, 1,579 machine lookup differences, and Morpheus records for 789 pages. SQLite integrity and foreign-key checks passed, and a read-only query retrieved the Alexandrinus reading at John 2:12.
+
+## Full New Testament variant lookup and database import — 2026-12-08
+
+- [x] Freeze the 781 New Testament pages and pin the existing reference, runtime, and database contents.
+- [x] Run the offline lookup and verify every returned span against the original OCR.
+- [x] Import the 781 results and candidate differences into SQLite.
+- [x] Verify that prior database records and the existing CSNTM files are unchanged.
+
+The offline lookup evaluated 781 frozen New Testament images. It proposed 572 passages and abstained on 209 pages. The SQLite import added all 781 results and 29,354 unreviewed differences, with exact source offsets and provenance. All 29 confirmed variant records, all 11 prior tables, and all five CSNTM files were verified unchanged. A clean database rebuild included the new lookup run.
+
+## New Testament variant candidate screening — 2026-12-08
+
+- [x] Identify the 29,354 machine differences and pin their raw OCR, archive, and edition sources.
+- [x] Screen all differences using source and edition evidence, and check known and negative controls.
+- [x] Import decisions and strongest candidates into SQLite without changing confirmed readings.
+- [x] Verify complete coverage and unchanged CSNTM files.
+
+Screening classified all 29,354 machine differences and identified 452 high-priority records across 425 edition spans. Of these, 61 have matching candidate evidence from more than one witness. The initial controls included exact documentary matches, corrupt blocks, word-fracture cases, and sacred abbreviations. Its strongest-candidate view and complete decisions remain separate from the 29 confirmed readings. All 14 prior SQLite tables and five existing CSNTM files retained their verified contents.
+
+## MiniMax M4 difficult-page sample — 2026-12-09
+
+- [x] Freeze the 20 highest current case-insensitive CER pages from the 789-page benchmark and their source geometry.
+- [ ] Run fresh image-only transcription with MiniMax M4 through OpenCode Go; retain raw responses and usage.
+- [ ] Independently verify primary and strict scores against the same references and saved baselines, then publish a separate sample report.
+
+Selection is fixed before inference, sorted by descending nativeCurrent case-insensitive CER with page ID as tie-breaker. Preserve existing benchmark artifacts and configuration. Use the requested Go credential and endpoint; no new Neon calls.
+
+Prepared and hash-verified all 1,073 crops across 20 pages/six manuscripts. Independently verified 80 existing baseline scores and unchanged publication files. Inference remains blocked: configured Go key expired (401), and the separate saved OpenCode key has an ended Go subscription (403). No successful M4 batch and no Neon requests. Restore Go access and update the saved key before resuming. Details: [sample report](docs/evaluation/minimax-m4-hard20-2026-12-09/README.md).
+
+## DeepSeek V4.1 Flash 1017 comparison — 2026-12-09
+
+- [x] Verify the requested model and image input support on OpenCode Go.
+- [ ] After MiniMax M4, run the same frozen 20 pages and image-only prompt with DeepSeek V4.1 Flash 1017.
+- [ ] Independently verify scores and report both models against the saved native and Kraken baselines.
+
+Requested during the active MiniMax sample; preserve its selection, crops, references and existing outputs.
+
+MiniMax sample status: Go access restored; valid nine-line preflight completed; full 128-batch run launched using explicit illegibility handling. DeepSeek V4.1 Flash 1017 is queued on the same frozen selection and crops.
+
+MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 valid batches / 220 lines, with 13 final-protocol token-limit failures and zero complete pages. The five-hour Go cap blocked further calls. All earlier inference responses were drained before stopping queued retries. Eight pages have model responses; nine have request receipts. DeepSeek remains queued. The reset is December 9 at 12:07 p.m. America/Chicago. User choice about waiting or enabling paid balance is pending; no restart was scheduled. Shared inputs, request hashes, partial outputs, 80 baseline metrics and seven unchanged publication files were verified.

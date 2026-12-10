@@ -9,7 +9,54 @@ namespace LeviathanText.Api;
 internal static class NewTestamentEndpoint
 {
     internal sealed class ReadOnlyLookup;
-    public sealed record Request(string? Reading);
+    public sealed record ReferenceInput(string Name, string Tsv);
+    public sealed record Request(string? Reading, ReferenceInput? Reference = null);
+    public sealed record ReferenceSummary(string Name, string Sha256, int VerseCount);
+    public sealed record SaveReferenceRequest(ReferenceInput? Reference, ReferenceSummary? Expected);
+
+    internal static ReferenceSummary? Summarize(NativeGntReference? reference) =>
+        reference is null ? null : new(reference.Name, reference.Sha256, reference.VerseCount);
+
+    public static IResult SaveReference(HttpContext http, LocalStore store, IConfiguration configuration,
+        ProjectService projects, string id, [FromBody] SaveReferenceRequest request, CancellationToken cancellationToken)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        var projectId = EntityId.Parse(id, EntityKind.Collection);
+        try
+        {
+            CaptureAccessPolicy.BindWrite(http, store, configuration, projectId);
+            var project = projects.Load(projectId);
+            if (Summarize(project.GntReference) != request.Expected)
+                return ReferenceConflict();
+
+            NativeGntReference? saved = null;
+            if (request.Reference is { } supplied)
+            {
+                var reference = NewTestamentReference.FromTsv(supplied.Name, supplied.Tsv);
+                saved = new(reference.Name, supplied.Tsv, reference.Sha256, reference.VerseCount);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (saved != project.GntReference)
+                projects.Save(project with { GntReference = saved });
+            return Results.Ok(new { gntReference = Summarize(saved) });
+        }
+        catch (Exception error) when (error is CaptureAccessDeniedException or NativeAiAccessDeniedException)
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+        catch (LeviathanException error) when (error.Error.Code == ErrorCode.RevisionConflict)
+        {
+            return ReferenceConflict();
+        }
+        catch (Exception error) when (error is InvalidDataException or ArgumentException)
+        {
+            return Results.BadRequest(new { message = error.Message });
+        }
+    }
+
+    private static IResult ReferenceConflict() =>
+        Results.Conflict(new { message = "The project changed. Reload the page before saving the GNT reference." });
 
     public static IResult IdentifyInProject(HttpContext http, LocalStore store, IConfiguration configuration,
         ProjectService projects, string id, string surfaceId, [FromBody] Request request, CancellationToken cancellationToken) =>
@@ -43,11 +90,17 @@ internal static class NewTestamentEndpoint
             if (sourceLength > NewTestamentPassageFinder.MaximumSourceLength)
                 return Results.UnprocessableEntity(new { message = "The saved reading is too long to identify as a single passage." });
 
-            var result = NewTestamentPassageFinder.Identify(string.Join('\n', run), request.Reading, cancellationToken);
+            var reference = request.Reference is { } supplied
+                ? NewTestamentReference.FromTsv(supplied.Name, supplied.Tsv)
+                : project.GntReference is { } saved
+                    ? NewTestamentReference.FromTsv(saved.Name, saved.Tsv)
+                    : NewTestamentReference.Default;
+            var result = NewTestamentPassageFinder.Identify(string.Join('\n', run), request.Reading, cancellationToken, reference);
             CaptureAccessPolicy.Require(http, store, configuration, project.Id);
             return Results.Ok(new
             {
-                result.Reference, result.Reading, result.HasText, result.Match,
+                result.Reference, result.ReferenceSha256, result.ReferenceVerses, result.Reading, result.HasText, result.Match,
+                projectGntReference = Summarize(project.GntReference),
                 analyzedLines = run.Length,
                 totalLines = text.Length,
             });
@@ -55,6 +108,10 @@ internal static class NewTestamentEndpoint
         catch (CaptureAccessDeniedException)
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+        catch (Exception error) when (error is InvalidDataException or ArgumentException)
+        {
+            return Results.BadRequest(new { message = error.Message });
         }
     }
 

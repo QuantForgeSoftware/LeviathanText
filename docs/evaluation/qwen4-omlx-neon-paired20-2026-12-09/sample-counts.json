@@ -1,0 +1,1836 @@
+{
+  "protocol": {
+    "model": "Qwen4-35B-A3B-oQ4e-mtp",
+    "provider": "oMLX local",
+    "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+    "prompt": "Transcribe each supplied image in attachment order. Each image shows one line of handwritten Greek. Preserve case, accents, breathings, punctuation and spaces. Render abbreviations as written. Use the visible text of each line. Make a brief visual inspection and commit to your best reading; do not repeatedly speculate or reconstruct missing text from memory. Use the replacement character � for unreadable characters, or an empty string if the entire line is unreadable. Return ONLY a JSON array of strings, exactly one string per image, in attachment order. Do not supply commentary or Markdown fences.",
+    "selectionSha256": "e00ebca947f1780cbfff6e04dceb4adde2f4a61cccd34f107ebe3b7fa12f8071",
+    "maxTokens": 2048,
+    "temperature": 0,
+    "enableThinking": false,
+    "batchSize": 9,
+    "singletonRecoveryPrompt": "Transcribe the visible handwritten Greek in this one image. Preserve case, accents, breathings, punctuation and spaces. Do not reconstruct missing text. Use � for an unreadable character. Reply with only the transcription on a single line. Reply exactly [UNREADABLE] if the entire image is unreadable."
+  },
+  "cases": [
+    {
+      "id": "ga05-60v",
+      "cohort": "bezae-earlier",
+      "crops": 35,
+      "imageSha256": "d6be572d693d144cb9fe46eb0e1090de9deee176c6ee903c62956f2ba4211eec",
+      "referenceSha256": "236dfb864276c433119216e0b00e220d38a7ee7f58a7f651b14811d21216d8ac",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 386,
+            "referenceScalars": 1130,
+            "cer": 0.3415929203539823
+          },
+          "strict": {
+            "edits": 408,
+            "referenceScalars": 1130,
+            "cer": 0.36106194690265486
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 240,
+            "referenceScalars": 1130,
+            "cer": 0.21238938053097345
+          },
+          "strict": {
+            "edits": 864,
+            "referenceScalars": 1130,
+            "cer": 0.7646017699115044
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 259,
+            "referenceScalars": 1130,
+            "cer": 0.22920353982300884
+          },
+          "strict": {
+            "edits": 1094,
+            "referenceScalars": 1130,
+            "cer": 0.968141592920354
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 118,
+            "referenceScalars": 1130,
+            "cer": 0.10442477876106195
+          },
+          "strict": {
+            "edits": 118,
+            "referenceScalars": 1130,
+            "cer": 0.10442477876106195
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 589,
+            "referenceScalars": 1130,
+            "cer": 0.5212389380530974
+          },
+          "strict": {
+            "edits": 606,
+            "referenceScalars": 1130,
+            "cer": 0.536283185840708
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-61v",
+      "cohort": "bezae-earlier",
+      "crops": 30,
+      "imageSha256": "8f74915c97db0fbb1d92006e6e5503f9239cda34b38058ac75983628a79e8936",
+      "referenceSha256": "37e5ec1fbdabddf039aa65e6eaa8128d7f83823478ba9872cc9c50c8a88cdc09",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 321,
+            "referenceScalars": 1134,
+            "cer": 0.2830687830687831
+          },
+          "strict": {
+            "edits": 350,
+            "referenceScalars": 1134,
+            "cer": 0.30864197530864196
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 259,
+            "referenceScalars": 1134,
+            "cer": 0.22839506172839505
+          },
+          "strict": {
+            "edits": 1073,
+            "referenceScalars": 1134,
+            "cer": 0.9462081128747796
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 214,
+            "referenceScalars": 1134,
+            "cer": 0.18871252204585537
+          },
+          "strict": {
+            "edits": 1094,
+            "referenceScalars": 1134,
+            "cer": 0.9647266313932981
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 68,
+            "referenceScalars": 1134,
+            "cer": 0.059964726631393295
+          },
+          "strict": {
+            "edits": 68,
+            "referenceScalars": 1134,
+            "cer": 0.059964726631393295
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 490,
+            "referenceScalars": 1134,
+            "cer": 0.43209876543209874
+          },
+          "strict": {
+            "edits": 501,
+            "referenceScalars": 1134,
+            "cer": 0.4417989417989418
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-62v",
+      "cohort": "bezae-earlier",
+      "crops": 34,
+      "imageSha256": "8c2887ad604b6ce794ca4d5bbe39f6400872b8c619c061bbd7c15d1fc8076dc1",
+      "referenceSha256": "49fab6f6197a8649e481ec699155198ec543fc19e5ab9958fe6c982df629e695",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 379,
+            "referenceScalars": 1184,
+            "cer": 0.32010135135135137
+          },
+          "strict": {
+            "edits": 408,
+            "referenceScalars": 1184,
+            "cer": 0.34459459459459457
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 343,
+            "referenceScalars": 1184,
+            "cer": 0.28969594594594594
+          },
+          "strict": {
+            "edits": 1114,
+            "referenceScalars": 1184,
+            "cer": 0.9408783783783784
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 286,
+            "referenceScalars": 1184,
+            "cer": 0.24155405405405406
+          },
+          "strict": {
+            "edits": 1134,
+            "referenceScalars": 1184,
+            "cer": 0.9577702702702703
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 140,
+            "referenceScalars": 1184,
+            "cer": 0.11824324324324324
+          },
+          "strict": {
+            "edits": 140,
+            "referenceScalars": 1184,
+            "cer": 0.11824324324324324
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 583,
+            "referenceScalars": 1184,
+            "cer": 0.49239864864864863
+          },
+          "strict": {
+            "edits": 597,
+            "referenceScalars": 1184,
+            "cer": 0.504222972972973
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-63v",
+      "cohort": "bezae-earlier",
+      "crops": 35,
+      "imageSha256": "482f58ebd132ca2875d817968dbaf8fb7a226402ff5eb349fd1f49980b29e401",
+      "referenceSha256": "d1879e2483af3a43fbc1e7d14532f3839b3d45b14327e3db72f701e40b3ecc49",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 294,
+            "referenceScalars": 1132,
+            "cer": 0.2597173144876325
+          },
+          "strict": {
+            "edits": 314,
+            "referenceScalars": 1132,
+            "cer": 0.2773851590106007
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 269,
+            "referenceScalars": 1132,
+            "cer": 0.23763250883392226
+          },
+          "strict": {
+            "edits": 1056,
+            "referenceScalars": 1132,
+            "cer": 0.9328621908127208
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 207,
+            "referenceScalars": 1132,
+            "cer": 0.18286219081272084
+          },
+          "strict": {
+            "edits": 1088,
+            "referenceScalars": 1132,
+            "cer": 0.9611307420494699
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 60,
+            "referenceScalars": 1132,
+            "cer": 0.053003533568904596
+          },
+          "strict": {
+            "edits": 60,
+            "referenceScalars": 1132,
+            "cer": 0.053003533568904596
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 468,
+            "referenceScalars": 1132,
+            "cer": 0.4134275618374558
+          },
+          "strict": {
+            "edits": 481,
+            "referenceScalars": 1132,
+            "cer": 0.4249116607773852
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-64v",
+      "cohort": "bezae-earlier",
+      "crops": 32,
+      "imageSha256": "68fe6e39a53598fa5a86772b0debf80d97ceef81d3def79c0e567cc27cf9f1f0",
+      "referenceSha256": "2e7b0edb40a98dad53c7bd5656ef9d06290c9a04e230f10c7ce896ec33273c19",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 476,
+            "referenceScalars": 1132,
+            "cer": 0.4204946996466431
+          },
+          "strict": {
+            "edits": 497,
+            "referenceScalars": 1132,
+            "cer": 0.43904593639575973
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 318,
+            "referenceScalars": 1132,
+            "cer": 0.28091872791519434
+          },
+          "strict": {
+            "edits": 1025,
+            "referenceScalars": 1132,
+            "cer": 0.9054770318021201
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 203,
+            "referenceScalars": 1132,
+            "cer": 0.1793286219081272
+          },
+          "strict": {
+            "edits": 1079,
+            "referenceScalars": 1132,
+            "cer": 0.9531802120141343
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 64,
+            "referenceScalars": 1132,
+            "cer": 0.05653710247349823
+          },
+          "strict": {
+            "edits": 64,
+            "referenceScalars": 1132,
+            "cer": 0.05653710247349823
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 662,
+            "referenceScalars": 1132,
+            "cer": 0.5848056537102474
+          },
+          "strict": {
+            "edits": 670,
+            "referenceScalars": 1132,
+            "cer": 0.5918727915194346
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-65v",
+      "cohort": "bezae-earlier",
+      "crops": 34,
+      "imageSha256": "78c4de0851b7a84ea5fb74e2d3f7e9091817b1bbe376cfb1e2c34a1d8da8d126",
+      "referenceSha256": "f36c972ea049fcb9b10cac46dbdb1fa3ec482857a3386df37ba7a64db5c24303",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 198,
+            "referenceScalars": 950,
+            "cer": 0.20842105263157895
+          },
+          "strict": {
+            "edits": 223,
+            "referenceScalars": 950,
+            "cer": 0.23473684210526316
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 196,
+            "referenceScalars": 950,
+            "cer": 0.2063157894736842
+          },
+          "strict": {
+            "edits": 916,
+            "referenceScalars": 950,
+            "cer": 0.9642105263157895
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 220,
+            "referenceScalars": 950,
+            "cer": 0.23157894736842105
+          },
+          "strict": {
+            "edits": 916,
+            "referenceScalars": 950,
+            "cer": 0.9642105263157895
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 95,
+            "referenceScalars": 950,
+            "cer": 0.1
+          },
+          "strict": {
+            "edits": 95,
+            "referenceScalars": 950,
+            "cer": 0.1
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 305,
+            "referenceScalars": 950,
+            "cer": 0.32105263157894737
+          },
+          "strict": {
+            "edits": 316,
+            "referenceScalars": 950,
+            "cer": 0.33263157894736844
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-267r",
+      "cohort": "basel-earlier",
+      "crops": 29,
+      "imageSha256": "f56fef36cca9bc08c51e5212f20a579d185f3c0a4b1a4d06e71f5965a4ce42a2",
+      "referenceSha256": "6964effdce7aa8648b71fac89c0c6c14335628c04fb1386d26f7d6af7e33bb66",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 198,
+            "referenceScalars": 1443,
+            "cer": 0.13721413721413722
+          },
+          "strict": {
+            "edits": 237,
+            "referenceScalars": 1443,
+            "cer": 0.16424116424116425
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1046,
+            "referenceScalars": 1443,
+            "cer": 0.7248787248787248
+          },
+          "strict": {
+            "edits": 1069,
+            "referenceScalars": 1443,
+            "cer": 0.7408177408177408
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 641,
+            "referenceScalars": 1443,
+            "cer": 0.4442134442134442
+          },
+          "strict": {
+            "edits": 682,
+            "referenceScalars": 1443,
+            "cer": 0.4726264726264726
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 476,
+            "referenceScalars": 1443,
+            "cer": 0.32986832986832987
+          },
+          "strict": {
+            "edits": 516,
+            "referenceScalars": 1443,
+            "cer": 0.3575883575883576
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 537,
+            "referenceScalars": 1443,
+            "cer": 0.37214137214137216
+          },
+          "strict": {
+            "edits": 578,
+            "referenceScalars": 1443,
+            "cer": 0.40055440055440056
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-267v",
+      "cohort": "basel-earlier",
+      "crops": 34,
+      "imageSha256": "92b01c9357ba9ac847ef740fe7ec25cfe73ef0a9d03c04edb0437b5d1742bf12",
+      "referenceSha256": "11d36f6c7f75480e81c4fb75010eb0ea3954b63f9f639c91f0b199554bbe2b4c",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 210,
+            "referenceScalars": 1571,
+            "cer": 0.1336728198599618
+          },
+          "strict": {
+            "edits": 255,
+            "referenceScalars": 1571,
+            "cer": 0.16231699554423934
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1020,
+            "referenceScalars": 1571,
+            "cer": 0.6492679821769574
+          },
+          "strict": {
+            "edits": 1062,
+            "referenceScalars": 1571,
+            "cer": 0.6760025461489497
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 889,
+            "referenceScalars": 1571,
+            "cer": 0.5658816040738384
+          },
+          "strict": {
+            "edits": 920,
+            "referenceScalars": 1571,
+            "cer": 0.5856142584341184
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 729,
+            "referenceScalars": 1571,
+            "cer": 0.464035646085296
+          },
+          "strict": {
+            "edits": 752,
+            "referenceScalars": 1571,
+            "cer": 0.47867600254614895
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 600,
+            "referenceScalars": 1571,
+            "cer": 0.3819223424570337
+          },
+          "strict": {
+            "edits": 646,
+            "referenceScalars": 1571,
+            "cer": 0.41120305537873963
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-268r",
+      "cohort": "basel-earlier",
+      "crops": 31,
+      "imageSha256": "f6e621fa3e16436c0ee50796da15a8da67198dc6db5762381f76660585392ea9",
+      "referenceSha256": "b828a5f383f0b079017b46b9759d68a35d90ce72a58549f888596466aaecce28",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 109,
+            "referenceScalars": 1476,
+            "cer": 0.07384823848238482
+          },
+          "strict": {
+            "edits": 163,
+            "referenceScalars": 1476,
+            "cer": 0.11043360433604336
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 959,
+            "referenceScalars": 1476,
+            "cer": 0.6497289972899729
+          },
+          "strict": {
+            "edits": 973,
+            "referenceScalars": 1476,
+            "cer": 0.6592140921409214
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 434,
+            "referenceScalars": 1476,
+            "cer": 0.2940379403794038
+          },
+          "strict": {
+            "edits": 473,
+            "referenceScalars": 1476,
+            "cer": 0.32046070460704607
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 434,
+            "referenceScalars": 1476,
+            "cer": 0.2940379403794038
+          },
+          "strict": {
+            "edits": 472,
+            "referenceScalars": 1476,
+            "cer": 0.31978319783197834
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 502,
+            "referenceScalars": 1476,
+            "cer": 0.34010840108401086
+          },
+          "strict": {
+            "edits": 552,
+            "referenceScalars": 1476,
+            "cer": 0.37398373983739835
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-268v",
+      "cohort": "basel-earlier",
+      "crops": 32,
+      "imageSha256": "8b9cb647d88fc396e92af74b23d16ab078cb9463cab50afe8570455c710a7ec3",
+      "referenceSha256": "e48420db18c5d8dd00d9eaa798636745fe5accaaabe036597638ed1f6a83c578",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 105,
+            "referenceScalars": 1600,
+            "cer": 0.065625
+          },
+          "strict": {
+            "edits": 154,
+            "referenceScalars": 1600,
+            "cer": 0.09625
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1135,
+            "referenceScalars": 1600,
+            "cer": 0.709375
+          },
+          "strict": {
+            "edits": 1152,
+            "referenceScalars": 1600,
+            "cer": 0.72
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 818,
+            "referenceScalars": 1600,
+            "cer": 0.51125
+          },
+          "strict": {
+            "edits": 860,
+            "referenceScalars": 1600,
+            "cer": 0.5375
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 648,
+            "referenceScalars": 1600,
+            "cer": 0.405
+          },
+          "strict": {
+            "edits": 688,
+            "referenceScalars": 1600,
+            "cer": 0.43
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 594,
+            "referenceScalars": 1600,
+            "cer": 0.37125
+          },
+          "strict": {
+            "edits": 642,
+            "referenceScalars": 1600,
+            "cer": 0.40125
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-81v",
+      "cohort": "bezae-fresh",
+      "crops": 32,
+      "imageSha256": "91348f8ad87e20c25f796e0925d7779fca59d42b9abce61f4cad5abce0cbe69e",
+      "referenceSha256": "4bc78dcc4665119aec3a754824addf8cb62be65d5c8c0b65a969787edf2ed95c",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 315,
+            "referenceScalars": 1096,
+            "cer": 0.2874087591240876
+          },
+          "strict": {
+            "edits": 343,
+            "referenceScalars": 1096,
+            "cer": 0.31295620437956206
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 320,
+            "referenceScalars": 1096,
+            "cer": 0.291970802919708
+          },
+          "strict": {
+            "edits": 791,
+            "referenceScalars": 1096,
+            "cer": 0.7217153284671532
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 192,
+            "referenceScalars": 1096,
+            "cer": 0.17518248175182483
+          },
+          "strict": {
+            "edits": 1045,
+            "referenceScalars": 1096,
+            "cer": 0.9534671532846716
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 52,
+            "referenceScalars": 1096,
+            "cer": 0.04744525547445255
+          },
+          "strict": {
+            "edits": 52,
+            "referenceScalars": 1096,
+            "cer": 0.04744525547445255
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 478,
+            "referenceScalars": 1096,
+            "cer": 0.43613138686131386
+          },
+          "strict": {
+            "edits": 491,
+            "referenceScalars": 1096,
+            "cer": 0.44799270072992703
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-82v",
+      "cohort": "bezae-fresh",
+      "crops": 33,
+      "imageSha256": "50a290026a064d01ad283336e141b90a099b33654941524e96a0168e56642e2e",
+      "referenceSha256": "4dbbc610ec486f808ccfd214c9aa1b8eeb66b450eea16ac084a628b7cc1adb6b",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 347,
+            "referenceScalars": 1195,
+            "cer": 0.2903765690376569
+          },
+          "strict": {
+            "edits": 378,
+            "referenceScalars": 1195,
+            "cer": 0.3163179916317992
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 511,
+            "referenceScalars": 1195,
+            "cer": 0.4276150627615063
+          },
+          "strict": {
+            "edits": 1118,
+            "referenceScalars": 1195,
+            "cer": 0.9355648535564853
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 278,
+            "referenceScalars": 1195,
+            "cer": 0.23263598326359833
+          },
+          "strict": {
+            "edits": 1143,
+            "referenceScalars": 1195,
+            "cer": 0.9564853556485355
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 123,
+            "referenceScalars": 1195,
+            "cer": 0.10292887029288703
+          },
+          "strict": {
+            "edits": 124,
+            "referenceScalars": 1195,
+            "cer": 0.10376569037656903
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 576,
+            "referenceScalars": 1195,
+            "cer": 0.4820083682008368
+          },
+          "strict": {
+            "edits": 586,
+            "referenceScalars": 1195,
+            "cer": 0.4903765690376569
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-83v",
+      "cohort": "bezae-fresh",
+      "crops": 32,
+      "imageSha256": "10a6ed61048bd53fe2290d2ac0a70d56a63fc656d7244c39d3853d88e5fc86de",
+      "referenceSha256": "7dc9e50d333f54aeeed0d19fd22ec8550fdffd383ab74706a40a387bdf0092b6",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 340,
+            "referenceScalars": 1273,
+            "cer": 0.2670856245090338
+          },
+          "strict": {
+            "edits": 359,
+            "referenceScalars": 1273,
+            "cer": 0.2820109976433621
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 336,
+            "referenceScalars": 1273,
+            "cer": 0.26394344069128045
+          },
+          "strict": {
+            "edits": 1213,
+            "referenceScalars": 1273,
+            "cer": 0.9528672427336999
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 223,
+            "referenceScalars": 1273,
+            "cer": 0.17517674783974863
+          },
+          "strict": {
+            "edits": 1206,
+            "referenceScalars": 1273,
+            "cer": 0.9473684210526315
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 44,
+            "referenceScalars": 1273,
+            "cer": 0.03456402199528672
+          },
+          "strict": {
+            "edits": 44,
+            "referenceScalars": 1273,
+            "cer": 0.03456402199528672
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 714,
+            "referenceScalars": 1273,
+            "cer": 0.5608798114689709
+          },
+          "strict": {
+            "edits": 730,
+            "referenceScalars": 1273,
+            "cer": 0.5734485467399842
+          }
+        }
+      }
+    },
+    {
+      "id": "ga05-84v",
+      "cohort": "bezae-fresh",
+      "crops": 30,
+      "imageSha256": "89a5b624de541bb6b4e4f7147f621708a567dbc42f9d1529091a5e62c45bcefb",
+      "referenceSha256": "2e6c0e197a2b7644257bb081bb60f8616dd0ee3dd83e92fd8376135cb9b4306e",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 287,
+            "referenceScalars": 1170,
+            "cer": 0.2452991452991453
+          },
+          "strict": {
+            "edits": 307,
+            "referenceScalars": 1170,
+            "cer": 0.2623931623931624
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 310,
+            "referenceScalars": 1170,
+            "cer": 0.26495726495726496
+          },
+          "strict": {
+            "edits": 1060,
+            "referenceScalars": 1170,
+            "cer": 0.905982905982906
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 199,
+            "referenceScalars": 1170,
+            "cer": 0.1700854700854701
+          },
+          "strict": {
+            "edits": 1123,
+            "referenceScalars": 1170,
+            "cer": 0.9598290598290599
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 38,
+            "referenceScalars": 1170,
+            "cer": 0.03247863247863248
+          },
+          "strict": {
+            "edits": 38,
+            "referenceScalars": 1170,
+            "cer": 0.03247863247863248
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 663,
+            "referenceScalars": 1170,
+            "cer": 0.5666666666666667
+          },
+          "strict": {
+            "edits": 674,
+            "referenceScalars": 1170,
+            "cer": 0.576068376068376
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-279r",
+      "cohort": "basel-fresh",
+      "crops": 25,
+      "imageSha256": "62d669cc7c6c05034616aa67627d1e77b5a1a3d5917d81f1d2a1c37404e8ef9b",
+      "referenceSha256": "e922dc10b8385f72da7c76efcdb196047df1bcecc6280b6b4f4b09ecf264f594",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 185,
+            "referenceScalars": 1561,
+            "cer": 0.1185137732222934
+          },
+          "strict": {
+            "edits": 238,
+            "referenceScalars": 1561,
+            "cer": 0.15246636771300448
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1018,
+            "referenceScalars": 1561,
+            "cer": 0.6521460602178091
+          },
+          "strict": {
+            "edits": 1043,
+            "referenceScalars": 1561,
+            "cer": 0.6681614349775785
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 500,
+            "referenceScalars": 1561,
+            "cer": 0.3203074951953876
+          },
+          "strict": {
+            "edits": 551,
+            "referenceScalars": 1561,
+            "cer": 0.3529788597053171
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 500,
+            "referenceScalars": 1561,
+            "cer": 0.3203074951953876
+          },
+          "strict": {
+            "edits": 551,
+            "referenceScalars": 1561,
+            "cer": 0.3529788597053171
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 507,
+            "referenceScalars": 1561,
+            "cer": 0.324791800128123
+          },
+          "strict": {
+            "edits": 561,
+            "referenceScalars": 1561,
+            "cer": 0.35938500960922487
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-279v",
+      "cohort": "basel-fresh",
+      "crops": 21,
+      "imageSha256": "300f685169230f4a931647f255a3b36fac768cc53be04f216f66d8ba4bd73408",
+      "referenceSha256": "860e5ecbc24a535804197525268b1c8d3faa1f6e6850e999609080a73394ab94",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 443,
+            "referenceScalars": 1592,
+            "cer": 0.27826633165829145
+          },
+          "strict": {
+            "edits": 475,
+            "referenceScalars": 1592,
+            "cer": 0.29836683417085424
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1043,
+            "referenceScalars": 1592,
+            "cer": 0.6551507537688442
+          },
+          "strict": {
+            "edits": 1059,
+            "referenceScalars": 1592,
+            "cer": 0.6652010050251256
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 497,
+            "referenceScalars": 1592,
+            "cer": 0.3121859296482412
+          },
+          "strict": {
+            "edits": 535,
+            "referenceScalars": 1592,
+            "cer": 0.3360552763819096
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 497,
+            "referenceScalars": 1592,
+            "cer": 0.3121859296482412
+          },
+          "strict": {
+            "edits": 537,
+            "referenceScalars": 1592,
+            "cer": 0.3373115577889447
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 610,
+            "referenceScalars": 1592,
+            "cer": 0.38316582914572866
+          },
+          "strict": {
+            "edits": 648,
+            "referenceScalars": 1592,
+            "cer": 0.40703517587939697
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-280r",
+      "cohort": "basel-fresh",
+      "crops": 32,
+      "imageSha256": "5fc7a6c1c36aab7711848c926198358e1134de4de36e8a0293a7cf329064977c",
+      "referenceSha256": "21d7ca261f2fa52001b153f97db9abc13de171fccbb3ebcf1c8d7a5c09a5f016",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 127,
+            "referenceScalars": 1462,
+            "cer": 0.08686730506155951
+          },
+          "strict": {
+            "edits": 158,
+            "referenceScalars": 1462,
+            "cer": 0.10807113543091655
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 908,
+            "referenceScalars": 1462,
+            "cer": 0.6210670314637483
+          },
+          "strict": {
+            "edits": 927,
+            "referenceScalars": 1462,
+            "cer": 0.63406292749658
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 568,
+            "referenceScalars": 1462,
+            "cer": 0.38850889192886456
+          },
+          "strict": {
+            "edits": 594,
+            "referenceScalars": 1462,
+            "cer": 0.4062927496580027
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 568,
+            "referenceScalars": 1462,
+            "cer": 0.38850889192886456
+          },
+          "strict": {
+            "edits": 592,
+            "referenceScalars": 1462,
+            "cer": 0.4049247606019152
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 636,
+            "referenceScalars": 1462,
+            "cer": 0.43502051983584133
+          },
+          "strict": {
+            "edits": 665,
+            "referenceScalars": 1462,
+            "cer": 0.4548563611491108
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-280v",
+      "cohort": "basel-fresh",
+      "crops": 32,
+      "imageSha256": "0abe6755fb20f0e71b643545f9c3192d8f2353623b000d075819d565b9b22f2a",
+      "referenceSha256": "4355592951eac27db52ee361414982f8f4aee4a5002ec596edb9935a28de27d1",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 169,
+            "referenceScalars": 1412,
+            "cer": 0.11968838526912182
+          },
+          "strict": {
+            "edits": 213,
+            "referenceScalars": 1412,
+            "cer": 0.1508498583569405
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1185,
+            "referenceScalars": 1412,
+            "cer": 0.8392351274787535
+          },
+          "strict": {
+            "edits": 1197,
+            "referenceScalars": 1412,
+            "cer": 0.8477337110481586
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 593,
+            "referenceScalars": 1412,
+            "cer": 0.419971671388102
+          },
+          "strict": {
+            "edits": 637,
+            "referenceScalars": 1412,
+            "cer": 0.4511331444759207
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 593,
+            "referenceScalars": 1412,
+            "cer": 0.419971671388102
+          },
+          "strict": {
+            "edits": 633,
+            "referenceScalars": 1412,
+            "cer": 0.448300283286119
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 567,
+            "referenceScalars": 1412,
+            "cer": 0.40155807365439095
+          },
+          "strict": {
+            "edits": 607,
+            "referenceScalars": 1412,
+            "cer": 0.42988668555240794
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-269r",
+      "cohort": "basel-development",
+      "crops": 35,
+      "imageSha256": "fd4d51ff222a4a65f7f2036e9d6cf8eccb0d42b175e0b700169d5ab706c3e7d1",
+      "referenceSha256": "3d958ae38623151aef762e7007f1782df4dc510eaca70d286d0319fd7dc73945",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 151,
+            "referenceScalars": 1510,
+            "cer": 0.1
+          },
+          "strict": {
+            "edits": 192,
+            "referenceScalars": 1510,
+            "cer": 0.1271523178807947
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1027,
+            "referenceScalars": 1510,
+            "cer": 0.6801324503311258
+          },
+          "strict": {
+            "edits": 1041,
+            "referenceScalars": 1510,
+            "cer": 0.6894039735099338
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 477,
+            "referenceScalars": 1510,
+            "cer": 0.31589403973509933
+          },
+          "strict": {
+            "edits": 512,
+            "referenceScalars": 1510,
+            "cer": 0.3390728476821192
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 477,
+            "referenceScalars": 1510,
+            "cer": 0.31589403973509933
+          },
+          "strict": {
+            "edits": 513,
+            "referenceScalars": 1510,
+            "cer": 0.33973509933774837
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 606,
+            "referenceScalars": 1510,
+            "cer": 0.4013245033112583
+          },
+          "strict": {
+            "edits": 647,
+            "referenceScalars": 1510,
+            "cer": 0.428476821192053
+          }
+        }
+      }
+    },
+    {
+      "id": "ga01-269v",
+      "cohort": "basel-development",
+      "crops": 29,
+      "imageSha256": "f7b19ea1b9a5b7ca3ff1a1cef3c08e56b673102716d31679c11314707ee840b8",
+      "referenceSha256": "7caf31c66ed58ee54a4a76f6bcc624fa1deb47cfb1be867689a7600fcbedaa2c",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 145,
+            "referenceScalars": 1550,
+            "cer": 0.0935483870967742
+          },
+          "strict": {
+            "edits": 195,
+            "referenceScalars": 1550,
+            "cer": 0.12580645161290321
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1110,
+            "referenceScalars": 1550,
+            "cer": 0.7161290322580646
+          },
+          "strict": {
+            "edits": 1121,
+            "referenceScalars": 1550,
+            "cer": 0.7232258064516129
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 479,
+            "referenceScalars": 1550,
+            "cer": 0.3090322580645161
+          },
+          "strict": {
+            "edits": 521,
+            "referenceScalars": 1550,
+            "cer": 0.3361290322580645
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 479,
+            "referenceScalars": 1550,
+            "cer": 0.3090322580645161
+          },
+          "strict": {
+            "edits": 521,
+            "referenceScalars": 1550,
+            "cer": 0.3361290322580645
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 570,
+            "referenceScalars": 1550,
+            "cer": 0.36774193548387096
+          },
+          "strict": {
+            "edits": 619,
+            "referenceScalars": 1550,
+            "cer": 0.3993548387096774
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "nativeCurrent": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 5185,
+        "referenceScalars": 26573,
+        "cer": 0.19512286907763518
+      },
+      "strict": {
+        "edits": 5867,
+        "referenceScalars": 26573,
+        "cer": 0.22078801791291913
+      }
+    },
+    "qwen": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 13553,
+        "referenceScalars": 26573,
+        "cer": 0.510028976780943
+      },
+      "strict": {
+        "edits": 20874,
+        "referenceScalars": 26573,
+        "cer": 0.7855341888382945
+      }
+    },
+    "neonRaw": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 8177,
+        "referenceScalars": 26573,
+        "cer": 0.3077183607421066
+      },
+      "strict": {
+        "edits": 17207,
+        "referenceScalars": 26573,
+        "cer": 0.6475369736198396
+      }
+    },
+    "neonEdition": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 6203,
+        "referenceScalars": 26573,
+        "cer": 0.2334324314153464
+      },
+      "strict": {
+        "edits": 6578,
+        "referenceScalars": 26573,
+        "cer": 0.24754450005644826
+      }
+    },
+    "stock": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 11257,
+        "referenceScalars": 26573,
+        "cer": 0.42362548451435666
+      },
+      "strict": {
+        "edits": 11817,
+        "referenceScalars": 26573,
+        "cer": 0.44469950701840216
+      }
+    }
+  },
+  "comparisons": {
+    "nativeCurrent": {
+      "better": 7,
+      "tied": 0,
+      "worse": 13
+    },
+    "neonRaw": {
+      "better": 2,
+      "tied": 0,
+      "worse": 18
+    },
+    "neonEdition": {
+      "better": 0,
+      "tied": 0,
+      "worse": 20
+    },
+    "stock": {
+      "better": 10,
+      "tied": 0,
+      "worse": 10
+    }
+  },
+  "cohortSummary": {
+    "basel-development": {
+      "nativeCurrent": {
+        "pages": 2,
+        "caseInsensitive": {
+          "edits": 296,
+          "referenceScalars": 3060,
+          "cer": 0.09673202614379085
+        },
+        "strict": {
+          "edits": 387,
+          "referenceScalars": 3060,
+          "cer": 0.1264705882352941
+        }
+      },
+      "qwen": {
+        "pages": 2,
+        "caseInsensitive": {
+          "edits": 2137,
+          "referenceScalars": 3060,
+          "cer": 0.6983660130718954
+        },
+        "strict": {
+          "edits": 2162,
+          "referenceScalars": 3060,
+          "cer": 0.7065359477124183
+        }
+      },
+      "neonRaw": {
+        "pages": 2,
+        "caseInsensitive": {
+          "edits": 956,
+          "referenceScalars": 3060,
+          "cer": 0.31241830065359477
+        },
+        "strict": {
+          "edits": 1033,
+          "referenceScalars": 3060,
+          "cer": 0.33758169934640525
+        }
+      },
+      "neonEdition": {
+        "pages": 2,
+        "caseInsensitive": {
+          "edits": 956,
+          "referenceScalars": 3060,
+          "cer": 0.31241830065359477
+        },
+        "strict": {
+          "edits": 1034,
+          "referenceScalars": 3060,
+          "cer": 0.33790849673202616
+        }
+      },
+      "stock": {
+        "pages": 2,
+        "caseInsensitive": {
+          "edits": 1176,
+          "referenceScalars": 3060,
+          "cer": 0.3843137254901961
+        },
+        "strict": {
+          "edits": 1266,
+          "referenceScalars": 3060,
+          "cer": 0.4137254901960784
+        }
+      }
+    },
+    "basel-earlier": {
+      "nativeCurrent": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 622,
+          "referenceScalars": 6090,
+          "cer": 0.10213464696223316
+        },
+        "strict": {
+          "edits": 809,
+          "referenceScalars": 6090,
+          "cer": 0.1328407224958949
+        }
+      },
+      "qwen": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 4160,
+          "referenceScalars": 6090,
+          "cer": 0.6830870279146142
+        },
+        "strict": {
+          "edits": 4256,
+          "referenceScalars": 6090,
+          "cer": 0.6988505747126437
+        }
+      },
+      "neonRaw": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2782,
+          "referenceScalars": 6090,
+          "cer": 0.4568144499178982
+        },
+        "strict": {
+          "edits": 2935,
+          "referenceScalars": 6090,
+          "cer": 0.4819376026272578
+        }
+      },
+      "neonEdition": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2287,
+          "referenceScalars": 6090,
+          "cer": 0.3755336617405583
+        },
+        "strict": {
+          "edits": 2428,
+          "referenceScalars": 6090,
+          "cer": 0.3986863711001642
+        }
+      },
+      "stock": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2233,
+          "referenceScalars": 6090,
+          "cer": 0.36666666666666664
+        },
+        "strict": {
+          "edits": 2418,
+          "referenceScalars": 6090,
+          "cer": 0.39704433497536945
+        }
+      }
+    },
+    "basel-fresh": {
+      "nativeCurrent": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 924,
+          "referenceScalars": 6027,
+          "cer": 0.15331010452961671
+        },
+        "strict": {
+          "edits": 1084,
+          "referenceScalars": 6027,
+          "cer": 0.1798573087771694
+        }
+      },
+      "qwen": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 4154,
+          "referenceScalars": 6027,
+          "cer": 0.6892317902770865
+        },
+        "strict": {
+          "edits": 4226,
+          "referenceScalars": 6027,
+          "cer": 0.7011780321884852
+        }
+      },
+      "neonRaw": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2158,
+          "referenceScalars": 6027,
+          "cer": 0.35805541728886675
+        },
+        "strict": {
+          "edits": 2317,
+          "referenceScalars": 6027,
+          "cer": 0.38443670150987225
+        }
+      },
+      "neonEdition": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2158,
+          "referenceScalars": 6027,
+          "cer": 0.35805541728886675
+        },
+        "strict": {
+          "edits": 2313,
+          "referenceScalars": 6027,
+          "cer": 0.3837730214036834
+        }
+      },
+      "stock": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2320,
+          "referenceScalars": 6027,
+          "cer": 0.38493446158951383
+        },
+        "strict": {
+          "edits": 2481,
+          "referenceScalars": 6027,
+          "cer": 0.4116475858636137
+        }
+      }
+    },
+    "bezae-earlier": {
+      "nativeCurrent": {
+        "pages": 6,
+        "caseInsensitive": {
+          "edits": 2054,
+          "referenceScalars": 6662,
+          "cer": 0.3083158210747523
+        },
+        "strict": {
+          "edits": 2200,
+          "referenceScalars": 6662,
+          "cer": 0.3302311618132693
+        }
+      },
+      "qwen": {
+        "pages": 6,
+        "caseInsensitive": {
+          "edits": 1625,
+          "referenceScalars": 6662,
+          "cer": 0.24392074452116483
+        },
+        "strict": {
+          "edits": 6048,
+          "referenceScalars": 6662,
+          "cer": 0.9078354848393876
+        }
+      },
+      "neonRaw": {
+        "pages": 6,
+        "caseInsensitive": {
+          "edits": 1389,
+          "referenceScalars": 6662,
+          "cer": 0.20849594716301412
+        },
+        "strict": {
+          "edits": 6405,
+          "referenceScalars": 6662,
+          "cer": 0.9614229960972681
+        }
+      },
+      "neonEdition": {
+        "pages": 6,
+        "caseInsensitive": {
+          "edits": 545,
+          "referenceScalars": 6662,
+          "cer": 0.0818072650855599
+        },
+        "strict": {
+          "edits": 545,
+          "referenceScalars": 6662,
+          "cer": 0.0818072650855599
+        }
+      },
+      "stock": {
+        "pages": 6,
+        "caseInsensitive": {
+          "edits": 3097,
+          "referenceScalars": 6662,
+          "cer": 0.4648754127889523
+        },
+        "strict": {
+          "edits": 3171,
+          "referenceScalars": 6662,
+          "cer": 0.4759831882317622
+        }
+      }
+    },
+    "bezae-fresh": {
+      "nativeCurrent": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 1289,
+          "referenceScalars": 4734,
+          "cer": 0.27228559357836923
+        },
+        "strict": {
+          "edits": 1387,
+          "referenceScalars": 4734,
+          "cer": 0.2929869032530629
+        }
+      },
+      "qwen": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 1477,
+          "referenceScalars": 4734,
+          "cer": 0.31199831009716944
+        },
+        "strict": {
+          "edits": 4182,
+          "referenceScalars": 4734,
+          "cer": 0.8833967046894804
+        }
+      },
+      "neonRaw": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 892,
+          "referenceScalars": 4734,
+          "cer": 0.1884241656104774
+        },
+        "strict": {
+          "edits": 4517,
+          "referenceScalars": 4734,
+          "cer": 0.954161385720321
+        }
+      },
+      "neonEdition": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 257,
+          "referenceScalars": 4734,
+          "cer": 0.05428812843261512
+        },
+        "strict": {
+          "edits": 258,
+          "referenceScalars": 4734,
+          "cer": 0.05449936628643853
+        }
+      },
+      "stock": {
+        "pages": 4,
+        "caseInsensitive": {
+          "edits": 2431,
+          "referenceScalars": 4734,
+          "cer": 0.513519222644698
+        },
+        "strict": {
+          "edits": 2481,
+          "referenceScalars": 4734,
+          "cer": 0.5240811153358682
+        }
+      }
+    }
+  },
+  "crops": 627,
+  "verifiedRequests": 264,
+  "requestStatus": {
+    "200": 259,
+    "500": 5
+  },
+  "originalBatches": 78,
+  "singleCropRecoveries": 30,
+  "finalCropRetries": 2,
+  "whitePaddedCrops": 1,
+  "runtimeSeconds": 435.38639307022095,
+  "independentlyVerifiedDistances": 200,
+  "newNeonRequests": 0,
+  "canonicalCountsSha256": "ba46f3acd835db8e395d8cb70467b9acca44159a2bd2cfc5cb9fde1d46286253"
+}

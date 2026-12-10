@@ -234,3 +234,28 @@ Check the project's prepaid balance on the provider the user funded. Google AI S
 ### 2026-12-02 fix the competing workflow before testing product improvements
 
 Use stock eScriptorium and the pinned published Kraken checkpoint as the competing workflow in LeviathanText benchmarks. Spend development effort on LeviathanText’s own layout, recognition, postprocessing and review features. Freeze the competitor’s version, preprocessing, layout, recognition settings and checkpoint before each holdout. Compare its original output on the same photographs and reference, and keep the full-page candidate on LeviathanText’s native layout.
+
+### 2026-12-08 preserve accepted geometry when extending a search
+
+Extending the vertical search window can change the horizontal bounds and slope of an already accepted text body, or make a previously successful fit fail. Retain the accepted bounded hypothesis, freeze its existing crop pixels, and append only contiguous tail rows supported by the image under the same anchors. Audit the complete historical image cohort: the initial 15-page regression sample missed a facing-page inclusion regression and a recovery-to-abstention regression. Keep source-only geometry decisions separate from reference-based evaluation and disclose any repair developed from that audit.
+
+### 2026-12-08 reuse unchanged competing-workflow outputs
+
+A complete benchmark rerun does not require repeating unchanged competitor inference. Before launching, audit cached outputs against the exact image bytes, recognizer checkpoint, segmentation model, runtime version and settings. Reuse verified matches and rescore them against the frozen reference; record historical inference separately from new inference. Run the competing workflow only for uncached cases or changed inputs/settings. The user corrected avoidable fresh repetition of archived Kraken cases in the December 8 rerun. A broader cache audit identified 161 eligible historical cases; the source inventory had initially bound only 104.
+
+## Dense-line recovery qualification — 2026-12-08
+
+- A matching row count does not establish line coverage. Check ordered one-to-one source coverage and visually inspect curved endpoints; disclose glyph clipping separately from whole-row recovery. Keep independent annotation coordinates out of detection inputs and tuning.
+- For an added guarded stage, audit the gate uniformly on the frozen corpus. Hash-verify and reuse unchanged layout/OCR and unchanged external baselines; run new recognition only where geometry changes. State how many pages actually qualified.
+
+## Case significance in benchmark scoring — 2026-12-08
+
+The user clarified that letter case is generally insignificant. Use a clearly specified Unicode case-insensitive primary metric consistently for all workflows and comparisons, retain strict case-sensitive scores as secondary evidence, and preserve raw outputs. Do not rank model quality primarily by casing conventions or silently remove accents, punctuation, spaces or line breaks along with case. Recompute denominators after the chosen Unicode normalization/case-fold transform and disclose it.
+
+The user further specified the product default: normal scoring/comparison must ignore case, with case-sensitive scoring enabled only by an explicit option. Do not leave strict scoring as the default merely to preserve legacy expectations; make historical strict uses explicit while preserving raw text and non-scoring edit/span semantics.
+
+## Coverage regressions can hide behind lower CER — 2026-12-08
+
+During the GA1219 199v audit, nine candidate replacements improved CER, but visual comparison found newly omitted existing body text on other pages. Do not equate lower pooled or per-page CER with preserved coverage. Compare changed source geometries with the prior layout and protect reliable prior rows and internal bands using source-only guards. Preserve rejected candidates and their scores; never use page-specific score selection to hide a coverage regression.
+
+- Greek OCR spacing: check the whole form with accents ignored before interpreting a strict Morpheus miss as a join. Require positive boundary evidence and keep the raw transcription available.

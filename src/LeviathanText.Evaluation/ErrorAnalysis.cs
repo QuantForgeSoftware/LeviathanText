@@ -34,13 +34,16 @@ public sealed record ErrorAnalysisReport(
 public static class ErrorAnalysis
 {
     public static ErrorAnalysisReport Analyze(string reference, string hypothesis, int top = 10)
+        => Analyze(reference, hypothesis, TextComparisonProfile.CaseInsensitiveNfc, top);
+
+    public static ErrorAnalysisReport Analyze(string reference, string hypothesis, TextComparisonProfile profile, int top = 10)
     {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(hypothesis);
         if (top < 0) throw new ArgumentOutOfRangeException(nameof(top));
 
-        var refScalars = CanonicalText.ToScalars(CanonicalText.Nfd(reference));
-        var hypScalars = CanonicalText.ToScalars(CanonicalText.Nfd(hypothesis));
+        var refScalars = CanonicalText.ToScalars(CanonicalText.Nfd(TextComparison.Normalize(reference, profile)));
+        var hypScalars = CanonicalText.ToScalars(CanonicalText.Nfd(TextComparison.Normalize(hypothesis, profile)));
         var script = EditScript.Compute(refScalars, hypScalars);
 
         int substitutions = 0, insertions = 0, deletions = 0;

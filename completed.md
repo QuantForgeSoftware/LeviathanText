@@ -1,12 +1,25 @@
 # Completed work archive
 
+## Configurable GNT reference — December 8, 2026
+
+Added runtime reference selection to the New Testament app panel, API and CLI lookup/review workflows. Named TSV references carry exact-byte checksums and coverage; changing a reference invalidates prior correction reviews. Raw OCR and saved readings stay unchanged. Custom selection is scoped to the current surface.
+
+Validation passed: 1,031 application tests, 814 CLI tests, 3 targeted API tests and 1,452 browser tests, plus production web build. Eight existing fitting-gated tests were skipped. Updated and visually checked the four-page CSNTM report and expanded its evidence verifier while preserving all original benchmark scores. [Details](docs/evaluation/new-testament-runtime-reference-2026-12-08.md).
+
+
 Items checked off in `todo.md`, moved here at the end of each work cycle. `todo.md` keeps open
 and in-progress checklist items; plan narrative and reference records (contracts, source
 register, decisions, estimates) live in [project-plan.md](project-plan.md). Rule recorded in
 `lessons.md`.
 
-Archive build: 2026-12-07 (Vienna guarded baseline retry).
-Entries preserve their original commit references and links. 512 items.
+Archive build: 2026-12-08 (project attribution).
+Entries preserve their original commit references and links. 513 items.
+
+## Project attribution — December 8, 2026
+
+- [x] Add visible John Baima / Quant Forge Software attribution to the shared workspace and appropriate project documentation, then verify the build and existing browser checks.
+
+[Scope and verification](project-plan.md#project-attribution--december-8-2026): production build and all 1,446 browser tests passed.
 
 ## Greek manuscript OCR comparison
 

@@ -35,19 +35,23 @@ internal sealed class SuppliedBaselineManifest
 
     public string Sha256 { get; }
     public string AuthoredBy => _document.AuthoredBy;
+    public string? GeneratedBy => _document.GeneratedBy;
     public bool GuardedRetry { get; }
 
     internal sealed record ReviewedLine(string SourceLineId, SuppliedBaselineCropper.Rectification? Warp, string? RetryReason);
 
-    internal static int WriteFromReviewedPage(string[] args)
+    internal static int WriteFromPage(string[] args)
     {
         const string usage = "Use image supplied-baseline-manifest <reviewed.page.xml> <new.json> " +
-            "--authored-by <name> (--line <original-PAGE-id> ... | --reviewed-page) [--image <photo>].";
+            "--authored-by <name> (--line <original-PAGE-id> ... | --reviewed-page) [--image <photo>], or replace " +
+            "--authored-by with --generated-by and --reviewed-page with --all-lines for machine geometry.";
         if (args is not [var input, var output, ..] ||
             !string.Equals(Path.GetExtension(input), ".xml", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException(usage);
 
         string? author = null;
+        string? generatedBy = null;
+        bool allGeneratedLines = false;
         string? image = null;
         bool wholePage = false;
         var requested = new HashSet<string>(StringComparer.Ordinal);
@@ -62,7 +66,9 @@ internal sealed class SuppliedBaselineManifest
 
             switch (args[i])
             {
-                case "--authored-by" when author is null: author = ReadValue(); break;
+                case "--generated-by" when generatedBy is null && author is null: generatedBy = ReadValue(); break;
+                case "--all-lines" when !allGeneratedLines: allGeneratedLines = true; break;
+                case "--authored-by" when author is null && generatedBy is null: author = ReadValue(); break;
                 case "--image" when image is null: image = ReadValue(); break;
                 case "--reviewed-page" when !wholePage: wholePage = true; break;
                 case "--line":
@@ -72,9 +78,12 @@ internal sealed class SuppliedBaselineManifest
                 default: throw new ArgumentException(usage);
             }
         }
-        if (author is null || wholePage == (requested.Count > 0))
+        if ((author is null && generatedBy is null) ||
+            (generatedBy is not null && wholePage) || (author is not null && allGeneratedLines) ||
+            (wholePage || allGeneratedLines) == (requested.Count > 0))
             throw new ArgumentException(usage);
 
+        wholePage |= allGeneratedLines;
         string destination = Path.GetFullPath(output);
         if (Path.Exists(destination) || new FileInfo(destination).LinkTarget is not null)
             throw new IOException("The reviewed baseline manifest already exists. Choose a new path.");
@@ -109,7 +118,8 @@ internal sealed class SuppliedBaselineManifest
             PageSha256 = pageSha256,
             ImageWidth = width,
             ImageHeight = height,
-            AuthoredBy = author,
+            AuthoredBy = author ?? generatedBy!,
+            GeneratedBy = generatedBy,
             Lines = rows,
         };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document, new JsonSerializerOptions(JsonOptions) { WriteIndented = true });
@@ -125,7 +135,7 @@ internal sealed class SuppliedBaselineManifest
             File.Move(staging, destination);
         }
         finally { File.Delete(staging); }
-        Console.WriteLine($"Wrote reviewed baseline geometry for {rows.Length} PAGE line(s).");
+        Console.WriteLine($"Wrote {(generatedBy is null ? "authored" : "machine-generated")} baseline geometry for {rows.Length} PAGE line(s).");
         return 0;
     }
 
@@ -165,6 +175,8 @@ internal sealed class SuppliedBaselineManifest
             document.ImageWidth <= 0 || document.ImageHeight <= 0 || string.IsNullOrWhiteSpace(document.AuthoredBy) ||
             document.Lines is not { Length: > 0 })
             throw new InvalidDataException("Reviewed baseline manifest requires version 1, source hashes, frame dimensions, an author and authored lines.");
+        if (document.GeneratedBy is not null && (string.IsNullOrWhiteSpace(document.GeneratedBy) || document.GeneratedBy != document.AuthoredBy))
+            throw new InvalidDataException("Generated geometry requires consistent generator attribution.");
         return new SuppliedBaselineManifest(document, Convert.ToHexStringLower(SHA256.HashData(bytes)), retryIndex >= 0);
     }
 
@@ -263,6 +275,8 @@ internal sealed class SuppliedBaselineManifest
         public required int ImageWidth { get; init; }
         public required int ImageHeight { get; init; }
         public required string AuthoredBy { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? GeneratedBy { get; init; }
         public required Row?[] Lines { get; init; }
     }
 

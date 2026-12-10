@@ -31,16 +31,18 @@ public sealed record RecognitionScore(
 /// <summary>
 /// Character and grapheme scoring with separate mark-error reporting.
 ///
-/// Primary metrics are computed on NFC canonical-equivalent scalars/graphemes
-/// (case-sensitive). Mark attribution is computed on the NFD decomposition so a
+/// Metrics ignore case by default; select StrictNfc to score case differences. Mark attribution uses NFD decomposition so a
 /// precomposed polytonic vowel is correctly seen as a base plus its marks.
 /// </summary>
 public static class RecognitionScorer
 {
     public static RecognitionScore Score(string reference, string hypothesis)
+        => Score(reference, hypothesis, TextComparisonProfile.CaseInsensitiveNfc);
+
+    public static RecognitionScore Score(string reference, string hypothesis, TextComparisonProfile profile)
     {
-        var refNfc = CanonicalText.Nfc(reference);
-        var hypNfc = CanonicalText.Nfc(hypothesis);
+        var refNfc = TextComparison.Normalize(reference, profile);
+        var hypNfc = TextComparison.Normalize(hypothesis, profile);
 
         // Primary: NFC scalar and grapheme CER.
         var refScalars = CanonicalText.ToScalars(refNfc);

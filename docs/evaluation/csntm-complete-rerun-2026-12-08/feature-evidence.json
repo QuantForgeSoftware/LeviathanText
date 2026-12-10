@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-08",
+  "scope": "Saved feature evaluations; separate cohorts, not a new variant evaluation on the 789 OCR images.",
+  "sources": {
+    "new-testament-lookup-unseen-2026-12-07.md": "b902990ed7e5623eb92d9de1b980cefb9b620c8ee83afb1cbc4582ac78af4b90",
+    "new-testament-lookup-unseen-2026-12-07-counts.json": "34fc65c3110fccc7a424d620a0a9badccaf6b78774ed8f3d55ba48d9358cb035",
+    "new-testament-assisted-review-2026-12-08.md": "2f354877aaf20b53e784d10a594a277a218d7a560d1e5837647fb5f2b2fc5645",
+    "new-testament-assisted-review-2026-12-08-counts.json": "bc07df893303fcc98479429906873f04ee04867b473c418d4a4c0a69c8949230",
+    "witness-close-alignment-2026-12-06.md": "d1f7f05c753fd92e7d7483ad6fc25fd6e3cdc204688903c12e4dbe73a9ab744a",
+    "witness-close-alignment-2026-12-06-counts.json": "27829ea707f30d410c549b52c919466a1ee6c70c224dc45d4a89d4f2b9443a0c",
+    "new-testament-runtime-reference-2026-12-08.md": "b2dfbb18070f2e0aa85ac40d7e533d354a1c6d2f47b58bad37d7073a9b44f03e",
+    "new-testament-runtime-reference-2026-12-08-counts.json": "8d7294e61b59053c71fb5e1f92e5a3bfd77040cbe5ee37b8d89374fb1a4ce2a1"
+  },
+  "currentImplementationMatchesAssistedReviewSourcePins": false,
+  "currentSourceSha256": {
+    "src/LeviathanText.Application/NewTestamentReference.cs": "660c52cd6c83fe43181fde86415a4bee472501e9bb6d42e97651ad0a69c2e3f4",
+    "src/LeviathanText.Application/NewTestamentPassageFinder.cs": "7b2cd664f8c7065ca936f17964a41bb4200133e011cc8caba02a58202e4a2b73",
+    "src/LeviathanText.Application/NewTestamentAssistance.cs": "43d99ad3cd640f43a31524222031755defe8eaa694cef8943165135ba25d9b24",
+    "src/LeviathanText.Api/NewTestamentEndpoint.cs": "16cab6c71508ddd78930e6c45e9ff223d597522c8991be32a9deb845630fc7db",
+    "src/LeviathanText.Cli/NewTestamentCommand.cs": "768cba5a402218a45c986b644f330684371d5c1231d85856a64320946bc2d0f7",
+    "src/LeviathanText.Cli/NewTestamentAssistanceCommand.cs": "2ba87b5f7b281387d4ff2eaa8295734d796ac32f50ddeadacf161e9e05de863d",
+    "src/LeviathanText.Cli/Program.cs": "29fe998c6ff4507c4a8c6af650aaf2093560903182e11f4252040fd74f37fa6b",
+    "web/src/app/api-client.ts": "3a730a1688f27aaaa7dd4c0a17640de47da7d7f25c97996c44abf3eae64479a5",
+    "web/src/app/surface-view.ts": "54e72ef141585362728227d75e26df2b1d9ddbcb04a60236ba97a514bcbe9fac",
+    "tests/LeviathanText.Application.Tests/NewTestamentReferenceTests.cs": "7c45a743a8cc9e08c6ea843bbf73120d964c3d7f654d3ef221fd6a233a87a09e",
+    "tests/LeviathanText.Api.Tests/NewTestamentEndpointTests.cs": "7e854aa7af2218027f9688489a6fca9690e3c4bc3049c7ca45bd36136b56fac3",
+    "tests/LeviathanText.Cli.Tests/NewTestamentCommandTests.cs": "197538731136abee9c89d1efb6149ca40278eaf42bae19312cce593beb870542",
+    "tests/LeviathanText.Cli.Tests/NewTestamentAssistanceCommandTests.cs": "09a11990771d5c411b7bf04c7233b8a5b47fa9c2e7032f70021276a78214b390",
+    "web/src/app/surface-view.spec.ts": "02e69165320a40b6921e88286677b6f52f6ead6859ce1f4a1dcb57de1a05ab9c",
+    "web/src/app/workspace-recognition-transport.spec.ts": "1426ee3ebd79740ea99c60a25630f7c33f0aafa318fae6ef54b0b089cb9577c3"
+  },
+  "passage": {
+    "primary": {
+      "inputs": 23,
+      "rows": 1541,
+      "exactOriginalTexts": 23,
+      "passedRanges": 10,
+      "boundaryExact": 6,
+      "withinOneVerse": 7,
+      "abstained": 13,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 1579
+    },
+    "paired": {
+      "inputs": 3,
+      "rows": 106,
+      "exactOriginalTexts": 3,
+      "passedRanges": 1,
+      "boundaryExact": 0,
+      "withinOneVerse": 0,
+      "abstained": 2,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 42
+    },
+    "control": {
+      "inputs": 6,
+      "rows": 114,
+      "exactOriginalTexts": 6,
+      "passedRanges": 0,
+      "boundaryExact": 0,
+      "withinOneVerse": 0,
+      "abstained": 6,
+      "wrongOrFalseMatches": 0,
+      "candidateDifferences": 0
+    }
+  },
+  "variantLoci": {
+    "loci": 29,
+    "savedOcr": {
+      "identifiable": 11,
+      "unadjudicable": 10,
+      "corrupted": 7,
+      "not-recovered": 1
+    },
+    "lookupFlags": {
+      "none": 24,
+      "partial": 3,
+      "full": 2
+    },
+    "identifiableAndFlagged": {
+      "none": 7,
+      "partial": 2,
+      "full": 2
+    }
+  },
+  "preservation": {
+    "inputs": 32,
+    "rows": 1761,
+    "exactRawDocuments": 32,
+    "exactAssistedReadings": 32,
+    "corrections": 0,
+    "differencesRetained": 1620,
+    "medianAssistSeconds": 0.32614045799709857,
+    "medianApplySeconds": 0.3335235830163583,
+    "timingScope": "single process invocation per command; includes startup; no throughput improvement claim"
+  },
+  "alignment": {
+    "heldCases": 2,
+    "reviewedReferenceRows": 125,
+    "correctPossiblePairs": 106,
+    "wrongPossiblePairs": 0
+  },
+  "capabilities": [
+    {
+      "name": "Local New Testament passage identification",
+      "surfaces": [
+        "web",
+        "API",
+        "CLI"
+      ],
+      "source": "src/LeviathanText.Application/NewTestamentReference.cs",
+      "limit": "A weak or ambiguous match abstains; evaluated positive targets were in John.",
+      "runtimeReferenceSelection": true
+    },
+    {
+      "name": "Structured variant-candidate catalog and image-review decisions",
+      "surfaces": [
+        "CLI"
+      ],
+      "source": "src/LeviathanText.Application/NewTestamentAssistance.cs",
+      "fields": [
+        "id",
+        "kind",
+        "observed",
+        "reference",
+        "observedStart",
+        "observedEnd",
+        "firstLine",
+        "lastLine",
+        "decision",
+        "replacement",
+        "imageEvidence"
+      ],
+      "passageFields": [
+        "start",
+        "end",
+        "firstLine",
+        "lineCount",
+        "similarity"
+      ],
+      "provenance": [
+        "reviewedBy",
+        "sourceSha256",
+        "referenceSha256",
+        "linesSha256",
+        "reviewSha256"
+      ],
+      "limit": "Candidate differences are not automatically adjudicated variants; no comprehensive cross-witness apparatus is demonstrated."
+    },
+    {
+      "name": "Morpheus interlinear, morphology and proposed word division",
+      "evidence": "morpheus-counts.json",
+      "limit": "Analysis coverage is not verified parsing accuracy; suggestions require review."
+    },
+    {
+      "name": "Optional close reference-line alignment with source crops",
+      "surfaces": [
+        "web"
+      ],
+      "evidence": "witness-close-alignment-2026-12-06-counts.json",
+      "limit": "Two held cases; a possible pair remains a review proposal."
+    }
+  ],
+  "comparisonScope": {
+    "baseline": "The fixed automatic Kraken workflow used in the 789-image OCR benchmark.",
+    "variantHeadToHeadPerformed": false,
+    "documentedProductScopeChecked": "2026-12-08",
+    "sources": [
+      {
+        "url": "https://kraken.re/7.2/index.html",
+        "title": "Kraken 7.2 documentation",
+        "finding": "Documents trainable recognition/layout/reading order, spatial output, models and integrations; no NT-reference catalog or Morpheus review is listed."
+      },
+      {
+        "url": "https://kraken.re/7.2/user_guide/index.html",
+        "title": "Kraken user guide",
+        "finding": "Documents inference, training, model management and Python integration."
+      },
+      {
+        "url": "https://escriptorium.readthedocs.io/en/latest/walkthrough/",
+        "title": "eScriptorium walkthrough",
+        "finding": "Documents manual segmentation/transcription/annotations, keyboard, training, exports, collaboration and search."
+      }
+    ],
+    "limit": "Specialized integrated functions are additional to the benchmark arm. Documentation absence does not prove every extension or custom CSNTM installation lacks them. Generic editing, annotations, training and exports are not claimed as unique."
+  },
+  "referenceBase": {
+    "evaluatedEdition": "Patriarchal Greek New Testament (1904, eBible.org GRCBYZ)",
+    "automaticLookupConfiguration": "Select the bundled edition or load a named UTF-8 GNT TSV in the app; CLI commands accept --reference and --reference-name.",
+    "runtimeReferenceSelectorImplemented": true,
+    "customBuildRequired": false,
+    "selectionScope": "Current surface; cleared on navigation or account/workspace changes. Not installed as a shared default.",
+    "referenceLineReviewAcceptsUserSuppliedText": true,
+    "alternateBaseEvaluatedInOriginalBenchmark": false,
+    "alternateBaseControlledFeatureTests": "new-testament-runtime-reference-2026-12-08-counts.json",
+    "rawReadingRemainsSeparate": true,
+    "resultIdentity": [
+      "edition name",
+      "exact reference SHA-256",
+      "reference verse count"
+    ]
+  },
+  "reportPresentation": "One combined 789-image Morpheus result group; detailed processing provenance retained in frozen source audits.",
+  "historicalAssistedReviewSourceSha256": {
+    "src/LeviathanText.Application/NewTestamentAssistance.cs": "19f57b2b379954c6852134ad20914af914ea102df587f9f6aff147f9d3837ba8",
+    "src/LeviathanText.Cli/NewTestamentAssistanceCommand.cs": "76c1563b4d1447faac1b61cd6a9c257ddb4c78d077bb53e8a3ad023ec4831b5f",
+    "src/LeviathanText.Cli/NewTestamentCommand.cs": "e1569ef4a22907f047c21d5b08288d4803e57fb5da793fece2ca25db7ee772f4",
+    "tests/LeviathanText.Application.Tests/NewTestamentAssistanceTests.cs": "e165e0c789b81d6cd99d49fd91bdf2d3363918493f46b7b82a860cec5ff6e71e",
+    "tests/LeviathanText.Cli.Tests/NewTestamentAssistanceCommandTests.cs": "d0be5aba4e07f298053ddfb4112cc4ba418802c672c87c1fb61491ed6c3c4e65",
+    "src/LeviathanText.Cli/Program.cs": "638a90b0c2df86c1966824da69ae1bd75f20f9d017d622109ee63a3f36d1abf9",
+    "src/LeviathanText.Application/NewTestamentPassageFinder.cs": "cc8fd5f13bffdb006465f186ddd9445fc0f556a14fb20eaecf33cafe691d3ec9"
+  },
+  "implementationNote": "Historical lookup/review counts retain their original implementation. Runtime selection is validated separately in the included controlled feature tests.",
+  "runtimeValidation": "new-testament-runtime-reference-2026-12-08-counts.json"
+}

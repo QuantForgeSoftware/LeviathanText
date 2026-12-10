@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-08",
+  "scope": "Controlled runtime-reference feature tests and regression suites; not a new manuscript accuracy benchmark.",
+  "sourceSha256": {
+    "src/LeviathanText.Application/NewTestamentReference.cs": "660c52cd6c83fe43181fde86415a4bee472501e9bb6d42e97651ad0a69c2e3f4",
+    "src/LeviathanText.Application/NewTestamentPassageFinder.cs": "7b2cd664f8c7065ca936f17964a41bb4200133e011cc8caba02a58202e4a2b73",
+    "src/LeviathanText.Application/NewTestamentAssistance.cs": "43d99ad3cd640f43a31524222031755defe8eaa694cef8943165135ba25d9b24",
+    "src/LeviathanText.Api/NewTestamentEndpoint.cs": "16cab6c71508ddd78930e6c45e9ff223d597522c8991be32a9deb845630fc7db",
+    "src/LeviathanText.Cli/NewTestamentCommand.cs": "768cba5a402218a45c986b644f330684371d5c1231d85856a64320946bc2d0f7",
+    "src/LeviathanText.Cli/NewTestamentAssistanceCommand.cs": "2ba87b5f7b281387d4ff2eaa8295734d796ac32f50ddeadacf161e9e05de863d",
+    "src/LeviathanText.Cli/Program.cs": "29fe998c6ff4507c4a8c6af650aaf2093560903182e11f4252040fd74f37fa6b",
+    "web/src/app/api-client.ts": "3a730a1688f27aaaa7dd4c0a17640de47da7d7f25c97996c44abf3eae64479a5",
+    "web/src/app/surface-view.ts": "54e72ef141585362728227d75e26df2b1d9ddbcb04a60236ba97a514bcbe9fac",
+    "tests/LeviathanText.Application.Tests/NewTestamentReferenceTests.cs": "7c45a743a8cc9e08c6ea843bbf73120d964c3d7f654d3ef221fd6a233a87a09e",
+    "tests/LeviathanText.Api.Tests/NewTestamentEndpointTests.cs": "7e854aa7af2218027f9688489a6fca9690e3c4bc3049c7ca45bd36136b56fac3",
+    "tests/LeviathanText.Cli.Tests/NewTestamentCommandTests.cs": "197538731136abee9c89d1efb6149ca40278eaf42bae19312cce593beb870542",
+    "tests/LeviathanText.Cli.Tests/NewTestamentAssistanceCommandTests.cs": "09a11990771d5c411b7bf04c7233b8a5b47fa9c2e7032f70021276a78214b390",
+    "web/src/app/surface-view.spec.ts": "02e69165320a40b6921e88286677b6f52f6ead6859ce1f4a1dcb57de1a05ab9c",
+    "web/src/app/workspace-recognition-transport.spec.ts": "1426ee3ebd79740ea99c60a25630f7c33f0aafa318fae6ef54b0b089cb9577c3"
+  },
+  "bundledReferenceSha256": "2b4c19d9880b0af19130fb1c60cfdc3e69c52b682c8f72d453a0a2bac7d3bad0",
+  "bundledVerses": 7958,
+  "runtimeReferenceSelectorImplemented": true,
+  "customBuildRequired": false,
+  "appSelectionScope": "Current surface; cleared on navigation or account/workspace changes. Not installed as a shared default.",
+  "surfaces": [
+    "web lookup and candidate variants",
+    "project-scoped and surface API lookup",
+    "CLI identify",
+    "CLI OCR --new-testament metadata",
+    "CLI assist/apply"
+  ],
+  "validation": {
+    "application-focused": {
+      "failed": 0,
+      "passed": 36,
+      "skipped": 0,
+      "total": 36,
+      "logSha256": "0483eb89f0acd04386215d699cde4cf55cce88a34eddfb1cd8b8beb4fccf6b82"
+    },
+    "application-full": {
+      "failed": 0,
+      "passed": 1031,
+      "skipped": 3,
+      "total": 1034,
+      "logSha256": "720289a5294d49d38a3ffb8d765e9980ad2ce64d548bb8639a4f4610e0586275"
+    },
+    "cli-focused": {
+      "failed": 0,
+      "passed": 7,
+      "skipped": 0,
+      "total": 7,
+      "logSha256": "b388de2bddc8b68f127511892a6ff07f6621bfebd434830c0f8d15f5d3ad4d5e"
+    },
+    "cli-full": {
+      "failed": 0,
+      "passed": 814,
+      "skipped": 5,
+      "total": 819,
+      "logSha256": "bbbd858890af808def45277755214e8ba5d712c3c3fc3731e2eee753c2a9c1c1"
+    },
+    "api-focused": {
+      "failed": 0,
+      "passed": 3,
+      "skipped": 0,
+      "total": 3,
+      "logSha256": "d6d057e4e9b34872ac4253a9fcb564af046e27b3938eb83ae60e9e1952c37e0d"
+    },
+    "browser-focused": {
+      "passed": 51,
+      "failed": 0,
+      "seed": 19554,
+      "logSha256": "96542e7963343af950aadd66b453cc78055ef02f48fc5947ef8c343e5aef59b2"
+    },
+    "browser-full": {
+      "passed": 1452,
+      "failed": 0,
+      "seed": 68776,
+      "logSha256": "114091ede95ec6f4e5f9db3b0fda2277cd01f605392c8d252a8d644188bfa679"
+    },
+    "productionBuild": {
+      "passed": true,
+      "logSha256": "681a6820b783eb729c86904af752b106a7642773e854168973390d9821cd0d27"
+    }
+  },
+  "skipReason": "Eight existing fitting-gated application/CLI tests skipped; no fitting or optical inference was required.",
+  "testClaims": [
+    "A named John 1:18 reference changes one candidate variant to agreement without changing the manuscript reading.",
+    "Reference name and exact-byte SHA-256 bind lookup metadata and correction review; changing either rejects application of an old review.",
+    "Unresolved readings and full raw OCR documents remain unchanged.",
+    "Invalid UTF-8, malformed or duplicate/out-of-order locations, non-NT books, empty and oversized inputs are rejected.",
+    "Reader membership and read-only mode remain enforced with a custom reference.",
+    "UI rejects stale or mismatched-reference results and discards pending reference loads on selection change."
+  ],
+  "newOcrRequests": 0,
+  "providerRequests": 0,
+  "benchmarkScoresChanged": false,
+  "buildWarnings": "Existing ImageSharp NU1902/NU1903 package advisories; no dependencies changed."
+}

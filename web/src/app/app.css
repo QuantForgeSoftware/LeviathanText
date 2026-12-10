@@ -24,3 +24,12 @@
 
 .main > .eyebrow { margin: 0 0 0.35rem; color: #12675f; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .subtitle { font-size: 1.05rem; }
+.project-footer {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.75rem, 4vw, 2rem) 2rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.project-footer p { margin: 0.25rem 0; }

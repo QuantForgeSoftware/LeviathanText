@@ -56,8 +56,10 @@ public sealed class BodyProfileSlopedRunTests
         Assert.Null(BodyProfileLineRecovery.ProposeSlopedRun(page, FusedLayout()[..12]));
     }
 
-    [Fact]
-    public void Paper_grid_recovers_supported_gaps_and_leaves_a_complete_body_alone()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Paper_grid_recovers_supported_gaps_and_leaves_a_complete_body_alone(bool missingTail)
     {
         using var page = new SKBitmap(600, 800);
         using var canvas = new SKCanvas(page);
@@ -73,7 +75,7 @@ public sealed class BodyProfileSlopedRunTests
         }
         canvas.Flush();
         var complete = Enumerable.Range(0, 28).Select(i => new SKRectI(45, 86 + 22 * i, 552, 106 + 22 * i)).ToArray();
-        var missing = complete.Where((_, i) => i is not (5 or 6 or 13 or 22)).ToArray();
+        var missing = complete.Where((_, i) => i is not (5 or 6 or 13 or 22) && (!missingTail || i < 22)).ToArray();
         var original = LineCropper.ChecksumOfBitmap(page);
 
         var recovered = Assert.IsType<BodyProfileLineRecovery.SlopedRun>(
@@ -85,6 +87,81 @@ public sealed class BodyProfileSlopedRunTests
             Assert.True(pair.First.Bottom <= pair.Second.Top));
         Assert.Null(BodyProfileLineRecovery.ProposePaperSupportedGrid(page, complete));
         Assert.Equal(original, LineCropper.ChecksumOfBitmap(page));
+    }
+
+    [Fact]
+    public void Extending_a_supported_grid_preserves_prefix_pixels_and_ignores_facing_page_ink()
+    {
+        using var page = PaperTailPage();
+        var fitted = PaperTailFit(Enumerable.Range(0, 20).Select(i => 100 + 24 * i));
+        var sourceChecksum = LineCropper.ChecksumOfBitmap(page);
+
+        var extended = BodyProfileLineRecovery.ExtendPaperGrid(page, fitted, 1, 700, 12);
+
+        Assert.Equal(20, extended.Lines.Count);
+        Assert.Equal(fitted.Run.Lines, extended.Lines.Take(fitted.Run.Lines.Count));
+        Assert.All(extended.Lines, line => Assert.Equal((50, 450), (line.Left, line.Right)));
+        Assert.Equal(fitted.Run.Correction with { SourceBand = extended.Correction.SourceBand }, extended.Correction);
+        Assert.Equal(fitted.Run.Correction.SourceBand.Top, extended.Correction.SourceBand.Top);
+        Assert.True(extended.Correction.SourceBand.Bottom > fitted.Run.Correction.SourceBand.Bottom);
+        foreach (var row in fitted.Run.Lines)
+        {
+            SKPoint[] polygon = [new(row.Left, row.Top), new(row.Right, row.Top),
+                new(row.Right, row.Bottom), new(row.Left, row.Bottom)];
+            var before = Assert.IsType<LineCropper.ExtractedLine>(LineSlopeCropper.TryExtract(page, polygon, fitted.Run.Correction));
+            var after = Assert.IsType<LineCropper.ExtractedLine>(LineSlopeCropper.TryExtract(page, polygon, extended.Correction));
+            using (before.Bitmap)
+            using (after.Bitmap)
+                Assert.Equal(before.DerivativeChecksum, after.DerivativeChecksum);
+        }
+        Assert.All(extended.Lines.Zip(extended.Lines.Skip(1)), pair => Assert.True(pair.First.Bottom <= pair.Second.Top));
+        Assert.Equal(sourceChecksum, LineCropper.ChecksumOfBitmap(page));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Unsupported_or_disconnected_tail_keeps_the_accepted_grid(bool disconnected)
+    {
+        using var page = PaperTailPage();
+        var centers = Enumerable.Range(0, 16).Select(i => 100 + 24 * i);
+        if (disconnected)
+            centers = centers.Concat([508, 532, 556]); // The next expected row at 484 is absent.
+        var fitted = PaperTailFit(centers);
+
+        Assert.Same(fitted.Run, BodyProfileLineRecovery.ExtendPaperGrid(page, fitted, 1, 700, 12));
+    }
+
+    private static SKBitmap PaperTailPage()
+    {
+        var page = new SKBitmap(600, 800);
+        using var canvas = new SKCanvas(page);
+        canvas.Clear(SKColors.AntiqueWhite);
+        using var ink = new SKPaint { Color = SKColors.Black, StrokeWidth = 5 };
+        for (int i = 0; i < 20; i++)
+            canvas.DrawLine(65, 100 + 24 * i - .03f * (65 - 299.5f),
+                435, 100 + 24 * i - .03f * (435 - 299.5f), ink);
+        for (int y = 80; y < 700; y += 12)
+            canvas.DrawLine(495, y, 595, y, ink);
+        canvas.Flush();
+        return page;
+    }
+
+    private static BodyProfileLineRecovery.PaperGridFit PaperTailFit(IEnumerable<int> supportedCenters)
+    {
+        var profile = new double[800];
+        foreach (int center in supportedCenters)
+            for (int y = center - 3; y <= center + 3; y++)
+                profile[y] = .2 - .04 * Math.Abs(y - center);
+        var aligned = Enumerable.Range(0, 6).Select(_ => (double[])profile.Clone()).ToArray();
+        // Strong unrelated stripes outside the accepted body's core cannot widen it.
+        for (int y = 80; y < 700; y += 12)
+            aligned[^1][y] = .8;
+        var centers = Enumerable.Range(0, 16).Select(i => 100 + 24 * i).ToArray();
+        var rows = centers.Select(y => new SKRectI(50, y - 10, 450, y + 10)).ToArray();
+        var correction = new LineSlopeCropper.Correction(new(50, 76, 450, 484), 50, 449, 299.5, -.03);
+        return new(new(rows, correction), centers, profile, [0, 1, 2, 3, 4], aligned,
+            24, .2, -.03, 299.5, (50, 450));
     }
 
     [Theory]

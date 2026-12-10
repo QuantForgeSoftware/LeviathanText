@@ -16,6 +16,25 @@ public sealed class VlmBenchmarkCommandTests : IDisposable
     public VlmBenchmarkCommandTests() => Directory.CreateDirectory(_root);
 
     [Fact]
+    public async Task Case_sensitive_is_opt_in_and_reported_without_changing_raw_outputs()
+    {
+        var output = await CompletedRun("ΑΒ");
+        var references = References(output);
+        var before = File.ReadAllBytes(Path.Combine(output, "results.jsonl"));
+        foreach (bool sensitive in new[] { false, true })
+        {
+            var report = Path.Combine(_root, sensitive ? "sensitive.json" : "default.json");
+            string[] option = sensitive ? ["--case-sensitive"] : [];
+            Assert.Equal(0, await VlmBenchmarkCommand.RunAsync(["vlm-score", output, "--references", references, "--out", report, .. option]));
+            var score = JsonNode.Parse(File.ReadAllText(report))!;
+            Assert.Equal(sensitive ? "StrictNfc" : "CaseInsensitiveNfc", score["comparisonProfile"]!.GetValue<string>());
+            Assert.Contains(sensitive ? "case-sensitive" : "full case fold", score["comparisonRecipe"]!.GetValue<string>());
+            Assert.Equal(sensitive ? 1.0 : 0.0, score["reports"]![0]!["score"]!["overall"]!["microCer"]!.GetValue<double>());
+        }
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(output, "results.jsonl")));
+    }
+
+    [Fact]
     public void Validation_checks_exact_image_bytes_without_opening_a_project_store()
     {
         var manifest = Manifest();

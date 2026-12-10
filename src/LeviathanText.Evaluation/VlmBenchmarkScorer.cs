@@ -114,11 +114,12 @@ public sealed record VlmBenchmarkRunScore(
 /// <summary>
 /// VLM-BENCH-1 offline scoring: canonical NFC scalar edit counts, full expected-sample
 /// denominators, and grounding controls separated from natural transcription accuracy.
-/// No trimming, case/sigma folding, accent stripping, prose extraction, or CER cap.
+/// Case is ignored by default. No trimming, accent stripping, prose extraction, or CER cap.
 /// </summary>
 public static class VlmBenchmarkScorer
 {
-    public const string PolicyVersion = "VLM-NFC-SCALAR-1";
+    public const string PolicyVersion = "VLM-CASEFOLD15-NFC-SCALAR-1";
+    public const string StrictPolicyVersion = "VLM-NFC-SCALAR-1";
     public const int MaxSamples = 1000;
     public const int MaxReferenceScalars = 8192;
     public const int MaxHypothesisScalars = 1_048_576;
@@ -127,7 +128,13 @@ public static class VlmBenchmarkScorer
     public static VlmBenchmarkRunScore ScoreRun(
         IEnumerable<VlmBenchmarkReference> references,
         IEnumerable<VlmBenchmarkOutput> outputs)
+        => ScoreRun(references, outputs, TextComparisonProfile.CaseInsensitiveNfc);
+
+    public static VlmBenchmarkRunScore ScoreRun(
+        IEnumerable<VlmBenchmarkReference> references,
+        IEnumerable<VlmBenchmarkOutput> outputs, TextComparisonProfile profile)
     {
+        if (!Enum.IsDefined(profile)) throw new ArgumentOutOfRangeException(nameof(profile));
         ArgumentNullException.ThrowIfNull(references);
         ArgumentNullException.ThrowIfNull(outputs);
         var expected = references.Take(MaxSamples + 1).ToArray();
@@ -157,11 +164,11 @@ public static class VlmBenchmarkScorer
 
         // Validate the complete workload before any alignment. Rolling storage alone
         // cannot bound quadratic CPU work, including many individually small rows.
-        var prepared = Preflight(expected, observed);
+        var prepared = Preflight(expected, observed, profile);
         var rows = prepared.Select(Score).ToArray();
         var natural = rows.Where(row => row.ControlKind == VlmControlKind.NaturalLine).ToArray();
         return new(
-            PolicyVersion,
+            profile == TextComparisonProfile.StrictNfc ? StrictPolicyVersion : PolicyVersion,
             Array.AsReadOnly(rows),
             Aggregate(natural),
             Group(natural, row => row.Material),
@@ -178,7 +185,7 @@ public static class VlmBenchmarkScorer
         string Target, string Hypothesis, int ReferenceScalars, int HypothesisScalars);
 
     private static PreparedScore[] Preflight(VlmBenchmarkReference[] references,
-        IReadOnlyDictionary<string, VlmBenchmarkOutput> outputs)
+        IReadOnlyDictionary<string, VlmBenchmarkOutput> outputs, TextComparisonProfile profile)
     {
         var prepared = new List<PreparedScore>(references.Length);
         long cells = 0;
@@ -188,8 +195,9 @@ public static class VlmBenchmarkScorer
             var status = output?.Status ?? VlmCompletionStatus.NotAttempted;
             if (status == VlmCompletionStatus.Completed && output?.CapturedModelText is null)
                 status = VlmCompletionStatus.InvalidOutput;
-            string target = CanonicalText.Nfc(reference.ReferenceText);
-            string hypothesis = CanonicalText.Nfc(output?.CapturedModelText ?? string.Empty);
+            var comparison = reference.ControlKind == VlmControlKind.NaturalLine ? profile : TextComparisonProfile.StrictNfc;
+            string target = TextComparison.Normalize(reference.ReferenceText, comparison);
+            string hypothesis = TextComparison.Normalize(output?.CapturedModelText ?? string.Empty, comparison);
             int targetLength = CanonicalText.ScalarLength(target);
             int hypothesisLength = CanonicalText.ScalarLength(hypothesis);
             if (targetLength > MaxReferenceScalars || hypothesisLength > MaxHypothesisScalars)

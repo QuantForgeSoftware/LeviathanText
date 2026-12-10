@@ -437,7 +437,14 @@ public static class Program
             return LocalSlopeManifest.WriteFromRecoveredBody(rest[2..]);
 
         if (rest is ["image", "supplied-baseline-manifest", ..])
-            return SuppliedBaselineManifest.WriteFromReviewedPage(rest[2..]);
+            return SuppliedBaselineManifest.WriteFromPage(rest[2..]);
+
+        if (rest is ["image", "recover-paper-body", ..])
+            return DenseBodyRecovery.Write(rest[2..], paper: true);
+        if (rest is ["image", "recover-isolated-body", ..])
+            return DenseBodyRecovery.Write(rest[2..], isolate: true);
+        if (rest is ["image", "recover-dense-body", ..])
+            return DenseBodyRecovery.Write(rest[2..]);
 
         if (rest is ["image", "recover-sloped-body", ..])
             return LocalSlopeManifest.WriteFromSlopedBody(rest[2..]);
@@ -955,7 +962,10 @@ public static class Program
                     throw new LeviathanException(new LeviathanError { Code = ErrorCode.StageContractViolation, Scope = "evaluation", Message = "Recognizer result count does not match the evaluated line count." });
 
                 var pairs = lines.Select((line, index) => (line.Text, (string?)results[index].Text));
-                var (rows, summary) = LineEvaluationReport.Build(pairs);
+                var comparisonProfile = rest.Contains("--case-sensitive")
+                    ? LeviathanText.Evaluation.TextComparisonProfile.StrictNfc
+                    : LeviathanText.Evaluation.TextComparisonProfile.CaseInsensitiveNfc;
+                var (rows, summary) = LineEvaluationReport.Build(pairs, comparisonProfile);
                 var packageName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(packageDirectory));
                 var digestInput = string.Join("\n", snapshot.WitnessSplitMap.OrderBy(p => p.Key, StringComparer.Ordinal)
                     .Select(p => $"{p.Key}={p.Value}"));
@@ -970,6 +980,8 @@ public static class Program
                     ["dataset"] = Path.GetFullPath(datasetDirectory),
                     ["split"] = split,
                     ["splitDigest"] = splitDigest,
+                    ["comparisonProfile"] = comparisonProfile.ToString(),
+                    ["comparisonRecipe"] = LeviathanText.Evaluation.TextComparison.Recipe(comparisonProfile),
                 };
                 if (acceptancePath is not null) reportContext["acceptanceCriteria"] = Path.GetFullPath(acceptancePath);
                 File.WriteAllText(csvPath, LineEvaluationReport.ToCsv(rows));
@@ -992,6 +1004,8 @@ public static class Program
                         ["dataset"] = Path.GetFullPath(datasetDirectory),
                         ["split"] = split,
                         ["imageExtension"] = imageExtension,
+                        ["comparisonProfile"] = comparisonProfile.ToString(),
+                        ["comparisonRecipe"] = LeviathanText.Evaluation.TextComparison.Recipe(comparisonProfile),
                         ["acceptance"] = acceptancePath ?? "",
                     },
                     Metrics = new Dictionary<string, double>
@@ -1992,6 +2006,7 @@ public static class Program
         var output = args[3];
         var linetype = Flag("--linetype") ?? "auto";
         var (format, identifyNewTestament) = NewTestamentCommand.ReadOcrOptions(args, Flag("--format"));
+        var newTestamentReference = identifyNewTestament ? NewTestamentCommand.ReadReference(args) : null;
         var layoutOptions = ImageLayoutOptions.Read(args);
         if (linetype is not ("auto" or "baselines" or "bbox"))
             throw new ArgumentException($"Unsupported --linetype '{linetype}'; use auto, baselines or bbox.");
@@ -2173,7 +2188,7 @@ public static class Program
                 imageSha256 = decoded.SourceChecksum.Digest,
                 linetype,
                 lines = entries,
-                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.text)) : (System.Text.Json.JsonElement?)null,
+                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.text), newTestamentReference) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
                 localSlope = slopeManifest is null ? null : new { manifestSha256 = slopeManifest.Sha256, shiftedCrops },
@@ -2181,6 +2196,7 @@ public static class Program
                 {
                     recipe = SuppliedBaselineManifest.Recipe, sourcePageSha256 = layoutSha256,
                     manifestSha256 = baselineManifest.Sha256, authoredBy = baselineManifest.AuthoredBy,
+                    generatedBy = baselineManifest.GeneratedBy,
                     retryPolicy = baselineManifest.GuardedRetry ? SuppliedBaselineManifest.RetryRecipe : null,
                     weightsSha256 = ((LineRecognitionPackage)loaded).CheckpointDigest, crops = rectifiedCrops,
                 },
@@ -2274,6 +2290,7 @@ public static class Program
             throw new ArgumentException("Reviewed baseline rectification requires PAGE XML.");
         var mode = Flag("--mode") ?? "segment";
         var (format, identifyNewTestament) = NewTestamentCommand.ReadOcrOptions(args, Flag("--format"));
+        var newTestamentReference = identifyNewTestament ? NewTestamentCommand.ReadReference(args) : null;
         var layoutOptions = ImageLayoutOptions.Read(args);
         if (mode is not ("line" or "segment"))
             throw new ArgumentException($"Unsupported --mode '{mode}'; use line or segment.");
@@ -2408,7 +2425,7 @@ public static class Program
                     bbox = new[] { entry.Left, entry.Top, entry.Right, entry.Bottom },
                     text = entry.Text,
                 }).ToArray(),
-                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.Text)) : (System.Text.Json.JsonElement?)null,
+                newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.Text), newTestamentReference) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = layoutReceipt,
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
             }, loaded),
@@ -2635,7 +2652,8 @@ public static class Program
               leviathan [--store <path>] project new <name>
               leviathan benchmark vlm-validate <manifest.json> [--allow-provisional]
               leviathan benchmark vlm <manifest.json> --model <model-id> --out <new-dir> [--mode image-only|ocr-assisted] [--response-format plain-text|transcription-json-v1|nemotron-parse-v1] [--nemotron-runtime mlx-vlm|lm-studio] [--endpoint <loopback-/v1>] [--credential-env <name>] [--repetitions 3] [--allow-provisional]
-              leviathan benchmark vlm-score <run-dir> --references <references.json> --out <new-report.json>
+              leviathan evaluate lines <dataset-dir> --package <model-dir> [--split dev|train] [--out <scores.csv>] [--case-sensitive]
+              leviathan benchmark vlm-score <run-dir> --references <references.json> --out <new-report.json> [--case-sensitive]
               leviathan [--store <path>] backup <target-dir>
               leviathan [--store <path>] restore <backup-dir> [--into <store>] [--force]
               leviathan [--store <path>] project list
@@ -2646,7 +2664,9 @@ public static class Program
               leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json> | --local-word-division <model.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
               Add --new-testament to image OCR for JSON with a passage and possible variants.
-              leviathan new-testament identify <greek-text-file>
+              leviathan new-testament identify <greek-text-file> [--reference <verses.tsv> --reference-name <edition>]
+              leviathan new-testament assist <ocr.json> <review.json> [--reference <verses.tsv> --reference-name <edition>]
+              leviathan new-testament apply <ocr.json> <review.json> <assisted.json> [--reference <verses.tsv> --reference-name <edition>]
               leviathan image ocr <input.page.xml> <output> [--model gemini-4-neon | --package <model-package-dir>] [--image <page-image>] [--linetype auto|baselines|bbox] [--format text|json] [--neon-capture|--local-slope-manifest <file>|--rectify-supplied-baselines <file> [--guarded-baseline-retry]]
               For segment or XML OCR, add --target-leaf-right <fraction> and/or --header-top <fraction>.
               leviathan image dewarp <input-image> <output.png> [--height 64]
@@ -2667,7 +2687,11 @@ public static class Program
               leviathan image neon-preview <layout.page.xml> --image <photo> --archive <frozen-run-dir> [--batch-size N] [--provider google|opencode] [--reuse-batches]
               leviathan image neon-replay <layout.page.xml> <output.json> --image <photo> --archive <frozen-run-dir> --package <local-package> [--batch-size N] [--provider google|opencode] [--reuse-batches]
               leviathan image body-slope-manifest <layout.page.xml> <new-slope.json> --image <photo>
+              leviathan image supplied-baseline-manifest <generated.page.xml> <new.json> --generated-by <tool/model> (--line <original-PAGE-id> ... | --all-lines) [--image <photo>]
               leviathan image supplied-baseline-manifest <reviewed.page.xml> <new.json> --authored-by <name> (--line <original-PAGE-id> ... | --reviewed-page) [--image <photo>]
+              leviathan image recover-paper-body <layout.page.xml> <new-directory> --image <photo>
+              leviathan image recover-isolated-body <layout.page.xml> <new-directory> --image <photo>
+              leviathan image recover-dense-body <layout.page.xml> <new-directory> --image <photo>
               leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId> [--standard-layout <filename> | --escriptorium <filename> --raw-model <identity>]

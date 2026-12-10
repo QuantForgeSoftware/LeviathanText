@@ -56,6 +56,17 @@ describe('workspace recognition transport', () => {
     request.flush({ reference: 'Greek New Testament reference', reading: 'diplomatic', hasText: false, match: null });
   });
 
+  it('sends a custom GNT as reference content through the project-scoped read-only lookup', () => {
+    const reference = { name: 'My edition', tsv: 'John\t1\t1\tλόγος\n' };
+    const scoped = client.forWorkspaceRequest({ projectId: 'col-owned', credential: 'captured-test-key', current: () => true });
+    scoped.identifyNewTestament('surf-owned', 'raw', reference).subscribe();
+    release.next();
+    const request = http.expectOne('/api/v1/projects/col-owned/surfaces/surf-owned/identify-new-testament');
+    expect(request.request.body).toEqual({ reading: 'raw', reference });
+    expect(request.request.headers.get('X-Api-Key')).toBe('captured-test-key');
+    request.flush({ reference: reference.name, reading: 'raw', hasText: false, match: null });
+  });
+
   it('drops an undispatched request after its workspace becomes stale', () => {
     let current = true;
     const scoped = client.forWorkspaceRequest({ projectId: 'col-owned', credential: 'local-test-key', current: () => current });

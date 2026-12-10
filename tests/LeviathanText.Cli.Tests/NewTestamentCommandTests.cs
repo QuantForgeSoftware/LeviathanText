@@ -28,12 +28,33 @@ public sealed class NewTestamentCommandTests
             Assert.Equal("supplied", passage.GetProperty("reading").GetString());
             Assert.Equal("John 1:18", passage.GetProperty("match").GetProperty("start").GetString());
             Assert.False(File.Exists(store));
+            string reference = Path.Combine(work.FullName, "reference.tsv");
+            File.WriteAllText(reference, "John\t1\t18\t" + Reading + "\n");
+            output.GetStringBuilder().Clear();
+            Assert.Equal(0, Program.Main(["new-testament", "identify", source, "--reference", reference, "--reference-name", "Custom fixture"]));
+            using var custom = JsonDocument.Parse(output.ToString());
+            Assert.Equal(Reading + "\r\n", custom.RootElement.GetProperty("text").GetString());
+            Assert.Equal("Custom fixture", custom.RootElement.GetProperty("newTestament").GetProperty("reference").GetString());
+            Assert.Empty(custom.RootElement.GetProperty("newTestament").GetProperty("match").GetProperty("variants").EnumerateArray());
+            Assert.Equal(1, Program.Main(["new-testament", "identify", source, "--reference", reference]));
+
         }
         finally
         {
             Console.SetOut(previous);
             work.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public void Ocr_annotation_uses_the_selected_reference_and_requires_opt_in()
+    {
+        var reference = LeviathanText.Application.NewTestamentReference.FromTsv("Fixture", "John\t1\t18\t" + Reading + "\n");
+        var result = NewTestamentCommand.AnnotateOcr([Reading], reference);
+        Assert.Equal("Fixture", result.GetProperty("reference").GetString());
+        Assert.Equal(reference.Sha256, result.GetProperty("referenceSha256").GetString());
+        Assert.Empty(result.GetProperty("match").GetProperty("variants").EnumerateArray());
+        Assert.Throws<ArgumentException>(() => NewTestamentCommand.ReadOcrOptions(["image", "ocr", "in.png", "out.json", "--reference", "base.tsv"], "json"));
     }
 
     [Fact]
