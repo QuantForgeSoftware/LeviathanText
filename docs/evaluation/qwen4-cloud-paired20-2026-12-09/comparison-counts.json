@@ -80,7 +80,16 @@
           }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 200,
+            "referenceScalars": 1130,
+            "cer": 0.17699115044247787
+          },
+          "strict": {
+            "edits": 827,
+            "referenceScalars": 1130,
+            "cer": 0.731858407079646
+          }
         }
       }
     },
@@ -164,7 +173,23 @@
           }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga05-61v",
+          "status": "incomplete",
+          "expectedRows": 30,
+          "receivedRows": 21,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -255,7 +280,16 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 171,
+            "referenceScalars": 1184,
+            "cer": 0.14442567567567569
+          },
+          "strict": {
+            "edits": 820,
+            "referenceScalars": 1184,
+            "cer": 0.6925675675675675
+          }
         }
       }
     },
@@ -339,7 +373,16 @@
           }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 227,
+            "referenceScalars": 1132,
+            "cer": 0.20053003533568906
+          },
+          "strict": {
+            "edits": 1064,
+            "referenceScalars": 1132,
+            "cer": 0.9399293286219081
+          }
         }
       }
     },
@@ -430,7 +473,16 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 381,
+            "referenceScalars": 1132,
+            "cer": 0.3365724381625442
+          },
+          "strict": {
+            "edits": 1033,
+            "referenceScalars": 1132,
+            "cer": 0.9125441696113075
+          }
         }
       }
     },
@@ -514,7 +566,23 @@
           }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga05-65v",
+          "status": "incomplete",
+          "expectedRows": 34,
+          "receivedRows": 25,
+          "missingBatches": [
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -627,7 +695,23 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-267r",
+          "status": "incomplete",
+          "expectedRows": 29,
+          "receivedRows": 20,
+          "missingBatches": [
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -751,7 +835,45 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-267v",
+          "status": "incomplete",
+          "expectedRows": 34,
+          "receivedRows": 7,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -864,7 +986,45 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-268r",
+          "status": "incomplete",
+          "expectedRows": 31,
+          "receivedRows": 9,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 28,
+              "rows": 4,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -966,7 +1126,45 @@
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-268v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1050,7 +1248,23 @@
           }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga05-81v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 23,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1123,41 +1337,34 @@
         },
         "minimax-m4": {
           "id": "ga05-82v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 33,
-          "receivedRows": 0,
+          "receivedRows": 24,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "httpStatus": 429,
-              "error": "HTTP 429",
-              "cause": "quota",
-              "pending": true,
-              "finishReasons": []
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 6,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 247,
+            "referenceScalars": 1195,
+            "cer": 0.20669456066945607
+          },
+          "strict": {
+            "edits": 1134,
+            "referenceScalars": 1195,
+            "cer": 0.9489539748953975
+          }
         }
       }
     },
@@ -1229,39 +1436,28 @@
           }
         },
         "minimax-m4": {
-          "id": "ga05-83v",
-          "status": "pending",
-          "expectedRows": 32,
-          "receivedRows": 0,
-          "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
-            }
-          ]
+          "caseInsensitive": {
+            "edits": 377,
+            "referenceScalars": 1273,
+            "cer": 0.29615082482325217
+          },
+          "strict": {
+            "edits": 1226,
+            "referenceScalars": 1273,
+            "cer": 0.9630793401413983
+          }
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 197,
+            "referenceScalars": 1273,
+            "cer": 0.15475255302435192
+          },
+          "strict": {
+            "edits": 1124,
+            "referenceScalars": 1273,
+            "cer": 0.8829536527886881
+          }
         }
       }
     },
@@ -1334,38 +1530,34 @@
         },
         "minimax-m4": {
           "id": "ga05-84v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 30,
-          "receivedRows": 0,
+          "receivedRows": 21,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 3,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "caseInsensitive": {
+            "edits": 114,
+            "referenceScalars": 1170,
+            "cer": 0.09743589743589744
+          },
+          "strict": {
+            "edits": 997,
+            "referenceScalars": 1170,
+            "cer": 0.8521367521367521
+          }
         }
       }
     },
@@ -1438,32 +1630,63 @@
         },
         "minimax-m4": {
           "id": "ga01-279r",
-          "status": "pending",
+          "status": "incomplete",
+          "expectedRows": 25,
+          "receivedRows": 16,
+          "missingBatches": [
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
+            }
+          ]
+        },
+        "deepseek-v4.1-flash": {
+          "id": "ga01-279r",
+          "status": "incomplete",
           "expectedRows": 25,
           "receivedRows": 0,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
             },
             {
               "firstRow": 19,
               "rows": 7,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
             }
           ]
-        },
-        "deepseek-v4.1-flash": {
-          "status": "pending"
         }
       }
     },
@@ -1536,32 +1759,63 @@
         },
         "minimax-m4": {
           "id": "ga01-279v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 21,
-          "receivedRows": 0,
+          "receivedRows": 3,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 3,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-279v",
+          "status": "incomplete",
+          "expectedRows": 21,
+          "receivedRows": 3,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1634,38 +1888,85 @@
         },
         "minimax-m4": {
           "id": "ga01-280r",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 32,
-          "receivedRows": 0,
+          "receivedRows": 5,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-280r",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1738,38 +2039,74 @@
         },
         "minimax-m4": {
           "id": "ga01-280v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 32,
-          "receivedRows": 0,
+          "receivedRows": 14,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-280v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1842,38 +2179,63 @@
         },
         "minimax-m4": {
           "id": "ga01-269r",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 35,
-          "receivedRows": 0,
+          "receivedRows": 17,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 8,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-269r",
+          "status": "incomplete",
+          "expectedRows": 35,
+          "receivedRows": 18,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 28,
+              "rows": 8,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     },
@@ -1946,38 +2308,52 @@
         },
         "minimax-m4": {
           "id": "ga01-269v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 29,
-          "receivedRows": 0,
+          "receivedRows": 20,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 2,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         "deepseek-v4.1-flash": {
-          "status": "pending"
+          "id": "ga01-269v",
+          "status": "incomplete",
+          "expectedRows": 29,
+          "receivedRows": 11,
+          "missingBatches": [
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
         }
       }
     }
@@ -1985,30 +2361,30 @@
   "completedSubset": {
     "minimax-m4": {
       "caseInsensitive": {
-        "pages": 5,
-        "edits": 1532,
-        "referenceScalars": 5442,
-        "cer": 0.2815141492098493
+        "pages": 6,
+        "edits": 1909,
+        "referenceScalars": 6715,
+        "cer": 0.28428890543559193
       },
       "strict": {
-        "pages": 5,
-        "edits": 5218,
-        "referenceScalars": 5442,
-        "cer": 0.9588386622565234
+        "pages": 6,
+        "edits": 6444,
+        "referenceScalars": 6715,
+        "cer": 0.9596425912137007
       }
     },
     "deepseek-v4.1-flash": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 7,
+        "edits": 1537,
+        "referenceScalars": 8216,
+        "cer": 0.18707400194741966
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 7,
+        "edits": 6999,
+        "referenceScalars": 8216,
+        "cer": 0.8518743914313535
       }
     },
     "qwen": {
@@ -2085,100 +2461,100 @@
   "pairedSubset": {
     "minimax-m4": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 1059,
+        "referenceScalars": 3535,
+        "cer": 0.29957567185289957
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 3375,
+        "referenceScalars": 3535,
+        "cer": 0.9547383309759547
       }
     },
     "deepseek-v4.1-flash": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 624,
+        "referenceScalars": 3535,
+        "cer": 0.17652050919377651
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 3015,
+        "referenceScalars": 3535,
+        "cer": 0.8528995756718529
       }
     },
     "qwen": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 845,
+        "referenceScalars": 3535,
+        "cer": 0.23903818953323905
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 3133,
+        "referenceScalars": 3535,
+        "cer": 0.8862800565770863
       }
     },
     "neonRaw": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 689,
+        "referenceScalars": 3535,
+        "cer": 0.1949080622347949
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 3388,
+        "referenceScalars": 3535,
+        "cer": 0.9584158415841584
       }
     },
     "neonEdition": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 222,
+        "referenceScalars": 3535,
+        "cer": 0.0628005657708628
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 222,
+        "referenceScalars": 3535,
+        "cer": 0.0628005657708628
       }
     },
     "nativeCurrent": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 1020,
+        "referenceScalars": 3535,
+        "cer": 0.28854314002828857
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 1081,
+        "referenceScalars": 3535,
+        "cer": 0.3057991513437058
       }
     },
     "stock": {
       "caseInsensitive": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 1771,
+        "referenceScalars": 3535,
+        "cer": 0.500990099009901
       },
       "strict": {
-        "pages": 0,
-        "edits": 0,
-        "referenceScalars": 0,
-        "cer": null
+        "pages": 3,
+        "edits": 1817,
+        "referenceScalars": 3535,
+        "cer": 0.514002828854314
       }
     }
   },
@@ -2186,14 +2562,14 @@
     "minimax-m4": {
       "model": "minimax-m4",
       "pagesTotal": 20,
-      "pagesAttempted": 12,
-      "pagesWithModelResponses": 11,
-      "pagesComplete": 5,
+      "pagesAttempted": 20,
+      "pagesWithModelResponses": 20,
+      "pagesComplete": 6,
       "batchesTotal": 78,
-      "batchesAttempted": 45,
-      "pendingBatches": 34,
-      "validBatches": 30,
-      "rowsReceived": 239,
+      "batchesAttempted": 78,
+      "pendingBatches": 0,
+      "validBatches": 51,
+      "rowsReceived": 391,
       "requestPayloadsReconstructedAndVerified": true,
       "pages": [
         {
@@ -2479,326 +2855,818 @@
         },
         {
           "id": "ga05-82v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 33,
-          "receivedRows": 0,
+          "receivedRows": 24,
           "batches": 4,
-          "attemptedBatches": 1,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "httpStatus": 429,
-              "error": "HTTP 429",
-              "cause": "quota",
-              "pending": true,
-              "finishReasons": []
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 6,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga05-83v",
-          "status": "pending",
+          "status": "complete",
           "expectedRows": 32,
-          "receivedRows": 0,
+          "receivedRows": 32,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
-          "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
-            }
-          ]
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
         },
         {
           "id": "ga05-84v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 30,
-          "receivedRows": 0,
+          "receivedRows": 21,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 3,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
             }
           ]
         },
         {
           "id": "ga01-279r",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 25,
-          "receivedRows": 0,
+          "receivedRows": 16,
           "batches": 3,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 3,
+          "modelResponseBatches": 3,
+          "validBatches": 2,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 7,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga01-279v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 21,
-          "receivedRows": 0,
+          "receivedRows": 3,
           "batches": 3,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 3,
+          "modelResponseBatches": 3,
+          "validBatches": 1,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 3,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga01-280r",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 32,
-          "receivedRows": 0,
+          "receivedRows": 5,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga01-280v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 32,
-          "receivedRows": 0,
+          "receivedRows": 14,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 2,
           "missingBatches": [
             {
               "firstRow": 1,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 19,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 5,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga01-269r",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 35,
-          "receivedRows": 0,
+          "receivedRows": 17,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 2,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 10,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 8,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         },
         {
           "id": "ga01-269v",
-          "status": "pending",
+          "status": "incomplete",
           "expectedRows": 29,
-          "receivedRows": 0,
+          "receivedRows": 20,
           "batches": 4,
-          "attemptedBatches": 0,
-          "modelResponseBatches": 0,
-          "validBatches": 0,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
           "missingBatches": [
-            {
-              "firstRow": 1,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 10,
-              "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
             {
               "firstRow": 19,
               "rows": 9,
-              "cause": "not-attempted",
-              "pending": true
-            },
-            {
-              "firstRow": 28,
-              "rows": 2,
-              "cause": "not-attempted",
-              "pending": true
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
             }
           ]
         }
       ]
     },
     "deepseek-v4.1-flash": {
-      "pendingBatches": null
+      "model": "deepseek-v4.1-flash",
+      "pagesTotal": 20,
+      "pagesAttempted": 20,
+      "pagesWithModelResponses": 20,
+      "pagesComplete": 7,
+      "batchesTotal": 78,
+      "batchesAttempted": 78,
+      "pendingBatches": 0,
+      "validBatches": 50,
+      "rowsReceived": 383,
+      "requestPayloadsReconstructedAndVerified": true,
+      "pages": [
+        {
+          "id": "ga05-60v",
+          "status": "complete",
+          "expectedRows": 35,
+          "receivedRows": 35,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-61v",
+          "status": "incomplete",
+          "expectedRows": 30,
+          "receivedRows": 21,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga05-62v",
+          "status": "complete",
+          "expectedRows": 34,
+          "receivedRows": 34,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-63v",
+          "status": "complete",
+          "expectedRows": 35,
+          "receivedRows": 35,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-64v",
+          "status": "complete",
+          "expectedRows": 32,
+          "receivedRows": 32,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-65v",
+          "status": "incomplete",
+          "expectedRows": 34,
+          "receivedRows": 25,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
+          "missingBatches": [
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-267r",
+          "status": "incomplete",
+          "expectedRows": 29,
+          "receivedRows": 20,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
+          "missingBatches": [
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-267v",
+          "status": "incomplete",
+          "expectedRows": 34,
+          "receivedRows": 7,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-268r",
+          "status": "incomplete",
+          "expectedRows": 31,
+          "receivedRows": 9,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 28,
+              "rows": 4,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-268v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga05-81v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 23,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 3,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga05-82v",
+          "status": "complete",
+          "expectedRows": 33,
+          "receivedRows": 33,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-83v",
+          "status": "complete",
+          "expectedRows": 32,
+          "receivedRows": 32,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga05-84v",
+          "status": "complete",
+          "expectedRows": 30,
+          "receivedRows": 30,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 4,
+          "missingBatches": []
+        },
+        {
+          "id": "ga01-279r",
+          "status": "incomplete",
+          "expectedRows": 25,
+          "receivedRows": 0,
+          "batches": 3,
+          "attemptedBatches": 3,
+          "modelResponseBatches": 3,
+          "validBatches": 0,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 7,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-279v",
+          "status": "incomplete",
+          "expectedRows": 21,
+          "receivedRows": 3,
+          "batches": 3,
+          "attemptedBatches": 3,
+          "modelResponseBatches": 3,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-280r",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Incomplete response: length",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "length"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-280v",
+          "status": "incomplete",
+          "expectedRows": 32,
+          "receivedRows": 5,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 1,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-269r",
+          "status": "incomplete",
+          "expectedRows": 35,
+          "receivedRows": 18,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 2,
+          "missingBatches": [
+            {
+              "firstRow": 1,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 28,
+              "rows": 8,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ga01-269v",
+          "status": "incomplete",
+          "expectedRows": 29,
+          "receivedRows": 11,
+          "batches": 4,
+          "attemptedBatches": 4,
+          "modelResponseBatches": 4,
+          "validBatches": 2,
+          "missingBatches": [
+            {
+              "firstRow": 10,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            },
+            {
+              "firstRow": 19,
+              "rows": 9,
+              "httpStatus": 200,
+              "error": "ValueError: Expected exactly one string per input crop",
+              "cause": "invalid-completion",
+              "pending": false,
+              "finishReasons": [
+                "stop"
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "qwenCountsSha256": "4df69952406137e1a92298de357d57d2c2c4857c5d5ac4ba08fd14db153e9eb1",
-  "pairedPageIds": [],
-  "independentlyVerifiedCloudDistances": 10
+  "pairedPageIds": [
+    "ga05-60v",
+    "ga05-63v",
+    "ga05-83v"
+  ],
+  "independentlyVerifiedCloudDistances": 26
 }
