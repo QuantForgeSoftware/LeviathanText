@@ -1,0 +1,2089 @@
+{
+  "model": "OCRia-1-BF16",
+  "promptSha256": "907944f61490bf666cc93129d93d1537d9d6f872cc285c371c7889700b6f3e38",
+  "baselineSha256": "4df69952406137e1a92298de357d57d2c2c4857c5d5ac4ba08fd14db153e9eb1",
+  "summary": {
+    "nativeCurrent": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 5185,
+        "referenceScalars": 26573,
+        "cer": 0.19512286907763518
+      },
+      "strict": {
+        "edits": 5867,
+        "referenceScalars": 26573,
+        "cer": 0.22078801791291913
+      }
+    },
+    "qwen": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 13553,
+        "referenceScalars": 26573,
+        "cer": 0.510028976780943
+      },
+      "strict": {
+        "edits": 20874,
+        "referenceScalars": 26573,
+        "cer": 0.7855341888382945
+      }
+    },
+    "neonRaw": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 8177,
+        "referenceScalars": 26573,
+        "cer": 0.3077183607421066
+      },
+      "strict": {
+        "edits": 17207,
+        "referenceScalars": 26573,
+        "cer": 0.6475369736198396
+      }
+    },
+    "neonEdition": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 6203,
+        "referenceScalars": 26573,
+        "cer": 0.2334324314153464
+      },
+      "strict": {
+        "edits": 6578,
+        "referenceScalars": 26573,
+        "cer": 0.24754450005644826
+      }
+    },
+    "stock": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 11257,
+        "referenceScalars": 26573,
+        "cer": 0.42362548451435666
+      },
+      "strict": {
+        "edits": 11817,
+        "referenceScalars": 26573,
+        "cer": 0.44469950701840216
+      }
+    },
+    "ocria": {
+      "pages": 20,
+      "caseInsensitive": {
+        "edits": 59125,
+        "referenceScalars": 26573,
+        "cer": 2.225002822413728
+      },
+      "strict": {
+        "edits": 66474,
+        "referenceScalars": 26573,
+        "cer": 2.501561735596282
+      }
+    }
+  },
+  "subsets": {
+    "normalStop": {
+      "nativeCurrent": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 3835,
+          "referenceScalars": 15876,
+          "cer": 0.24155958679768202
+        },
+        "strict": {
+          "edits": 4225,
+          "referenceScalars": 15876,
+          "cer": 0.2661249685059209
+        }
+      },
+      "qwen": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 6125,
+          "referenceScalars": 15876,
+          "cer": 0.38580246913580246
+        },
+        "strict": {
+          "edits": 13315,
+          "referenceScalars": 15876,
+          "cer": 0.8386873267825649
+        }
+      },
+      "neonRaw": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 3856,
+          "referenceScalars": 15876,
+          "cer": 0.24288233812043336
+        },
+        "strict": {
+          "edits": 12628,
+          "referenceScalars": 15876,
+          "cer": 0.7954144620811288
+        }
+      },
+      "neonEdition": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 2212,
+          "referenceScalars": 15876,
+          "cer": 0.13932980599647266
+        },
+        "strict": {
+          "edits": 2342,
+          "referenceScalars": 15876,
+          "cer": 0.14751826656588563
+        }
+      },
+      "stock": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 7074,
+          "referenceScalars": 15876,
+          "cer": 0.445578231292517
+        },
+        "strict": {
+          "edits": 7343,
+          "referenceScalars": 15876,
+          "cer": 0.4625220458553792
+        }
+      },
+      "ocria": {
+        "pages": 13,
+        "caseInsensitive": {
+          "edits": 6639,
+          "referenceScalars": 15876,
+          "cer": 0.4181783824640968
+        },
+        "strict": {
+          "edits": 14420,
+          "referenceScalars": 15876,
+          "cer": 0.908289241622575
+        }
+      }
+    },
+    "Basel": {
+      "nativeCurrent": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 1842,
+          "referenceScalars": 15177,
+          "cer": 0.12136785926072347
+        },
+        "strict": {
+          "edits": 2280,
+          "referenceScalars": 15177,
+          "cer": 0.15022731765170982
+        }
+      },
+      "qwen": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 10451,
+          "referenceScalars": 15177,
+          "cer": 0.6886077617447454
+        },
+        "strict": {
+          "edits": 10644,
+          "referenceScalars": 15177,
+          "cer": 0.7013243724056137
+        }
+      },
+      "neonRaw": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 5896,
+          "referenceScalars": 15177,
+          "cer": 0.3884825723133689
+        },
+        "strict": {
+          "edits": 6285,
+          "referenceScalars": 15177,
+          "cer": 0.4141134611583317
+        }
+      },
+      "neonEdition": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 5401,
+          "referenceScalars": 15177,
+          "cer": 0.3558674309810898
+        },
+        "strict": {
+          "edits": 5775,
+          "referenceScalars": 15177,
+          "cer": 0.38050998220992294
+        }
+      },
+      "stock": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 5729,
+          "referenceScalars": 15177,
+          "cer": 0.3774790801871253
+        },
+        "strict": {
+          "edits": 6165,
+          "referenceScalars": 15177,
+          "cer": 0.4062067602292943
+        }
+      },
+      "ocria": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 55948,
+          "referenceScalars": 15177,
+          "cer": 3.6863675298148513
+        },
+        "strict": {
+          "edits": 55580,
+          "referenceScalars": 15177,
+          "cer": 3.66212031363247
+        }
+      }
+    },
+    "BaselNormalStop": {
+      "nativeCurrent": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 492,
+          "referenceScalars": 4480,
+          "cer": 0.10982142857142857
+        },
+        "strict": {
+          "edits": 638,
+          "referenceScalars": 4480,
+          "cer": 0.14241071428571428
+        }
+      },
+      "qwen": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 3023,
+          "referenceScalars": 4480,
+          "cer": 0.6747767857142857
+        },
+        "strict": {
+          "edits": 3085,
+          "referenceScalars": 4480,
+          "cer": 0.6886160714285714
+        }
+      },
+      "neonRaw": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 1575,
+          "referenceScalars": 4480,
+          "cer": 0.3515625
+        },
+        "strict": {
+          "edits": 1706,
+          "referenceScalars": 4480,
+          "cer": 0.3808035714285714
+        }
+      },
+      "neonEdition": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 1410,
+          "referenceScalars": 4480,
+          "cer": 0.31473214285714285
+        },
+        "strict": {
+          "edits": 1539,
+          "referenceScalars": 4480,
+          "cer": 0.3435267857142857
+        }
+      },
+      "stock": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 1546,
+          "referenceScalars": 4480,
+          "cer": 0.3450892857142857
+        },
+        "strict": {
+          "edits": 1691,
+          "referenceScalars": 4480,
+          "cer": 0.37745535714285716
+        }
+      },
+      "ocria": {
+        "pages": 3,
+        "caseInsensitive": {
+          "edits": 3462,
+          "referenceScalars": 4480,
+          "cer": 0.7727678571428571
+        },
+        "strict": {
+          "edits": 3526,
+          "referenceScalars": 4480,
+          "cer": 0.7870535714285715
+        }
+      }
+    },
+    "Bezae": {
+      "nativeCurrent": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3343,
+          "referenceScalars": 11396,
+          "cer": 0.2933485433485433
+        },
+        "strict": {
+          "edits": 3587,
+          "referenceScalars": 11396,
+          "cer": 0.31475956475956474
+        }
+      },
+      "qwen": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3102,
+          "referenceScalars": 11396,
+          "cer": 0.2722007722007722
+        },
+        "strict": {
+          "edits": 10230,
+          "referenceScalars": 11396,
+          "cer": 0.8976833976833977
+        }
+      },
+      "neonRaw": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 2281,
+          "referenceScalars": 11396,
+          "cer": 0.20015795015795015
+        },
+        "strict": {
+          "edits": 10922,
+          "referenceScalars": 11396,
+          "cer": 0.9584064584064584
+        }
+      },
+      "neonEdition": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 802,
+          "referenceScalars": 11396,
+          "cer": 0.07037557037557038
+        },
+        "strict": {
+          "edits": 803,
+          "referenceScalars": 11396,
+          "cer": 0.07046332046332046
+        }
+      },
+      "stock": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 5528,
+          "referenceScalars": 11396,
+          "cer": 0.4850824850824851
+        },
+        "strict": {
+          "edits": 5652,
+          "referenceScalars": 11396,
+          "cer": 0.495963495963496
+        }
+      },
+      "ocria": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3177,
+          "referenceScalars": 11396,
+          "cer": 0.2787820287820288
+        },
+        "strict": {
+          "edits": 10894,
+          "referenceScalars": 11396,
+          "cer": 0.9559494559494559
+        }
+      }
+    },
+    "BezaeNormalStop": {
+      "nativeCurrent": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3343,
+          "referenceScalars": 11396,
+          "cer": 0.2933485433485433
+        },
+        "strict": {
+          "edits": 3587,
+          "referenceScalars": 11396,
+          "cer": 0.31475956475956474
+        }
+      },
+      "qwen": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3102,
+          "referenceScalars": 11396,
+          "cer": 0.2722007722007722
+        },
+        "strict": {
+          "edits": 10230,
+          "referenceScalars": 11396,
+          "cer": 0.8976833976833977
+        }
+      },
+      "neonRaw": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 2281,
+          "referenceScalars": 11396,
+          "cer": 0.20015795015795015
+        },
+        "strict": {
+          "edits": 10922,
+          "referenceScalars": 11396,
+          "cer": 0.9584064584064584
+        }
+      },
+      "neonEdition": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 802,
+          "referenceScalars": 11396,
+          "cer": 0.07037557037557038
+        },
+        "strict": {
+          "edits": 803,
+          "referenceScalars": 11396,
+          "cer": 0.07046332046332046
+        }
+      },
+      "stock": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 5528,
+          "referenceScalars": 11396,
+          "cer": 0.4850824850824851
+        },
+        "strict": {
+          "edits": 5652,
+          "referenceScalars": 11396,
+          "cer": 0.495963495963496
+        }
+      },
+      "ocria": {
+        "pages": 10,
+        "caseInsensitive": {
+          "edits": 3177,
+          "referenceScalars": 11396,
+          "cer": 0.2787820287820288
+        },
+        "strict": {
+          "edits": 10894,
+          "referenceScalars": 11396,
+          "cer": 0.9559494559494559
+        }
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "ga05-60v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 386,
+            "referenceScalars": 1130,
+            "cer": 0.3415929203539823
+          },
+          "strict": {
+            "edits": 408,
+            "referenceScalars": 1130,
+            "cer": 0.36106194690265486
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 240,
+            "referenceScalars": 1130,
+            "cer": 0.21238938053097345
+          },
+          "strict": {
+            "edits": 864,
+            "referenceScalars": 1130,
+            "cer": 0.7646017699115044
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 259,
+            "referenceScalars": 1130,
+            "cer": 0.22920353982300884
+          },
+          "strict": {
+            "edits": 1094,
+            "referenceScalars": 1130,
+            "cer": 0.968141592920354
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 118,
+            "referenceScalars": 1130,
+            "cer": 0.10442477876106195
+          },
+          "strict": {
+            "edits": 118,
+            "referenceScalars": 1130,
+            "cer": 0.10442477876106195
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 589,
+            "referenceScalars": 1130,
+            "cer": 0.5212389380530974
+          },
+          "strict": {
+            "edits": 606,
+            "referenceScalars": 1130,
+            "cer": 0.536283185840708
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 351,
+            "referenceScalars": 1130,
+            "cer": 0.3106194690265487
+          },
+          "strict": {
+            "edits": 1096,
+            "referenceScalars": 1130,
+            "cer": 0.9699115044247788
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "1081a5a9818b6a548d853114a59a95bf4b68c8d298ee6c1e75768122b9f184d1",
+      "seconds": 23.472442865371704
+    },
+    {
+      "id": "ga05-61v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 321,
+            "referenceScalars": 1134,
+            "cer": 0.2830687830687831
+          },
+          "strict": {
+            "edits": 350,
+            "referenceScalars": 1134,
+            "cer": 0.30864197530864196
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 259,
+            "referenceScalars": 1134,
+            "cer": 0.22839506172839505
+          },
+          "strict": {
+            "edits": 1073,
+            "referenceScalars": 1134,
+            "cer": 0.9462081128747796
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 214,
+            "referenceScalars": 1134,
+            "cer": 0.18871252204585537
+          },
+          "strict": {
+            "edits": 1094,
+            "referenceScalars": 1134,
+            "cer": 0.9647266313932981
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 68,
+            "referenceScalars": 1134,
+            "cer": 0.059964726631393295
+          },
+          "strict": {
+            "edits": 68,
+            "referenceScalars": 1134,
+            "cer": 0.059964726631393295
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 490,
+            "referenceScalars": 1134,
+            "cer": 0.43209876543209874
+          },
+          "strict": {
+            "edits": 501,
+            "referenceScalars": 1134,
+            "cer": 0.4417989417989418
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 257,
+            "referenceScalars": 1134,
+            "cer": 0.22663139329805995
+          },
+          "strict": {
+            "edits": 1095,
+            "referenceScalars": 1134,
+            "cer": 0.9656084656084656
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "3c12d5b0cfd48296e1663c94073c3757d65c212bb3871c66e096073e7b7141b9",
+      "seconds": 25.28076195716858
+    },
+    {
+      "id": "ga05-62v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 379,
+            "referenceScalars": 1184,
+            "cer": 0.32010135135135137
+          },
+          "strict": {
+            "edits": 408,
+            "referenceScalars": 1184,
+            "cer": 0.34459459459459457
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 343,
+            "referenceScalars": 1184,
+            "cer": 0.28969594594594594
+          },
+          "strict": {
+            "edits": 1114,
+            "referenceScalars": 1184,
+            "cer": 0.9408783783783784
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 286,
+            "referenceScalars": 1184,
+            "cer": 0.24155405405405406
+          },
+          "strict": {
+            "edits": 1134,
+            "referenceScalars": 1184,
+            "cer": 0.9577702702702703
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 140,
+            "referenceScalars": 1184,
+            "cer": 0.11824324324324324
+          },
+          "strict": {
+            "edits": 140,
+            "referenceScalars": 1184,
+            "cer": 0.11824324324324324
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 583,
+            "referenceScalars": 1184,
+            "cer": 0.49239864864864863
+          },
+          "strict": {
+            "edits": 597,
+            "referenceScalars": 1184,
+            "cer": 0.504222972972973
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 418,
+            "referenceScalars": 1184,
+            "cer": 0.3530405405405405
+          },
+          "strict": {
+            "edits": 1120,
+            "referenceScalars": 1184,
+            "cer": 0.9459459459459459
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "98fba385bfa0188869b7b4b01bc834b3c45f3c402b03b538095f4b523073f626",
+      "seconds": 43.810078144073486
+    },
+    {
+      "id": "ga05-63v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 294,
+            "referenceScalars": 1132,
+            "cer": 0.2597173144876325
+          },
+          "strict": {
+            "edits": 314,
+            "referenceScalars": 1132,
+            "cer": 0.2773851590106007
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 269,
+            "referenceScalars": 1132,
+            "cer": 0.23763250883392226
+          },
+          "strict": {
+            "edits": 1056,
+            "referenceScalars": 1132,
+            "cer": 0.9328621908127208
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 207,
+            "referenceScalars": 1132,
+            "cer": 0.18286219081272084
+          },
+          "strict": {
+            "edits": 1088,
+            "referenceScalars": 1132,
+            "cer": 0.9611307420494699
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 60,
+            "referenceScalars": 1132,
+            "cer": 0.053003533568904596
+          },
+          "strict": {
+            "edits": 60,
+            "referenceScalars": 1132,
+            "cer": 0.053003533568904596
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 468,
+            "referenceScalars": 1132,
+            "cer": 0.4134275618374558
+          },
+          "strict": {
+            "edits": 481,
+            "referenceScalars": 1132,
+            "cer": 0.4249116607773852
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 348,
+            "referenceScalars": 1132,
+            "cer": 0.30742049469964666
+          },
+          "strict": {
+            "edits": 1096,
+            "referenceScalars": 1132,
+            "cer": 0.9681978798586572
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "00604363d22d55e7f5496772ce61a41e72dc21656bac52e4ba5be0e9065ea1e1",
+      "seconds": 27.74890422821045
+    },
+    {
+      "id": "ga05-64v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 476,
+            "referenceScalars": 1132,
+            "cer": 0.4204946996466431
+          },
+          "strict": {
+            "edits": 497,
+            "referenceScalars": 1132,
+            "cer": 0.43904593639575973
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 318,
+            "referenceScalars": 1132,
+            "cer": 0.28091872791519434
+          },
+          "strict": {
+            "edits": 1025,
+            "referenceScalars": 1132,
+            "cer": 0.9054770318021201
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 203,
+            "referenceScalars": 1132,
+            "cer": 0.1793286219081272
+          },
+          "strict": {
+            "edits": 1079,
+            "referenceScalars": 1132,
+            "cer": 0.9531802120141343
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 64,
+            "referenceScalars": 1132,
+            "cer": 0.05653710247349823
+          },
+          "strict": {
+            "edits": 64,
+            "referenceScalars": 1132,
+            "cer": 0.05653710247349823
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 662,
+            "referenceScalars": 1132,
+            "cer": 0.5848056537102474
+          },
+          "strict": {
+            "edits": 670,
+            "referenceScalars": 1132,
+            "cer": 0.5918727915194346
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 399,
+            "referenceScalars": 1132,
+            "cer": 0.35247349823321555
+          },
+          "strict": {
+            "edits": 1083,
+            "referenceScalars": 1132,
+            "cer": 0.9567137809187279
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "4832678a0e17d1f2deb905f8d65dfe4478fce742a1d50cdd87447142e761d8e4",
+      "seconds": 84.43944716453552
+    },
+    {
+      "id": "ga05-65v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 198,
+            "referenceScalars": 950,
+            "cer": 0.20842105263157895
+          },
+          "strict": {
+            "edits": 223,
+            "referenceScalars": 950,
+            "cer": 0.23473684210526316
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 196,
+            "referenceScalars": 950,
+            "cer": 0.2063157894736842
+          },
+          "strict": {
+            "edits": 916,
+            "referenceScalars": 950,
+            "cer": 0.9642105263157895
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 220,
+            "referenceScalars": 950,
+            "cer": 0.23157894736842105
+          },
+          "strict": {
+            "edits": 916,
+            "referenceScalars": 950,
+            "cer": 0.9642105263157895
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 95,
+            "referenceScalars": 950,
+            "cer": 0.1
+          },
+          "strict": {
+            "edits": 95,
+            "referenceScalars": 950,
+            "cer": 0.1
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 305,
+            "referenceScalars": 950,
+            "cer": 0.32105263157894737
+          },
+          "strict": {
+            "edits": 316,
+            "referenceScalars": 950,
+            "cer": 0.33263157894736844
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 225,
+            "referenceScalars": 950,
+            "cer": 0.23684210526315788
+          },
+          "strict": {
+            "edits": 917,
+            "referenceScalars": 950,
+            "cer": 0.9652631578947368
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "0ef534f15f54cdbe5e418e6e3496e422a337615f3f95fe624e239d116d4f042f",
+      "seconds": 62.361953020095825
+    },
+    {
+      "id": "ga01-267r",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 198,
+            "referenceScalars": 1443,
+            "cer": 0.13721413721413722
+          },
+          "strict": {
+            "edits": 237,
+            "referenceScalars": 1443,
+            "cer": 0.16424116424116425
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1046,
+            "referenceScalars": 1443,
+            "cer": 0.7248787248787248
+          },
+          "strict": {
+            "edits": 1069,
+            "referenceScalars": 1443,
+            "cer": 0.7408177408177408
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 641,
+            "referenceScalars": 1443,
+            "cer": 0.4442134442134442
+          },
+          "strict": {
+            "edits": 682,
+            "referenceScalars": 1443,
+            "cer": 0.4726264726264726
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 476,
+            "referenceScalars": 1443,
+            "cer": 0.32986832986832987
+          },
+          "strict": {
+            "edits": 516,
+            "referenceScalars": 1443,
+            "cer": 0.3575883575883576
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 537,
+            "referenceScalars": 1443,
+            "cer": 0.37214137214137216
+          },
+          "strict": {
+            "edits": 578,
+            "referenceScalars": 1443,
+            "cer": 0.40055440055440056
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 1432,
+            "referenceScalars": 1443,
+            "cer": 0.9923769923769924
+          },
+          "strict": {
+            "edits": 1432,
+            "referenceScalars": 1443,
+            "cer": 0.9923769923769924
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "f49bdb6608c392fdf433322d2ecc2ab4d22457dff9b4df860006dd639f7136a8",
+      "seconds": 15.490319013595581
+    },
+    {
+      "id": "ga01-267v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 210,
+            "referenceScalars": 1571,
+            "cer": 0.1336728198599618
+          },
+          "strict": {
+            "edits": 255,
+            "referenceScalars": 1571,
+            "cer": 0.16231699554423934
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1020,
+            "referenceScalars": 1571,
+            "cer": 0.6492679821769574
+          },
+          "strict": {
+            "edits": 1062,
+            "referenceScalars": 1571,
+            "cer": 0.6760025461489497
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 889,
+            "referenceScalars": 1571,
+            "cer": 0.5658816040738384
+          },
+          "strict": {
+            "edits": 920,
+            "referenceScalars": 1571,
+            "cer": 0.5856142584341184
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 729,
+            "referenceScalars": 1571,
+            "cer": 0.464035646085296
+          },
+          "strict": {
+            "edits": 752,
+            "referenceScalars": 1571,
+            "cer": 0.47867600254614895
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 600,
+            "referenceScalars": 1571,
+            "cer": 0.3819223424570337
+          },
+          "strict": {
+            "edits": 646,
+            "referenceScalars": 1571,
+            "cer": 0.41120305537873963
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 19656,
+            "referenceScalars": 1571,
+            "cer": 12.511775938892425
+          },
+          "strict": {
+            "edits": 19656,
+            "referenceScalars": 1571,
+            "cer": 12.511775938892425
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "791402ee9693b47a3a9b550ace82dc738be09845921d44a0e3a0ada3aacb0bc9",
+      "seconds": 185.14607214927673
+    },
+    {
+      "id": "ga01-268r",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 109,
+            "referenceScalars": 1476,
+            "cer": 0.07384823848238482
+          },
+          "strict": {
+            "edits": 163,
+            "referenceScalars": 1476,
+            "cer": 0.11043360433604336
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 959,
+            "referenceScalars": 1476,
+            "cer": 0.6497289972899729
+          },
+          "strict": {
+            "edits": 973,
+            "referenceScalars": 1476,
+            "cer": 0.6592140921409214
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 434,
+            "referenceScalars": 1476,
+            "cer": 0.2940379403794038
+          },
+          "strict": {
+            "edits": 473,
+            "referenceScalars": 1476,
+            "cer": 0.32046070460704607
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 434,
+            "referenceScalars": 1476,
+            "cer": 0.2940379403794038
+          },
+          "strict": {
+            "edits": 472,
+            "referenceScalars": 1476,
+            "cer": 0.31978319783197834
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 502,
+            "referenceScalars": 1476,
+            "cer": 0.34010840108401086
+          },
+          "strict": {
+            "edits": 552,
+            "referenceScalars": 1476,
+            "cer": 0.37398373983739835
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 928,
+            "referenceScalars": 1476,
+            "cer": 0.6287262872628726
+          },
+          "strict": {
+            "edits": 965,
+            "referenceScalars": 1476,
+            "cer": 0.6537940379403794
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "0aa27b66f26d819ffc300f57e85014227bbe9268f74d4994e123eca5a5465f30",
+      "seconds": 85.42856097221375
+    },
+    {
+      "id": "ga01-268v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 105,
+            "referenceScalars": 1600,
+            "cer": 0.065625
+          },
+          "strict": {
+            "edits": 154,
+            "referenceScalars": 1600,
+            "cer": 0.09625
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1135,
+            "referenceScalars": 1600,
+            "cer": 0.709375
+          },
+          "strict": {
+            "edits": 1152,
+            "referenceScalars": 1600,
+            "cer": 0.72
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 818,
+            "referenceScalars": 1600,
+            "cer": 0.51125
+          },
+          "strict": {
+            "edits": 860,
+            "referenceScalars": 1600,
+            "cer": 0.5375
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 648,
+            "referenceScalars": 1600,
+            "cer": 0.405
+          },
+          "strict": {
+            "edits": 688,
+            "referenceScalars": 1600,
+            "cer": 0.43
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 594,
+            "referenceScalars": 1600,
+            "cer": 0.37125
+          },
+          "strict": {
+            "edits": 642,
+            "referenceScalars": 1600,
+            "cer": 0.40125
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 3816,
+            "referenceScalars": 1600,
+            "cer": 2.385
+          },
+          "strict": {
+            "edits": 3813,
+            "referenceScalars": 1600,
+            "cer": 2.383125
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "f50077afc2ae901b15dca330e49aa1792e4cffd3008455e6470208c464659fb1",
+      "seconds": 183.75252604484558
+    },
+    {
+      "id": "ga05-81v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 315,
+            "referenceScalars": 1096,
+            "cer": 0.2874087591240876
+          },
+          "strict": {
+            "edits": 343,
+            "referenceScalars": 1096,
+            "cer": 0.31295620437956206
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 320,
+            "referenceScalars": 1096,
+            "cer": 0.291970802919708
+          },
+          "strict": {
+            "edits": 791,
+            "referenceScalars": 1096,
+            "cer": 0.7217153284671532
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 192,
+            "referenceScalars": 1096,
+            "cer": 0.17518248175182483
+          },
+          "strict": {
+            "edits": 1045,
+            "referenceScalars": 1096,
+            "cer": 0.9534671532846716
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 52,
+            "referenceScalars": 1096,
+            "cer": 0.04744525547445255
+          },
+          "strict": {
+            "edits": 52,
+            "referenceScalars": 1096,
+            "cer": 0.04744525547445255
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 478,
+            "referenceScalars": 1096,
+            "cer": 0.43613138686131386
+          },
+          "strict": {
+            "edits": 491,
+            "referenceScalars": 1096,
+            "cer": 0.44799270072992703
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 294,
+            "referenceScalars": 1096,
+            "cer": 0.26824817518248173
+          },
+          "strict": {
+            "edits": 1058,
+            "referenceScalars": 1096,
+            "cer": 0.9653284671532847
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "632f75ca1cbec530ed85592a35ed37bc555f6e548f0943d51b7eee9eae994405",
+      "seconds": 26.609228134155273
+    },
+    {
+      "id": "ga05-82v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 347,
+            "referenceScalars": 1195,
+            "cer": 0.2903765690376569
+          },
+          "strict": {
+            "edits": 378,
+            "referenceScalars": 1195,
+            "cer": 0.3163179916317992
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 511,
+            "referenceScalars": 1195,
+            "cer": 0.4276150627615063
+          },
+          "strict": {
+            "edits": 1118,
+            "referenceScalars": 1195,
+            "cer": 0.9355648535564853
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 278,
+            "referenceScalars": 1195,
+            "cer": 0.23263598326359833
+          },
+          "strict": {
+            "edits": 1143,
+            "referenceScalars": 1195,
+            "cer": 0.9564853556485355
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 123,
+            "referenceScalars": 1195,
+            "cer": 0.10292887029288703
+          },
+          "strict": {
+            "edits": 124,
+            "referenceScalars": 1195,
+            "cer": 0.10376569037656903
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 576,
+            "referenceScalars": 1195,
+            "cer": 0.4820083682008368
+          },
+          "strict": {
+            "edits": 586,
+            "referenceScalars": 1195,
+            "cer": 0.4903765690376569
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 373,
+            "referenceScalars": 1195,
+            "cer": 0.31213389121338914
+          },
+          "strict": {
+            "edits": 1157,
+            "referenceScalars": 1195,
+            "cer": 0.9682008368200837
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "ef61827a9fc8f8e730d11a7e1f559395c6c20ef033b88384457d0f1c512b9133",
+      "seconds": 27.950800895690918
+    },
+    {
+      "id": "ga05-83v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 340,
+            "referenceScalars": 1273,
+            "cer": 0.2670856245090338
+          },
+          "strict": {
+            "edits": 359,
+            "referenceScalars": 1273,
+            "cer": 0.2820109976433621
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 336,
+            "referenceScalars": 1273,
+            "cer": 0.26394344069128045
+          },
+          "strict": {
+            "edits": 1213,
+            "referenceScalars": 1273,
+            "cer": 0.9528672427336999
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 223,
+            "referenceScalars": 1273,
+            "cer": 0.17517674783974863
+          },
+          "strict": {
+            "edits": 1206,
+            "referenceScalars": 1273,
+            "cer": 0.9473684210526315
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 44,
+            "referenceScalars": 1273,
+            "cer": 0.03456402199528672
+          },
+          "strict": {
+            "edits": 44,
+            "referenceScalars": 1273,
+            "cer": 0.03456402199528672
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 714,
+            "referenceScalars": 1273,
+            "cer": 0.5608798114689709
+          },
+          "strict": {
+            "edits": 730,
+            "referenceScalars": 1273,
+            "cer": 0.5734485467399842
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 238,
+            "referenceScalars": 1273,
+            "cer": 0.18695993715632364
+          },
+          "strict": {
+            "edits": 1144,
+            "referenceScalars": 1273,
+            "cer": 0.8986645718774549
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "f63c4a22fd416720a87e54a37cb6661f4a5166e5e2194252bd60da015bba3246",
+      "seconds": 28.527211904525757
+    },
+    {
+      "id": "ga05-84v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 287,
+            "referenceScalars": 1170,
+            "cer": 0.2452991452991453
+          },
+          "strict": {
+            "edits": 307,
+            "referenceScalars": 1170,
+            "cer": 0.2623931623931624
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 310,
+            "referenceScalars": 1170,
+            "cer": 0.26495726495726496
+          },
+          "strict": {
+            "edits": 1060,
+            "referenceScalars": 1170,
+            "cer": 0.905982905982906
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 199,
+            "referenceScalars": 1170,
+            "cer": 0.1700854700854701
+          },
+          "strict": {
+            "edits": 1123,
+            "referenceScalars": 1170,
+            "cer": 0.9598290598290599
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 38,
+            "referenceScalars": 1170,
+            "cer": 0.03247863247863248
+          },
+          "strict": {
+            "edits": 38,
+            "referenceScalars": 1170,
+            "cer": 0.03247863247863248
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 663,
+            "referenceScalars": 1170,
+            "cer": 0.5666666666666667
+          },
+          "strict": {
+            "edits": 674,
+            "referenceScalars": 1170,
+            "cer": 0.576068376068376
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 274,
+            "referenceScalars": 1170,
+            "cer": 0.2341880341880342
+          },
+          "strict": {
+            "edits": 1128,
+            "referenceScalars": 1170,
+            "cer": 0.9641025641025641
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "2d8b0f8196c0f418ef3db3eaa7c0adf6f6e507e253ad1a7974d0d51c1c35b190",
+      "seconds": 41.66217875480652
+    },
+    {
+      "id": "ga01-279r",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 185,
+            "referenceScalars": 1561,
+            "cer": 0.1185137732222934
+          },
+          "strict": {
+            "edits": 238,
+            "referenceScalars": 1561,
+            "cer": 0.15246636771300448
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1018,
+            "referenceScalars": 1561,
+            "cer": 0.6521460602178091
+          },
+          "strict": {
+            "edits": 1043,
+            "referenceScalars": 1561,
+            "cer": 0.6681614349775785
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 500,
+            "referenceScalars": 1561,
+            "cer": 0.3203074951953876
+          },
+          "strict": {
+            "edits": 551,
+            "referenceScalars": 1561,
+            "cer": 0.3529788597053171
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 500,
+            "referenceScalars": 1561,
+            "cer": 0.3203074951953876
+          },
+          "strict": {
+            "edits": 551,
+            "referenceScalars": 1561,
+            "cer": 0.3529788597053171
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 507,
+            "referenceScalars": 1561,
+            "cer": 0.324791800128123
+          },
+          "strict": {
+            "edits": 561,
+            "referenceScalars": 1561,
+            "cer": 0.35938500960922487
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 1102,
+            "referenceScalars": 1561,
+            "cer": 0.7059577194106342
+          },
+          "strict": {
+            "edits": 1129,
+            "referenceScalars": 1561,
+            "cer": 0.7232543241511852
+          }
+        }
+      },
+      "finish": "stop",
+      "requestSha256": "9e0896f2d1e25768beb7db16e81dfb46ded94d30aa60fa1a4e61d14307160a3c",
+      "seconds": 89.32919597625732
+    },
+    {
+      "id": "ga01-279v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 443,
+            "referenceScalars": 1592,
+            "cer": 0.27826633165829145
+          },
+          "strict": {
+            "edits": 475,
+            "referenceScalars": 1592,
+            "cer": 0.29836683417085424
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1043,
+            "referenceScalars": 1592,
+            "cer": 0.6551507537688442
+          },
+          "strict": {
+            "edits": 1059,
+            "referenceScalars": 1592,
+            "cer": 0.6652010050251256
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 497,
+            "referenceScalars": 1592,
+            "cer": 0.3121859296482412
+          },
+          "strict": {
+            "edits": 535,
+            "referenceScalars": 1592,
+            "cer": 0.3360552763819096
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 497,
+            "referenceScalars": 1592,
+            "cer": 0.3121859296482412
+          },
+          "strict": {
+            "edits": 537,
+            "referenceScalars": 1592,
+            "cer": 0.3373115577889447
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 610,
+            "referenceScalars": 1592,
+            "cer": 0.38316582914572866
+          },
+          "strict": {
+            "edits": 648,
+            "referenceScalars": 1592,
+            "cer": 0.40703517587939697
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 3034,
+            "referenceScalars": 1592,
+            "cer": 1.9057788944723617
+          },
+          "strict": {
+            "edits": 2672,
+            "referenceScalars": 1592,
+            "cer": 1.678391959798995
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "9fa5744740b9ac75422fb18781d58877bb37c009f5734952e5bbeddaf2306376",
+      "seconds": 158.87478804588318
+    },
+    {
+      "id": "ga01-280r",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 127,
+            "referenceScalars": 1462,
+            "cer": 0.08686730506155951
+          },
+          "strict": {
+            "edits": 158,
+            "referenceScalars": 1462,
+            "cer": 0.10807113543091655
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 908,
+            "referenceScalars": 1462,
+            "cer": 0.6210670314637483
+          },
+          "strict": {
+            "edits": 927,
+            "referenceScalars": 1462,
+            "cer": 0.63406292749658
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 568,
+            "referenceScalars": 1462,
+            "cer": 0.38850889192886456
+          },
+          "strict": {
+            "edits": 594,
+            "referenceScalars": 1462,
+            "cer": 0.4062927496580027
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 568,
+            "referenceScalars": 1462,
+            "cer": 0.38850889192886456
+          },
+          "strict": {
+            "edits": 592,
+            "referenceScalars": 1462,
+            "cer": 0.4049247606019152
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 636,
+            "referenceScalars": 1462,
+            "cer": 0.43502051983584133
+          },
+          "strict": {
+            "edits": 665,
+            "referenceScalars": 1462,
+            "cer": 0.4548563611491108
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 3723,
+            "referenceScalars": 1462,
+            "cer": 2.546511627906977
+          },
+          "strict": {
+            "edits": 3727,
+            "referenceScalars": 1462,
+            "cer": 2.549247606019152
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "a96fd8069744d4302edd4dfa0bb2c89d12b174b2359dfbc71f7ee2af9a6cfdb1",
+      "seconds": 158.1515610218048
+    },
+    {
+      "id": "ga01-280v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 169,
+            "referenceScalars": 1412,
+            "cer": 0.11968838526912182
+          },
+          "strict": {
+            "edits": 213,
+            "referenceScalars": 1412,
+            "cer": 0.1508498583569405
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1185,
+            "referenceScalars": 1412,
+            "cer": 0.8392351274787535
+          },
+          "strict": {
+            "edits": 1197,
+            "referenceScalars": 1412,
+            "cer": 0.8477337110481586
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 593,
+            "referenceScalars": 1412,
+            "cer": 0.419971671388102
+          },
+          "strict": {
+            "edits": 637,
+            "referenceScalars": 1412,
+            "cer": 0.4511331444759207
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 593,
+            "referenceScalars": 1412,
+            "cer": 0.419971671388102
+          },
+          "strict": {
+            "edits": 633,
+            "referenceScalars": 1412,
+            "cer": 0.448300283286119
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 567,
+            "referenceScalars": 1412,
+            "cer": 0.40155807365439095
+          },
+          "strict": {
+            "edits": 607,
+            "referenceScalars": 1412,
+            "cer": 0.42988668555240794
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 2606,
+            "referenceScalars": 1412,
+            "cer": 1.8456090651558075
+          },
+          "strict": {
+            "edits": 2613,
+            "referenceScalars": 1412,
+            "cer": 1.8505665722379603
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "858fe6b0ee58b2c696549697a2a58c2c8214986519097579d31d93ef47e6ee29",
+      "seconds": 143.64114904403687
+    },
+    {
+      "id": "ga01-269r",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 151,
+            "referenceScalars": 1510,
+            "cer": 0.1
+          },
+          "strict": {
+            "edits": 192,
+            "referenceScalars": 1510,
+            "cer": 0.1271523178807947
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1027,
+            "referenceScalars": 1510,
+            "cer": 0.6801324503311258
+          },
+          "strict": {
+            "edits": 1041,
+            "referenceScalars": 1510,
+            "cer": 0.6894039735099338
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 477,
+            "referenceScalars": 1510,
+            "cer": 0.31589403973509933
+          },
+          "strict": {
+            "edits": 512,
+            "referenceScalars": 1510,
+            "cer": 0.3390728476821192
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 477,
+            "referenceScalars": 1510,
+            "cer": 0.31589403973509933
+          },
+          "strict": {
+            "edits": 513,
+            "referenceScalars": 1510,
+            "cer": 0.33973509933774837
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 606,
+            "referenceScalars": 1510,
+            "cer": 0.4013245033112583
+          },
+          "strict": {
+            "edits": 647,
+            "referenceScalars": 1510,
+            "cer": 0.428476821192053
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 16291,
+            "referenceScalars": 1510,
+            "cer": 10.788741721854304
+          },
+          "strict": {
+            "edits": 16291,
+            "referenceScalars": 1510,
+            "cer": 10.788741721854304
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "e4b91b8f90b56140258eb61b1973f847aa2b16a97257784664e59f7c1a2a8f04",
+      "seconds": 129.76432728767395
+    },
+    {
+      "id": "ga01-269v",
+      "scores": {
+        "nativeCurrent": {
+          "caseInsensitive": {
+            "edits": 145,
+            "referenceScalars": 1550,
+            "cer": 0.0935483870967742
+          },
+          "strict": {
+            "edits": 195,
+            "referenceScalars": 1550,
+            "cer": 0.12580645161290321
+          }
+        },
+        "qwen": {
+          "caseInsensitive": {
+            "edits": 1110,
+            "referenceScalars": 1550,
+            "cer": 0.7161290322580646
+          },
+          "strict": {
+            "edits": 1121,
+            "referenceScalars": 1550,
+            "cer": 0.7232258064516129
+          }
+        },
+        "neonRaw": {
+          "caseInsensitive": {
+            "edits": 479,
+            "referenceScalars": 1550,
+            "cer": 0.3090322580645161
+          },
+          "strict": {
+            "edits": 521,
+            "referenceScalars": 1550,
+            "cer": 0.3361290322580645
+          }
+        },
+        "neonEdition": {
+          "caseInsensitive": {
+            "edits": 479,
+            "referenceScalars": 1550,
+            "cer": 0.3090322580645161
+          },
+          "strict": {
+            "edits": 521,
+            "referenceScalars": 1550,
+            "cer": 0.3361290322580645
+          }
+        },
+        "stock": {
+          "caseInsensitive": {
+            "edits": 570,
+            "referenceScalars": 1550,
+            "cer": 0.36774193548387096
+          },
+          "strict": {
+            "edits": 619,
+            "referenceScalars": 1550,
+            "cer": 0.3993548387096774
+          }
+        },
+        "ocria": {
+          "caseInsensitive": {
+            "edits": 3360,
+            "referenceScalars": 1550,
+            "cer": 2.167741935483871
+          },
+          "strict": {
+            "edits": 3282,
+            "referenceScalars": 1550,
+            "cer": 2.1174193548387095
+          }
+        }
+      },
+      "finish": "length",
+      "requestSha256": "151b086ad2bd613da8c41b13667a498f66973a4089a8a0aa03d1112e00e26c11",
+      "seconds": 101.28936910629272
+    }
+  ]
+}

@@ -857,3 +857,8 @@ Requested during the active MiniMax sample; preserve its selection, crops, refer
 MiniMax sample status: Go access restored; valid nine-line preflight completed; full 128-batch run launched using explicit illegibility handling. DeepSeek V4.1 Flash 1017 is queued on the same frozen selection and crops.
 
 MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 valid batches / 220 lines, with 13 final-protocol token-limit failures and zero complete pages. The five-hour Go cap blocked further calls. All earlier inference responses were drained before stopping queued retries. Eight pages have model responses; nine have request receipts. DeepSeek remains queued. The reset is December 9 at 12:07 p.m. America/Chicago. User choice about waiting or enabling paid balance is pending; no restart was scheduled. Shared inputs, request hashes, partial outputs, 80 baseline metrics and seven unchanged publication files were verified.
+
+## OCRia BF16 comparison — December 13, 2026
+
+- [x] Verify oMLX vision inference with OCRia BF16.
+- [x] Replay the Basel and Bezae paired sample and verify pooled CER. [Results](docs/evaluation/ocria-omlx-paired20-2026-12-13/README.md) include seven Basel token-limit failures and 40 independently checked distances.
