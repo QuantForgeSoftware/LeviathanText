@@ -39,6 +39,18 @@ public sealed class GuardedLayoutChoiceTests
     }
 
     [Fact]
+    public void Narrow_marginal_stain_fragment_does_not_count_as_second_writing_column()
+    {
+        using var page = ParallelPaper(fourColumns: true, narrowFragment: true);
+
+        var proposal = BodyProfileLineRecovery.ProposePaperSupportedGrid(page, MissingRows(), out string reason);
+
+        Assert.IsType<BodyProfileLineRecovery.SlopedRun>(proposal);
+        Assert.Contains("supported-paper-grid", reason);
+        Assert.DoesNotContain("parallel-writing-detected", reason);
+    }
+
+    [Fact]
     public void Contrast_preview_is_withheld_on_a_mostly_dark_frame()
     {
         using var dark = new SKBitmap(200, 200, SKColorType.Bgra8888, SKAlphaType.Opaque);
@@ -107,7 +119,7 @@ public sealed class GuardedLayoutChoiceTests
         .Where(index => index is not (5 or 6 or 13 or 22))
         .Select(index => new SKRectI(45, 86 + 22 * index, 552, 106 + 22 * index)).ToArray();
 
-    private static SKBitmap ParallelPaper(bool fourColumns)
+    private static SKBitmap ParallelPaper(bool fourColumns, bool narrowFragment = false)
     {
         var page = new SKBitmap(600, 800);
         using var canvas = new SKCanvas(page);
@@ -115,9 +127,11 @@ public sealed class GuardedLayoutChoiceTests
         using var ink = new SKPaint { Color = SKColors.Black, StrokeWidth = 6 };
         canvas.Clear(SKColors.DarkSlateGray);
         canvas.DrawRect(new SKRect(55, 45, 548, 747), paper);
-        (int Left, int Right)[] columns = fourColumns
-            ? [(85, 125), (165, 225), (295, 345), (405, 475)]
-            : [(100, 240), (350, 490)];
+        (int Left, int Right)[] columns = narrowFragment
+            ? [(140, 155), (205, 475)]
+            : fourColumns
+                ? [(85, 125), (165, 225), (295, 345), (405, 475)]
+                : [(100, 240), (350, 490)];
         for (int row = 0; row < 28; row++)
         {
             float y = 96 + 22 * row;

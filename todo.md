@@ -899,3 +899,16 @@ passed 140 profile-page checks; tests: Python 11, Layout 171 passed/14 skipped, 
 815 passed/5 skipped. See `data/training.data/results/v3/` and `RESULTS.md`.
 
 - [ ] Remaining open items: Trinity slope rectification/development leaves, Bezae missed-row cleanup, BnF 7v bleed-through rows, 299r pairing, human pair audit, extended-budget/three-seed training, spacing packaging and fresh-leaf confirmation.
+
+## Fourth-cycle progress — December 17, 2026
+
+Guarded candidate selection by summed raw-model confidence lowered validation full text
+from 21.34% to **19.60%** and Greek letters from 15.24% to **13.18%** on 70 sides, meeting
+both pooled validation targets with 22/48/0 and 23/47/0 better/tied/worse versus the
+previous guarded run. Frozen test rerun: 20.31% full text / 14.05% letters versus
+23.16%/17.66% raw v2 fixed layouts (29/40/2; regressions 197r and 297v recorded). Layout
+172 passed/14 skipped, CLI 816 passed/5 skipped, Python 11 passed; 140 validation and 142
+test profile-page checks verified independently. See `data/training.data/results/v4/`
+and `RESULTS.md`.
+
+- [ ] Remaining: fresh-leaf/unseen-witness confirmation; Bezae 16v/36v/476v stain and row cleanup; Trinity slope rectification; BnF 7v bleed-through rows; human pair audit; extended-budget/three-seed training; spacing packaging.

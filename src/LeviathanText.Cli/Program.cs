@@ -2304,6 +2304,161 @@ public static class Program
         return layout;
     }
 
+    private const double GuardedConfidenceGainThreshold = .07;
+    private const double GuardedPrimaryMeanConfidenceSkipThreshold = .95;
+
+    private sealed record GuardedSegmentCandidate(
+        string Name,
+        LayoutResult Layout,
+        LineSlopeCropper.Correction? Slope,
+        List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>? Entries = null,
+        IOcrLineBatch? Batch = null,
+        int SelectedCount = 0,
+        double MeanConfidence = 0,
+        double SumConfidence = 0,
+        int GlyphCount = 0);
+
+    private static List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>
+        RunSegmentCandidate(IOcrLineModel model, SKBitmap page, GuardedSegmentCandidate candidate, TargetLeafReadingOrder? layoutOptions,
+            out IOcrLineBatch batch, out int selectedCount, out double meanConfidence, out double sumConfidence, out int glyphCount)
+    {
+        var selected = layoutOptions?.Apply(candidate.Layout.Lines, page.Width, page.Height,
+            line => new(line.Left, line.Top, line.Bottom)) ?? candidate.Layout.Lines;
+        selectedCount = selected.Count;
+        batch = model.StartBatch();
+        var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
+        foreach (var line in selected)
+        {
+            var points = new[]
+            {
+                new SKPoint(line.Left, line.Top), new SKPoint(line.Right, line.Top),
+                new SKPoint(line.Right, line.Bottom), new SKPoint(line.Left, line.Bottom),
+            };
+            var tilted = candidate.Slope is null ? null : LineSlopeCropper.TryExtract(page, points, candidate.Slope);
+            var extracted = tilted ?? LineCropper.Extract(page, points);
+            try
+            {
+                batch.Add(extracted.Bitmap);
+            }
+            finally
+            {
+                extracted.Bitmap.Dispose();
+            }
+        }
+        var results = selected.Count == 0 ? [] : batch.Complete();
+        double lineMeanSum = 0, confidenceSum = 0;
+        int lineMeans = 0, glyphs = 0;
+        for (int i = 0; i < results.Count; i++)
+        {
+            var line = selected[i];
+            var result = results[i];
+            var values = result.Graphemes.Where(g => !g.Confidence.IsNone).Select(g => g.Confidence.Value).ToArray();
+            if (values.Length > 0)
+            {
+                lineMeanSum += values.Average();
+                confidenceSum += values.Sum();
+                lineMeans++;
+                glyphs += values.Length;
+            }
+            entries.Add((line.Left, line.Top, line.Right, line.Bottom, result.Text, result.Graphemes));
+        }
+        meanConfidence = lineMeans == 0 ? 0 : lineMeanSum / lineMeans;
+        sumConfidence = confidenceSum;
+        glyphCount = glyphs;
+        return entries;
+    }
+
+    private static (
+        List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)> Entries,
+        IOcrLineBatch Batch,
+        object Receipt)
+        RunGuardedSegmentOcr(SKBitmap page, IOcrLineModel model, TargetLeafReadingOrder? layoutOptions)
+    {
+        var baseline = DetectSegmentLayout(page);
+        LayoutResult? contrastLayout = null;
+        using var contrastPreview = LayoutContrast.HasSupportedPaperArea(page, out _)
+            ? LayoutContrast.NormalizePreview(page) : null;
+        if (contrastPreview is not null)
+            contrastLayout = ProjectionProfileLayout.Detect(contrastPreview) with
+            {
+                Method = $"{nameof(ProjectionProfileLayout)}+{LayoutContrast.Method}"
+            };
+        var primaryChoice = GuardedLayoutChoice.Choose(page, baseline, contrastLayout,
+            allowPaperGrid: true, allowContrast: contrastLayout is not null,
+            unavailableReason: contrastLayout is null ? "contrast-unavailable-low-paper-support" : null);
+        var candidates = new List<GuardedSegmentCandidate>
+        {
+            new("guarded-primary", primaryChoice.Layout, null),
+        };
+        if (contrastLayout is not null)
+        {
+            candidates.Add(new("contrast", contrastLayout, null));
+            if (contrastPreview is not null)
+            {
+                var rectangles = contrastLayout.Lines.Select(line => new SKRectI(line.Left, line.Top, line.Right, line.Bottom)).ToArray();
+                var grid = BodyProfileLineRecovery.ProposePaperSupportedGrid(contrastPreview, rectangles, out string gridReason);
+                if (grid is not null)
+                    candidates.Add(new($"contrast-grid:{gridReason}", GuardedLayoutChoice.ApplyPaperGrid(contrastLayout, grid), grid.Correction));
+            }
+        }
+
+        var primary = candidates[0];
+        primary = primary with
+        {
+            Entries = RunSegmentCandidate(model, page, primary, layoutOptions, out var primaryBatch, out int primarySelected,
+                out double primaryMean, out double primarySum, out int primaryGlyphs),
+            Batch = primaryBatch, SelectedCount = primarySelected,
+            MeanConfidence = primaryMean, SumConfidence = primarySum, GlyphCount = primaryGlyphs
+        };
+        candidates[0] = primary;
+        var chosen = primary;
+        bool skipAlternates = primaryChoice.Reason.Contains("primary-block", StringComparison.Ordinal) ||
+                              primary.MeanConfidence >= GuardedPrimaryMeanConfidenceSkipThreshold;
+        double gainThreshold = GuardedConfidenceGainThreshold * primary.SumConfidence;
+        if (!skipAlternates)
+        {
+            for (int i = 1; i < candidates.Count; i++)
+            {
+                var candidate = candidates[i];
+                if (candidate.Layout.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom))
+                        .SequenceEqual(primary.Layout.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom))))
+                    continue;
+                candidate = candidate with
+                {
+                    Entries = RunSegmentCandidate(model, page, candidate, layoutOptions, out var candidateBatch,
+                        out int candidateSelected, out double candidateMean, out double candidateSum, out int candidateGlyphs),
+                    Batch = candidateBatch, SelectedCount = candidateSelected,
+                    MeanConfidence = candidateMean, SumConfidence = candidateSum, GlyphCount = candidateGlyphs
+                };
+                candidates[i] = candidate;
+                if (candidate.SumConfidence > chosen.SumConfidence + gainThreshold)
+                    chosen = candidate;
+            }
+        }
+        string reason = chosen.Name == "guarded-primary"
+            ? $"kept-primary:{primaryChoice.Reason}"
+            : $"selected:{chosen.Name}";
+        Console.Error.WriteLine($"layout recovery: {reason} (confidence sum {primary.SumConfidence:0.0}->{chosen.SumConfidence:0.0}, mean {primary.MeanConfidence:0.000}->{chosen.MeanConfidence:0.000})");
+        var receipt = new
+        {
+            method = GuardedLayoutChoice.Method,
+            chosen = chosen.Name,
+            reason,
+            primaryReason = primaryChoice.Reason,
+            confidenceGainThreshold = GuardedConfidenceGainThreshold,
+            candidates = candidates.Select(candidate => new
+            {
+                name = candidate.Name,
+                lines = candidate.Entries is null ? candidate.Layout.Lines.Count : candidate.SelectedCount,
+                meanConfidence = candidate.MeanConfidence,
+                sumConfidence = candidate.SumConfidence,
+                glyphs = candidate.GlyphCount,
+                evaluated = candidate.Entries is not null,
+            }).ToArray(),
+        };
+        return (chosen.Entries!, chosen.Batch!, receipt);
+    }
+
     private static string SerializeImageOcr<T>(T data, IOcrLineModel model)
     {
         if (model is not LineRecognitionPackage { TrainingReceiptDigest: { } digest } local)
@@ -2356,6 +2511,7 @@ public static class Program
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
         object? layoutReceipt = null;
+        object? recoveryReceipt = null;
         IOcrLineBatch batch;
 
         if (mode == "line")
@@ -2368,36 +2524,46 @@ public static class Program
         else
         {
             loaded.RequireStandardGeometry();
-            var layout = DetectSegmentLayout(decoded.Bitmap, args.Contains("--guarded-layout-recovery"));
-            var selected = layoutOptions?.Apply(layout.Lines, decoded.Bitmap.Width, decoded.Bitmap.Height,
-                line => new(line.Left, line.Top, line.Bottom)) ?? layout.Lines;
-            layoutReceipt = ImageLayoutOptions.Receipt(layoutOptions, layout.Lines.Count, selected.Count);
-            batch = loaded.StartBatch();
-            var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
-            foreach (var line in selected)
+            if (args.Contains("--guarded-layout-recovery"))
             {
-                var points = new[]
-                {
-                    new SKPoint(line.Left, line.Top), new SKPoint(line.Right, line.Top),
-                    new SKPoint(line.Right, line.Bottom), new SKPoint(line.Left, line.Bottom),
-                };
-                var extracted = LineCropper.Extract(decoded.Bitmap, points);
-                try
-                {
-                    batch.Add(extracted.Bitmap);
-                    boxes.Add((line.Left, line.Top, line.Right, line.Bottom));
-                }
-                finally
-                {
-                    extracted.Bitmap.Dispose();
-                }
+                var guarded = RunGuardedSegmentOcr(decoded.Bitmap, loaded, layoutOptions);
+                entries.AddRange(guarded.Entries);
+                batch = guarded.Batch;
+                recoveryReceipt = guarded.Receipt;
             }
-            if (boxes.Count > 0)
+            else
             {
-                var results = batch.Complete();
-                for (int i = 0; i < boxes.Count; i++)
-                    entries.Add((boxes[i].Left, boxes[i].Top, boxes[i].Right, boxes[i].Bottom,
-                        results[i].Text, results[i].Graphemes));
+                var layout = DetectSegmentLayout(decoded.Bitmap);
+                var selected = layoutOptions?.Apply(layout.Lines, decoded.Bitmap.Width, decoded.Bitmap.Height,
+                    line => new(line.Left, line.Top, line.Bottom)) ?? layout.Lines;
+                layoutReceipt = ImageLayoutOptions.Receipt(layoutOptions, layout.Lines.Count, selected.Count);
+                batch = loaded.StartBatch();
+                var boxes = new List<(int Left, int Top, int Right, int Bottom)>();
+                foreach (var line in selected)
+                {
+                    var points = new[]
+                    {
+                        new SKPoint(line.Left, line.Top), new SKPoint(line.Right, line.Top),
+                        new SKPoint(line.Right, line.Bottom), new SKPoint(line.Left, line.Bottom),
+                    };
+                    var extracted = LineCropper.Extract(decoded.Bitmap, points);
+                    try
+                    {
+                        batch.Add(extracted.Bitmap);
+                        boxes.Add((line.Left, line.Top, line.Right, line.Bottom));
+                    }
+                    finally
+                    {
+                        extracted.Bitmap.Dispose();
+                    }
+                }
+                if (boxes.Count > 0)
+                {
+                    var results = batch.Complete();
+                    for (int i = 0; i < boxes.Count; i++)
+                        entries.Add((boxes[i].Left, boxes[i].Top, boxes[i].Right, boxes[i].Bottom,
+                            results[i].Text, results[i].Graphemes));
+                }
             }
         }
 
@@ -2474,6 +2640,7 @@ public static class Program
                 }).ToArray(),
                 newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.Text), newTestamentReference) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = layoutReceipt,
+                recoverySelection = recoveryReceipt,
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
             }, loaded),
             _ => string.Join(Environment.NewLine, entries.Select(entry => entry.Text)) + Environment.NewLine,
@@ -2739,7 +2906,7 @@ public static class Program
               leviathan image recover-paper-body <layout.page.xml> <new-directory> --image <photo>
               leviathan image recover-isolated-body <layout.page.xml> <new-directory> --image <photo>
               leviathan image recover-dense-body <layout.page.xml> <new-directory> --image <photo>
-              leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid]
+              leviathan image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid [--normalize-layout-contrast]]
               leviathan [--store <path>] export diplomatic <projectId> <surfaceId>
               leviathan [--store <path>] export page <projectId> <surfaceId> [--standard-layout <filename> | --escriptorium <filename> --raw-model <identity>]
               leviathan [--store <path>] review packet <projectId> <out-dir> [--limit N] [--surface <surfaceId>]

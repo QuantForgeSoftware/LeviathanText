@@ -148,6 +148,38 @@ def ocr_reused_layout(job: dict, package: Path, out: Path, record_path: Path, la
     return record
 
 
+def ocr_segment_guarded(job: dict, package: Path, out: Path, record_path: Path, force: bool,
+                        cache_context: dict) -> dict:
+    image = Path(job["image"])
+    if out.exists() and record_path.exists() and not force:
+        rec = json.loads(record_path.read_text())
+        if (rec.get("status") == "ok" and rec.get("outputSha256") == sha256_file(out)
+                and rec.get("imageSha256") == sha256_file(image)
+                and rec.get("cacheContext") == cache_context):
+            return rec
+    out.parent.mkdir(parents=True, exist_ok=True)
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
+    cmd = ["dotnet", str(CLI_DLL), "image", "ocr", str(image), str(out), "--mode", "segment",
+           "--format", "json", "--package", str(package), "--guarded-layout-recovery"]
+    result = run_cmd(cmd, timeout=300)
+    record = dict(witness=job["witness"], page=job["canvasLabel"], folio=job["folioDisplay"],
+                  flow="guarded-segment", command=cmd, result=result, cacheContext=cache_context)
+    if result["returncode"] == 0 and out.exists():
+        try:
+            data = json.loads(out.read_text())
+            lines = data.get("lines", [])
+            record.update(status="ok", lineCount=len(lines), outputSha256=sha256_file(out),
+                          imageSha256=sha256_file(image), recoverySelection=data.get("recoverySelection"))
+        except Exception as exc:
+            record.update(status="error", error=f"invalid output JSON: {exc}")
+    else:
+        record.update(status="error", error="command failed")
+    record_path.write_text(json.dumps(record, indent=2) + "\n")
+    return record
+
+
 def ocr_project(job: dict, package: Path, out: Path, record_path: Path, layout_path: Path, force: bool,
                 layout_flags: list[str], flow_name: str, cache_context: dict) -> dict:
     image = Path(job["image"])
@@ -231,6 +263,8 @@ def main() -> None:
     parser.add_argument("--normalize-layout-contrast", action="store_true")
     parser.add_argument("--guarded-layout-recovery", action="store_true",
                         help="Select source-guarded paper-grid or contrast recovery from the image and log the choice.")
+    parser.add_argument("--guarded-segment-ocr", action="store_true",
+                        help="Direct JPEG segment OCR with source-guarded candidate selection by raw-model confidence.")
     parser.add_argument("--no-columns", action="store_true",
                         help="Baseline control: never request column detection.")
     parser.add_argument("--auto-columns", action="store_true",
@@ -281,6 +315,7 @@ def main() -> None:
         trimHorizontalMargins=args.trim_horizontal_margins,
         projectFlow=args.project_flow, reuseLayoutRun=args.reuse_layout_run,
         guardedLayoutRecovery=args.guarded_layout_recovery,
+        guardedSegmentOcr=args.guarded_segment_ocr,
     )
     meta = dict(
         run=args.run_name, command=sys.argv, referenceSha256=sha256_file(TRANSCRIPTIONS),
@@ -299,6 +334,9 @@ def main() -> None:
             context = dict(base_context, flow=f"reused-layout:{args.reuse_layout_run}")
             return ocr_reused_layout(job, package, out, record_path, saved_layout, args.force,
                                      args.reuse_layout_run, context)
+        if args.guarded_segment_ocr:
+            context = dict(base_context, flow="guarded-segment", flags=[])
+            return ocr_segment_guarded(job, package, out, record_path, args.force, context)
         use_project = args.project_flow or args.isolate_writing_area or args.trim_horizontal_margins or args.auto_columns or args.assisted_columns or args.guarded_layout_recovery
         if use_project:
             flags = []

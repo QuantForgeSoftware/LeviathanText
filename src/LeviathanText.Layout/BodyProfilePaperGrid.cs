@@ -302,11 +302,17 @@ public static partial class BodyProfileLineRecovery
             }
         }
         merged = merged.Where(run => run.Right - run.Left + 1 >= minimumWidth).ToList();
-        // A single writing block is ordinary single-column material. Three or more
-        // separated columns are parallel writing (for example Greek beside Latin, or
-        // two-column layouts); never extend one rectangular box set across all of them.
-        // Four-or-more columns arranged in paired subcolumns: keep the first block's
-        // columns, because the surrounding parallel script is out of scope here.
+        if (merged.Count > 0)
+        {
+            int widest = merged.Max(run => run.Right - run.Left + 1);
+            merged = merged.Where(run => run.Right - run.Left + 1 >= .20 * widest).ToList();
+        }
+        // A single writing block is ordinary single-column material (narrow stains or
+        // marginal flecks do not count as parallel writing). Three or more separated
+        // columns are parallel writing (for example Greek beside Latin, or two-column
+        // layouts); never extend one rectangular box set across all of them. Four-or-more
+        // columns arranged in paired subcolumns: keep the first block's columns, because
+        // the surrounding parallel script is out of scope here.
         if (merged.Count < 2)
             return new(false, null, merged.Count);
         if (merged.Count < 4 || merged.Count % 2 != 0)

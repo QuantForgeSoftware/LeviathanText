@@ -517,3 +517,134 @@ python3 work/plan-review-guarded-20261217/run_bnf_diagnostics.py
 Final checks: Python **11 passed**; Layout **171 passed, 14 skipped, 0 failed**;
 CLI **815 passed, 5 skipped, 0 failed**; independent C++ verification passed all
 140 profile-page checks for the 70-page validation rerun; `git diff --check` clean.
+
+---
+
+## Fourth cycle — confidence-selected guarded OCR candidates (2026-12-17)
+
+Starting from `a0b61f8`, the next step was to recover the remaining missing and
+fused rows without using test labels, folio IDs or expected row counts. The
+70 validation sides were used to evaluate and freeze the selection rule; the
+71 test sides were run once afterwards and were not used to change code, rules
+or thresholds.
+
+### What changed
+
+- `BodyProfilePaperGrid.cs` now ignores narrow marginal columns whose width is
+  below 20% of the widest detected column when deciding whether writing is
+  parallel. This fixes the false parallel-writing rejection on Bezae 16v (two
+  runs of width 32 and 397 px) while keeping the four-column 196v primary-block
+  restriction and abstaining on genuinely comparable parallel blocks.
+- `image recover-sloped-body --paper-supported-grid --normalize-layout-contrast`
+  was added. It applies the paper-grid proposal to the source contrast preview
+  while still writing geometry/slopes bound to the original image checksum.
+  On the contrast layouts this recovered many missed/fused rows: Bezae 16v
+  25→36 rows, 36v 26→34 rows, and also improved 194v (28→33 rows). The option
+  rejects being used without `--paper-supported-grid`.
+- `image ocr --mode segment --guarded-layout-recovery` is now a self-contained
+  guarded page workflow from a JPEG. It builds candidates from the shared
+  Layout guards: the guarded primary layout, the paper-supported contrast
+  layout, and a paper-grid recovery on the contrast preview. It runs the loaded
+  model on each candidate and logs a `recoverySelection` receipt. Selection is
+  deterministic and uses only model output and geometry:
+  - skip alternates when the primary reason is a restricted parallel block or
+    when the primary mean grapheme confidence is ≥0.95;
+  - otherwise replace the primary only when the candidate's summed raw grapheme
+    confidence exceeds the current winner by ≥7% of the primary confidence sum.
+  No transcriptions, reference row counts, folio IDs or test labels enter the
+  decision.
+- `scripts/run_ocr.py --guarded-segment-ocr` exposes that JPEG workflow and
+  records its cache context. Added a CLI test for the selection receipt and a
+  Layout test for the narrow marginal-fragment case. Existing non-guarded OCR
+  output shapes remain unchanged.
+
+### Validation results (70 sides, frozen v2 weights, built from JPEGs)
+
+| Validation output | Full-text edits / 78,171 | Full-text CER | Letter edits / 64,473 | Letter CER | Better / tied / worse vs raw v2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen v2 raw, saved boxes | 18,947 | 24.24% | 12,054 | 18.70% | — |
+| Guarded geometry only (third cycle) | 16,678 | 21.34% | 9,826 | 15.24% | 18 / 52 / 0 |
+| **Guarded candidates by raw-model confidence** | **15,325** | **19.60%** | **8,500** | **13.18%** | **33 / 37 / 0** |
+
+This reaches both pooled validation targets (≤20% full text, ≤15% Greek
+letters). Against the previous guarded run, full text improved on 22 sides and
+tied 48 (no losses); letters improved on 23 and tied 47 (no losses). Against raw
+v2, letters improved on 34 and tied 36. Per witness: Bezae full text 24.96→22.71%
+and letters 17.71→15.06% (58 sides); BnF unchanged 17.63%/10.57% (6 sides);
+Trinity unchanged full text 5.76→5.68% and letters 5.63→5.42% (6 sides). Median/p90
+improved from 20.72/32.92% to 18.23/32.20% full text and 13.12/25.52% to
+10.84/25.28% letters.
+
+Selection counts: 41 kept the guarded primary, 20 chose the contrast layout,
+3 chose contrast-grid recovery (Bezae 16v, 36v, 194v), and 6 BnF pages used
+projection columns. Representative effects: Bezae 16v letter edits 507→393 and
+full text 673→548 over 36 rows; 36v letters 678→580 and full text 849→747 over
+34 rows; 175v letters 197→107 and full text 302→202; 194v letters 176→112 and
+full text 272→219; 15v letters 136→48 and full text 251→159; 196v kept the
+restricted Greek primary block (39/276 letters, 69 full text); 96v kept the
+original 10 boxes under the low-paper guard. Bezae 476v remains at 26 rows and
+366 letter edits, and stained 16v/36v remain the largest residual error pages.
+
+### Frozen test regression (71 sides, run once after freezing)
+
+The same frozen recipe was run on the 71 test sides without changing thresholds
+or code. Test full text fell from 23.16% (18,891/81,560) to **20.31%**
+(16,565/81,560) and Greek letters from 17.66% (11,875/67,256) to **14.05%**
+(9,447/67,256). Bezae test improved 24.53→20.96% full text and 17.99→13.49%
+letters; BnF was unchanged; Trinity improved 18.57→17.81% and 18.96→18.00%.
+There were 29 better, 40 tied and 2 worse test sides versus raw v2 fixed
+layouts (Bezae 197r and 297v both kept the primary layout and worsened:
+197r 173→229 full / 149→186 letters; 297v 217→242 / 116→124). These are
+recorded as regressions rather than tuned away. Selection counts: 45 primary,
+19 contrast, 1 contrast-grid, 6 BnF projection columns.
+
+### Rejected trials and remaining work
+
+- A trial that dropped dark-border rows after OCR improved contrast pages by a
+  small pooled amount (letters 9,901→9,876 on 64 sides) but could remove lines
+  that accidentally matched reference letters; e.g. Bezae 16v worsened 507→514
+  letters and 673→679 full text. It was not adopted.
+- Unthresholded summed-confidence selection picked contrast on Bezae 196v
+  because confident Latin glyphs increased the confidence sum (the target
+  Greek region is the primary block) and on high-confidence Trinity pages where
+  contrast boxes included scan border/neighbor material. The primary-block skip,
+  ≥0.95 mean-confidence skip and 7% gain threshold removed those regressions:
+  without the gain threshold there were 8 worse validation pages; with it zero
+  validation pages worsened versus the previous guarded run.
+- Still open: Bezae 476v/175v residual row deficits (175v now uses contrast
+  recovery), stained 16v/36v image quality, Trinity slope rectification and
+  damaged development leaves, BnF 7v bleed-through row cleanup, human blinded
+  pair audit, extended-budget/three-seed training, spacing packaging and
+  fresh-leaf/unseen-witness confirmation.
+
+### Verification, hashes and reproduction
+
+```sh
+# from repository root
+dotnet build src/LeviathanText.Cli/LeviathanText.Cli.csproj -c Release --no-restore
+python3 -B -m unittest discover -s data/training.data/scripts -p 'test_*.py'
+dotnet test tests/LeviathanText.Layout.Tests/LeviathanText.Layout.Tests.csproj -c Release --no-restore
+dotnet test tests/LeviathanText.Cli.Tests/LeviathanText.Cli.Tests.csproj -c Release --no-restore
+# from data/training.data (local evidence scripts)
+python3 work/plan-review-v4-20261217/run_validation.py
+python3 work/plan-review-v4-20261217/score_validation.py
+python3 work/plan-review-v4-20261217/verify_independent.py
+python3 work/plan-review-v4-20261217/run_test.py
+python3 work/plan-review-v4-20261217/score_test.py
+```
+
+Results and independent verification are stored in
+`results/v4/guarded-confidence-validation.json`,
+`results/v4/guarded-confidence-validation-verification.json`,
+`results/v4/guarded-confidence-test.json` and
+`results/v4/guarded-confidence-test-verification.json`. Independent verification
+passed 140 profile-page checks on validation and 142 on test using the C++
+codepoint Levenshtein implementation, with .NET `TextComparison`/`EditScript`
+Audit and Python Myers assertions. Run hashes: CLI DLL
+`9c1e58d8b113ac225705f9dda1e63bebb5b0666aca480441653491b76a39fa4e`,
+references `0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`,
+Bezae weights `d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca`,
+BnF weights `522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de`,
+Trinity weights `d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8`.
+Final tests: Python **11 passed**; Layout **172 passed, 14 skipped, 0 failed**;
+CLI **816 passed, 5 skipped, 0 failed**; `git diff --check` clean.

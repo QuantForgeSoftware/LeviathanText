@@ -416,6 +416,28 @@ public sealed class ImageCommandTests : IDisposable
     }
 
     [Fact]
+    public void Guarded_segment_ocr_logs_candidate_confidence_selection()
+    {
+        var input = PathOf("guarded-segment.png");
+        var output = PathOf("guarded-segment.json");
+        WritePageWithBars(input);
+        var package = CreatePackage();
+
+        Assert.Equal(0, Run("image", "ocr", input, output, "--mode", "segment", "--format", "json",
+            "--package", package, "--guarded-layout-recovery"));
+
+        using var json = JsonDocument.Parse(File.ReadAllText(output));
+        Assert.True(json.RootElement.GetProperty("lines").GetArrayLength() > 0);
+        var receipt = json.RootElement.GetProperty("recoverySelection");
+        Assert.Equal("guarded-layout-choice-v1", receipt.GetProperty("method").GetString());
+        Assert.NotEmpty(receipt.GetProperty("chosen").GetString()!);
+        Assert.True(receipt.GetProperty("confidenceGainThreshold").GetDouble() > 0);
+        Assert.True(receipt.GetProperty("candidates").GetArrayLength() >= 1);
+        Assert.True(receipt.GetProperty("candidates")[0].GetProperty("evaluated").GetBoolean());
+        Assert.False(json.RootElement.TryGetProperty("layoutSelection", out _));
+    }
+
+    [Fact]
     public void Ocr_without_a_package_or_configured_default_fails_clearly()
     {
         var input = PathOf("ocr-missing-package.png");

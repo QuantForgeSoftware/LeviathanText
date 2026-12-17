@@ -81,12 +81,31 @@ public sealed class LocalSlopeManifest
 
     internal static int WriteFromSlopedBody(string[] args)
     {
-        bool trimFacingLeaf = args is [_, _, "--image", _, "--trim-facing-leaf"];
-        bool paperSupportedGrid = args is [_, _, "--image", _, "--paper-supported-grid"];
-        if (trimFacingLeaf || paperSupportedGrid)
-            args = args[..^1];
-        if (args is not [var input, var output, "--image", var image])
-            throw new ArgumentException("Use image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid].");
+        bool trimFacingLeaf = false, paperSupportedGrid = false, normalizeContrast = false;
+        var remaining = new List<string>();
+        foreach (string arg in args)
+        {
+            if (arg == "--trim-facing-leaf")
+            {
+                if (trimFacingLeaf) throw new ArgumentException("Duplicate --trim-facing-leaf option.");
+                trimFacingLeaf = true;
+            }
+            else if (arg == "--paper-supported-grid")
+            {
+                if (paperSupportedGrid) throw new ArgumentException("Duplicate --paper-supported-grid option.");
+                paperSupportedGrid = true;
+            }
+            else if (arg == "--normalize-layout-contrast")
+            {
+                if (normalizeContrast) throw new ArgumentException("Duplicate --normalize-layout-contrast option.");
+                normalizeContrast = true;
+            }
+            else remaining.Add(arg);
+        }
+        if (normalizeContrast && !paperSupportedGrid)
+            throw new ArgumentException("--normalize-layout-contrast requires --paper-supported-grid.");
+        if (remaining is not [var input, var output, "--image", var image])
+            throw new ArgumentException("Use image recover-sloped-body <layout.page.xml> <new-directory> --image <photo> [--trim-facing-leaf|--paper-supported-grid [--normalize-layout-contrast]].");
         string directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(output));
         if (Path.Exists(directory) || new FileInfo(directory).LinkTarget is not null)
             throw new IOException("The recovered layout directory already exists. Choose a new path.");
@@ -112,7 +131,9 @@ public sealed class LocalSlopeManifest
         BodyProfileLineRecovery.SlopedRun? proposal;
         if (paperSupportedGrid)
         {
-            proposal = BodyProfileLineRecovery.ProposePaperSupportedGrid(decoded.Bitmap, rectangles, out decision);
+            using var contrast = normalizeContrast && LayoutContrast.HasSupportedPaperArea(decoded.Bitmap, out _)
+                ? LayoutContrast.NormalizePreview(decoded.Bitmap) : null;
+            proposal = BodyProfileLineRecovery.ProposePaperSupportedGrid(contrast ?? decoded.Bitmap, rectangles, out decision);
         }
         else
         {

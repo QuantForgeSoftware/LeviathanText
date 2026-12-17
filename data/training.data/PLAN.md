@@ -73,6 +73,7 @@ the original layouts and raw OCR.
 | Raw v2 on saved boxes | 18,947 | 24.24% | 18.70% | — |
 | Raw v2 with layout recovery | 17,003 | 21.75% | 15.73% | 18 / 51 / 1 |
 | Guarded recovery from JPEGs, third cycle ([evidence](results/v3/guarded-layout-validation.json)) | 16,678 | 21.34% | 15.24% | 18 / 52 / 0 |
+| Guarded candidates selected by raw-model confidence, fourth cycle ([evidence](results/v4/guarded-confidence-validation.json)) | 15,325 | **19.60%** | **13.18%** | 33 / 37 / 0 |
 | Spacing draft on saved boxes, all manuscripts | 15,497 | 19.82% | 18.70% | 61 / 1 / 8 |
 | Spacing draft on saved boxes, Bezae and BnF only | 15,429 | 19.74% | 18.70% | 61 / 7 / 2 |
 | Recovery plus Bezae and BnF spacing draft | 13,388 | **17.13%** | 15.73% | 63 / 6 / 1 |
@@ -102,6 +103,26 @@ letter edits 306→39 over 276 letters. On training diagnostics, BnF 3v/4r/22v
 split 1→2 regions and fell from 69.53→29.53%, 70.42→28.03% and 67.09→40.90%
 full-text CER ([details](results/v3/guarded-layout-bnf-diagnostics.json)).
 
+**Guarded candidates by raw-model confidence, fourth cycle.** The guarded
+segment CLI now builds the guarded primary, paper-supported contrast and
+contrast-preview grid candidates from the JPEG, runs the frozen recognizer on
+each, and logs a deterministic `recoverySelection` receipt. It skips alternates
+when the primary uses a restricted parallel block or has mean raw grapheme
+confidence ≥0.95, and otherwise requires a ≥7% gain in summed raw confidence.
+On the 70 validation sides this chose 41 primary, 20 contrast and 3 contrast-grid
+candidates, plus 6 BnF projection-column pages. Full-text edits fell
+16,678→15,325 (**19.60%**) and letter edits 9,826→8,500 (**13.18%**) versus the
+previous guarded run; 22 sides improved and none worsened on full text, 23
+improved and none worsened on letters (33/37/0 and 34/36/0 versus raw v2).
+Median/p90 fell to 18.23/32.20% full text and 10.84/25.28% letters. Bezae 16v
+letters went 507→393 over 36 rows, 36v 678→580 over 34 rows, 175v 197→107 and
+194v 176→112; 196v kept its Greek primary block (39/276 letters) and 96v kept
+its original boxes. The recipe was frozen and run once on all 71 test sides:
+full text 23.16→**20.31%**, letters 17.66→**14.05%** (29 better, 40 tied, 2 worse
+against raw fixed layouts; 197r and 297v regressed and are recorded, not tuned).
+See [validation evidence](results/v4/guarded-confidence-validation.json) and
+[test evidence](results/v4/guarded-confidence-test.json).
+
 **Spacing.** I fitted a separate local word-boundary model per manuscript from
 its training text alone. LT's `image edition-draft --local-word-division`
 reduced full-text CER from 28.77% to 23.39% on Bezae and 17.63% to 12.61% on
@@ -118,9 +139,12 @@ experiment. These controls are excluded from every automatic score.
 
 **Proposed first milestone** — ≤20% raw full-text and ≤15% Greek letter CER
 on the 70 validation sides, lower 90th percentile, no manuscript regression
-and no newly lost or out-of-scope rows on reviewed pages. The guarded trial
-still needs **1,044 fewer full-text edits and 156 fewer letter edits** to reach
-the two pooled targets. Keep raw OCR and edition drafts separate.
+and no newly lost or out-of-scope rows on reviewed pages. The fourth-cycle
+confidence-selected guarded run **meets both pooled validation targets**
+(19.60% full text, 13.18% Greek letters) with zero worse validation pages versus
+the previous guarded run and lower median/p90; fresh-leaf/unseen-witness
+confirmation, the two frozen-test regressions, and the open image-quality and
+pair-audit items below remain open. Keep raw OCR and edition drafts separate.
 
 ### 1. Verify what each scan can teach LT
 
@@ -183,6 +207,22 @@ the two pooled targets. Keep raw OCR and edition drafts separate.
       (96v lit fraction 0.216 < 0.35) and keeps original geometry on uncertainty.
       The full JPEG rerun comparison and hashes are in
       [results/v3](results/v3/guarded-layout-validation.json).
+- [x] Compare source-guarded primary, contrast and contrast-preview-grid
+      candidates with the frozen recognizer and log selection by summed raw
+      grapheme confidence; ignore narrow marginal fragments when detecting
+      parallel writing (16v false positive), skip alternates on a restricted
+      parallel block or mean confidence ≥0.95, and require a ≥7% confidence gain.
+      Validation: 70 sides, 19.60% full text / 13.18% letters, 22/48/0 and
+      23/47/0 better/tied/worse versus the previous guarded run; **172 Layout
+      and 816 CLI tests** cover the new guards. See
+      [results/v4](results/v4/guarded-confidence-validation.json).
+- [x] Freeze the confidence-selection recipe and run the 71 test sides once
+      without using their labels for choices: 20.31% full text / 14.05% letters
+      versus 23.16%/17.66% raw v2 fixed layouts, 29/40/2 better/tied/worse.
+      Keep the two regressions (Bezae 197r, 297v) in the report.
+- [ ] Confirm on fresh physical leaves and an unseen witness; add brighter
+      stain/rectification controls and evaluate the remaining Bezae 16v/36v/476v
+      error pages before release.
 
 ### 3. Verify the training pairs before increasing the budget
 
