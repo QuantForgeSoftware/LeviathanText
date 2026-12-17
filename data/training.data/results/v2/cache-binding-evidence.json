@@ -1,0 +1,69 @@
+{
+  "tensorManifests": 495,
+  "boundTensorFiles": 15798,
+  "preprocessing": "nomikos-calamari 48px PAGE crop tensors with image/xml/tool/command/box-order manifests",
+  "runMetadata": {
+    "stock-bnf-image-only": {
+      "run": "stock-bnf-image-only",
+      "command": [
+        "data/training.data/scripts/run_ocr.py",
+        "--run-name",
+        "stock-bnf-image-only",
+        "--witness",
+        "bnf_grec17",
+        "--project-flow",
+        "--auto-columns",
+        "--normalize-layout-contrast",
+        "--workers",
+        "4"
+      ],
+      "package": "/Users/johnbaima/.leviathantext/models/nomikos-greek-calamari",
+      "packageFiles": {},
+      "packageOnnx": {
+        "nomikos-greek-calamari.onnx": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b"
+      },
+      "cliDllSha256": "81bb0d3c8905a71f40e4feb72f773556b7f57fdbf399505e8bc84188c31364f4",
+      "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+      "columnPolicy": "image-only-auto",
+      "isolateWritingArea": false,
+      "normalizeLayoutContrast": true,
+      "trimHorizontalMargins": false,
+      "projectFlow": true,
+      "reuseLayoutRun": null,
+      "workers": 4
+    },
+    "alignment-bezae-bnf-adapted": {
+      "run": "alignment-bezae-bnf-adapted",
+      "command": [
+        "data/training.data/scripts/run_ocr.py",
+        "--run-name",
+        "alignment-bezae-bnf-adapted",
+        "--witness",
+        "bezae",
+        "--package",
+        "data/training.data/models/bnf_grec17-adapted",
+        "--reuse-layout-run",
+        "stock-isolated",
+        "--workers",
+        "4"
+      ],
+      "package": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/models/bnf_grec17-adapted",
+      "packageFiles": {
+        "nomikos-adaptation.json": "ffeae11533f166dc34e2de254397ffc1ecfca2097fbe7b0a7d5b264aa0b3bd39",
+        "training-receipt.json": "44d179f1917d7b120a4cd6c0d5175bfbe7c6105a3fd9da02960bae6c6a87d3e3"
+      },
+      "packageOnnx": {
+        "adapted-nomikos.onnx": "6995eea4d75a32829518634e3c1f7a791a973d80041231e91bee00f2c693e302"
+      },
+      "cliDllSha256": "81bb0d3c8905a71f40e4feb72f773556b7f57fdbf399505e8bc84188c31364f4",
+      "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+      "columnPolicy": "single-column-flow",
+      "isolateWritingArea": false,
+      "normalizeLayoutContrast": false,
+      "trimHorizontalMargins": false,
+      "projectFlow": false,
+      "reuseLayoutRun": "stock-isolated",
+      "workers": 4
+    }
+  }
+}

@@ -16,6 +16,14 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(score.normalize("[ΑΒ]", "letters"), "αβ")
         self.assertEqual(score.normalize("e\u0301", "strict"), "\u00e9")
 
+    def test_full_text_unicode_casefold_recipe(self):
+        # Matches TextComparison: NFC -> Unicode default full case fold -> NFC; keeps marks/spaces/punctuation/newlines.
+        self.assertEqual(score.normalize("Straße ΟΣ\n[ΑΒ]!", "full_text"), "strasse οσ\n[αβ]!")
+        self.assertEqual(score.normalize("ΟΣ", "full_text"), "οσ")
+        self.assertEqual(score.normalize("ᾈ", "full_text"), "ἀι")
+        self.assertEqual(score.normalize("A  B", "full_text"), "a  b")
+        self.assertEqual(score.normalize("A\nB", "full_text"), "a\nb")
+
     def test_distance(self):
         self.assertEqual(score.distance("", "abc"), 3)
         self.assertEqual(score.distance("abc", "abc"), 0)

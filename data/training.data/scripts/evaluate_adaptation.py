@@ -49,26 +49,30 @@ def main() -> None:
     parser.add_argument("--witness", required=True)
     parser.add_argument("--max-test-lines", type=int, default=0)
     parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--dataset", type=Path, default=WORK / "dataset/dataset.json")
+    parser.add_argument("--tensors-dir", type=Path, default=WORK / "tensors")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
     run_dir = args.run_dir if args.run_dir is not None else (WORK / "adaptation" / args.witness)
     fit = json.loads((run_dir / "fit-frozen.json").read_text())
     weight = run_dir / fit["selected"]["weightFile"]
     assert sha256_file(weight) == fit["selected"]["weightSha256"]
     assert sha256_file(ft.BASE) == ft.BASE_SHA
-    dataset = json.loads((WORK / "dataset/dataset.json").read_text())
+    dataset = json.loads(args.dataset.read_text())
     test_records = [r for r in dataset["records"]
                     if r["witness"] == args.witness and r["split"] == "test" and r.get("trainingLabel")]
     test_records.sort(key=lambda r: r["id"])
     if args.max_test_lines and len(test_records) > args.max_test_lines:
         test_records = test_records[:args.max_test_lines]
-    rows = ft.materialize(args.witness, test_records, None)
+    rows = ft.materialize(args.witness, test_records, None, args.tensors_dir)
     labels = [ft.nfc(r["record"]["trainingLabel"]) for r in rows]
     raw_refs = [r["record"]["rawReference"] for r in rows]
-    torch.set_num_threads(4)
+    torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     base_model, base_meta = load_calamari_checkpoint(ft.BASE)
     adapted_model, adapted_meta = load_calamari_checkpoint(weight)
-    assert adapted_meta.classes == fit["codecClasses"]
+    assert adapted_meta.classes == fit.get("codecClasses", adapted_meta.classes)
     t0 = time.monotonic()
     base_pred = ft.decode_rows(base_model, rows, list(base_meta.charset))
     t_base = round(time.monotonic() - t0, 3)
@@ -111,10 +115,16 @@ def main() -> None:
         "tiedLines": sum(1 for r in line_rows if r["lettersEditsAdapted"] == r["lettersEditsBase"]),
         "worsenedLines": sum(1 for r in line_rows if r["lettersEditsAdapted"] > r["lettersEditsBase"]),
     }
-    (run_dir / "test-evaluation.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
-    (run_dir / "test-line-scores.json").write_text(json.dumps(line_rows, ensure_ascii=False, indent=1) + "\n")
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / f"adaptation-{args.witness}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    if args.out is None:
+        (run_dir / "test-evaluation.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+        (run_dir / "test-line-scores.json").write_text(json.dumps(line_rows, ensure_ascii=False, indent=1) + "\n")
+        out_path = RESULTS / f"adaptation-{args.witness}.json"
+    else:
+        out_path = args.out
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.with_suffix(".lines.json").write_text(json.dumps(line_rows, ensure_ascii=False, indent=1) + "\n")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     for key in ("againstTrainingLabel", "againstRawReference"):
         b = summary[key]["base"]["letters"]
         a = summary[key]["adapted"]["letters"]

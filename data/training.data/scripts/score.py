@@ -2,6 +2,9 @@
 """Scoring helpers for the training-data evaluation.
 
 Profiles:
+  full_text          NFC -> Unicode default full case fold -> NFC, retaining all
+                     spaces, punctuation, marks, editorial signs and line breaks
+                     (matches LeviathanText.Evaluation TextComparison CaseInsensitiveNfc).
   strict             NFC scalar Levenshtein (case, marks, brackets, punctuation, whitespace).
   letters            NFD lowercase, fold ς/ϲ to σ, keep Greek base letters α–ω only.
   letters_and_spaces letters plus normalized single whitespace separators.
@@ -14,10 +17,12 @@ import re
 import unicodedata
 from pathlib import Path
 
-PROFILES = ("strict", "letters", "letters_and_spaces")
+PROFILES = ("full_text", "strict", "letters", "letters_and_spaces")
 
 
 def normalize(text: str, profile: str) -> str:
+    if profile == "full_text":
+        return unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
     if profile == "strict":
         return unicodedata.normalize("NFC", text)
     if profile not in ("letters", "letters_and_spaces"):

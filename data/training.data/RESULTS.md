@@ -226,3 +226,143 @@ python3 data/training.data/scripts/verify_results.py --run-score adapted-isolate
   and transcriptions remain study data under their institution terms and are not
   relicensed by the repository code licence. No cloud OCR/API was used and no
   source transcription file was edited.
+
+---
+
+## Second cycle — corrected references, monotone alignment and cache binding (2026-12-17)
+
+The earlier section above is the first-run archive and used the parsed references as
+they existed then. This section records the next implementation cycle; original
+v1 references/results/weights were preserved, and new artifacts are versioned
+under `sources/*-v2.json` and `results/v2/`.
+
+### Corrected references and full-text scoring
+
+- `scripts/transcriptions.py` now emits `sources/transcriptions-v2.json` and
+  `sources/transcriptions-summary-v2.json`. It preserves every nonblank source row
+  in source order, including 22 rows before the first `Col` header on 22 Bezae
+  sides (headerless 299r keeps its 33 rows in column 1 without a synthetic preamble).
+  Row counts are **13,008 Bezae + 2,264 BnF + 1,565 Trinity = 16,837**, every row
+  carries source character/byte offsets and original source text, and tests verify
+  exact sequence/offset round trips (`scripts/test_transcriptions.py`).
+- Diplomatic `raw` is separate from `visible_training`/`training`. Editorial metadata
+  records restorations, omissions, uncertain braces, unmatched brackets/braces,
+  `OM` tokens and long rows. Counts: Bezae 77 marker lines / 55 restoration / 24
+  omission / 31 `OM` tokens / 1 unmatched brace (256v) / 1 long line (504v, 204
+  chars); BnF 125 / 110 / 16; Trinity 206 / 201 / 6 / 2 long lines (12v 153 chars,
+  26r 162 chars). Cleaning preserves Greek Extended letters (fixed range) and tests
+  verify `Ἀβγ ΆΈ` survives.
+- `scripts/score.py` adds `full_text`: NFC → Unicode 15 default full case fold → NFC,
+  matching LT `TextComparison.CaseInsensitiveNfc`; `strict`, `letters` and
+  `letters_and_spaces` remain. Unit tests cover `Straße`→`strasse`, sigma/iota
+  folding, marks/spaces/newlines.
+- `evaluate_ocr.py` now requires all expected version-2 page IDs, treats missing,
+  failed, record-mismatched or invalid output as an empty reading and flags it, and
+  rejects unexpected output files. `verify_results.py` requires exact page-ID
+  equality and independently verifies every per-page/per-profile denominator and
+  pooled total with the C++ codepoint-DP implementation. v2 verification passed
+  1,980 profile-page checks for each complete 495-page run (`stock-default-all`,
+  `stock-isolated`, `adapted-isolated-all`) plus the BnF image-only 44-page run.
+- Baseline reproduction from unchanged saved OCR against v2 references matches the
+  review table exactly (`results/v2/baseline-reproduction.json`,
+  reference SHA-256 `0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`):
+  adapted test 71 sides full-text **19,873/81,560 = 24.37%**, letters
+  **12,262/67,256 = 18.23%**; validation 70 sides 25.54%/19.47%; all 495 descriptive
+  25.32%/19.79%. Stock earlier boxes: test 70.03% letters; stock current boxes:
+  validation 71.27% full-text / 66.72% letters; adapted earlier boxes validation
+  34.06% / 28.31%; adapted current boxes 25.54% / 19.47%.
+- The physical-leaf split remains leaf number modulo 20 (0–13 train, 14–16
+  validation, 17–19 test), keeping both sides together. Test labels/tensors were not
+  used for fitting/selection.
+
+### Column policy and image-only detection
+
+`run_ocr.py` no longer derives `--columns` from the parsed transcription. Explicit
+`--auto-columns` probes columns from the image for every selected page and records
+the column policy/paths/hashes in `_run-meta.json`; `--assisted-columns` is labeled
+as a reference-assisted control. Stock BnF `--auto-columns --normalize-layout-contrast`
+(`stock-bnf-image-only`) matched the assisted 43 two-column sides exactly, but the
+genuine single-column 7v page was falsely split into 21 rows by image-only columns
+(assisted 10 rows); BnF stock letters 102.06% vs 101.67% all 44 sides, identical
+101.08% on the other 43 sides. **7v remains an open BnF single-column guard item.**
+
+### Monotone column alignment and review pack
+
+`prepare_dataset.py` now performs monotone alignment within each detected layout
+column, never using an equal-count shortcut. The DP allows skips (`skip_ocr`,
+`skip_ref`), 1 OCR→2 reference splits, 2 OCR→1 reference merges and 1:1 matches.
+Match cost combines normalized text distance, crop-height ratio/tall penalty,
+image ink continuity, and CTC frame capacity including repeated symbols; it records
+nearby-row cost and cost gap. Evidence OCR comes from cross-witness/unseen models
+(`alignment-bezae-bnf-adapted` on Bezae, 26.08% letters; `transfer-bezae-on-bnf` on
+BnF; published base on Trinity). BnF 3v/4r/22v are quarantined for column mismatch;
+accepted train/validation/test counts are:
+
+| Witness | Accepted train / val / test | Train ops (match/skipO/skipR/split/merge) | Low-cost / suspicious rejected |
+| --- | --- | --- | ---: |
+| Bezae | 7,676 / 1,571 / 1,662 | 10,950 / 25 / 328 / 784 / 162 | 27 / 14 |
+| BnF Grec 17 | 1,274 / 301 / 293 | 1,981 / 6 / 8 / 34 / 43 | 93 / 20 |
+| Trinity O.4.24 | 1,060 / 159 / 134 | 1,361 / 5 / 0 / 85 / 34 | 8 / 0 |
+
+All 66 old review flags were resolved: 61 remain accepted with the same OCR line
+but point to a corrected reference row (50 to the old near row; 11 corrected by
+per-column scope on BnF) and 5 are no longer emitted (`old-flags-resolution.tsv`).
+An automated screen of all 14,107 accepted pairs using the adapted-reading screen
+found **0** suspicious pairs (versus 66 old flags). Deterministic review packs
+contain 100 accepted and 100 rejected train pairs per witness plus image, box,
+reference IDs, costs and reasons in `work/review-v2-20261217/`; **human blinded
+visual audit (≥98% target) remains unchecked.**
+
+### Cache binding and discrepancy resolution
+
+- `run_ocr.py` writes immutable per-run metadata (CLI DLL hash, package/receipt/ONNX
+  hashes, column policy, flags, reference hash). Cache hits now require matching
+  image hash, layout hash, output hash and full `cacheContext` (CLI/package/flow/
+  flags), not just line count/output existence.
+- `prepare_dataset.py --run-tensors` writes per-page `tensor-manifest.json` binding
+  image SHA-256, PAGE XML SHA-256, tensor-tool hash, command, ordered boxes and every
+  tensor file hash. 495 manifests cover 15,798 tensor files; all reuses verify
+  hashes. Evidence OCR boxes/order and tensor boxes are asserted identical; a
+  matching line count alone no longer validates a cache.
+- The single PyTorch/CLI discrepancy in 2,290 saved adapted line pairs was resolved
+  (`results/v2/cli-pytorch-discrepancy.json`): Bezae `417v:0006` crop tensors are
+  byte-identical (`c78581cc...`) and CLI reruns deterministically `ΤΟΥΓΕΝΘΜΕΝΟΥΟΔΗΓΟΥ`
+  versus PyTorch `ΤΟΥΓΕΝΟΜΕΝΟΥΟΔΗΓΟΥ` at one borderline O/Θ glyph; it is a small
+  ONNX/Torch float32 argmax difference, not a crop/order error. CLI ONNX remains
+  authoritative.
+
+### Repaired-pair training controls (same 600-line / 3-epoch budget)
+
+Using the v2 repaired pairs and bound tensors v2, 600-line/3-epoch controls were
+run for all witnesses (AdamW 1e-4, batch 4, seed 20261217, CPU). Validation letters
+CER (cleaned visible labels):
+
+| Witness | Old v1 600-line validation epochs 1→2→3 | Repaired v2 600-line validation epochs 1→2→3 | Base v2 |
+| --- | --- | --- | ---: |
+| Bezae | 24.82% → 19.66% → 17.88% | **19.08% → 13.84% → 12.32%** | 72.15% |
+| Trinity | 9.56% → 6.61% → 6.02% | **7.64% → 5.28% → 4.42%** | 30.80% |
+| BnF base-from-scratch | 27.50% → 19.31% → 14.22% | **24.06% → 14.41% → 10.91%** | 98.39% |
+| BnF Bezae-transfer-init | 15.50% → 13.46% → 11.23% | **12.34% → 10.04% → 8.40%** | 98.39% |
+
+On the identical repaired v2 test-line pairs (`evaluate_adaptation.py` with
+`--dataset dataset-v2.json --tensors-dir tensors-v2`), old v1 600-line models scored
+10.17% Bezae, 7.43% Trinity, 10.51% BnF (letters vs raw reference, selected epoch);
+repaired v2 600-line models scored **9.35% Bezae (4,194/44,852), 6.06% Trinity
+(510/8,411), 12.17% BnF base-from-scratch (558/4,584) and **9.62% BnF
+Bezae-transfer-init (441/4,584)**. The new BnF transfer-init repaired arm therefore
+improved both validation (8.40%) and the v2 test-pair score over old v1 transfer
+(10.51%). Extended-budget/12-epoch/three-seed experiments remain open.
+
+### Verification and open plan items
+
+- Python tests: **11 passed** (`test_score`, `test_transcriptions`, `test_alignment`);
+  CLI tests: **815 passed, 5 skipped, 0 failed**; Layout tests: **166 passed, 14
+  skipped, 0 failed**; Release CLI build 0 errors; `git diff --check` clean.
+- Independent C++ v2 verification passed all 1,980 profile-page checks for three
+  complete 495-page runs and the 132-check BnF image-only run.
+- Open items from the active checklist: manual region/geometry reference set;
+  Bezae grid/contrast guarded adoption incl. 96v/196v regression tests; BnF 7v
+  single-column guard and one-region pages; Trinity slope/rectifier work; shared
+  layout fallback/logging; human blinded visual pair audit; extended-budget/early-
+  stop/three-seed training and decoder/spacing experiments; final shipping profile
+  and fresh-leaf/unseen-witness confirmation.

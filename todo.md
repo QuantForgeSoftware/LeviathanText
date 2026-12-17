@@ -872,3 +872,17 @@ MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 va
 - [x] Record plan, changes and before/after results in `data/training.data/PLAN.md` and `data/training.data/RESULTS.md`.
 
 Pooled full-page letters CER: 68.76% → 19.89% (Bezae 73.66→22.07%, Trinity 44.14→12.98%, BnF 87.91→17.27%); 71 held-out test pages 69.20% → 18.33%. CLI 815 passed/5 skipped, Layout 166 passed/14 skipped, Python scorer 4 passed.
+
+- [ ] Follow the [full-page CER plan](data/training.data/PLAN.md#next-implementation-cycle). Restore the skipped Bezae rows, verify layout recovery and review the flagged line pairs before the next training run.
+
+
+## Second-cycle progress — December 17, 2026
+
+Corrected v2 reference rows total 16,837 (22 Bezae preamble rows restored); full-text
+scoring and strict denominators reproduce 24.37% test / 25.54% validation baseline.
+Monotone per-column alignment resolved all 66 old flags; cache/tensor hash binding
+and the single CLI/PyTorch discrepancy are verified; repaired 600-line controls
+improved validation to 12.32% Bezae, 4.42% Trinity and 8.40% BnF transfer-init and
+v2 test-line letters to 9.35%, 6.06% and 9.62%. Human blinded pair audit, guarded
+layout recovery (incl. 7v, 96v, 196v), extended-budget/three-seed training and
+shipping profile remain open. See `data/training.data/RESULTS.md`.

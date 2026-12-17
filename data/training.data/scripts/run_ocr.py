@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CLI_DLL = REPO / "src/LeviathanText.Cli/bin/Release/net10.0/LeviathanText.Cli.dll"
 WORK = ROOT / "work"
-TRANSCRIPTIONS = ROOT / "sources/transcriptions.json"
+TRANSCRIPTIONS = ROOT / "sources/transcriptions-v2.json"
 IMAGES = ROOT / "images"
 DEFAULT_PACKAGE = Path.home() / ".leviathantext/models/nomikos-greek-calamari"
 PAGE_HEADER = """<?xml version="1.0" encoding="UTF-8"?>
@@ -78,11 +78,14 @@ def make_project_page_xml(image: Path, out: Path) -> None:
     out.write_text(PAGE_HEADER.format(name=image.name, width=w, height=h), encoding="utf-8")
 
 
-def ocr_segment(job: dict, package: Path, out: Path, record_path: Path, force: bool) -> dict:
+def ocr_segment(job: dict, package: Path, out: Path, record_path: Path, force: bool,
+                cache_context: dict) -> dict:
     image = Path(job["image"])
     if out.exists() and record_path.exists() and not force:
         rec = json.loads(record_path.read_text())
-        if rec.get("status") == "ok" and rec.get("outputSha256") == sha256_file(out):
+        if (rec.get("status") == "ok" and rec.get("outputSha256") == sha256_file(out)
+                and rec.get("imageSha256") == sha256_file(image)
+                and rec.get("cacheContext") == cache_context):
             return rec
     out.parent.mkdir(parents=True, exist_ok=True)
     record_path.parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +95,7 @@ def ocr_segment(job: dict, package: Path, out: Path, record_path: Path, force: b
            "--format", "json", "--package", str(package)]
     result = run_cmd(cmd, timeout=300)
     record = dict(witness=job["witness"], page=job["canvasLabel"], folio=job["folioDisplay"],
-                  flow="segment", command=cmd, result=result)
+                  flow="segment", command=cmd, result=result, cacheContext=cache_context)
     if result["returncode"] == 0 and out.exists():
         try:
             data = json.loads(out.read_text())
@@ -108,12 +111,14 @@ def ocr_segment(job: dict, package: Path, out: Path, record_path: Path, force: b
 
 
 def ocr_reused_layout(job: dict, package: Path, out: Path, record_path: Path, layout_path: Path,
-                      force: bool, source_run: str) -> dict:
+                      force: bool, source_run: str, cache_context: dict) -> dict:
     image = Path(job["image"])
     if out.exists() and layout_path.exists() and record_path.exists() and not force:
         rec = json.loads(record_path.read_text())
         if (rec.get("status") == "ok" and rec.get("outputSha256") == sha256_file(out)
-                and rec.get("layoutSha256") == sha256_file(layout_path)):
+                and rec.get("imageSha256") == sha256_file(image)
+                and rec.get("layoutSha256") == sha256_file(layout_path)
+                and rec.get("cacheContext") == cache_context):
             return rec
     out.parent.mkdir(parents=True, exist_ok=True)
     record_path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,7 +134,7 @@ def ocr_reused_layout(job: dict, package: Path, out: Path, record_path: Path, la
     result = run_cmd(cmd, timeout=300)
     record = dict(witness=job["witness"], page=job["canvasLabel"], folio=job["folioDisplay"],
                   flow=f"reused-layout:{source_run}", command=cmd, result=result,
-                  layoutPath=str(layout_path), layoutSha256=layout_sha)
+                  layoutPath=str(layout_path), layoutSha256=layout_sha, cacheContext=cache_context)
     if result["returncode"] == 0 and out.exists():
         try:
             data = json.loads(out.read_text())
@@ -144,12 +149,14 @@ def ocr_reused_layout(job: dict, package: Path, out: Path, record_path: Path, la
 
 
 def ocr_project(job: dict, package: Path, out: Path, record_path: Path, layout_path: Path, force: bool,
-                layout_flags: list[str], flow_name: str) -> dict:
+                layout_flags: list[str], flow_name: str, cache_context: dict) -> dict:
     image = Path(job["image"])
     if out.exists() and layout_path.exists() and record_path.exists() and not force:
         rec = json.loads(record_path.read_text())
         if (rec.get("status") == "ok" and rec.get("outputSha256") == sha256_file(out)
-                and rec.get("layoutSha256") == sha256_file(layout_path)):
+                and rec.get("imageSha256") == sha256_file(image)
+                and rec.get("layoutSha256") == sha256_file(layout_path)
+                and rec.get("cacheContext") == cache_context):
             return rec
     out.parent.mkdir(parents=True, exist_ok=True)
     record_path.parent.mkdir(parents=True, exist_ok=True)
@@ -190,7 +197,8 @@ def ocr_project(job: dict, package: Path, out: Path, record_path: Path, layout_p
         ocr_result = run_cmd(cmd, timeout=300)
         record = dict(witness=job["witness"], page=job["canvasLabel"], folio=job["folioDisplay"], flow=flow_name,
                       layoutFlags=layout_flags, steps=steps, command=cmd, result=ocr_result,
-                      layoutPath=str(layout_path), layoutSha256=sha256_file(layout_path))
+                      layoutPath=str(layout_path), layoutSha256=sha256_file(layout_path),
+                      cacheContext=cache_context)
         if ocr_result["returncode"] == 0 and out.exists():
             data = json.loads(out.read_text())
             record.update(status="ok", lineCount=len(data.get("lines", [])), outputSha256=sha256_file(out),
@@ -199,7 +207,8 @@ def ocr_project(job: dict, package: Path, out: Path, record_path: Path, layout_p
             record.update(status="error", error="ocr command failed")
     except Exception as exc:
         record = dict(witness=job["witness"], page=job["canvasLabel"], folio=job["folioDisplay"], flow=flow_name,
-                      layoutFlags=layout_flags, steps=steps, status="error", error=str(exc))
+                      layoutFlags=layout_flags, steps=steps, status="error", error=str(exc),
+                      cacheContext=cache_context)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     record_path.write_text(json.dumps(record, indent=2) + "\n")
@@ -221,8 +230,14 @@ def main() -> None:
     parser.add_argument("--reuse-layout-run", help="Reuse PAGE layouts saved by an earlier run name.")
     parser.add_argument("--normalize-layout-contrast", action="store_true")
     parser.add_argument("--no-columns", action="store_true",
-                        help="Do not pass --columns for multi-column pages (baseline fallback control).")
+                        help="Baseline control: never request column detection.")
+    parser.add_argument("--auto-columns", action="store_true",
+                        help="Image-only column probe: request --columns for every selected page regardless of transcription columns.")
+    parser.add_argument("--assisted-columns", action="store_true",
+                        help="Assisted control: request --columns only when the parsed transcription has multiple columns (labels run assisted).")
     args = parser.parse_args()
+    if sum(bool(x) for x in (args.no_columns, args.auto_columns, args.assisted_columns)) > 1:
+        raise SystemExit("Choose only one of --no-columns, --auto-columns, --assisted-columns.")
     if not CLI_DLL.exists():
         raise SystemExit(f"CLI DLL not found: {CLI_DLL}; build Release first")
     package = args.package.resolve()
@@ -239,7 +254,7 @@ def main() -> None:
                 print(f"MISSING IMAGE {wid}/{label}", file=sys.stderr)
                 continue
             job = dict(witness=wid, canvasLabel=label, folioDisplay=page["folio_display"],
-                       image=str(image), columns=len(page["columns"]), page=page)
+                       image=str(image), transcriptionColumns=len(page["columns"]))
             jobs.append(job)
     if args.limit:
         jobs = jobs[:args.limit]
@@ -247,6 +262,29 @@ def main() -> None:
     run_root = WORK / "ocr" / args.run_name
     records_root = run_root / "_records"
     layouts_root = WORK / "layouts" / args.run_name
+    run_root.mkdir(parents=True, exist_ok=True)
+    column_policy = "image-only-auto" if args.auto_columns else "assisted-reference" if args.assisted_columns else "no-columns" if args.no_columns else "single-column-flow"
+    meta_path = run_root / "_run-meta.json"
+    package_meta = {}
+    for name in ("nomikos-adaptation.json", "training-receipt.json"):
+        candidate = package / name
+        if candidate.exists():
+            package_meta[name] = sha256_file(candidate)
+    packaged_onnx = sorted(package.glob("*.onnx"))
+    base_context = dict(
+        cliDllSha256=sha256_file(CLI_DLL), package=str(package), packageFiles=package_meta,
+        packageOnnx={p.name: sha256_file(p) for p in packaged_onnx},
+        columnPolicy=column_policy, isolateWritingArea=args.isolate_writing_area,
+        normalizeLayoutContrast=args.normalize_layout_contrast,
+        trimHorizontalMargins=args.trim_horizontal_margins,
+        projectFlow=args.project_flow, reuseLayoutRun=args.reuse_layout_run,
+    )
+    meta = dict(
+        run=args.run_name, command=sys.argv, referenceSha256=sha256_file(TRANSCRIPTIONS),
+        **base_context, workers=args.workers,
+    )
+    # Always rewrite metadata for the current invocation; cached pages verify their own context.
+    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
 
     def execute(job: dict) -> dict:
         wid, label = job["witness"], job["canvasLabel"]
@@ -255,11 +293,13 @@ def main() -> None:
         layout_path = layouts_root / wid / f"{label}.page.xml"
         if args.reuse_layout_run:
             saved_layout = WORK / "layouts" / args.reuse_layout_run / wid / f"{label}.page.xml"
-            return ocr_reused_layout(job, package, out, record_path, saved_layout, args.force, args.reuse_layout_run)
-        use_project = args.project_flow or args.isolate_writing_area or args.trim_horizontal_margins or (wid == "bnf_grec17" and job["columns"] > 1)
+            context = dict(base_context, flow=f"reused-layout:{args.reuse_layout_run}")
+            return ocr_reused_layout(job, package, out, record_path, saved_layout, args.force,
+                                     args.reuse_layout_run, context)
+        use_project = args.project_flow or args.isolate_writing_area or args.trim_horizontal_margins or args.auto_columns or args.assisted_columns
         if use_project:
             flags = []
-            if job["columns"] > 1 and not args.no_columns:
+            if args.auto_columns or (args.assisted_columns and job["transcriptionColumns"] > 1 and not args.no_columns):
                 flags.append("--columns")
             if args.isolate_writing_area:
                 flags.append("--isolate-writing-area")
@@ -268,8 +308,10 @@ def main() -> None:
             if args.normalize_layout_contrast:
                 flags.append("--normalize-layout-contrast")
             flow_name = "project:" + ",".join(flags) if flags else "project"
-            return ocr_project(job, package, out, record_path, layout_path, args.force, flags, flow_name)
-        return ocr_segment(job, package, out, record_path, args.force)
+            context = dict(base_context, flow=flow_name, layoutFlags=flags)
+            return ocr_project(job, package, out, record_path, layout_path, args.force, flags, flow_name, context)
+        context = dict(base_context, flow="segment")
+        return ocr_segment(job, package, out, record_path, args.force, context)
 
     started = time.monotonic()
     done = 0

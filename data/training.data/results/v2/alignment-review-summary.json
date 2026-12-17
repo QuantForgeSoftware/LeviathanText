@@ -1,0 +1,47 @@
+{
+  "oldFlags": 66,
+  "oldFlagsStillAcceptedWithSameOcrLine": 61,
+  "oldFlagsRemoved": 5,
+  "byWitness": {
+    "bezae": {
+      "trainAccepted": 7676,
+      "trainRejected": 957,
+      "acceptedSample": 100,
+      "rejectedSample": 100,
+      "rejectedReasons": {
+        "low-cost": 16,
+        "merge": 105,
+        "skip_ocr": 9,
+        "skip_ref": 247,
+        "split": 575,
+        "suspicious": 5
+      }
+    },
+    "bnf_grec17": {
+      "trainAccepted": 1274,
+      "trainRejected": 152,
+      "acceptedSample": 100,
+      "rejectedSample": 100,
+      "rejectedReasons": {
+        "low-cost": 67,
+        "merge": 27,
+        "skip_ocr": 5,
+        "skip_ref": 8,
+        "split": 31,
+        "suspicious": 14
+      }
+    },
+    "trinity_o424": {
+      "trainAccepted": 1060,
+      "trainRejected": 103,
+      "acceptedSample": 100,
+      "rejectedSample": 100,
+      "rejectedReasons": {
+        "low-cost": 6,
+        "merge": 21,
+        "skip_ocr": 5,
+        "split": 71
+      }
+    }
+  }
+}

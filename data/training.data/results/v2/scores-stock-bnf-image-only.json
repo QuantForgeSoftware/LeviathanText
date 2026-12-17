@@ -1,0 +1,1895 @@
+{
+  "run": "stock-bnf-image-only",
+  "referenceSchema": "leviathan-training-transcriptions-v2",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "expectedPages": 44,
+  "scoredPages": 44,
+  "complete": true,
+  "failures": [],
+  "overall": {
+    "profiles": {
+      "full_text": {
+        "edits": 44032,
+        "reference": 43893,
+        "cer": 1.003166791971385,
+        "pages": 44
+      },
+      "strict": {
+        "edits": 48993,
+        "reference": 43893,
+        "cer": 1.1161916478709588,
+        "pages": 44
+      },
+      "letters": {
+        "edits": 35960,
+        "reference": 35234,
+        "cer": 1.0206050973491514,
+        "pages": 44
+      },
+      "letters_and_spaces": {
+        "edits": 41212,
+        "reference": 43490,
+        "cer": 0.9476201425615084,
+        "pages": 44
+      }
+    }
+  },
+  "witnesses": {
+    "bnf_grec17": {
+      "summary": {
+        "pages": 44,
+        "expectedPages": 44,
+        "missingOrFailed": 0,
+        "complete": true,
+        "lineCountMismatches": [
+          {
+            "page": "1r",
+            "reference": 54,
+            "recognized": 58
+          },
+          {
+            "page": "2r",
+            "reference": 54,
+            "recognized": 53
+          },
+          {
+            "page": "3v",
+            "reference": 54,
+            "recognized": 29
+          },
+          {
+            "page": "4r",
+            "reference": 54,
+            "recognized": 28
+          },
+          {
+            "page": "4v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "5r",
+            "reference": 29,
+            "recognized": 23
+          },
+          {
+            "page": "5v",
+            "reference": 29,
+            "recognized": 23
+          },
+          {
+            "page": "7v",
+            "reference": 4,
+            "recognized": 21
+          },
+          {
+            "page": "10v",
+            "reference": 54,
+            "recognized": 53
+          },
+          {
+            "page": "11r",
+            "reference": 52,
+            "recognized": 53
+          },
+          {
+            "page": "12r",
+            "reference": 48,
+            "recognized": 45
+          },
+          {
+            "page": "12v",
+            "reference": 48,
+            "recognized": 44
+          },
+          {
+            "page": "13r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "14r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "14v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "15r",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "15v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "16r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "16v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "17v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "18r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "18v",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "19r",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "19v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "20v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "22v",
+            "reference": 56,
+            "recognized": 32
+          }
+        ],
+        "profiles": {
+          "full_text": {
+            "pooled": {
+              "edits": 44032,
+              "reference": 43893,
+              "cer": 1.003166791971385,
+              "pages": 44
+            },
+            "pageMeanCer": 1.1413478469322795,
+            "pagesScored": 44
+          },
+          "strict": {
+            "pooled": {
+              "edits": 48993,
+              "reference": 43893,
+              "cer": 1.1161916478709588,
+              "pages": 44
+            },
+            "pageMeanCer": 1.2564499724970144,
+            "pagesScored": 44
+          },
+          "letters": {
+            "pooled": {
+              "edits": 35960,
+              "reference": 35234,
+              "cer": 1.0206050973491514,
+              "pages": 44
+            },
+            "pageMeanCer": 1.1625474470712156,
+            "pagesScored": 44
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 41212,
+              "reference": 43490,
+              "cer": 0.9476201425615084,
+              "pages": 44
+            },
+            "pageMeanCer": 1.0827296170450451,
+            "pagesScored": 44
+          }
+        }
+      },
+      "pages": {
+        "1r": {
+          "witness": "bnf_grec17",
+          "page": "1r",
+          "folio": "1r",
+          "referenceLines": 54,
+          "recognizedLines": 58,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "6794ecf7cc938ad685c18904de0c32c17850442a7d0b6191f3e87a9eddf42fc8",
+          "outputSha256": "e659762ac23866402f19ccb4f2aefb22c5014a86728f667d6f03be9756183442",
+          "metrics": {
+            "full_text": {
+              "edits": 918,
+              "reference": 1079,
+              "cer": 0.8507877664504171
+            },
+            "strict": {
+              "edits": 1071,
+              "reference": 1079,
+              "cer": 0.9925857275254866
+            },
+            "letters": {
+              "edits": 744,
+              "reference": 890,
+              "cer": 0.8359550561797753
+            },
+            "letters_and_spaces": {
+              "edits": 868,
+              "reference": 1079,
+              "cer": 0.8044485634847081
+            }
+          }
+        },
+        "1v": {
+          "witness": "bnf_grec17",
+          "page": "1v",
+          "folio": "1v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "4c1b416c322a982b04a75fecc288f591ed502509870de49520e93d4034a0b6fe",
+          "outputSha256": "7c4d6bcbc68a07425cceff8f9073cca3ef807dc2512c10d897e6e3cf138ad573",
+          "metrics": {
+            "full_text": {
+              "edits": 1326,
+              "reference": 1052,
+              "cer": 1.2604562737642586
+            },
+            "strict": {
+              "edits": 1486,
+              "reference": 1052,
+              "cer": 1.4125475285171103
+            },
+            "letters": {
+              "edits": 1092,
+              "reference": 863,
+              "cer": 1.2653534183082271
+            },
+            "letters_and_spaces": {
+              "edits": 1254,
+              "reference": 1052,
+              "cer": 1.1920152091254752
+            }
+          }
+        },
+        "2r": {
+          "witness": "bnf_grec17",
+          "page": "2r",
+          "folio": "2r",
+          "referenceLines": 54,
+          "recognizedLines": 53,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "25881fb2c44138d6bc59b2e8c45c685aca3b960a57d44c34bfdb85d5147a39f4",
+          "outputSha256": "61286fe92cdb4b44c03a852b924a6ded8d9d451cc02edcfdf51f753246c06495",
+          "metrics": {
+            "full_text": {
+              "edits": 1471,
+              "reference": 1058,
+              "cer": 1.390359168241966
+            },
+            "strict": {
+              "edits": 1628,
+              "reference": 1058,
+              "cer": 1.5387523629489603
+            },
+            "letters": {
+              "edits": 1225,
+              "reference": 872,
+              "cer": 1.4048165137614679
+            },
+            "letters_and_spaces": {
+              "edits": 1373,
+              "reference": 1052,
+              "cer": 1.3051330798479088
+            }
+          }
+        },
+        "2v": {
+          "witness": "bnf_grec17",
+          "page": "2v",
+          "folio": "2v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "8975b40535548725f24d561c29afa48fe0e3abb4d5ee5f8412d3c0243230fa7f",
+          "outputSha256": "05835e13173748fe899c81fe7db0948a29476f9128590a5c40a99137ac955f0f",
+          "metrics": {
+            "full_text": {
+              "edits": 845,
+              "reference": 1014,
+              "cer": 0.8333333333333334
+            },
+            "strict": {
+              "edits": 969,
+              "reference": 1014,
+              "cer": 0.9556213017751479
+            },
+            "letters": {
+              "edits": 691,
+              "reference": 833,
+              "cer": 0.82953181272509
+            },
+            "letters_and_spaces": {
+              "edits": 806,
+              "reference": 1014,
+              "cer": 0.7948717948717948
+            }
+          }
+        },
+        "3r": {
+          "witness": "bnf_grec17",
+          "page": "3r",
+          "folio": "3r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "9b7fa1a798e0429df295fd6f7634c10bcd19a8b4921da0133c0e581b0495f644",
+          "outputSha256": "cd4b9639582ac20673630c96455b3c964bb2076a75761519d9a8ad30a1c5cc85",
+          "metrics": {
+            "full_text": {
+              "edits": 832,
+              "reference": 999,
+              "cer": 0.8328328328328328
+            },
+            "strict": {
+              "edits": 915,
+              "reference": 999,
+              "cer": 0.9159159159159159
+            },
+            "letters": {
+              "edits": 675,
+              "reference": 818,
+              "cer": 0.8251833740831296
+            },
+            "letters_and_spaces": {
+              "edits": 796,
+              "reference": 999,
+              "cer": 0.7967967967967968
+            }
+          }
+        },
+        "3v": {
+          "witness": "bnf_grec17",
+          "page": "3v",
+          "folio": "3v",
+          "referenceLines": 54,
+          "recognizedLines": 29,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "1a0a824c290cd06d01bf6469d5d1f01d02e9444837cc28df69a7ec3f4a148bd6",
+          "outputSha256": "8be16a40644578795e9e85a3329bac5cac2d51ba4d215c382fff4860edf430b3",
+          "metrics": {
+            "full_text": {
+              "edits": 996,
+              "reference": 1060,
+              "cer": 0.939622641509434
+            },
+            "strict": {
+              "edits": 1092,
+              "reference": 1060,
+              "cer": 1.030188679245283
+            },
+            "letters": {
+              "edits": 854,
+              "reference": 857,
+              "cer": 0.9964994165694282
+            },
+            "letters_and_spaces": {
+              "edits": 950,
+              "reference": 1044,
+              "cer": 0.9099616858237548
+            }
+          }
+        },
+        "4r": {
+          "witness": "bnf_grec17",
+          "page": "4r",
+          "folio": "4r",
+          "referenceLines": 54,
+          "recognizedLines": 28,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "326ad84308c51236601f78e58a799ed297d186526064cecdd2dba7a742f957b8",
+          "outputSha256": "5bb1730b368fcf01e251380cb0071acda89abe9d7685e11c428361aa73b852e5",
+          "metrics": {
+            "full_text": {
+              "edits": 940,
+              "reference": 1038,
+              "cer": 0.905587668593449
+            },
+            "strict": {
+              "edits": 1041,
+              "reference": 1038,
+              "cer": 1.0028901734104045
+            },
+            "letters": {
+              "edits": 780,
+              "reference": 844,
+              "cer": 0.9241706161137441
+            },
+            "letters_and_spaces": {
+              "edits": 881,
+              "reference": 1030,
+              "cer": 0.8553398058252427
+            }
+          }
+        },
+        "4v": {
+          "witness": "bnf_grec17",
+          "page": "4v",
+          "folio": "4v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "1f4362b5558d1389e10c29bd8e669ad42a2735b269a78c4da648493f56a347cc",
+          "outputSha256": "8939c9777a6a410ac319acbb65fdb7cab8ad775ca63e182a1525c40923da6da2",
+          "metrics": {
+            "full_text": {
+              "edits": 910,
+              "reference": 1055,
+              "cer": 0.8625592417061612
+            },
+            "strict": {
+              "edits": 1036,
+              "reference": 1055,
+              "cer": 0.9819905213270143
+            },
+            "letters": {
+              "edits": 743,
+              "reference": 867,
+              "cer": 0.8569780853517878
+            },
+            "letters_and_spaces": {
+              "edits": 864,
+              "reference": 1055,
+              "cer": 0.818957345971564
+            }
+          }
+        },
+        "5r": {
+          "witness": "bnf_grec17",
+          "page": "5r",
+          "folio": "5r",
+          "referenceLines": 29,
+          "recognizedLines": 23,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "691dd66b588c66105163f369168bdd42f1ab89af75b69a399c9d4f30a6b8d064",
+          "outputSha256": "b56b9613d0c068e52b5716c3406167699cef03b49383bc9378aa3916fd3f7deb",
+          "metrics": {
+            "full_text": {
+              "edits": 456,
+              "reference": 568,
+              "cer": 0.8028169014084507
+            },
+            "strict": {
+              "edits": 477,
+              "reference": 568,
+              "cer": 0.8397887323943662
+            },
+            "letters": {
+              "edits": 314,
+              "reference": 391,
+              "cer": 0.80306905370844
+            },
+            "letters_and_spaces": {
+              "edits": 363,
+              "reference": 484,
+              "cer": 0.75
+            }
+          }
+        },
+        "5v": {
+          "witness": "bnf_grec17",
+          "page": "5v",
+          "folio": "5v",
+          "referenceLines": 29,
+          "recognizedLines": 23,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "6bd9f86614f1dafb44bf576abbe0923293b7b884a307c5dde88cf326cded1b88",
+          "outputSha256": "0e386a9b357525a14dab1a2a8e8109195e7ee6fd20be2acf61c900380092459d",
+          "metrics": {
+            "full_text": {
+              "edits": 475,
+              "reference": 600,
+              "cer": 0.7916666666666666
+            },
+            "strict": {
+              "edits": 518,
+              "reference": 600,
+              "cer": 0.8633333333333333
+            },
+            "letters": {
+              "edits": 333,
+              "reference": 432,
+              "cer": 0.7708333333333334
+            },
+            "letters_and_spaces": {
+              "edits": 389,
+              "reference": 530,
+              "cer": 0.7339622641509433
+            }
+          }
+        },
+        "6r": {
+          "witness": "bnf_grec17",
+          "page": "6r",
+          "folio": "6r",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "adf214aa19194c3c70c3a0501bb851ab548b98cd1450d1ae4653f045ef5f558b",
+          "outputSha256": "64f9a7d609aa8fdea424b324026e9cfef404f2db85559b0948b61342d83b727b",
+          "metrics": {
+            "full_text": {
+              "edits": 748,
+              "reference": 1000,
+              "cer": 0.748
+            },
+            "strict": {
+              "edits": 883,
+              "reference": 1000,
+              "cer": 0.883
+            },
+            "letters": {
+              "edits": 590,
+              "reference": 812,
+              "cer": 0.7266009852216748
+            },
+            "letters_and_spaces": {
+              "edits": 696,
+              "reference": 1000,
+              "cer": 0.696
+            }
+          }
+        },
+        "6v": {
+          "witness": "bnf_grec17",
+          "page": "6v",
+          "folio": "6v",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "48c744e3557522a2041819a1cc2f29163c538eff6d22cc600fe02c32d530e3b4",
+          "outputSha256": "672a3e6a579f4e383385d6ce5fbabc8892c88398a56c3f88eddc6e2e31b398b1",
+          "metrics": {
+            "full_text": {
+              "edits": 1002,
+              "reference": 957,
+              "cer": 1.0470219435736676
+            },
+            "strict": {
+              "edits": 1081,
+              "reference": 957,
+              "cer": 1.12957157784744
+            },
+            "letters": {
+              "edits": 817,
+              "reference": 780,
+              "cer": 1.0474358974358975
+            },
+            "letters_and_spaces": {
+              "edits": 951,
+              "reference": 957,
+              "cer": 0.9937304075235109
+            }
+          }
+        },
+        "7r": {
+          "witness": "bnf_grec17",
+          "page": "7r",
+          "folio": "7r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "a6a5106fc2676758c8d858f6d13876bae41c17a5c9dff57749326af787657781",
+          "outputSha256": "5a17b933255090a470d483915e6528a1622b66913ad4663c90988798342ce5a3",
+          "metrics": {
+            "full_text": {
+              "edits": 1418,
+              "reference": 1020,
+              "cer": 1.3901960784313725
+            },
+            "strict": {
+              "edits": 1575,
+              "reference": 1020,
+              "cer": 1.5441176470588236
+            },
+            "letters": {
+              "edits": 1116,
+              "reference": 819,
+              "cer": 1.3626373626373627
+            },
+            "letters_and_spaces": {
+              "edits": 1320,
+              "reference": 1017,
+              "cer": 1.2979351032448379
+            }
+          }
+        },
+        "7v": {
+          "witness": "bnf_grec17",
+          "page": "7v",
+          "folio": "7v",
+          "referenceLines": 4,
+          "recognizedLines": 21,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "5e49be6020bfe7729f1c19bbbd354a2e747e1edb908ea1e2c8ca70a8ce12b746",
+          "outputSha256": "683638882510fe1c3798a34e58d1be6496dda41977cfe5e2761384012ec54581",
+          "metrics": {
+            "full_text": {
+              "edits": 460,
+              "reference": 60,
+              "cer": 7.666666666666667
+            },
+            "strict": {
+              "edits": 476,
+              "reference": 60,
+              "cer": 7.933333333333334
+            },
+            "letters": {
+              "edits": 397,
+              "reference": 50,
+              "cer": 7.94
+            },
+            "letters_and_spaces": {
+              "edits": 450,
+              "reference": 60,
+              "cer": 7.5
+            }
+          }
+        },
+        "8r": {
+          "witness": "bnf_grec17",
+          "page": "8r",
+          "folio": "8r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "98fa8cd99089d24c27fec7b8d1aad0e1badcf9933ad22435cc088b6374126ae2",
+          "outputSha256": "9a829d34a4d90d935a70a03fb00c9a8a44b6954111fe1bb538c6f576bb2851c3",
+          "metrics": {
+            "full_text": {
+              "edits": 833,
+              "reference": 1041,
+              "cer": 0.8001921229586936
+            },
+            "strict": {
+              "edits": 957,
+              "reference": 1041,
+              "cer": 0.9193083573487032
+            },
+            "letters": {
+              "edits": 675,
+              "reference": 840,
+              "cer": 0.8035714285714286
+            },
+            "letters_and_spaces": {
+              "edits": 786,
+              "reference": 1041,
+              "cer": 0.7550432276657061
+            }
+          }
+        },
+        "8v": {
+          "witness": "bnf_grec17",
+          "page": "8v",
+          "folio": "8v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "7649d13f7fdc870ca0efe616f30e09a62ba89cfd22e8e4e9486e39e6eaaa0bdd",
+          "outputSha256": "becbebdacb7599e3530f62722efae66a328b89d0a96987ad6fdf7ba42fc2ccfe",
+          "metrics": {
+            "full_text": {
+              "edits": 1450,
+              "reference": 1063,
+              "cer": 1.3640639698965193
+            },
+            "strict": {
+              "edits": 1612,
+              "reference": 1063,
+              "cer": 1.5164628410159924
+            },
+            "letters": {
+              "edits": 1133,
+              "reference": 857,
+              "cer": 1.322053675612602
+            },
+            "letters_and_spaces": {
+              "edits": 1336,
+              "reference": 1061,
+              "cer": 1.2591894439208293
+            }
+          }
+        },
+        "9r": {
+          "witness": "bnf_grec17",
+          "page": "9r",
+          "folio": "9r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "82d7d04ed65b42e6c753c7f7c226661708a3a90d054e0b828853f63ceaba4b46",
+          "outputSha256": "de05553c3fdd0a4d673ab5ecdfa68b7ddab0265d8be2b99434119809ffa2c7c0",
+          "metrics": {
+            "full_text": {
+              "edits": 1364,
+              "reference": 1044,
+              "cer": 1.3065134099616857
+            },
+            "strict": {
+              "edits": 1554,
+              "reference": 1044,
+              "cer": 1.4885057471264367
+            },
+            "letters": {
+              "edits": 1095,
+              "reference": 846,
+              "cer": 1.2943262411347518
+            },
+            "letters_and_spaces": {
+              "edits": 1267,
+              "reference": 1044,
+              "cer": 1.2136015325670497
+            }
+          }
+        },
+        "9v": {
+          "witness": "bnf_grec17",
+          "page": "9v",
+          "folio": "9v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "cffc133c333b8d4d0477521ebeba67de71be5c34a107449c877ed1fa309198cd",
+          "outputSha256": "a821e22ce434f8fcd555ffc67fe562315eff5c1a9f59ae2bd4f2bd9b55813b49",
+          "metrics": {
+            "full_text": {
+              "edits": 866,
+              "reference": 1009,
+              "cer": 0.8582755203171457
+            },
+            "strict": {
+              "edits": 985,
+              "reference": 1009,
+              "cer": 0.9762140733399405
+            },
+            "letters": {
+              "edits": 721,
+              "reference": 818,
+              "cer": 0.8814180929095354
+            },
+            "letters_and_spaces": {
+              "edits": 821,
+              "reference": 1009,
+              "cer": 0.8136769078295342
+            }
+          }
+        },
+        "10r": {
+          "witness": "bnf_grec17",
+          "page": "10r",
+          "folio": "10r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "1263a2c20988827c6e7a5133d93020e616e950dc04cdb3cfad69989f0c79bbb3",
+          "outputSha256": "146ded0a9353846c8e82eaff2bce046fc2ab2c5cb8266dfebf6a4f915a492a3c",
+          "metrics": {
+            "full_text": {
+              "edits": 836,
+              "reference": 1028,
+              "cer": 0.8132295719844358
+            },
+            "strict": {
+              "edits": 921,
+              "reference": 1028,
+              "cer": 0.8959143968871596
+            },
+            "letters": {
+              "edits": 678,
+              "reference": 818,
+              "cer": 0.8288508557457213
+            },
+            "letters_and_spaces": {
+              "edits": 797,
+              "reference": 1028,
+              "cer": 0.7752918287937743
+            }
+          }
+        },
+        "10v": {
+          "witness": "bnf_grec17",
+          "page": "10v",
+          "folio": "10v",
+          "referenceLines": 54,
+          "recognizedLines": 53,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "b97abfb78656ac15a4dc4230f1647e193e29f46de31ac4677edcedbdabc4c34a",
+          "outputSha256": "5a8ab8c118d422b2746a4712b34804ee263b706fb28bce42e5491945a0a24484",
+          "metrics": {
+            "full_text": {
+              "edits": 1244,
+              "reference": 1049,
+              "cer": 1.1858913250714966
+            },
+            "strict": {
+              "edits": 1377,
+              "reference": 1049,
+              "cer": 1.3126787416587227
+            },
+            "letters": {
+              "edits": 1029,
+              "reference": 839,
+              "cer": 1.2264600715137068
+            },
+            "letters_and_spaces": {
+              "edits": 1160,
+              "reference": 1049,
+              "cer": 1.105815061963775
+            }
+          }
+        },
+        "11r": {
+          "witness": "bnf_grec17",
+          "page": "11r",
+          "folio": "11r",
+          "referenceLines": 52,
+          "recognizedLines": 53,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "47c1fb64e17f79471312616a9ab47698101210aac9b7a30b863e617e81ffd844",
+          "outputSha256": "4adbfbfcf317abe8618e8c452a8a5ba707f36531f276e234053bca2d07adcbef",
+          "metrics": {
+            "full_text": {
+              "edits": 1181,
+              "reference": 995,
+              "cer": 1.1869346733668342
+            },
+            "strict": {
+              "edits": 1296,
+              "reference": 995,
+              "cer": 1.3025125628140704
+            },
+            "letters": {
+              "edits": 949,
+              "reference": 797,
+              "cer": 1.190715181932246
+            },
+            "letters_and_spaces": {
+              "edits": 1092,
+              "reference": 995,
+              "cer": 1.0974874371859296
+            }
+          }
+        },
+        "11v": {
+          "witness": "bnf_grec17",
+          "page": "11v",
+          "folio": "11v",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "cc4023b9f7e9297fc1c4f2c89c87f5f019ca6e0cc2368e0d2cda678ef2929c92",
+          "outputSha256": "6b49b525511e1be4dba754fda764f0710c976ffadb7a130802788d8f32615fc4",
+          "metrics": {
+            "full_text": {
+              "edits": 871,
+              "reference": 1016,
+              "cer": 0.8572834645669292
+            },
+            "strict": {
+              "edits": 983,
+              "reference": 1016,
+              "cer": 0.96751968503937
+            },
+            "letters": {
+              "edits": 728,
+              "reference": 821,
+              "cer": 0.8867235079171741
+            },
+            "letters_and_spaces": {
+              "edits": 840,
+              "reference": 1016,
+              "cer": 0.8267716535433071
+            }
+          }
+        },
+        "12r": {
+          "witness": "bnf_grec17",
+          "page": "12r",
+          "folio": "12r",
+          "referenceLines": 48,
+          "recognizedLines": 45,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "d6778fd73c0e1ac77801d6aa6817cb92de67bc142fbee0fe70f4d78a88c67bf7",
+          "outputSha256": "276f28323130c5e8163bd7a63c0c2079e22ce99269f9e7368db692f6cf56379e",
+          "metrics": {
+            "full_text": {
+              "edits": 766,
+              "reference": 928,
+              "cer": 0.8254310344827587
+            },
+            "strict": {
+              "edits": 835,
+              "reference": 928,
+              "cer": 0.8997844827586207
+            },
+            "letters": {
+              "edits": 609,
+              "reference": 729,
+              "cer": 0.8353909465020576
+            },
+            "letters_and_spaces": {
+              "edits": 709,
+              "reference": 898,
+              "cer": 0.7895322939866369
+            }
+          }
+        },
+        "12v": {
+          "witness": "bnf_grec17",
+          "page": "12v",
+          "folio": "12v",
+          "referenceLines": 48,
+          "recognizedLines": 44,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "b9d5f15c2943b141ef41e606e9c8f48d5efe4d310ce6785332546a8ceb0471ba",
+          "outputSha256": "bb7a7567be20e58baaf8f0c9992d61295a7e3aa264b918490437552207f69988",
+          "metrics": {
+            "full_text": {
+              "edits": 991,
+              "reference": 886,
+              "cer": 1.118510158013544
+            },
+            "strict": {
+              "edits": 1075,
+              "reference": 886,
+              "cer": 1.2133182844243793
+            },
+            "letters": {
+              "edits": 808,
+              "reference": 696,
+              "cer": 1.160919540229885
+            },
+            "letters_and_spaces": {
+              "edits": 921,
+              "reference": 856,
+              "cer": 1.0759345794392523
+            }
+          }
+        },
+        "13r": {
+          "witness": "bnf_grec17",
+          "page": "13r",
+          "folio": "13r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "b46aab656d0b8f897bf217f05fcdbbcb5e6ae11b2937fd9be18d6ad44c1031b2",
+          "outputSha256": "970f7a0b5e570932dbd182b3bae908569188dbd904db8c0712736a96b1ea0cc4",
+          "metrics": {
+            "full_text": {
+              "edits": 1381,
+              "reference": 1095,
+              "cer": 1.261187214611872
+            },
+            "strict": {
+              "edits": 1535,
+              "reference": 1095,
+              "cer": 1.4018264840182648
+            },
+            "letters": {
+              "edits": 1116,
+              "reference": 852,
+              "cer": 1.3098591549295775
+            },
+            "letters_and_spaces": {
+              "edits": 1274,
+              "reference": 1095,
+              "cer": 1.1634703196347032
+            }
+          }
+        },
+        "13v": {
+          "witness": "bnf_grec17",
+          "page": "13v",
+          "folio": "13v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "b7d51451c4d30c22888970b08e006c3784c2d4857d5d8320ed2eab1500ea645d",
+          "outputSha256": "568adbedacd7ff219394adb8dbf50d54dee5c76311aadf94d260972b2c19dc57",
+          "metrics": {
+            "full_text": {
+              "edits": 883,
+              "reference": 1048,
+              "cer": 0.8425572519083969
+            },
+            "strict": {
+              "edits": 993,
+              "reference": 1048,
+              "cer": 0.9475190839694656
+            },
+            "letters": {
+              "edits": 714,
+              "reference": 838,
+              "cer": 0.8520286396181385
+            },
+            "letters_and_spaces": {
+              "edits": 827,
+              "reference": 1048,
+              "cer": 0.7891221374045801
+            }
+          }
+        },
+        "14r": {
+          "witness": "bnf_grec17",
+          "page": "14r",
+          "folio": "14r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "ef762d83550f15be2e037c4674560747596b67e056d87fde8ac49ca6ec2a583c",
+          "outputSha256": "9e80f69b5dde36b0496fc097010988991f19fc79eba45a8740250fc0960334d9",
+          "metrics": {
+            "full_text": {
+              "edits": 809,
+              "reference": 1050,
+              "cer": 0.7704761904761904
+            },
+            "strict": {
+              "edits": 973,
+              "reference": 1050,
+              "cer": 0.9266666666666666
+            },
+            "letters": {
+              "edits": 649,
+              "reference": 842,
+              "cer": 0.7707838479809976
+            },
+            "letters_and_spaces": {
+              "edits": 762,
+              "reference": 1050,
+              "cer": 0.7257142857142858
+            }
+          }
+        },
+        "14v": {
+          "witness": "bnf_grec17",
+          "page": "14v",
+          "folio": "14v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "805eafb7947fedd119e54eacb563adc548d2e72baf2e45ba1202faf42611272a",
+          "outputSha256": "3f350364f2cc0524c2474237b640c1ca1880c1815a4256f10a6b7bffec80bb2f",
+          "metrics": {
+            "full_text": {
+              "edits": 1129,
+              "reference": 1039,
+              "cer": 1.0866217516843117
+            },
+            "strict": {
+              "edits": 1251,
+              "reference": 1039,
+              "cer": 1.2040423484119345
+            },
+            "letters": {
+              "edits": 907,
+              "reference": 842,
+              "cer": 1.0771971496437054
+            },
+            "letters_and_spaces": {
+              "edits": 1050,
+              "reference": 1039,
+              "cer": 1.0105871029836382
+            }
+          }
+        },
+        "15r": {
+          "witness": "bnf_grec17",
+          "page": "15r",
+          "folio": "15r",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "88372d0f825ab88eec6655ab7f6bbcc046775fe32e70137a69598f87c1173e10",
+          "outputSha256": "64489b1a17ad6811cd57c6696a49835afa6b875fec22eaf570c36dc32922e840",
+          "metrics": {
+            "full_text": {
+              "edits": 1175,
+              "reference": 1087,
+              "cer": 1.0809567617295308
+            },
+            "strict": {
+              "edits": 1312,
+              "reference": 1087,
+              "cer": 1.2069917203311868
+            },
+            "letters": {
+              "edits": 991,
+              "reference": 878,
+              "cer": 1.1287015945330297
+            },
+            "letters_and_spaces": {
+              "edits": 1108,
+              "reference": 1083,
+              "cer": 1.023084025854109
+            }
+          }
+        },
+        "15v": {
+          "witness": "bnf_grec17",
+          "page": "15v",
+          "folio": "15v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "7e2ccc99b86f236ad9eeb19044378871a3e92cf726750c71ece845e01f82d26a",
+          "outputSha256": "07ebcbb0affb92200bdbb90e3513f33c4f1f602ab538f24bd728c0d243772a12",
+          "metrics": {
+            "full_text": {
+              "edits": 889,
+              "reference": 1026,
+              "cer": 0.8664717348927875
+            },
+            "strict": {
+              "edits": 1022,
+              "reference": 1026,
+              "cer": 0.9961013645224172
+            },
+            "letters": {
+              "edits": 731,
+              "reference": 835,
+              "cer": 0.8754491017964072
+            },
+            "letters_and_spaces": {
+              "edits": 836,
+              "reference": 1026,
+              "cer": 0.8148148148148148
+            }
+          }
+        },
+        "16r": {
+          "witness": "bnf_grec17",
+          "page": "16r",
+          "folio": "16r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "a8f4612df9a0932c17281ed9b3961b2c79a100621adf83aee227d92e028bbcfe",
+          "outputSha256": "f7b5fce9d4b13e3a0199e4acef0e7d81aadb1a597c1108e573a341ab755db735",
+          "metrics": {
+            "full_text": {
+              "edits": 794,
+              "reference": 1019,
+              "cer": 0.7791952894995093
+            },
+            "strict": {
+              "edits": 923,
+              "reference": 1019,
+              "cer": 0.9057899901864573
+            },
+            "letters": {
+              "edits": 654,
+              "reference": 826,
+              "cer": 0.7917675544794189
+            },
+            "letters_and_spaces": {
+              "edits": 752,
+              "reference": 1019,
+              "cer": 0.7379784102060843
+            }
+          }
+        },
+        "16v": {
+          "witness": "bnf_grec17",
+          "page": "16v",
+          "folio": "16v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "2eb7aa86323043bcd4939bfdf56ee51adc8e4358587f7fb90cdcf00bba90661b",
+          "outputSha256": "f7dcf36d759fcb673f79989d712a77b0925d947f389fe00962512cf97c582d7e",
+          "metrics": {
+            "full_text": {
+              "edits": 1161,
+              "reference": 1052,
+              "cer": 1.1036121673003803
+            },
+            "strict": {
+              "edits": 1286,
+              "reference": 1052,
+              "cer": 1.2224334600760456
+            },
+            "letters": {
+              "edits": 942,
+              "reference": 856,
+              "cer": 1.1004672897196262
+            },
+            "letters_and_spaces": {
+              "edits": 1077,
+              "reference": 1052,
+              "cer": 1.023764258555133
+            }
+          }
+        },
+        "17r": {
+          "witness": "bnf_grec17",
+          "page": "17r",
+          "folio": "17r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "9dea44278d5e72190142a29779c3c9bd1d3dcde4c4eab299f6006b111928064c",
+          "outputSha256": "0148a1e9d6800d6149f36d3a552891ca36d19704053c80f9f5dee5485e8157cc",
+          "metrics": {
+            "full_text": {
+              "edits": 1363,
+              "reference": 1060,
+              "cer": 1.2858490566037737
+            },
+            "strict": {
+              "edits": 1518,
+              "reference": 1060,
+              "cer": 1.4320754716981132
+            },
+            "letters": {
+              "edits": 1098,
+              "reference": 857,
+              "cer": 1.2812135355892649
+            },
+            "letters_and_spaces": {
+              "edits": 1254,
+              "reference": 1056,
+              "cer": 1.1875
+            }
+          }
+        },
+        "17v": {
+          "witness": "bnf_grec17",
+          "page": "17v",
+          "folio": "17v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "bce0526eeb409525a007689f4477a4f004e854250c317776b8886572a8653f4b",
+          "outputSha256": "0cd734fb1145a3872f3cbd7eaa8c5a977e96a9769cc053c302234b1e84e2b683",
+          "metrics": {
+            "full_text": {
+              "edits": 965,
+              "reference": 1069,
+              "cer": 0.9027128157156221
+            },
+            "strict": {
+              "edits": 1080,
+              "reference": 1069,
+              "cer": 1.010289990645463
+            },
+            "letters": {
+              "edits": 801,
+              "reference": 857,
+              "cer": 0.9346557759626605
+            },
+            "letters_and_spaces": {
+              "edits": 910,
+              "reference": 1064,
+              "cer": 0.8552631578947368
+            }
+          }
+        },
+        "18r": {
+          "witness": "bnf_grec17",
+          "page": "18r",
+          "folio": "18r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "6331008b2de6c052eeb78271d734e09d16947ad34e24a487724d63968c3b80ed",
+          "outputSha256": "0ac4879498c013c3ff8e7b4adb9bd1422274ff867b7050439084421189d9f527",
+          "metrics": {
+            "full_text": {
+              "edits": 959,
+              "reference": 1045,
+              "cer": 0.9177033492822967
+            },
+            "strict": {
+              "edits": 1048,
+              "reference": 1045,
+              "cer": 1.0028708133971291
+            },
+            "letters": {
+              "edits": 788,
+              "reference": 843,
+              "cer": 0.9347568208778173
+            },
+            "letters_and_spaces": {
+              "edits": 894,
+              "reference": 1045,
+              "cer": 0.8555023923444977
+            }
+          }
+        },
+        "18v": {
+          "witness": "bnf_grec17",
+          "page": "18v",
+          "folio": "18v",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "c8e53cc51d9f203b42e9aae619f42e61ef0fbfffd9d156b475dab2b763a957ea",
+          "outputSha256": "15489500f2b5d019a83863bfe1126e330e60cf86eedc3076c560ff78e9d93176",
+          "metrics": {
+            "full_text": {
+              "edits": 1228,
+              "reference": 1038,
+              "cer": 1.1830443159922928
+            },
+            "strict": {
+              "edits": 1353,
+              "reference": 1038,
+              "cer": 1.3034682080924855
+            },
+            "letters": {
+              "edits": 1012,
+              "reference": 819,
+              "cer": 1.2356532356532357
+            },
+            "letters_and_spaces": {
+              "edits": 1145,
+              "reference": 1025,
+              "cer": 1.1170731707317074
+            }
+          }
+        },
+        "19r": {
+          "witness": "bnf_grec17",
+          "page": "19r",
+          "folio": "19r",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "7720b60934e63aad5c6b81a7ece286aa0ed938533edd1b5ae7b1e5a6d5486415",
+          "outputSha256": "076c2d95d202c010a8c19a0c46cb0023f70c623ce9eb65741e0f9433178de758",
+          "metrics": {
+            "full_text": {
+              "edits": 1162,
+              "reference": 1037,
+              "cer": 1.120540019286403
+            },
+            "strict": {
+              "edits": 1283,
+              "reference": 1037,
+              "cer": 1.2372227579556412
+            },
+            "letters": {
+              "edits": 965,
+              "reference": 838,
+              "cer": 1.1515513126491648
+            },
+            "letters_and_spaces": {
+              "edits": 1087,
+              "reference": 1037,
+              "cer": 1.0482160077145612
+            }
+          }
+        },
+        "19v": {
+          "witness": "bnf_grec17",
+          "page": "19v",
+          "folio": "19v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "8ecfd10cde528684858f8ab19a64ab76fb9c49ce5798448756e9bfcfc18058a0",
+          "outputSha256": "5926fa25a29d7559350bee71d33e5183550983be440cac3ca8f6b3b682367b3a",
+          "metrics": {
+            "full_text": {
+              "edits": 850,
+              "reference": 1030,
+              "cer": 0.8252427184466019
+            },
+            "strict": {
+              "edits": 972,
+              "reference": 1030,
+              "cer": 0.9436893203883495
+            },
+            "letters": {
+              "edits": 711,
+              "reference": 827,
+              "cer": 0.8597339782345829
+            },
+            "letters_and_spaces": {
+              "edits": 814,
+              "reference": 1030,
+              "cer": 0.7902912621359224
+            }
+          }
+        },
+        "20r": {
+          "witness": "bnf_grec17",
+          "page": "20r",
+          "folio": "20r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "8449d931fd7f31b3eb4209a9d28aedf1ad7df033d54f97d636ca158de2fb2f00",
+          "outputSha256": "e14dbdcfd0e0768c2626987f04e3f9b6e1035739bed8a22c701eaa5b4902f719",
+          "metrics": {
+            "full_text": {
+              "edits": 862,
+              "reference": 1002,
+              "cer": 0.8602794411177644
+            },
+            "strict": {
+              "edits": 966,
+              "reference": 1002,
+              "cer": 0.9640718562874252
+            },
+            "letters": {
+              "edits": 707,
+              "reference": 818,
+              "cer": 0.8643031784841075
+            },
+            "letters_and_spaces": {
+              "edits": 818,
+              "reference": 1000,
+              "cer": 0.818
+            }
+          }
+        },
+        "20v": {
+          "witness": "bnf_grec17",
+          "page": "20v",
+          "folio": "20v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "286fb749a7192ea44b803fad029ddeb8f742285e820ca3f62c323a940797cd2e",
+          "outputSha256": "f4dd1edfa0e831312d92a464821d18ba9ce1be2c2fc6ac73a251ca9984ed4425",
+          "metrics": {
+            "full_text": {
+              "edits": 1031,
+              "reference": 1062,
+              "cer": 0.9708097928436912
+            },
+            "strict": {
+              "edits": 1083,
+              "reference": 1062,
+              "cer": 1.0197740112994351
+            },
+            "letters": {
+              "edits": 862,
+              "reference": 841,
+              "cer": 1.0249702734839476
+            },
+            "letters_and_spaces": {
+              "edits": 971,
+              "reference": 1036,
+              "cer": 0.9372586872586872
+            }
+          }
+        },
+        "21r": {
+          "witness": "bnf_grec17",
+          "page": "21r",
+          "folio": "21r",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "50d70fcd773073b5636667f9a515810359d28154dccf4dccb6242e20a970eae6",
+          "outputSha256": "11cbb72fc49eaf19473d2b6f3d8e04d4110c13c702388e19b26becc7a20a7705",
+          "metrics": {
+            "full_text": {
+              "edits": 1185,
+              "reference": 1088,
+              "cer": 1.0891544117647058
+            },
+            "strict": {
+              "edits": 1285,
+              "reference": 1088,
+              "cer": 1.1810661764705883
+            },
+            "letters": {
+              "edits": 1010,
+              "reference": 874,
+              "cer": 1.1556064073226544
+            },
+            "letters_and_spaces": {
+              "edits": 1115,
+              "reference": 1064,
+              "cer": 1.0479323308270676
+            }
+          }
+        },
+        "21v": {
+          "witness": "bnf_grec17",
+          "page": "21v",
+          "folio": "21v",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "69e8a9a39f86716eb2f6cb3f15a8705a353d2015cbe0ef8fde5d5ab1c42b7af1",
+          "outputSha256": "ff7c90e8d837f0546c79d4f82cffa974ad1430292a7b5d9feaa4d0b65891178f",
+          "metrics": {
+            "full_text": {
+              "edits": 978,
+              "reference": 1081,
+              "cer": 0.9047178538390379
+            },
+            "strict": {
+              "edits": 1057,
+              "reference": 1081,
+              "cer": 0.9777983348751156
+            },
+            "letters": {
+              "edits": 827,
+              "reference": 872,
+              "cer": 0.948394495412844
+            },
+            "letters_and_spaces": {
+              "edits": 928,
+              "reference": 1071,
+              "cer": 0.8664799253034547
+            }
+          }
+        },
+        "22r": {
+          "witness": "bnf_grec17",
+          "page": "22r",
+          "folio": "22r",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "48f4aed26768adfde99a76060cdae3e1b035e0eef0ba66b9b3cd55a3000b8560",
+          "outputSha256": "dc045a3f56b62566350bd854ab45054eb683c33aa64ad80e7c096689e36bbdb2",
+          "metrics": {
+            "full_text": {
+              "edits": 1055,
+              "reference": 1170,
+              "cer": 0.9017094017094017
+            },
+            "strict": {
+              "edits": 1145,
+              "reference": 1170,
+              "cer": 0.9786324786324786
+            },
+            "letters": {
+              "edits": 891,
+              "reference": 911,
+              "cer": 0.9780461031833151
+            },
+            "letters_and_spaces": {
+              "edits": 988,
+              "reference": 1142,
+              "cer": 0.8651488616462347
+            }
+          }
+        },
+        "22v": {
+          "witness": "bnf_grec17",
+          "page": "22v",
+          "folio": "22v",
+          "referenceLines": 56,
+          "recognizedLines": 32,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "ec879eb9cb6978c044f559ee1aec1e66d2b5c3e1c40d3155ab2519fb2bf2603a",
+          "outputSha256": "b176daf562a4e487d62bffd0a3279b6f822430c21b4d0a860d4583a596ca48bb",
+          "metrics": {
+            "full_text": {
+              "edits": 974,
+              "reference": 1176,
+              "cer": 0.8282312925170068
+            },
+            "strict": {
+              "edits": 1065,
+              "reference": 1176,
+              "cer": 0.9056122448979592
+            },
+            "letters": {
+              "edits": 788,
+              "reference": 919,
+              "cer": 0.8574537540805223
+            },
+            "letters_and_spaces": {
+              "edits": 912,
+              "reference": 1138,
+              "cer": 0.8014059753954306
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "bezae": {
+    "pages": 397,
+    "acceptedLines": 10909,
+    "trainableLines": 10909,
+    "rejectedLowCost": 27,
+    "rejectedSuspicious": 14,
+    "quarantinedPages": [],
+    "ops": {
+      "match": 10950,
+      "skip_ocr": 25,
+      "skip_ref": 328,
+      "split": 784,
+      "merge": 162
+    },
+    "splits": {
+      "train": {
+        "pages": 280,
+        "pagesOk": 280,
+        "quarantinedPages": 0,
+        "lines": 7676,
+        "trainingNonEmpty": 7676,
+        "trainable": 7676
+      },
+      "validation": {
+        "pages": 58,
+        "pagesOk": 58,
+        "quarantinedPages": 0,
+        "lines": 1571,
+        "trainingNonEmpty": 1571,
+        "trainable": 1571
+      },
+      "test": {
+        "pages": 59,
+        "pagesOk": 59,
+        "quarantinedPages": 0,
+        "lines": 1662,
+        "trainingNonEmpty": 1662,
+        "trainable": 1662
+      }
+    }
+  },
+  "bnf_grec17": {
+    "pages": 44,
+    "acceptedLines": 1868,
+    "trainableLines": 1868,
+    "rejectedLowCost": 93,
+    "rejectedSuspicious": 20,
+    "quarantinedPages": [
+      "3v:quarantined_column_mismatch",
+      "4r:quarantined_column_mismatch",
+      "22v:quarantined_column_mismatch"
+    ],
+    "ops": {
+      "match": 1981,
+      "skip_ocr": 6,
+      "skip_ref": 8,
+      "split": 34,
+      "merge": 43
+    },
+    "splits": {
+      "train": {
+        "pages": 32,
+        "pagesOk": 29,
+        "quarantinedPages": 3,
+        "lines": 1274,
+        "trainingNonEmpty": 1274,
+        "trainable": 1274
+      },
+      "validation": {
+        "pages": 6,
+        "pagesOk": 6,
+        "quarantinedPages": 0,
+        "lines": 301,
+        "trainingNonEmpty": 301,
+        "trainable": 301
+      },
+      "test": {
+        "pages": 6,
+        "pagesOk": 6,
+        "quarantinedPages": 0,
+        "lines": 293,
+        "trainingNonEmpty": 293,
+        "trainable": 293
+      }
+    }
+  },
+  "trinity_o424": {
+    "pages": 54,
+    "acceptedLines": 1353,
+    "trainableLines": 1353,
+    "rejectedLowCost": 8,
+    "rejectedSuspicious": 0,
+    "quarantinedPages": [],
+    "ops": {
+      "match": 1361,
+      "skip_ocr": 5,
+      "skip_ref": 0,
+      "split": 85,
+      "merge": 34
+    },
+    "splits": {
+      "train": {
+        "pages": 42,
+        "pagesOk": 42,
+        "quarantinedPages": 0,
+        "lines": 1060,
+        "trainingNonEmpty": 1060,
+        "trainable": 1060
+      },
+      "validation": {
+        "pages": 6,
+        "pagesOk": 6,
+        "quarantinedPages": 0,
+        "lines": 159,
+        "trainingNonEmpty": 159,
+        "trainable": 159
+      },
+      "test": {
+        "pages": 6,
+        "pagesOk": 6,
+        "quarantinedPages": 0,
+        "lines": 134,
+        "trainingNonEmpty": 134,
+        "trainable": 134
+      }
+    }
+  }
+}

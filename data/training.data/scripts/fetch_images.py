@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
 MANIFESTS = SOURCES / "manifests"
 IMAGES = ROOT / "images"
-SUMMARY = SOURCES / "transcriptions-summary.json"
-TRANSCRIPTIONS = SOURCES / "transcriptions.json"
+SUMMARY = SOURCES / "transcriptions-summary-v2.json"
+TRANSCRIPTIONS = SOURCES / "transcriptions-v2.json"
 
 
 def sha256_file(path: Path) -> str:

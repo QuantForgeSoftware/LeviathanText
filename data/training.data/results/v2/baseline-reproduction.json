@@ -1,0 +1,534 @@
+{
+  "referenceSchema": "leviathan-training-transcriptions-v2",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "runs": {
+    "stock_default": {
+      "test": {
+        "all": {
+          "full_text": {
+            "edits": 59593,
+            "reference": 81560,
+            "cer": 0.7306645414418833
+          },
+          "letters": {
+            "edits": 46473,
+            "reference": 67256,
+            "cer": 0.6909866777685262
+          },
+          "unequalRowCounts": 58,
+          "sides": 71
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 46646,
+            "reference": 62386,
+            "cer": 0.7476998044433046
+          },
+          "letters": {
+            "edits": 37136,
+            "reference": 51674,
+            "cer": 0.7186592870689321
+          },
+          "unequalRowCounts": 47,
+          "sides": 59
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 5244,
+            "reference": 6279,
+            "cer": 0.8351648351648352
+          },
+          "letters": {
+            "edits": 4227,
+            "reference": 5041,
+            "cer": 0.8385241023606427
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 7703,
+            "reference": 12895,
+            "cer": 0.5973633191159364
+          },
+          "letters": {
+            "edits": 5110,
+            "reference": 10541,
+            "cer": 0.4847737406318186
+          },
+          "unequalRowCounts": 5,
+          "sides": 6
+        }
+      },
+      "validation": {
+        "all": {
+          "full_text": {
+            "edits": 58405,
+            "reference": 78171,
+            "cer": 0.7471440815647746
+          },
+          "letters": {
+            "edits": 45595,
+            "reference": 64473,
+            "cer": 0.7071952600313309
+          },
+          "unequalRowCounts": 65,
+          "sides": 70
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 46597,
+            "reference": 59526,
+            "cer": 0.7828007929308202
+          },
+          "letters": {
+            "edits": 37461,
+            "reference": 49213,
+            "cer": 0.7612013085973218
+          },
+          "unequalRowCounts": 54,
+          "sides": 58
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 5117,
+            "reference": 6273,
+            "cer": 0.8157181571815718
+          },
+          "letters": {
+            "edits": 4169,
+            "reference": 5079,
+            "cer": 0.8208308722189407
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 6691,
+            "reference": 12372,
+            "cer": 0.540817976075008
+          },
+          "letters": {
+            "edits": 3965,
+            "reference": 10181,
+            "cer": 0.3894509380218053
+          },
+          "unequalRowCounts": 5,
+          "sides": 6
+        }
+      },
+      "all": {
+        "all": {
+          "full_text": {
+            "edits": 427801,
+            "reference": 584405,
+            "cer": 0.7320283022903638
+          },
+          "letters": {
+            "edits": 331350,
+            "reference": 482732,
+            "cer": 0.6864057075147286
+          },
+          "unequalRowCounts": 415,
+          "sides": 495
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 322243,
+            "reference": 422501,
+            "cer": 0.7627035202283545
+          },
+          "letters": {
+            "edits": 257501,
+            "reference": 350371,
+            "cer": 0.734938108462173
+          },
+          "unequalRowCounts": 326,
+          "sides": 397
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 38070,
+            "reference": 43893,
+            "cer": 0.8673364773426286
+          },
+          "letters": {
+            "edits": 30974,
+            "reference": 35234,
+            "cer": 0.8790940568768802
+          },
+          "unequalRowCounts": 44,
+          "sides": 44
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 67488,
+            "reference": 118011,
+            "cer": 0.5718788926456009
+          },
+          "letters": {
+            "edits": 42875,
+            "reference": 97127,
+            "cer": 0.44143235145737025
+          },
+          "unequalRowCounts": 45,
+          "sides": 54
+        }
+      }
+    },
+    "stock_isolated": {
+      "test": {
+        "all": {
+          "full_text": {
+            "edits": 57119,
+            "reference": 81560,
+            "cer": 0.7003310446297204
+          },
+          "letters": {
+            "edits": 44244,
+            "reference": 67256,
+            "cer": 0.6578446532651362
+          },
+          "unequalRowCounts": 42,
+          "sides": 71
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 43637,
+            "reference": 62386,
+            "cer": 0.699467829320681
+          },
+          "letters": {
+            "edits": 34479,
+            "reference": 51674,
+            "cer": 0.6672407787281806
+          },
+          "unequalRowCounts": 31,
+          "sides": 59
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 6527,
+            "reference": 6279,
+            "cer": 1.039496735148909
+          },
+          "letters": {
+            "edits": 5375,
+            "reference": 5041,
+            "cer": 1.0662566951001786
+          },
+          "unequalRowCounts": 5,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 6955,
+            "reference": 12895,
+            "cer": 0.5393563396665374
+          },
+          "letters": {
+            "edits": 4390,
+            "reference": 10541,
+            "cer": 0.41646902570913574
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        }
+      },
+      "validation": {
+        "all": {
+          "full_text": {
+            "edits": 55713,
+            "reference": 78171,
+            "cer": 0.712706758260736
+          },
+          "letters": {
+            "edits": 43018,
+            "reference": 64473,
+            "cer": 0.6672250399391993
+          },
+          "unequalRowCounts": 51,
+          "sides": 70
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 43852,
+            "reference": 59526,
+            "cer": 0.7366864899371703
+          },
+          "letters": {
+            "edits": 34884,
+            "reference": 49213,
+            "cer": 0.7088370958892976
+          },
+          "unequalRowCounts": 42,
+          "sides": 58
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 5957,
+            "reference": 6273,
+            "cer": 0.9496253786067272
+          },
+          "letters": {
+            "edits": 4874,
+            "reference": 5079,
+            "cer": 0.9596377239614097
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 5904,
+            "reference": 12372,
+            "cer": 0.4772065955383123
+          },
+          "letters": {
+            "edits": 3260,
+            "reference": 10181,
+            "cer": 0.32020430213142126
+          },
+          "unequalRowCounts": 3,
+          "sides": 6
+        }
+      },
+      "all": {
+        "all": {
+          "full_text": {
+            "edits": 407744,
+            "reference": 584405,
+            "cer": 0.6977079251546444
+          },
+          "letters": {
+            "edits": 312580,
+            "reference": 482732,
+            "cer": 0.6475228491171084
+          },
+          "unequalRowCounts": 327,
+          "sides": 495
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 302942,
+            "reference": 422501,
+            "cer": 0.7170207881164778
+          },
+          "letters": {
+            "edits": 239963,
+            "reference": 350371,
+            "cer": 0.6848825958769419
+          },
+          "unequalRowCounts": 262,
+          "sides": 397
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 43865,
+            "reference": 43893,
+            "cer": 0.9993620850705124
+          },
+          "letters": {
+            "edits": 35821,
+            "reference": 35234,
+            "cer": 1.016660044275416
+          },
+          "unequalRowCounts": 26,
+          "sides": 44
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 60937,
+            "reference": 118011,
+            "cer": 0.5163671183194787
+          },
+          "letters": {
+            "edits": 36796,
+            "reference": 97127,
+            "cer": 0.37884419368455735
+          },
+          "unequalRowCounts": 39,
+          "sides": 54
+        }
+      }
+    },
+    "adapted_isolated": {
+      "test": {
+        "all": {
+          "full_text": {
+            "edits": 19873,
+            "reference": 81560,
+            "cer": 0.24366110838646396
+          },
+          "letters": {
+            "edits": 12262,
+            "reference": 67256,
+            "cer": 0.1823183061734269
+          },
+          "unequalRowCounts": 42,
+          "sides": 71
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 16084,
+            "reference": 62386,
+            "cer": 0.25781425319783285
+          },
+          "letters": {
+            "edits": 9570,
+            "reference": 51674,
+            "cer": 0.18519952006811935
+          },
+          "unequalRowCounts": 31,
+          "sides": 59
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 1307,
+            "reference": 6279,
+            "cer": 0.2081541646759038
+          },
+          "letters": {
+            "edits": 621,
+            "reference": 5041,
+            "cer": 0.12318984328506248
+          },
+          "unequalRowCounts": 5,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 2482,
+            "reference": 12895,
+            "cer": 0.19247770453664212
+          },
+          "letters": {
+            "edits": 2071,
+            "reference": 10541,
+            "cer": 0.19647092306232805
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        }
+      },
+      "validation": {
+        "all": {
+          "full_text": {
+            "edits": 19962,
+            "reference": 78171,
+            "cer": 0.25536324212303796
+          },
+          "letters": {
+            "edits": 12551,
+            "reference": 64473,
+            "cer": 0.1946706373210491
+          },
+          "unequalRowCounts": 51,
+          "sides": 70
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 17851,
+            "reference": 59526,
+            "cer": 0.2998857642038773
+          },
+          "letters": {
+            "edits": 11250,
+            "reference": 49213,
+            "cer": 0.22859813463922135
+          },
+          "unequalRowCounts": 42,
+          "sides": 58
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 1247,
+            "reference": 6273,
+            "cer": 0.19878845847282003
+          },
+          "letters": {
+            "edits": 607,
+            "reference": 5079,
+            "cer": 0.11951171490450876
+          },
+          "unequalRowCounts": 6,
+          "sides": 6
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 864,
+            "reference": 12372,
+            "cer": 0.06983511154219205
+          },
+          "letters": {
+            "edits": 694,
+            "reference": 10181,
+            "cer": 0.06816619192613692
+          },
+          "unequalRowCounts": 3,
+          "sides": 6
+        }
+      },
+      "all": {
+        "all": {
+          "full_text": {
+            "edits": 147953,
+            "reference": 584405,
+            "cer": 0.2531686073870005
+          },
+          "letters": {
+            "edits": 95538,
+            "reference": 482732,
+            "cer": 0.19791105623824398
+          },
+          "unequalRowCounts": 327,
+          "sides": 495
+        },
+        "bezae": {
+          "full_text": {
+            "edits": 121873,
+            "reference": 422501,
+            "cer": 0.2884561219973444
+          },
+          "letters": {
+            "edits": 76844,
+            "reference": 350371,
+            "cer": 0.2193218046014082
+          },
+          "unequalRowCounts": 262,
+          "sides": 397
+        },
+        "bnf_grec17": {
+          "full_text": {
+            "edits": 10950,
+            "reference": 43893,
+            "cer": 0.24947030278176474
+          },
+          "letters": {
+            "edits": 6086,
+            "reference": 35234,
+            "cer": 0.17273088494068228
+          },
+          "unequalRowCounts": 26,
+          "sides": 44
+        },
+        "trinity_o424": {
+          "full_text": {
+            "edits": 15130,
+            "reference": 118011,
+            "cer": 0.12820838735372125
+          },
+          "letters": {
+            "edits": 12608,
+            "reference": 97127,
+            "cer": 0.12980942477374982
+          },
+          "unequalRowCounts": 39,
+          "sides": 54
+        }
+      }
+    }
+  }
+}

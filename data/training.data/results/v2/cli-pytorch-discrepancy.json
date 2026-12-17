@@ -1,0 +1,21 @@
+{
+  "scope": "2290 saved PyTorch/CLI adapted line pairs across Bezae 1807, BnF 324, Trinity 159",
+  "mismatchCount": 1,
+  "id": "bezae:417v:0006",
+  "page": "417v",
+  "ocrLineIndex": 6,
+  "pytorchText": "ΤΟΥΓΕΝΟΜΕΝΟΥΟΔΗΓΟΥ",
+  "cliText": "ΤΟΥΓΕΝΘΜΕΝΟΥΟΔΗΓΟΥ",
+  "referenceText": "ΤΟΥ ΓΕΝΟΜΕΝΟΥ ΟΔΗΓΟΥ",
+  "tensorBbox": [
+    437,
+    575,
+    1276,
+    601
+  ],
+  "tensorFileSha256": "c78581cc06b45dec885c71e1bd7424eb6fe544fe9ba9c0c1bc4960a841f73bdf",
+  "layoutCropTensorFileSha256": "c78581cc06b45dec885c71e1bd7424eb6fe544fe9ba9c0c1bc4960a841f73bdf",
+  "deterministicCliRerun": "same as saved CLI text (ΤΟΥΓΕΝΘΜΕΝΟΥΟΔΗΓΟΥ)",
+  "cause": "Identical preprocessed crop tensor bytes; deterministic ONNX Runtime vs PyTorch float32 argmax differs at one glyph (O/Θ) on a borderline timestep. CLI ONNX reading is authoritative for deployment; no crop/order error.",
+  "resolution": "Reconciled: tensor crop/order hash-verified identical, CLI repeat deterministic; single borderline numerical difference documented. Both readings differ by one edit; page/line aggregate verified separately."
+}

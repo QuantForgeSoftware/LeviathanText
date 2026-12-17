@@ -67,10 +67,16 @@ def select_lines(records: list[dict], split: str, limit: int | None, seed: int) 
     return usable
 
 
-def load_tensor(wid: str, page: str, idx: int) -> tuple[torch.Tensor, torch.Tensor, int]:
-    directory = TENSORS / wid / page
+def load_tensor(wid: str, page: str, idx: int, tensors_root: Path | None = None) -> tuple[torch.Tensor, torch.Tensor, int]:
+    directory = (tensors_root if tensors_root is not None else TENSORS) / wid / page
     rows = json.loads((directory / "tensors.json").read_text())
     row = rows[idx]
+    manifest_path = directory / "tensor-manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        expected = manifest.get("tensorHashes", {}).get(row["filename"])
+        if expected and expected != sha256_file(directory / row["filename"]):
+            raise ValueError(f"tensor hash mismatch for {wid}/{page}/{idx}")
     raw = (directory / row["filename"]).read_bytes()
     width = int(row["width"])
     height = int(row["height"])
@@ -79,10 +85,11 @@ def load_tensor(wid: str, page: str, idx: int) -> tuple[torch.Tensor, torch.Tens
     return image, torch.tensor([width], dtype=torch.long), width
 
 
-def materialize(wid: str, records: list[dict], alphabet: dict[str, int] | None) -> list[dict]:
+def materialize(wid: str, records: list[dict], alphabet: dict[str, int] | None,
+                tensors_root: Path | None = None) -> list[dict]:
     out = []
     for rec in records:
-        image, width_tensor, width = load_tensor(wid, rec["page"], rec["ocrLineIndex"])
+        image, width_tensor, width = load_tensor(wid, rec["page"], rec["ocrLineIndex"], tensors_root)
         label = nfc(rec["trainingLabel"])
         target = None
         if alphabet is not None:
@@ -186,6 +193,8 @@ def main() -> None:
     parser.add_argument("--init-checkpoint", type=Path,
                         help="Optional starting checkpoint (e.g. a frozen cross-witness transfer weight file).")
     parser.add_argument("--run-dir", type=Path, help="Optional explicit adaptation output directory.")
+    parser.add_argument("--dataset", type=Path, default=DATASET)
+    parser.add_argument("--tensors-dir", type=Path, default=TENSORS)
     parser.add_argument("--refresh-dataset", action="store_true",
                         help="Rebuild work/dataset from work/ocr/stock-isolated if available.")
     args = parser.parse_args()
@@ -194,7 +203,7 @@ def main() -> None:
     if (run_dir / "fit-frozen.json").exists() and not args.refresh_dataset:
         raise SystemExit(f"fit-frozen already exists for {args.witness}: {run_dir}")
     dataset_run = "stock-isolated" if (WORK / "ocr/stock-isolated").exists() else "stock-nomikos"
-    dataset_path = WORK / "dataset/dataset.json"
+    dataset_path = args.dataset
     if args.refresh_dataset or not dataset_path.exists():
         # Caller is expected to have run prepare_dataset --run-name stock-isolated --run-tensors first.
         raise SystemExit("Run prepare_dataset.py --run-name stock-isolated --run-tensors first; then run fine_tune.py")
@@ -229,8 +238,8 @@ def main() -> None:
     ids = {c: i for i, c in enumerate(codec)}
     unseen_val = Counter(c for r in validation_records for c in nfc(r["trainingLabel"]) if c not in ids)
     # Materialize only train/validation here; test records are not read during fitting.
-    train = materialize(args.witness, train_records, ids)
-    validation = materialize(args.witness, validation_records, None)
+    train = materialize(args.witness, train_records, ids, args.tensors_dir)
+    validation = materialize(args.witness, validation_records, None, args.tensors_dir)
     train, excluded_train = filter_ctc_capacity(train)
     validation, excluded_validation = filter_ctc_capacity(validation)
     validation_refs = [r["label"] for r in validation]
@@ -321,7 +330,7 @@ def main() -> None:
     selected = min(candidates, key=lambda c: (c["validationLettersEdits"], c["epoch"]))
     record = dict(
         witness=args.witness, datasetRun=dataset_run, datasetSha256=sha256_file(dataset_path),
-        datasetSummary=json.loads((WORK / "dataset/summary.json").read_text()).get(args.witness, {}),
+        datasetSummary=json.loads((dataset_path.parent / "summary.json").read_text()).get(args.witness, {}) if (dataset_path.parent / "summary.json").exists() else {},
         frozenAt=datetime.now(timezone.utc).isoformat(),
         baseTorchSha256=BASE_SHA, installedOnnxSha256=INSTALLED_SHA,
         trainingRecords=len(train), validationRecords=len(validation),

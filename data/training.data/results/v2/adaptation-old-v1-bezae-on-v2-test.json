@@ -1,0 +1,108 @@
+{
+  "witness": "bezae",
+  "datasetRun": "stock-isolated",
+  "selectedEpoch": 3,
+  "selectedWeightSha256": "dc359375e6ffe43d593f39d2c6eef4bcbe7bac3b3a72c20e62a6cfc45e65f811",
+  "baseTorchSha256": "e76bd0848e732eff21eca1d7aaa88164d91d3d85ff1e7bd209803f609e505899",
+  "testLines": 1662,
+  "testPages": 58,
+  "baseSeconds": 31.142,
+  "adaptedSeconds": 30.506,
+  "againstTrainingLabel": {
+    "base": {
+      "full_text": {
+        "edits": 37269,
+        "reference": 52521,
+        "cer": 0.7096018735362998
+      },
+      "strict": {
+        "edits": 52121,
+        "reference": 52521,
+        "cer": 0.9923839987814398
+      },
+      "letters": {
+        "edits": 29628,
+        "reference": 44848,
+        "cer": 0.660631466286122
+      },
+      "letters_and_spaces": {
+        "edits": 34911,
+        "reference": 52520,
+        "cer": 0.6647182025894898
+      }
+    },
+    "adapted": {
+      "full_text": {
+        "edits": 9850,
+        "reference": 52521,
+        "cer": 0.1875440300070448
+      },
+      "strict": {
+        "edits": 9850,
+        "reference": 52521,
+        "cer": 0.1875440300070448
+      },
+      "letters": {
+        "edits": 4561,
+        "reference": 44848,
+        "cer": 0.10169907242240457
+      },
+      "letters_and_spaces": {
+        "edits": 9850,
+        "reference": 52520,
+        "cer": 0.18754760091393755
+      }
+    }
+  },
+  "againstRawReference": {
+    "base": {
+      "full_text": {
+        "edits": 37278,
+        "reference": 52534,
+        "cer": 0.7095975939391632
+      },
+      "strict": {
+        "edits": 52132,
+        "reference": 52534,
+        "cer": 0.9923478128450146
+      },
+      "letters": {
+        "edits": 29629,
+        "reference": 44852,
+        "cer": 0.6605948452688843
+      },
+      "letters_and_spaces": {
+        "edits": 34911,
+        "reference": 52524,
+        "cer": 0.6646675805346127
+      }
+    },
+    "adapted": {
+      "full_text": {
+        "edits": 9861,
+        "reference": 52534,
+        "cer": 0.18770700879430463
+      },
+      "strict": {
+        "edits": 9861,
+        "reference": 52534,
+        "cer": 0.18770700879430463
+      },
+      "letters": {
+        "edits": 4562,
+        "reference": 44852,
+        "cer": 0.10171229822527424
+      },
+      "letters_and_spaces": {
+        "edits": 9852,
+        "reference": 52524,
+        "cer": 0.18757139593328764
+      }
+    }
+  },
+  "editConvergence": {
+    "improvedLines": 1662,
+    "tiedLines": 0,
+    "worsenedLines": 0
+  }
+}
