@@ -5,11 +5,17 @@ namespace LeviathanText.Layout;
 
 public static partial class BodyProfileLineRecovery
 {
+    public const string PaperGridMethod = "paper-supported-body-grid-v1";
+
     /// <summary>Suggests a replacement body only when writing on the paper supports recovering missed rows.</summary>
-    public static SlopedRun? ProposePaperSupportedGrid(SKBitmap page, IReadOnlyList<SKRectI> existing)
+    public static SlopedRun? ProposePaperSupportedGrid(SKBitmap page, IReadOnlyList<SKRectI> existing) =>
+        ProposePaperSupportedGrid(page, existing, out _);
+
+    public static SlopedRun? ProposePaperSupportedGrid(SKBitmap page, IReadOnlyList<SKRectI> existing, out string reason)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(existing);
+        reason = "unsupported-frame";
         if (page.Width <= 0 || page.Height <= 0 || existing.Count < 12 ||
             existing.Any(box => box.Left < 0 || box.Top < 0 || box.Right > page.Width ||
                 box.Bottom > page.Height || box.Width <= 0 || box.Height <= 0))
@@ -26,13 +32,28 @@ public static partial class BodyProfileLineRecovery
         int top = Math.Max(Round(.11 * height), Round(existing.Min(b => b.Top) * scale - .145 * height));
         int fullBottom = Round(.91 * height);
         int boundedBottom = Math.Min(fullBottom, Round(existing.Max(b => b.Bottom) * scale + .115 * height));
-        var (positions, stripes) = PaperGridStripes(luminance, height);
+        var (positions, stripes, columnInk) = PaperGridStripes(luminance, height, top, fullBottom);
+        var parallel = PaperGridParallelWriting(columnInk);
+        if (parallel.Found && parallel.Span is null)
+        {
+            reason = "parallel-writing-detected";
+            return null;
+        }
+        var span = parallel.Span;
+        reason = "no-supported-paper-grid";
         // A longer search must not refit an already supported body against a facing
         // leaf, or discard it when unrelated ink makes the longer fit fail.
-        if (FitPaperGrid(page, existing, scale, height, top, boundedBottom, positions, stripes) is { } bounded)
+        if (FitPaperGrid(page, existing, scale, height, top, boundedBottom, positions, stripes, span) is { } bounded)
+        {
+            reason = span is null ? "supported-paper-grid" : "supported-paper-grid-primary-block";
             return ExtendPaperGrid(page, bounded, scale, fullBottom, existing.Count);
-        return boundedBottom == fullBottom ? null :
-            FitPaperGrid(page, existing, scale, height, top, fullBottom, positions, stripes)?.Run;
+        }
+        if (boundedBottom == fullBottom)
+            return null;
+        var fallback = FitPaperGrid(page, existing, scale, height, top, fullBottom, positions, stripes, span)?.Run;
+        if (fallback is not null)
+            reason = span is null ? "supported-paper-grid" : "supported-paper-grid-primary-block";
+        return fallback;
     }
 
     internal sealed record PaperGridFit(SlopedRun Run, int[] Centers, double[] Profile,
@@ -40,15 +61,35 @@ public static partial class BodyProfileLineRecovery
         double Anchor, (int Left, int Right) Edges);
 
     private static PaperGridFit? FitPaperGrid(SKBitmap page, IReadOnlyList<SKRectI> existing,
-        double scale, int height, int top, int bottom, int[] positions, double[][] stripes, bool sourceGeometry = false, bool isolatedRecount = false)
+        double scale, int height, int top, int bottom, int[] positions, double[][] stripes,
+        (int Left, int Right)? activeSpan = null, bool sourceGeometry = false, bool isolatedRecount = false)
     {
         if (bottom - top < .45 * height)
             return null;
 
-        double anchor = (ProfileWidth - 1) / 2.0;
-        var core = positions.Select((x, i) => (x, i))
-            .Where(item => item.x >= .30 * ProfileWidth && item.x <= .70 * ProfileWidth)
-            .Select(item => item.i).ToArray();
+        double anchor = activeSpan is { } span ? (span.Left + span.Right - 1) / 2.0 : (ProfileWidth - 1) / 2.0;
+        int[] core;
+        if (activeSpan is { } active)
+        {
+            var candidates = positions.Select((x, i) => (x, i))
+                .Where(item => item.x >= active.Left && item.x <= active.Right).ToArray();
+            if (candidates.Length == 0)
+                return null;
+            var energy = candidates.Select(item => stripes[item.i].AsSpan(top, bottom - top).ToArray().Sum()).ToArray();
+            double strongest = energy.Max();
+            core = candidates.Where((_, index) => energy[index] >= .28 * strongest)
+                .Select(item => item.i).ToArray();
+            if (core.Length < 2)
+                return null;
+        }
+        else
+        {
+            core = positions.Select((x, i) => (x, i))
+                .Where(item => item.x >= .30 * ProfileWidth && item.x <= .70 * ProfileWidth)
+                .Select(item => item.i).ToArray();
+            if (core.Length < 3)
+                return null;
+        }
         var common = new double[height];
         double slope = 0, bestEnergy = -1;
         // Search a bounded range in both directions, preferring the smaller shift on a tie.
@@ -100,8 +141,10 @@ public static partial class BodyProfileLineRecovery
             centers[^1] - centers[0] < .45 * height)
             return null;
 
-        var edges = PaperGridHorizontalBounds(positions, aligned, centers, anchor, pitch, contrast);
-        if (edges.Right - edges.Left < .46 * ProfileWidth ||
+        var edges = activeSpan is { } restricted
+            ? RestrictedPaperGridBounds(restricted, pitch)
+            : PaperGridHorizontalBounds(positions, aligned, centers, anchor, pitch, contrast);
+        if (edges.Right - edges.Left < (activeSpan is null ? .46 * ProfileWidth : .20 * ProfileWidth) ||
             recount && Math.Abs(slope) * (edges.Right - edges.Left) < .75 * pitch)
             return null;
         var run = BuildPaperGrid(page, scale, centers, common, pitch, slope, anchor, edges, sourceGeometry);
@@ -161,7 +204,8 @@ public static partial class BodyProfileLineRecovery
         return new(rows.ToArray(), correction);
     }
 
-    private static (int[] Positions, double[][] Profiles) PaperGridStripes(byte[] luminance, int height)
+    private static (int[] Positions, double[][] Profiles, double[] ColumnInk) PaperGridStripes(
+        byte[] luminance, int height, int top, int bottom)
     {
         var smooth = BlurPaperGrid(luminance, height, 3, 1.35);
         var paper = BlurPaperGrid(luminance, height, 12, 7);
@@ -186,7 +230,96 @@ public static partial class BodyProfileLineRecovery
             positions.Add(x);
             stripes.Add(Smooth(values, 1.25));
         }
-        return (positions.ToArray(), stripes.ToArray());
+        var columnInk = PaperGridColumnInk(luminance, height, top, bottom, smooth, paper);
+        return (positions.ToArray(), stripes.ToArray(), columnInk);
+    }
+
+    private static double[] PaperGridColumnInk(byte[] luminance, int height, int top, int bottom,
+        double[] smooth, double[] paper)
+    {
+        int left = Round(.07 * ProfileWidth), right = Round(.93 * ProfileWidth);
+        var columnInk = new double[ProfileWidth];
+        int first = Math.Max(0, top), last = Math.Min(height, bottom);
+        for (int y = first; y < last; y++)
+        {
+            int offset = y * ProfileWidth;
+            for (int x = left; x < right; x++)
+            {
+                int index = offset + x;
+                if (paper[index] >= .45)
+                    columnInk[x] += Math.Clamp(smooth[index] - luminance[index] / 255.0 - .035, 0, .30);
+            }
+        }
+        for (int x = 0; x < columnInk.Length; x++)
+            columnInk[x] /= Math.Max(1, last - first);
+        return columnInk;
+    }
+
+    private sealed record ParallelWritingDecision(bool Found, (int Left, int Right)? Span, int ColumnCount);
+
+    private static ParallelWritingDecision PaperGridParallelWriting(double[] columnInk)
+    {
+        var smooth = Smooth(columnInk, 3.0);
+        int left = Round(.07 * ProfileWidth), right = Round(.93 * ProfileWidth);
+        double peak = 0;
+        for (int x = left; x < right; x++)
+            peak = Math.Max(peak, smooth[x]);
+        if (peak <= 0)
+            return new(false, null, 0);
+        double threshold = .20 * peak;
+        var runs = new List<(int Left, int Right, double Mean)>();
+        int start = -1;
+        for (int x = left; x <= right; x++)
+        {
+            bool ink = x < right && smooth[x] >= threshold;
+            if (ink && start < 0)
+                start = x;
+            if (!ink && start >= 0)
+            {
+                int end = x - 1;
+                double sum = 0;
+                for (int i = start; i <= end; i++)
+                    sum += smooth[i];
+                runs.Add((start, end, sum / (end - start + 1)));
+                start = -1;
+            }
+        }
+        int minimumGap = Round(.022 * ProfileWidth);
+        int minimumWidth = Round(.030 * ProfileWidth);
+        var merged = new List<(int Left, int Right, double Mean)>();
+        foreach (var run in runs)
+        {
+            if (merged.Count > 0 && run.Left - merged[^1].Right - 1 < minimumGap)
+            {
+                var prior = merged[^1];
+                double total = prior.Mean * (prior.Right - prior.Left + 1) + run.Mean * (run.Right - run.Left + 1);
+                int width = run.Right - prior.Left + 1;
+                merged[^1] = (prior.Left, run.Right, total / width);
+            }
+            else
+            {
+                merged.Add(run);
+            }
+        }
+        merged = merged.Where(run => run.Right - run.Left + 1 >= minimumWidth).ToList();
+        // A single writing block is ordinary single-column material. Three or more
+        // separated columns are parallel writing (for example Greek beside Latin, or
+        // two-column layouts); never extend one rectangular box set across all of them.
+        // Four-or-more columns arranged in paired subcolumns: keep the first block's
+        // columns, because the surrounding parallel script is out of scope here.
+        if (merged.Count < 2)
+            return new(false, null, merged.Count);
+        if (merged.Count < 4 || merged.Count % 2 != 0)
+            return new(true, null, merged.Count);
+        int columns = merged.Count / 2;
+        return new(true, (merged[0].Left, merged[columns - 1].Right), merged.Count);
+    }
+
+    private static (int Left, int Right) RestrictedPaperGridBounds((int Left, int Right) span, int pitch)
+    {
+        int padding = Math.Max(6, Round(.045 * ProfileWidth));
+        return (Math.Max(Round(.05 * ProfileWidth), span.Left - padding),
+            Math.Min(Round(.95 * ProfileWidth), span.Right + padding));
     }
 
     private static double[] BlurPaperGrid(byte[] source, int height, double verticalSigma, double horizontalSigma)
@@ -308,9 +441,10 @@ public static partial class BodyProfileLineRecovery
         int near = Math.Max(2, Round(.21 * pitch));
         int far = Round(.49 * pitch);
         double threshold = Math.Max(.014, contrast * .31);
+        int required = core.Length >= 6 ? 4 : Math.Min(4, Math.Max(2, core.Length - 1));
         return separated.Where(y => Prominence(common, top, bottom, y) >= contrast * .23 &&
             core.Count(s => RangeExtreme(aligned[s], y - near, y + near, maximum: true) -
-                RangeExtreme(aligned[s], y - far, y + far, maximum: false) > threshold) >= 4).Order().ToArray();
+                RangeExtreme(aligned[s], y - far, y + far, maximum: false) > threshold) >= required).Order().ToArray();
     }
 
     private static double RangeExtreme(double[] values, int start, int end, bool maximum)

@@ -1,0 +1,33 @@
+{
+  "run": "guarded-v2-validation",
+  "pages_checked": 70,
+  "profile_page_checks": 140,
+  "independent_verifier": "scripts/independent_distance.cpp (clang++ C++17 unit-cost Levenshtein over codepoint ids) plus .NET TextComparison/EditScript Audit.dll and Python Myers assertions",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "results": {
+    "bezae:full_text": {
+      "edits": 14859,
+      "reference": 59526
+    },
+    "bezae:letters": {
+      "edits": 8716,
+      "reference": 49213
+    },
+    "bnf_grec17:full_text": {
+      "edits": 1106,
+      "reference": 6273
+    },
+    "bnf_grec17:letters": {
+      "edits": 537,
+      "reference": 5079
+    },
+    "trinity_o424:full_text": {
+      "edits": 713,
+      "reference": 12372
+    },
+    "trinity_o424:letters": {
+      "edits": 573,
+      "reference": 10181
+    }
+  }
+}

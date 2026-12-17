@@ -108,12 +108,19 @@ public sealed class LocalSlopeManifest
             throw new InvalidDataException("Sloped body recovery requires horizontal writing.");
 
         var (rectangles, _) = ReadRectangles(page, width, height);
-        var proposal = paperSupportedGrid
-            ? BodyProfileLineRecovery.ProposePaperSupportedGrid(decoded.Bitmap, rectangles)
-            : BodyProfileLineRecovery.ProposeSlopedRun(decoded.Bitmap, rectangles);
+        string decision = "no-supported-sloped-run";
+        BodyProfileLineRecovery.SlopedRun? proposal;
+        if (paperSupportedGrid)
+        {
+            proposal = BodyProfileLineRecovery.ProposePaperSupportedGrid(decoded.Bitmap, rectangles, out decision);
+        }
+        else
+        {
+            proposal = BodyProfileLineRecovery.ProposeSlopedRun(decoded.Bitmap, rectangles);
+        }
         if (proposal is null || HasOversizedBand(proposal.Lines))
         {
-            Console.WriteLine("No supported sequence of separate sloping body lines was recovered.");
+            Console.WriteLine($"No supported sequence of separate sloping body lines was recovered ({decision}); original layout retained.");
             return 0;
         }
         if (trimFacingLeaf)

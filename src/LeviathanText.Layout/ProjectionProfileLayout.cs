@@ -233,11 +233,27 @@ public static class ProjectionProfileLayout
     }
 
     /// <summary>
-    /// Find a credible two-column gutter from column-ink density. Returns the gutter midpoint
-    /// only when a low-ink run is wide enough, lies away from the margins, and both sides carry
-    /// ink; otherwise null (the single-column path is unchanged).
+    /// Find a credible two-column gutter by confirming a clear vertical valley across several
+    /// horizontal strips, with sustained ink on both sides in each strip. An optional source-ink
+    /// preview can reject gutters that exist only in amplified bleed-through or shading.
     /// </summary>
     private static int? FindColumnBoundary(LayoutRaster raster,
+        int areaLeft, int areaRight, int areaTop, int areaBottom, float inkThreshold)
+    {
+        int width = areaRight - areaLeft;
+        if (width < 80 || areaBottom - areaTop < 30) return null;
+        if (FindConfirmedGutter(raster, areaLeft, width, areaTop, areaBottom, inkThreshold) is not { } gutter)
+            return null;
+        int selected = areaLeft + (int)Math.Round(gutter * width);
+        // Where the established whole-height gutter probe already selects a center
+        // that agrees with the multi-strip confirmation, retain it for continuity.
+        if (FindLegacyColumnBoundary(raster, areaLeft, areaRight, areaTop, areaBottom, inkThreshold) is { } legacy &&
+            Math.Abs(legacy - selected) <= Math.Max(6, width * .04))
+            selected = legacy;
+        return selected;
+    }
+
+    private static int? FindLegacyColumnBoundary(LayoutRaster raster,
         int areaLeft, int areaRight, int areaTop, int areaBottom, float inkThreshold)
     {
         int width = areaRight - areaLeft;
@@ -252,18 +268,13 @@ public static class ProjectionProfileLayout
                 if (raster.Luminance(offset) < inkThreshold) ink++;
             density[x] = (double)ink / Math.Max(1, areaBottom - areaTop);
         }
-
         var positive = density.Where(v => v > 0).OrderBy(v => v).ToList();
         if (positive.Count == 0) return null;
         double reference = positive[positive.Count * 3 / 4];
-        // A 10% floor is too close to noise on shaded parchment columns; a quarter of
-        // the upper-column density separates the low-ink gutter on real scans while
-        // remaining far below normal column density.
         double gutterThreshold = Math.Max(0.002, reference * 0.25);
         int minRun = Math.Max(4, (int)(width * 0.025));
         int leftInk = 0, rightInk = 0, totalInk = 0;
         foreach (var value in density) if (value > gutterThreshold) totalInk++;
-
         int bestStart = -1, bestLength = 0;
         int runStart = -1;
         for (int x = 0; x <= width; x++)
@@ -283,12 +294,120 @@ public static class ProjectionProfileLayout
             }
         }
         if (bestStart < 0) return null;
-
-        // Both sides must carry real ink, not just scan noise or a single speck.
         for (int x = 0; x < bestStart; x++) if (density[x] > gutterThreshold) leftInk++;
         for (int x = bestStart + bestLength; x < width; x++) if (density[x] > gutterThreshold) rightInk++;
         if (totalInk == 0 || leftInk < totalInk * 0.15 || rightInk < totalInk * 0.15) return null;
         return areaLeft + bestStart + bestLength / 2;
+    }
+
+    private static double? FindConfirmedGutter(LayoutRaster raster, int areaLeft, int width,
+        int areaTop, int areaBottom, float inkThreshold)
+    {
+        // Trim the outer ends of the detected content frame so top/bottom borders and
+        // blank margins cannot dominate every strip.
+        areaBottom = Math.Min(raster.Height, areaBottom);
+        int top = Math.Min(areaBottom - 1, areaTop + (int)Math.Round((areaBottom - areaTop) * .04));
+        areaBottom -= (int)Math.Round((areaBottom - areaTop) * .04);
+        int usableHeight = areaBottom - top;
+        if (usableHeight < 30) return null;
+        const int stripCount = 5;
+        int rowBytes = raster.RowBytes, pixelSize = raster.BytesPerPixel;
+        var centers = new List<double>();
+        int informative = 0;
+        for (int strip = 0; strip < stripCount; strip++)
+        {
+            int stripTop = top + usableHeight * strip / stripCount;
+            int stripBottom = top + usableHeight * (strip + 1) / stripCount;
+            int rows = stripBottom - stripTop;
+            if (rows <= 0) continue;
+            var density = new double[width];
+            for (int y = stripTop; y < stripBottom; y++)
+            {
+                int offset = y * rowBytes + areaLeft * pixelSize;
+                for (int x = 0; x < width; x++, offset += pixelSize)
+                    if (raster.Luminance(offset) < inkThreshold) density[x]++;
+            }
+            for (int x = 0; x < width; x++) density[x] /= rows;
+            int smoothRadius = Math.Max(1, width / 220);
+            var smooth = new double[width];
+            for (int x = 0; x < width; x++)
+            {
+                double sum = 0;
+                int count = 0;
+                for (int k = Math.Max(0, x - smoothRadius); k <= Math.Min(width - 1, x + smoothRadius); k++)
+                {
+                    sum += density[k];
+                    count++;
+                }
+                smooth[x] = sum / count;
+            }
+            double total = smooth.Average();
+            if (total < .0025) continue;
+            informative++;
+            var positive = smooth.Where(v => v > 0).OrderBy(v => v).ToArray();
+            double peak = positive.Length == 0 ? 0 : positive[(int)((positive.Length - 1) * .75)];
+            double threshold = Math.Max(.0015, peak * .30);
+            double bestScore = double.NegativeInfinity, bestCenter = double.NaN;
+            int minRun = Math.Max(2, (int)Math.Round(width * .018));
+            int runStart = -1;
+            for (int x = 0; x <= width; x++)
+            {
+                bool clear = x < width && smooth[x] <= threshold;
+                if (clear && runStart < 0) runStart = x;
+                if ((!clear || x == width) && runStart >= 0)
+                {
+                    int runEnd = clear ? x : x - 1;
+                    int length = runEnd - runStart + 1;
+                    double center = (runStart + runEnd) / 2.0 / width;
+                    if (length >= minRun && center >= .25 && center <= .75)
+                    {
+                        double leftMean = MeanRange(smooth, 0, runStart);
+                        double rightMean = MeanRange(smooth, runEnd + 1, width);
+                        double valley = MeanRange(smooth, runStart, runEnd + 1);
+                        if (leftMean >= .010 && rightMean >= .010 &&
+                            valley <= .35 * Math.Min(leftMean, rightMean))
+                        {
+                            double balance = Math.Min(leftMean, rightMean) / Math.Max(leftMean, rightMean);
+                            double score = balance + length / (double)width - 2.0 * valley / Math.Max(.001, peak);
+                            if (score > bestScore)
+                            {
+                                bestScore = score;
+                                bestCenter = center;
+                            }
+                        }
+                    }
+                    runStart = -1;
+                }
+            }
+            if (!double.IsNaN(bestCenter))
+                centers.Add(bestCenter);
+        }
+        int minimumAgreement = informative <= 3 ? 2 : Math.Max(3, (int)Math.Ceiling(.6 * informative));
+        if (informative < 2 || centers.Count < minimumAgreement) return null;
+        double tolerance = .035;
+        double? selected = null;
+        int bestAgreement = 0;
+        foreach (double candidate in centers)
+        {
+            int agreement = centers.Count(value => Math.Abs(value - candidate) <= tolerance);
+            if (agreement > bestAgreement)
+            {
+                bestAgreement = agreement;
+                selected = centers.Where(value => Math.Abs(value - candidate) <= tolerance)
+                    .OrderBy(value => value).ElementAt((centers.Count(value => Math.Abs(value - candidate) <= tolerance) - 1) / 2);
+            }
+        }
+        if (selected is null || bestAgreement < minimumAgreement)
+            return null;
+        return selected;
+    }
+
+    private static double MeanRange(double[] values, int start, int end)
+    {
+        if (end <= start) return 0;
+        double sum = 0;
+        for (int i = start; i < end; i++) sum += values[i];
+        return sum / (end - start);
     }
 
     private static double Median(IEnumerable<double> values)

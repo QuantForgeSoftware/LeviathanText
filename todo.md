@@ -873,7 +873,7 @@ MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 va
 
 Pooled full-page letters CER: 68.76% → 19.89% (Bezae 73.66→22.07%, Trinity 44.14→12.98%, BnF 87.91→17.27%); 71 held-out test pages 69.20% → 18.33%. CLI 815 passed/5 skipped, Layout 166 passed/14 skipped, Python scorer 4 passed.
 
-- [ ] Follow the [full-page CER plan](data/training.data/PLAN.md#next-implementation-cycle). Restore the skipped Bezae rows, verify layout recovery and review the flagged line pairs before the next training run.
+- [x] Restore the skipped Bezae rows and [recheck full-page CER](data/training.data/PLAN.md) after the second adaptation cycle.
 
 
 ## Second-cycle progress — December 17, 2026
@@ -886,3 +886,16 @@ improved validation to 12.32% Bezae, 4.42% Trinity and 8.40% BnF transfer-init a
 v2 test-line letters to 9.35%, 6.06% and 9.62%. Human blinded pair audit, guarded
 layout recovery (incl. 7v, 96v, 196v), extended-budget/three-seed training and
 shipping profile remain open. See `data/training.data/RESULTS.md`.
+
+- [ ] Follow the [next full-page CER experiments](data/training.data/PLAN.md#next-implementation-cycle). Resolve the Greek reference on Latin Bezae 299r, guard line recovery and verify the optional Bezae and BnF spacing drafts independently of raw OCR.
+
+## Third-cycle progress — December 17, 2026
+
+Guarded JPEG layout recovery with frozen v2 weights lowered validation full text from
+24.24% to 21.34% and Greek letters from 18.70% to 15.24% on 70 sides; BnF 3v/4r/22v
+split into two ordered regions and 7v stayed single-column; Bezae 196v was restricted
+to its Greek parallel block and 96v kept its original layout. Independent verification
+passed 140 profile-page checks; tests: Python 11, Layout 171 passed/14 skipped, CLI
+815 passed/5 skipped. See `data/training.data/results/v3/` and `RESULTS.md`.
+
+- [ ] Remaining open items: Trinity slope rectification/development leaves, Bezae missed-row cleanup, BnF 7v bleed-through rows, 299r pairing, human pair audit, extended-budget/three-seed training, spacing packaging and fresh-leaf confirmation.

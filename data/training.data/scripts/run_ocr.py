@@ -229,6 +229,8 @@ def main() -> None:
                         help="Use the project layout path for single-column pages too.")
     parser.add_argument("--reuse-layout-run", help="Reuse PAGE layouts saved by an earlier run name.")
     parser.add_argument("--normalize-layout-contrast", action="store_true")
+    parser.add_argument("--guarded-layout-recovery", action="store_true",
+                        help="Select source-guarded paper-grid or contrast recovery from the image and log the choice.")
     parser.add_argument("--no-columns", action="store_true",
                         help="Baseline control: never request column detection.")
     parser.add_argument("--auto-columns", action="store_true",
@@ -278,6 +280,7 @@ def main() -> None:
         normalizeLayoutContrast=args.normalize_layout_contrast,
         trimHorizontalMargins=args.trim_horizontal_margins,
         projectFlow=args.project_flow, reuseLayoutRun=args.reuse_layout_run,
+        guardedLayoutRecovery=args.guarded_layout_recovery,
     )
     meta = dict(
         run=args.run_name, command=sys.argv, referenceSha256=sha256_file(TRANSCRIPTIONS),
@@ -296,7 +299,7 @@ def main() -> None:
             context = dict(base_context, flow=f"reused-layout:{args.reuse_layout_run}")
             return ocr_reused_layout(job, package, out, record_path, saved_layout, args.force,
                                      args.reuse_layout_run, context)
-        use_project = args.project_flow or args.isolate_writing_area or args.trim_horizontal_margins or args.auto_columns or args.assisted_columns
+        use_project = args.project_flow or args.isolate_writing_area or args.trim_horizontal_margins or args.auto_columns or args.assisted_columns or args.guarded_layout_recovery
         if use_project:
             flags = []
             if args.auto_columns or (args.assisted_columns and job["transcriptionColumns"] > 1 and not args.no_columns):
@@ -307,6 +310,8 @@ def main() -> None:
                 flags.append("--trim-horizontal-margins")
             if args.normalize_layout_contrast:
                 flags.append("--normalize-layout-contrast")
+            if args.guarded_layout_recovery:
+                flags.append("--guarded-layout-recovery")
             flow_name = "project:" + ",".join(flags) if flags else "project"
             context = dict(base_context, flow=flow_name, layoutFlags=flags)
             return ocr_project(job, package, out, record_path, layout_path, args.force, flags, flow_name, context)

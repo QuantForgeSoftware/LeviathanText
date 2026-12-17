@@ -366,3 +366,154 @@ improved both validation (8.40%) and the v2 test-pair score over old v1 transfer
   layout fallback/logging; human blinded visual pair audit; extended-budget/early-
   stop/three-seed training and decoder/spacing experiments; final shipping profile
   and fresh-leaf/unseen-witness confirmation.
+
+---
+
+## Third cycle — guarded layout recovery and source-bound guards (2026-12-17)
+
+This cycle started from `5082532` with frozen v2 weights, correct v2 references,
+and the revised manual 196v Greek-region control. The 70 validation sides were
+used for evaluation only; test pages were not used to tune geometry, rules or
+model choices. Source transcriptions and previous OCR/model/result packages
+were left unchanged.
+
+### What changed
+
+- `BodyProfilePaperGrid.cs` now measures vertical ink-column occupancy across
+  the body. Four paired columns (Greek beside Latin, as on Bezae 196v) restrict
+  the paper grid to the first block's columns instead of tiling one rectangle
+  across both scripts; two or three separated columns abstain with
+  `parallel-writing-detected`. The core/anchor and horizontal crop bounds are
+  restricted to the selected block, and `ProposePaperSupportedGrid` returns a
+  logged reason (`supported-paper-grid`, `supported-paper-grid-primary-block`,
+  `parallel-writing-detected`, or `no-supported-paper-grid`). Minimum stripe
+  support is relaxed only for the narrowed active block.
+- `ProjectionProfileLayout.cs` confirms a two-column gutter across five
+  horizontal strips, requiring sustained ink on both sides and majority
+  agreement of valley centers. Where the earlier whole-height center agrees
+  within 4% of page width it is retained for continuity; otherwise the confirmed
+  center is used. This splits BnF 3v/4r/22v into two ordered regions while
+  keeping the short single-column 7v as one region (no false 21-band split).
+- `LayoutContrast.cs` adds `HasSupportedPaperArea`, sampling the source frame to
+  reject contrast amplification on mostly dark frames (lit-pixel fraction below
+  0.35). `LayoutService` and segment OCR use this guard, keep the original layout
+  on uncertainty, and tag contrast only when it was actually applied. Bezae 96v
+  (lit fraction 0.216) keeps its original 10 boxes instead of amplification into
+  33 rows on the fragment sliver.
+- `GuardedLayoutChoice.cs` is the shared decision helper: try the source-guarded
+  paper grid, accept the contrast candidate only when source paper support is
+  present and the candidate adds at least 4 rows past the 0.85 active-row rule,
+  and otherwise retain the original layout with a logged reason. It is wired
+  into `LayoutService.Detect` (`--guarded-layout-recovery`), segment OCR
+  (`image ocr --mode segment --guarded-layout-recovery`), `LocalSlopeManifest`
+  (`image recover-sloped-body --paper-supported-grid` prints the reason), and
+  `scripts/run_ocr.py --guarded-layout-recovery` (included in cache context).
+- Added five Layout tests in `GuardedLayoutChoiceTests.cs` covering four-column
+  primary-block restriction, two-block abstention, low-paper contrast guard,
+  retained-original logging, and accepted contrast fallback. Source hashes are
+  not mutated; all decisions use image geometry plus CLI flags only.
+
+### Validation rerun from JPEGs (70 validation sides, v2 weights)
+
+All page layouts were rebuilt from JPEGs with no saved boxes, folio rules,
+expected row counts or passage text. Bezae/Trinity used
+`--isolate-writing-area --guarded-layout-recovery`; BnF used
+`--columns --normalize-layout-contrast`. OCR used the frozen v2 packages
+(weights SHA-256: Bezae `d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca`,
+BnF `522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de`, Trinity `d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8`).
+
+| Validation (same 70 sides) | Full-text edits / 78,171 | Full-text CER | Letter edits / 64,473 | Letter CER | Better / tied / worse |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen v2 raw, saved boxes | 18,947 | 24.24% | 12,054 | 18.70% | — |
+| Guarded recovery from JPEGs | **16,678** | **21.34%** | **9,826** | **15.24%** | **18 / 52 / 0** |
+
+Per witness (guarded minus raw edit counts): Bezae full text 17,128→14,859 and
+letters 10,944→8,716 (58 sides); BnF 1,106→1,106 and 537→537 (6 sides unchanged);
+Trinity 713→713 and 573→573 (6 sides unchanged). The new scores improve 18
+Bezae sides and tie 40 Bezae + 6 BnF + 6 Trinity; no side worsened on either
+profile. Page median/p90 improved from 21.89%/47.46% to 20.72%/32.92% full text
+and 13.41%/42.31% to 13.12%/25.52% letters. Letter deletions/substitutions/insertions
+were 5,252/3,806/768 versus 8,331/2,897/826 raw.
+
+Decision counts: 15 paper-grid recoveries (14 normal + Bezae 196v primary block),
+3 contrast fallbacks (Bezae 16v, 36v, 474v), 46 kept-original decisions
+(including 96v low-paper guard), and 6 BnF projection-column pages. Representative
+guarded effects:
+
+| Side | Raw rows / letters | Guarded rows / letters | Result |
+| --- | --- | --- | --- |
+| Bezae 16v (contrast fallback) | 9 / 788 edits of 912 | 25 / 507 | full text 970→673 |
+| Bezae 36v (contrast fallback) | 8 / 928 of 958 | 26 / 678 | full text 1,118→849 |
+| Bezae 95v (paper grid) | 23 / 426 of 858 | 33 / 118 | full text 559→236 |
+| Bezae 196v (first parallel block) | 31 / 306 of 276 | 33 / 39 | full text 357→69; region x 316–874 |
+| Bezae 96v (low-paper reject) | 10 / 43 of 51 | 10 / 43 | full text 66→66; original retained |
+| Bezae 476v / 175v | 26 / 366 and 29 / 197 | unchanged | missed-row cases remain open |
+
+The guarded projection metrics are stored in
+`results/v3/guarded-layout-validation.json`; independent verification is in
+`results/v3/guarded-layout-validation-verification.json` (70 pages, 140 profile
+checks against the C++ codepoint Levenshtein implementation, with .NET
+`TextComparison`/`EditScript` and Python Myers assertions). CLI DLL SHA-256 for
+the run was `13292db9e4f99464afc4a3e8689b3363456be6361d0039089ce9982fa710117a`;
+reference SHA-256 was `0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`.
+
+### BnF projection diagnostics (training sides, not used for selection)
+
+The BnF validation sides already split columns under the previous detector, so
+training diagnostics verify the new strip-confirmed gutter on the collapsed
+cases. Using the frozen v2 BnF package from JPEGs:
+
+| Side | Old regions / rows | New regions / rows | Full text old→new | Letters old→new |
+| --- | ---: | ---: | ---: | ---: |
+| BnF 3v | 1 / 29 | 2 / 58 | 69.53% → 29.53% | 68.03% → 23.80% |
+| BnF 4r | 1 / 28 | 2 / 57 | 70.42% → 28.03% | 67.65% → 22.87% |
+| BnF 22v | 1 / 32 | 2 / 59 | 67.09% → 40.90% | 63.00% → 34.17% |
+| BnF 7v | 1 / 10 | 1 / 10 | unchanged | unchanged |
+
+On BnF 7v the image-only probe now matches the supplied-column count (one region,
+10 rows) instead of 21 split rows; the source has 4 rows and the remaining faint
+bleed-through/cleanup work is recorded in `PLAN.md`. The diagnostics are saved in
+`results/v3/guarded-layout-bnf-diagnostics.json`.
+
+### Rejected and remaining trials
+
+- The earlier box-count contrast selector accepted Bezae 96v (10→33 rows on a
+  two-row fragment) and worsened the page; the source-paper guard now rejects
+  contrast on that mostly dark frame and keeps the original 10 boxes. The
+  earlier unguarded paper grid on Bezae 196v also extended over both Greek and
+  Latin and raised letter edits from 306 to 360; the parallel-block guard now
+  restricts to the first paired block and gives 39 edits over 276 letters.
+- An offline contrast-only sweep over all 64 Bezae/Trinity validation sides
+  (v2 weights, `work/ocr/contrast-v2-validation`) confirmed that low-paper and
+  row-gain heuristics are necessary: contrast helps many pages with more rows
+  but also adds spurious bands on several Trinity sides and loses rows on others.
+  It was not adopted broadly; only the guarded source-supported rule above is
+  shipped, and the remaining full-text gap (1,044 edits) / letter gap (156 edits)
+  to the ≤20% / ≤15% milestone stays open.
+- Bezae 476v and 175v still have row deficits, stained 16v/36v remain high-error
+  even after recovery, Trinity slope rectification and 7v bleed-through row
+  cleanup, human pair audit, extended-budget/three-seed training, spacing
+  packaging and fresh-leaf confirmation remain open plan items.
+
+### Verification and reproduction commands
+
+Run from `data/training.data` (unless noted). Local review scripts and receipts
+are under ignored `work/plan-review-guarded-20261217/`; the layout/OCR outputs
+are under `work/ocr/guarded-v2-validation/` and `work/layouts/guarded-v2-validation/`.
+
+```sh
+# from repository root
+dotnet build src/LeviathanText.Cli/LeviathanText.Cli.csproj -c Release --no-restore
+python3 -B -m unittest discover -s data/training.data/scripts -p 'test_*.py'
+dotnet test tests/LeviathanText.Layout.Tests/LeviathanText.Layout.Tests.csproj -c Release --no-restore
+dotnet test tests/LeviathanText.Cli.Tests/LeviathanText.Cli.Tests.csproj -c Release --no-restore
+# from data/training.data (local evidence scripts)
+python3 work/plan-review-guarded-20261217/run_validation.py
+python3 work/plan-review-guarded-20261217/score_validation.py
+python3 work/plan-review-guarded-20261217/verify_independent.py
+python3 work/plan-review-guarded-20261217/run_bnf_diagnostics.py
+```
+
+Final checks: Python **11 passed**; Layout **171 passed, 14 skipped, 0 failed**;
+CLI **815 passed, 5 skipped, 0 failed**; independent C++ verification passed all
+140 profile-page checks for the 70-page validation rerun; `git diff --check` clean.

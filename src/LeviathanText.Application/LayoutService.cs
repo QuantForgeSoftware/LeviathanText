@@ -23,6 +23,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
     {
         public IReadOnlyList<EntityId> LinesForReview { get; init; } = [];
         public SingleColumnLayoutSelection.Decision? AlternateModelDecision { get; init; }
+        public string? RecoveryDecision { get; init; }
     }
 
     public Outcome Detect(NativeProject project, EntityId surfaceId, long maxPixels = 12_000_000,
@@ -34,7 +35,8 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         bool requireColumnSplit = false, bool recoverTiltedGutter = false, int? columnGutterX = null,
         IReadOnlyList<int>? columnGutters = null, bool checkFourColumns = false, bool checkThreeColumns = false,
         bool recoverColumnLines = false, Action? beforePersist = null, bool normalizeLayoutContrast = false,
-        bool previewOnly = false, Checksum? expectedSourceChecksum = null, Action<NativeSurface>? beforeLayoutWrite = null)
+        bool previewOnly = false, Checksum? expectedSourceChecksum = null, Action<NativeSurface>? beforeLayoutWrite = null,
+        bool guardedLayoutRecovery = false)
     {
         if (requireColumnSplit && !detectColumns)
             throw new ArgumentException("A required column split needs column detection.");
@@ -134,10 +136,18 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
             decoded.OriginalWidth, decoded.OriginalHeight);
         // Projection-based two-column detection also benefits from local-contrast
         // normalization on shaded parchment scans; learned column layouts keep the
-        // explicit option so historical model behavior is unchanged.
-        using var contrastPreview = normalizeLayoutContrast || (detectColumns && model is null)
+        // explicit option so historical model behavior is unchanged. The source-paper
+        // guard withholds contrast amplification from mostly dark surrounds (fragments
+        // and bleed-through slivers), keeping the original layout on uncertainty.
+        bool projectionColumns = detectColumns && model is null;
+        bool projectionGuarded = guardedLayoutRecovery && model is null && !detectColumns;
+        bool wantsContrast = normalizeLayoutContrast || projectionColumns || projectionGuarded;
+        bool contrastSupported = !wantsContrast || LayoutContrast.HasSupportedPaperArea(decoded.Bitmap, out _);
+        string? contrastUnavailable = wantsContrast && !contrastSupported ? "contrast-unavailable-low-paper-support" : null;
+        using var contrastPreview = contrastSupported && wantsContrast
             ? LayoutContrast.NormalizePreview(decoded.Bitmap) : null;
-        var detectionPreview = contrastPreview ?? decoded.Bitmap;
+        bool contrastIsPrimary = normalizeLayoutContrast || projectionColumns;
+        var detectionPreview = contrastIsPrimary && contrastPreview is not null ? contrastPreview : decoded.Bitmap;
         int[] MapGutters(IReadOnlyList<int> sourceGutters, string parameter)
         {
             int minimumWidth = (int)Math.Ceiling(decoded.OriginalWidth * .05);
@@ -217,6 +227,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         }
 
         var (result, unresolved) = DetectInWritingArea(model);
+        string? recoveryDecision = contrastUnavailable;
         SingleColumnLayoutSelection.Decision? decision = null;
         if (alternateOnFusedSlope)
         {
@@ -249,15 +260,30 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
             }
             (result, unresolved) = CompleteBodyRecovery(result, unresolved);
         }
+        if (guardedLayoutRecovery)
+        {
+            LayoutResult? contrastLayout = null;
+            if (contrastPreview is not null && model is null && !detectColumns)
+                contrastLayout = DetectAndRecover(contrastPreview, null).Layout;
+            var choice = GuardedLayoutChoice.Choose(decoded.Bitmap, result, contrastLayout,
+                allowPaperGrid: model is null && !detectColumns, allowContrast: model is null && !detectColumns,
+                unavailableReason: contrastUnavailable);
+            if (choice.Changed)
+            {
+                result = choice.Layout;
+                unresolved.Clear();
+            }
+            recoveryDecision = choice.Reason;
+        }
         if (trimHorizontalMargins)
             result = BodyProfileLineRecovery.TrimHorizontalMargins(decoded.Bitmap, result);
-        if (normalizeLayoutContrast)
+        if (normalizeLayoutContrast && contrastIsPrimary && contrastPreview is not null)
             result = result with { Method = $"{result.Method}+{LayoutContrast.Method}" };
 
         if (((requireColumnSplit || suppliedGutters) && result.ColumnBoundary is null && result.TiltedSplit is null &&
                 result.VerticalColumns.Count == 0) ||
             ((recoverPeriodicLines || alternateOnFusedSlope) && result.Lines.Count == 0))
-            return new Outcome(project, surface, 0, result.Method) { AlternateModelDecision = decision };
+            return new Outcome(project, surface, 0, result.Method) { AlternateModelDecision = decision, RecoveryDecision = recoveryDecision };
 
         double scaleX = decoded.ScaleX, scaleY = decoded.ScaleY;
         int originalWidth = decoded.OriginalWidth, originalHeight = decoded.OriginalHeight;
@@ -431,6 +457,7 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         {
             LinesForReview = linesForReview,
             AlternateModelDecision = decision,
+            RecoveryDecision = recoveryDecision,
         };
     }
 

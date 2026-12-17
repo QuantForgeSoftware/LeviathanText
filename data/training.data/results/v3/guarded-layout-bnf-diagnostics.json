@@ -1,0 +1,100 @@
+{
+  "schema": "guarded-layout-bnf-diagnostics-v1",
+  "reviewDate": "2026-12-17",
+  "split": "training sides (diagnostic only; not used for selection)",
+  "packageWeightsSha256": "522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de",
+  "pages": [
+    {
+      "page": "3v",
+      "old": {
+        "regions": 1,
+        "lines": 29,
+        "fullTextCer": 0.6952830188679245,
+        "letterCer": 0.6802800466744457,
+        "fullTextEdits": 737,
+        "fullTextReference": 1060,
+        "letterEdits": 583,
+        "letterReference": 857
+      },
+      "new": {
+        "regions": 2,
+        "lines": 58,
+        "fullTextCer": 0.2952830188679245,
+        "letterCer": 0.23803967327887982,
+        "fullTextEdits": 313,
+        "fullTextReference": 1060,
+        "letterEdits": 204,
+        "letterReference": 857
+      }
+    },
+    {
+      "page": "4r",
+      "old": {
+        "regions": 1,
+        "lines": 28,
+        "fullTextCer": 0.7042389210019268,
+        "letterCer": 0.6765402843601895,
+        "fullTextEdits": 731,
+        "fullTextReference": 1038,
+        "letterEdits": 571,
+        "letterReference": 844
+      },
+      "new": {
+        "regions": 2,
+        "lines": 57,
+        "fullTextCer": 0.28034682080924855,
+        "letterCer": 0.22867298578199052,
+        "fullTextEdits": 291,
+        "fullTextReference": 1038,
+        "letterEdits": 193,
+        "letterReference": 844
+      }
+    },
+    {
+      "page": "22v",
+      "old": {
+        "regions": 1,
+        "lines": 32,
+        "fullTextCer": 0.6709183673469388,
+        "letterCer": 0.6300326441784548,
+        "fullTextEdits": 789,
+        "fullTextReference": 1176,
+        "letterEdits": 579,
+        "letterReference": 919
+      },
+      "new": {
+        "regions": 2,
+        "lines": 59,
+        "fullTextCer": 0.40901360544217685,
+        "letterCer": 0.3416757344940152,
+        "fullTextEdits": 481,
+        "fullTextReference": 1176,
+        "letterEdits": 314,
+        "letterReference": 919
+      }
+    },
+    {
+      "page": "7v",
+      "old": {
+        "regions": 1,
+        "lines": 10,
+        "fullTextCer": 0.6666666666666666,
+        "letterCer": 0.54,
+        "fullTextEdits": 40,
+        "fullTextReference": 60,
+        "letterEdits": 27,
+        "letterReference": 50
+      },
+      "new": {
+        "regions": 1,
+        "lines": 10,
+        "fullTextCer": 0.6666666666666666,
+        "letterCer": 0.54,
+        "fullTextEdits": 40,
+        "fullTextReference": 60,
+        "letterEdits": 27,
+        "letterReference": 50
+      }
+    }
+  ]
+}

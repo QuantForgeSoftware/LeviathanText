@@ -1711,12 +1711,15 @@ public static class Program
                     checkFourColumns: checkFourColumns,
                     checkThreeColumns: checkThreeColumns,
                     recoverColumnLines: recoverColumnLines,
-                    normalizeLayoutContrast: rest.Contains("--normalize-layout-contrast"));
+                    normalizeLayoutContrast: rest.Contains("--normalize-layout-contrast"),
+                    guardedLayoutRecovery: rest.Contains("--guarded-layout-recovery"));
                 Console.WriteLine(outcome.LineCount == 0 && outcome.Surface.Regions.Count == 0
                     ? $"detected 0 lines ({outcome.Method}). {outcome.Surface.Id} is available for another layout pass."
                     : $"detected {outcome.LineCount} lines ({outcome.Method}) in region(s) of {outcome.Surface.Id}");
                 if (outcome.AlternateModelDecision is { } decision)
                     Console.WriteLine($"kept {(decision.UseAlternate ? "alternate" : "primary")} layout ({decision.Reason})");
+                if (outcome.RecoveryDecision is { } recovery)
+                    Console.WriteLine($"layout recovery: {recovery}");
                 foreach (var lineId in outcome.LinesForReview)
                     Console.WriteLine($"review possibly fused line {lineId}");
                 return 0;
@@ -2257,31 +2260,48 @@ public static class Program
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static LayoutResult DetectSegmentLayout(SKBitmap page)
+    internal static LayoutResult DetectSegmentLayout(SKBitmap page, bool guardedRecovery = false)
     {
         var primary = ProjectionProfileLayout.Detect(page);
-        if (BodyProfileLineRecovery.HorizontalWritingArea(page) is not { } area)
-            return primary;
-        using var isolated = new SKBitmap();
-        if (!page.ExtractSubset(isolated, area))
-            return primary;
-        var candidate = ProjectionProfileLayout.Detect(isolated);
-        // Keep the full-width result only when isolation loses substantial
-        // coverage; otherwise use the writing-area row bands and map them back
-        // into the source frame. This mirrors LayoutService's guarded isolation.
-        if (candidate.Lines.Count == 0 ||
-            (primary.Lines.Count - candidate.Lines.Count >= 4 && candidate.Lines.Count < 0.85 * primary.Lines.Count))
-            return primary;
-        var shifted = candidate.Lines.Select(line => line with
+        LayoutResult layout = primary;
+        if (BodyProfileLineRecovery.HorizontalWritingArea(page) is { } area)
         {
-            Left = line.Left + area.Left,
-            Right = line.Right + area.Left,
-        }).ToArray();
-        return candidate with
+            using var isolated = new SKBitmap();
+            if (page.ExtractSubset(isolated, area))
+            {
+                var candidate = ProjectionProfileLayout.Detect(isolated);
+                // Keep the full-width result only when isolation loses substantial
+                // coverage; otherwise use the writing-area row bands and map them back
+                // into the source frame. This mirrors LayoutService's guarded isolation.
+                if (candidate.Lines.Count != 0 &&
+                    !(primary.Lines.Count - candidate.Lines.Count >= 4 && candidate.Lines.Count < 0.85 * primary.Lines.Count))
+                {
+                    var shifted = candidate.Lines.Select(line => line with
+                    {
+                        Left = line.Left + area.Left,
+                        Right = line.Right + area.Left,
+                    }).ToArray();
+                    layout = candidate with
+                    {
+                        Lines = shifted,
+                        Method = $"{primary.Method}+{BodyProfileLineRecovery.WritingAreaIsolationMethod}",
+                    };
+                }
+            }
+        }
+        if (guardedRecovery)
         {
-            Lines = shifted,
-            Method = $"{primary.Method}+{BodyProfileLineRecovery.WritingAreaIsolationMethod}",
-        };
+            using var contrastPreview = LayoutContrast.HasSupportedPaperArea(page, out _)
+                ? LayoutContrast.NormalizePreview(page) : null;
+            var contrast = contrastPreview is null
+                ? null
+                : ProjectionProfileLayout.Detect(contrastPreview) with { Method = $"{nameof(ProjectionProfileLayout)}+{LayoutContrast.Method}" };
+            var choice = GuardedLayoutChoice.Choose(page, layout, contrast,
+                allowPaperGrid: true, allowContrast: contrast is not null);
+            Console.Error.WriteLine($"layout recovery: {choice.Reason}");
+            layout = choice.Layout;
+        }
+        return layout;
     }
 
     private static string SerializeImageOcr<T>(T data, IOcrLineModel model)
@@ -2348,7 +2368,7 @@ public static class Program
         else
         {
             loaded.RequireStandardGeometry();
-            var layout = DetectSegmentLayout(decoded.Bitmap);
+            var layout = DetectSegmentLayout(decoded.Bitmap, args.Contains("--guarded-layout-recovery"));
             var selected = layoutOptions?.Apply(layout.Lines, decoded.Bitmap.Width, decoded.Bitmap.Height,
                 line => new(line.Left, line.Top, line.Bottom)) ?? layout.Lines;
             layoutReceipt = ImageLayoutOptions.Receipt(layoutOptions, layout.Lines.Count, selected.Count);
@@ -2708,7 +2728,7 @@ public static class Program
               leviathan validate reviewed-dataset <reviewed-dataset.zip>
               leviathan [--store <path>] train lines <page-xml-dir|reviewed-dataset.zip> [--out <dir>] [--epochs N] [--profile-strict] [--initialize-from <native-package-dir>]
               leviathan layout compare <truth.xml> <prediction.xml> --metric vertical-iou|center-distance --threshold <value>
-              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns [--rtl-columns] [--normalize-layout-contrast] [[--check-three-columns [--recover-column-lines]] [--check-four-columns] [--recover-tilted-gutter]|--column-gutter X|--column-gutters X1,X2[,X3]]] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope [--preserve-primary-rows]]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
+              leviathan [--store <path>] layout detect <projectId> <surfaceId> [--columns [--rtl-columns] [--normalize-layout-contrast] [[--check-three-columns [--recover-column-lines]] [--check-four-columns] [--recover-tilted-gutter]|--column-gutter X|--column-gutters X1,X2[,X3]]] [--max-pixels N] [--trim-horizontal-margins] [--isolate-writing-area] [--guarded-layout-recovery] [--model <pkg> [--alternate-model <pkg> [--alternate-on-fused-slope [--preserve-primary-rows]]] [--recover-fused-bands|--split-fused-lines [--recover-edge-lines [--recover-periodic-lines [--recover-first-line [--recover-body-lines]]]]]]
               leviathan [--store <path>] layout review-fused-lines <projectId> <surfaceId> [--max-pixels N]
               leviathan image recover-layout <learned.json> <projection.json> <output.json> [--guarded] [--allow-legacy-unverified-capture]
               leviathan image neon-preview <layout.page.xml> --image <photo> --archive <frozen-run-dir> [--batch-size N] [--provider google|opencode] [--reuse-batches]

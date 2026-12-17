@@ -2678,7 +2678,7 @@ MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 va
 Full-page pooled letters CER fell from **68.76%** to **19.89%** across 495 pages: Bezae 73.66%→22.07%, Trinity 44.14%→12.98%, BnF Grec 17 87.91%→17.27%. The held-out 71 test pages fell from 69.20% to 18.33%. CLI tests: 815 passed/5 skipped; Layout: 166 passed/14 skipped; Python scorer tests: 4 passed. No source transcription was changed; NOMIKOS base weights remained untouched; adapted packages are local derivatives under `data/training.data/models/`.
 
 - [x] [Review the first run and isolate layout errors](data/training.data/PLAN.md). Restoring 22 omitted Bezae rows for scoring gives 24.37% full-text CER and 18.23% letters on 71 test sides. The layout trial improved validation CER but regressed on a fragment and a bilingual page.
-- [ ] [Repair parsing, layout and line alignment before scaling adaptation](data/training.data/PLAN.md#next-implementation-cycle). Verify both text accuracy and source coverage on independent leaves.
+- [x] Revisit the first review after the parser and alignment changes. The [next cycle](data/training.data/PLAN.md#next-implementation-cycle) tracks source coverage and remaining layout work.
 
 
 ## Second implementation cycle — corrected references, alignment and cache binding — December 17, 2026
@@ -2689,4 +2689,11 @@ Full-page pooled letters CER fell from **68.76%** to **19.89%** across 495 pages
 - [x] Replace equal-count positional pairing with per-column monotone alignment (skips/splits/merges, text/height/ink/capacity/cost-gap features); resolve all 66 old review flags and generate accepted/rejected review packs.
 - [x] Bind run caches and tensor exports to image/geometry/flags/package/CLI hashes and tensor file hashes; resolve the one PyTorch/CLI discrepancy as deterministic ONNX/Torch float rounding on identical crop bytes.
 - [x] Run repaired-pair 600-line/3-epoch controls: validation improved to 12.32% Bezae, 4.42% Trinity, 8.40% BnF transfer-init (from old 17.88%, 6.02%, 11.23%); v2 test-line letters improved to 9.35%, 6.06%, 9.62%.
-- [ ] Remaining active-plan items: human blinded pair audit, layout reference markings and guarded Bezae/BnF/Trinity layout recovery (including 7v and 96v/196v tests), extended-budget/early-stop/three-seed training, decoder/spacing comparison and final shipping profile.
+- [x] [Compare the frozen v2 models on whole pages](data/training.data/PLAN.md). On 71 test sides with the same layouts, full-text CER fell from 24.37% to 23.16% and Greek letter CER from 18.23% to 17.66%. Layout and spacing trials used validation only.
+- [ ] [Verify the Bezae 299r pairing and recover missed lines](data/training.data/PLAN.md#next-implementation-cycle). Audit training pairs, test opt-in spacing separately and require fresh leaves before rollout.
+
+## Third implementation cycle — guarded layout recovery — December 17, 2026
+
+- [x] Add source-bound layout guards and shared choice logging: multi-strip BnF gutter confirmation (3v/4r/22v split; 7v remains one region), parallel-writing primary-block restriction (196v), low-paper contrast rejection (96v), and `--guarded-layout-recovery` through LayoutService/CLI/`run_ocr.py`.
+- [x] Rerun the frozen v2 packages from JPEGs on all 70 validation sides: full text 18,947/78,171→16,678 (24.24%→21.34%), letters 12,054/64,473→9,826 (18.70%→15.24%), 18/52/0 wins/ties/losses, no manuscript regression; independent C++ verification passed 140 profile-page checks. See `data/training.data/RESULTS.md` and `data/training.data/results/v3/`.
+- [ ] Remaining active items: Bezae missed-row pages and high-error stained sides, Trinity slope/rectifier work, BnF 7v line cleanup, 299r pairing, human blinded audit, extended-budget/three-seed training, spacing packaging and fresh-leaf confirmation.

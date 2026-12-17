@@ -30,10 +30,11 @@ public static partial class BodyProfileLineRecovery
         int height = Round(page.Height * scale);
         if (height < 350 || height > 2300 || ResizeLuminance(page, ProfileWidth, height) is not { } pixels)
             return new("unsupported-paper-geometry-frame", 0, []);
-        var (positions, stripes) = PaperGridStripes(pixels, height);
         int top = Math.Max(Round(.11 * height), Round(existing.Min(r => r.Top) * scale - .145 * height));
         int bottom = Round(.91 * height);
-        var fit = FitPaperGrid(page, existing, scale, height, top, bottom, positions, stripes, sourceGeometry: true, isolatedRecount: contaminatedMargins);
+        var (positions, stripes, _) = PaperGridStripes(pixels, height, top, bottom);
+        var fit = FitPaperGrid(page, existing, scale, height, top, bottom, positions, stripes,
+            sourceGeometry: true, isolatedRecount: contaminatedMargins);
         if (fit is null) return new("no-supported-paper-source-grid", 0, []);
         if (fit.Centers.Zip(fit.Centers.Skip(1)).Any(p => p.Second - p.First > 1.42 * fit.Pitch))
             return new("unsupported-internal-paper-row-gap", fit.Pitch / scale, []);
