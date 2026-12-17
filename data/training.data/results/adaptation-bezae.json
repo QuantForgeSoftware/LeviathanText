@@ -1,0 +1,88 @@
+{
+  "witness": "bezae",
+  "datasetRun": "stock-isolated",
+  "selectedEpoch": 3,
+  "selectedWeightSha256": "dc359375e6ffe43d593f39d2c6eef4bcbe7bac3b3a72c20e62a6cfc45e65f811",
+  "baseTorchSha256": "e76bd0848e732eff21eca1d7aaa88164d91d3d85ff1e7bd209803f609e505899",
+  "testLines": 1807,
+  "testPages": 59,
+  "baseSeconds": 26.445,
+  "adaptedSeconds": 25.38,
+  "againstTrainingLabel": {
+    "base": {
+      "strict": {
+        "edits": 57181,
+        "reference": 57023,
+        "cer": 1.0027708117777037
+      },
+      "letters": {
+        "edits": 33768,
+        "reference": 48693,
+        "cer": 0.6934877703160619
+      },
+      "letters_and_spaces": {
+        "edits": 39587,
+        "reference": 57012,
+        "cer": 0.69436259033186
+      }
+    },
+    "adapted": {
+      "strict": {
+        "edits": 15131,
+        "reference": 57023,
+        "cer": 0.26534906967364047
+      },
+      "letters": {
+        "edits": 9374,
+        "reference": 48693,
+        "cer": 0.19251227075760377
+      },
+      "letters_and_spaces": {
+        "edits": 15118,
+        "reference": 57012,
+        "cer": 0.26517224443976706
+      }
+    }
+  },
+  "againstRawReference": {
+    "base": {
+      "strict": {
+        "edits": 57198,
+        "reference": 57056,
+        "cer": 1.0024887829500841
+      },
+      "letters": {
+        "edits": 33767,
+        "reference": 48702,
+        "cer": 0.6933390825838774
+      },
+      "letters_and_spaces": {
+        "edits": 39588,
+        "reference": 57021,
+        "cer": 0.6942705319092966
+      }
+    },
+    "adapted": {
+      "strict": {
+        "edits": 15155,
+        "reference": 57056,
+        "cer": 0.2656162366797532
+      },
+      "letters": {
+        "edits": 9377,
+        "reference": 48702,
+        "cer": 0.1925382941152314
+      },
+      "letters_and_spaces": {
+        "edits": 15121,
+        "reference": 57021,
+        "cer": 0.2651830027533716
+      }
+    }
+  },
+  "editConvergence": {
+    "improvedLines": 1749,
+    "tiedLines": 20,
+    "worsenedLines": 38
+  }
+}

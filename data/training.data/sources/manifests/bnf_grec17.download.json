@@ -1,0 +1,10 @@
+{
+  "url": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10515747h/manifest.json",
+  "fetchedAt": "2026-12-17T16:15:08Z",
+  "status": 200,
+  "bytes": 63787,
+  "contentType": "application/json;charset=UTF-8",
+  "finalUrl": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10515747h/manifest.json",
+  "seconds": 0.563,
+  "attempts": 1
+}

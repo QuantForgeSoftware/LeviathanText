@@ -862,3 +862,13 @@ MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 va
 
 - [x] Verify oMLX vision inference with OCRia BF16.
 - [x] Replay the Basel and Bezae paired sample and verify pooled CER. [Results](docs/evaluation/ocria-omlx-paired20-2026-12-13/README.md) include seven Basel token-limit failures and 40 independently checked distances.
+
+## Training-data evaluation and local adaptation — December 17, 2026
+
+- [x] Acquire and hash all 495 linked manuscript images and parse/align the supplied transcriptions.
+- [x] Measure baseline and improved layout CER with independent verification.
+- [x] Improve default segment OCR writing-area isolation and projection two-column detection.
+- [x] Train/export local NOMIKOS packages for Bezae, Trinity O.4.24 and BnF Grec 17 and verify held-out/full-page improvements.
+- [x] Record plan, changes and before/after results in `data/training.data/PLAN.md` and `data/training.data/RESULTS.md`.
+
+Pooled full-page letters CER: 68.76% → 19.89% (Bezae 73.66→22.07%, Trinity 44.14→12.98%, BnF 87.91→17.27%); 71 held-out test pages 69.20% → 18.33%. CLI 815 passed/5 skipped, Layout 166 passed/14 skipped, Python scorer 4 passed.

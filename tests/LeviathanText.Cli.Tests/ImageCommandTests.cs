@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
 using LeviathanText.Infrastructure;
+using LeviathanText.Layout;
 using LeviathanText.Recognition;
 using LeviathanText.Training;
 using SkiaSharp;
@@ -183,6 +184,27 @@ public sealed class ImageCommandTests : IDisposable
 
         Assert.Equal(0, Run("image", "ocr", input, output, "--package", package, "--mode", "line", "--format", "text"));
         Assert.True(File.Exists(output));
+    }
+
+    [Fact]
+    public void Segment_layout_uses_guarded_writing_area_isolation_for_dark_surround()
+    {
+        using var bitmap = new SKBitmap(400, 300);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(new SKColor(20, 20, 20));
+            using var paper = new SKPaint { Color = new SKColor(235, 232, 225) };
+            using var ink = new SKPaint { Color = SKColors.Black };
+            canvas.DrawRect(new SKRect(80, 10, 320, 290), paper);
+            for (int i = 0; i < 5; i++)
+                canvas.DrawRect(new SKRect(100, 40 + i * 50, 300, 50 + i * 50), ink);
+        }
+
+        var layout = Program.DetectSegmentLayout(bitmap);
+
+        Assert.Contains(BodyProfileLineRecovery.WritingAreaIsolationMethod, layout.Method);
+        Assert.Equal(5, layout.Lines.Count);
+        Assert.All(layout.Lines, line => Assert.True(line.Left >= 80 && line.Right <= 320));
     }
 
     [Fact]

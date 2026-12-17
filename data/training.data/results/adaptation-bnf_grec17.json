@@ -1,0 +1,88 @@
+{
+  "witness": "bnf_grec17",
+  "datasetRun": "stock-isolated",
+  "selectedEpoch": 3,
+  "selectedWeightSha256": "410e2682e16e375a474733b2b3297a0d800e03ca580ca7e2d1e27e4a21ee2341",
+  "baseTorchSha256": "e76bd0848e732eff21eca1d7aaa88164d91d3d85ff1e7bd209803f609e505899",
+  "testLines": 324,
+  "testPages": 6,
+  "baseSeconds": 6.026,
+  "adaptedSeconds": 6.335,
+  "againstTrainingLabel": {
+    "base": {
+      "strict": {
+        "edits": 7337,
+        "reference": 5927,
+        "cer": 1.2378943816433272
+      },
+      "letters": {
+        "edits": 5618,
+        "reference": 5030,
+        "cer": 1.1168986083499006
+      },
+      "letters_and_spaces": {
+        "edits": 6336,
+        "reference": 5927,
+        "cer": 1.0690062426185254
+      }
+    },
+    "adapted": {
+      "strict": {
+        "edits": 1254,
+        "reference": 5927,
+        "cer": 0.2115741521849165
+      },
+      "letters": {
+        "edits": 599,
+        "reference": 5030,
+        "cer": 0.11908548707753479
+      },
+      "letters_and_spaces": {
+        "edits": 1254,
+        "reference": 5927,
+        "cer": 0.2115741521849165
+      }
+    }
+  },
+  "againstRawReference": {
+    "base": {
+      "strict": {
+        "edits": 7347,
+        "reference": 5961,
+        "cer": 1.2325113236034222
+      },
+      "letters": {
+        "edits": 5618,
+        "reference": 5041,
+        "cer": 1.1144614163856377
+      },
+      "letters_and_spaces": {
+        "edits": 6336,
+        "reference": 5939,
+        "cer": 1.066846270415895
+      }
+    },
+    "adapted": {
+      "strict": {
+        "edits": 1281,
+        "reference": 5961,
+        "cer": 0.21489682939104177
+      },
+      "letters": {
+        "edits": 604,
+        "reference": 5041,
+        "cer": 0.11981749652846657
+      },
+      "letters_and_spaces": {
+        "edits": 1260,
+        "reference": 5939,
+        "cer": 0.2121569287758882
+      }
+    }
+  },
+  "editConvergence": {
+    "improvedLines": 324,
+    "tiedLines": 0,
+    "worsenedLines": 0
+  }
+}

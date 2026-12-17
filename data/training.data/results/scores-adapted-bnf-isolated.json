@@ -1,0 +1,4220 @@
+{
+  "run": "adapted-bnf-isolated",
+  "scoredPages": 44,
+  "failures": [
+    {
+      "witness": "bezae",
+      "page": "3v",
+      "folio": "003v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "4v",
+      "folio": "004v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "5v",
+      "folio": "005v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "6v",
+      "folio": "006v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "7v",
+      "folio": "007v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "8v",
+      "folio": "008v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "9v",
+      "folio": "009v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "10v",
+      "folio": "010v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "11v",
+      "folio": "011v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "12v",
+      "folio": "012v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "13v",
+      "folio": "013v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "14v",
+      "folio": "014v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "15v",
+      "folio": "015v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "16v",
+      "folio": "016v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "25v",
+      "folio": "025v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "26v",
+      "folio": "026v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "27v",
+      "folio": "027v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "28v",
+      "folio": "028v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "29v",
+      "folio": "029v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "30v",
+      "folio": "030v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "31v",
+      "folio": "031v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "32v",
+      "folio": "032v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "33v",
+      "folio": "033v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "34v",
+      "folio": "034v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "35v",
+      "folio": "035v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "36v",
+      "folio": "036v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "37v",
+      "folio": "037v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "38v",
+      "folio": "038v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "39v",
+      "folio": "039v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "40v",
+      "folio": "040v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "41v",
+      "folio": "041v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "42v",
+      "folio": "042v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "43v",
+      "folio": "043v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "44v",
+      "folio": "044v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "45v",
+      "folio": "045v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "46v",
+      "folio": "046v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "47v",
+      "folio": "047v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "48v",
+      "folio": "048v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "49v",
+      "folio": "049v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "50v",
+      "folio": "050v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "51v",
+      "folio": "051v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "52v",
+      "folio": "052v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "53v",
+      "folio": "053v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "54v",
+      "folio": "054v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "55v",
+      "folio": "055v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "56v",
+      "folio": "056v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "57v",
+      "folio": "057v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "58v",
+      "folio": "058v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "59v",
+      "folio": "059v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "60v",
+      "folio": "060v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "61v",
+      "folio": "061v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "62v",
+      "folio": "062v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "63v",
+      "folio": "063v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "64v",
+      "folio": "064v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "65v",
+      "folio": "065v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "66v",
+      "folio": "066v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "67v",
+      "folio": "067v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "68v",
+      "folio": "068v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "69v",
+      "folio": "069v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "70v",
+      "folio": "070v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "71v",
+      "folio": "071v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "72v",
+      "folio": "072v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "73v",
+      "folio": "073v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "74v",
+      "folio": "074v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "75v",
+      "folio": "075v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "76v",
+      "folio": "076v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "77v",
+      "folio": "077v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "78v",
+      "folio": "078v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "79v",
+      "folio": "079v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "80v",
+      "folio": "080v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "81v",
+      "folio": "081v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "82v",
+      "folio": "082v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "83v",
+      "folio": "083v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "84v",
+      "folio": "084v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "85v",
+      "folio": "085v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "86v",
+      "folio": "086v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "87v",
+      "folio": "087v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "88v",
+      "folio": "088v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "89v",
+      "folio": "089v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "90v",
+      "folio": "090v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "91v",
+      "folio": "091v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "92v",
+      "folio": "092v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "93v",
+      "folio": "093v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "94v",
+      "folio": "094v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "95v",
+      "folio": "095v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "96v",
+      "folio": "096v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "97v",
+      "folio": "097v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "98v",
+      "folio": "098v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "99v",
+      "folio": "099v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "100v",
+      "folio": "100v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "101v",
+      "folio": "101v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "102v",
+      "folio": "102v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "103v",
+      "folio": "103v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "104v",
+      "folio": "104v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "113v",
+      "folio": "113v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "114v",
+      "folio": "114v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "115v",
+      "folio": "115v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "116v",
+      "folio": "116v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "117v",
+      "folio": "117v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "118v",
+      "folio": "118v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "119v",
+      "folio": "119v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "120v",
+      "folio": "120v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "121v",
+      "folio": "121v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "122v",
+      "folio": "122v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "123v",
+      "folio": "123v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "124v",
+      "folio": "124v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "125v",
+      "folio": "125v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "126v",
+      "folio": "126v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "127v",
+      "folio": "127v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "128v",
+      "folio": "128v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "129v",
+      "folio": "129v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "130v",
+      "folio": "130v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "131v",
+      "folio": "131v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "132v",
+      "folio": "132v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "133v",
+      "folio": "133v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "134v",
+      "folio": "134v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "135v",
+      "folio": "135v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "136v",
+      "folio": "136v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "137v",
+      "folio": "137v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "138v",
+      "folio": "138v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "139v",
+      "folio": "139v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "140v",
+      "folio": "140v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "141v",
+      "folio": "141v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "142v",
+      "folio": "142v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "143v",
+      "folio": "143v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "144v",
+      "folio": "144v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "145v",
+      "folio": "145v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "146v",
+      "folio": "146v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "147v",
+      "folio": "147v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "148v",
+      "folio": "148v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "149v",
+      "folio": "149v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "150v",
+      "folio": "150v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "151v",
+      "folio": "151v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "152v",
+      "folio": "152v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "153v",
+      "folio": "153v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "154v",
+      "folio": "154v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "155v",
+      "folio": "155v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "156v",
+      "folio": "156v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "157v",
+      "folio": "157v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "158v",
+      "folio": "158v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "159v",
+      "folio": "159v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "160v",
+      "folio": "160v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "161v",
+      "folio": "161v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "162v",
+      "folio": "162v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "163v",
+      "folio": "163v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "164v",
+      "folio": "164v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "165v",
+      "folio": "165v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "166v",
+      "folio": "166v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "167v",
+      "folio": "167v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "168v",
+      "folio": "168v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "169v",
+      "folio": "169v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "170v",
+      "folio": "170v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "171v",
+      "folio": "171v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "172v",
+      "folio": "172v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "173v",
+      "folio": "173v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "174v",
+      "folio": "174v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "175v",
+      "folio": "175v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "177v",
+      "folio": "177v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "178v",
+      "folio": "178v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "179v",
+      "folio": "179v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "180v",
+      "folio": "180v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "181v",
+      "folio": "181v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "182v",
+      "folio": "182v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "183v",
+      "folio": "183v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "184v",
+      "folio": "184v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "185v",
+      "folio": "185v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "186v",
+      "folio": "186v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "187v",
+      "folio": "187v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "188v",
+      "folio": "188v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "189v",
+      "folio": "189v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "190v",
+      "folio": "190v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "191v",
+      "folio": "191v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "192v",
+      "folio": "192v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "193v",
+      "folio": "193v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "194v",
+      "folio": "194v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "195v",
+      "folio": "195v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "196v",
+      "folio": "196v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "197r",
+      "folio": "197r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "197v",
+      "folio": "197v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "198v",
+      "folio": "198v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "199v",
+      "folio": "199v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "200v",
+      "folio": "200v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "201v",
+      "folio": "201v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "202v",
+      "folio": "202v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "203v",
+      "folio": "203v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "204v",
+      "folio": "204v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "205v",
+      "folio": "205v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "206v",
+      "folio": "206v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "207v",
+      "folio": "207v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "208v",
+      "folio": "208v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "209v",
+      "folio": "209v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "210v",
+      "folio": "210v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "211v",
+      "folio": "211v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "212v",
+      "folio": "212v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "213v",
+      "folio": "213v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "214v",
+      "folio": "214v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "215v",
+      "folio": "215v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "216v",
+      "folio": "216v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "217v",
+      "folio": "217v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "218v",
+      "folio": "218v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "219v",
+      "folio": "219v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "220v",
+      "folio": "220v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "221v",
+      "folio": "221v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "222v",
+      "folio": "222v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "223v",
+      "folio": "223v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "224v",
+      "folio": "224v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "225v",
+      "folio": "225v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "226v",
+      "folio": "226v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "227v",
+      "folio": "227v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "228v",
+      "folio": "228v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "229v",
+      "folio": "229v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "230v",
+      "folio": "230v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "231v",
+      "folio": "231v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "232v",
+      "folio": "232v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "233v",
+      "folio": "233v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "234v",
+      "folio": "234v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "235v",
+      "folio": "235v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "236v",
+      "folio": "236v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "237v",
+      "folio": "237v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "238v",
+      "folio": "238v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "239v",
+      "folio": "239v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "240v",
+      "folio": "240v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "241v",
+      "folio": "241v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "242v",
+      "folio": "242v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "243v",
+      "folio": "243v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "244v",
+      "folio": "244v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "245v",
+      "folio": "245v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "246v",
+      "folio": "246v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "247v",
+      "folio": "247v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "248v",
+      "folio": "248v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "249v",
+      "folio": "249v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "250v",
+      "folio": "250v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "251v",
+      "folio": "251v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "252v",
+      "folio": "252v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "253v",
+      "folio": "253v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "254v",
+      "folio": "254v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "255v",
+      "folio": "255v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "256v",
+      "folio": "256v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "257v",
+      "folio": "257v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "258v",
+      "folio": "258v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "259v",
+      "folio": "259v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "260v",
+      "folio": "260v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "261v",
+      "folio": "261v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "262v",
+      "folio": "262v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "263v",
+      "folio": "263v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "264v",
+      "folio": "264v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "265v",
+      "folio": "265v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "266v",
+      "folio": "266v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "267v",
+      "folio": "267v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "268v",
+      "folio": "268v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "269v",
+      "folio": "269v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "270v",
+      "folio": "270v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "271v",
+      "folio": "271v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "272v",
+      "folio": "272v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "273v",
+      "folio": "273v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "274v",
+      "folio": "274v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "275v",
+      "folio": "275v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "276v",
+      "folio": "276v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "277v",
+      "folio": "277v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "278v",
+      "folio": "278v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "279v",
+      "folio": "279v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "280v",
+      "folio": "280v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "281v",
+      "folio": "281v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "282v",
+      "folio": "282v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "283v",
+      "folio": "283v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "284v",
+      "folio": "284v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "285v",
+      "folio": "285v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "286v",
+      "folio": "286v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "287v",
+      "folio": "287v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "288v",
+      "folio": "288v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "289v",
+      "folio": "289v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "290v",
+      "folio": "290v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "291v",
+      "folio": "291v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "292v",
+      "folio": "292v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "293v",
+      "folio": "293v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "294v",
+      "folio": "294v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "295v",
+      "folio": "295v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "296v",
+      "folio": "296v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "297v",
+      "folio": "297v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "298v",
+      "folio": "298v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "299r",
+      "folio": "299r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "299v",
+      "folio": "299v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "300v",
+      "folio": "300v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "301v",
+      "folio": "301v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "302v",
+      "folio": "302v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "303v",
+      "folio": "303v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "304v",
+      "folio": "304v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "305v",
+      "folio": "305v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "306v",
+      "folio": "306v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "307v",
+      "folio": "307v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "308v",
+      "folio": "308v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "309v",
+      "folio": "309v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "310v",
+      "folio": "310v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "311v",
+      "folio": "311v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "312v",
+      "folio": "312v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "313v",
+      "folio": "313v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "314v",
+      "folio": "314v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "315v",
+      "folio": "315v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "316v",
+      "folio": "316v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "317v",
+      "folio": "317v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "318v",
+      "folio": "318v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "319v",
+      "folio": "319v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "320v",
+      "folio": "320v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "321v",
+      "folio": "321v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "322v",
+      "folio": "322v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "323v",
+      "folio": "323v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "324v",
+      "folio": "324v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "325v",
+      "folio": "325v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "326v",
+      "folio": "326v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "327v",
+      "folio": "327v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "328v",
+      "folio": "328v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "329v",
+      "folio": "329v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "330v",
+      "folio": "330v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "331v",
+      "folio": "331v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "332v",
+      "folio": "332v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "333v",
+      "folio": "333v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "334v",
+      "folio": "334v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "335v",
+      "folio": "335v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "336v",
+      "folio": "336v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "337v",
+      "folio": "337v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "338v",
+      "folio": "338v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "339v",
+      "folio": "339v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "340v",
+      "folio": "340v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "341v",
+      "folio": "341v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "342v",
+      "folio": "342v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "343v",
+      "folio": "343v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "344v",
+      "folio": "344v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "345v",
+      "folio": "345v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "346v",
+      "folio": "346v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "347v",
+      "folio": "347v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "348v",
+      "folio": "348v Suppl",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "415v",
+      "folio": "415v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "416v",
+      "folio": "416v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "417v",
+      "folio": "417v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "418v",
+      "folio": "418v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "419v",
+      "folio": "419v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "420v",
+      "folio": "420v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "421v",
+      "folio": "421v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "422v",
+      "folio": "422v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "423v",
+      "folio": "423v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "424v",
+      "folio": "424v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "425v",
+      "folio": "425v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "426v",
+      "folio": "426v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "427v",
+      "folio": "427v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "428v",
+      "folio": "428v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "429v",
+      "folio": "429v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "430v",
+      "folio": "430v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "431v",
+      "folio": "431v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "432v",
+      "folio": "432v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "433v",
+      "folio": "433v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "462v",
+      "folio": "462v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "463v",
+      "folio": "463v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "464v",
+      "folio": "464v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "465v",
+      "folio": "465v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "466v",
+      "folio": "466v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "467v",
+      "folio": "467v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "468v",
+      "folio": "468v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "469v",
+      "folio": "469v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "470v",
+      "folio": "470v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "471v",
+      "folio": "471v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "472v",
+      "folio": "472v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "473v",
+      "folio": "473v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "474v",
+      "folio": "474v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "475v",
+      "folio": "475v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "476v",
+      "folio": "476v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "477v",
+      "folio": "477v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "478v",
+      "folio": "478v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "479v",
+      "folio": "479v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "480v",
+      "folio": "480v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "481v",
+      "folio": "481v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "482v",
+      "folio": "482v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "483v",
+      "folio": "483v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "484v",
+      "folio": "484v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "485v",
+      "folio": "485v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "486v",
+      "folio": "486v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "487v",
+      "folio": "487v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "488v",
+      "folio": "488v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "489v",
+      "folio": "489v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "490v",
+      "folio": "490v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "491v",
+      "folio": "491v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "492v",
+      "folio": "492v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "493v",
+      "folio": "493v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "494v",
+      "folio": "494v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "495v",
+      "folio": "495v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "496v",
+      "folio": "496v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "497v",
+      "folio": "497v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "498v",
+      "folio": "498v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "499v",
+      "folio": "499v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "500v",
+      "folio": "500v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "501v",
+      "folio": "501v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "502v",
+      "folio": "502v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "504v",
+      "folio": "504v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "505v",
+      "folio": "505v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "506v",
+      "folio": "506v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "507v",
+      "folio": "507v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "508v",
+      "folio": "508v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "bezae",
+      "page": "510v",
+      "folio": "510v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f001r",
+      "folio": "1r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f001v",
+      "folio": "1v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f002r",
+      "folio": "2r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f002v",
+      "folio": "2v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f003r",
+      "folio": "3r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f003v",
+      "folio": "3v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f004r",
+      "folio": "4r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f004v",
+      "folio": "4v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f005r",
+      "folio": "5r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f005v",
+      "folio": "5v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f006r",
+      "folio": "6r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f006v",
+      "folio": "6v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f007r",
+      "folio": "7r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f007v",
+      "folio": "7v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f008r",
+      "folio": "8r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f008v",
+      "folio": "8v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f009r",
+      "folio": "9r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f009v",
+      "folio": "9v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f010r",
+      "folio": "10r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f010v",
+      "folio": "10v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f011r",
+      "folio": "11r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f011v",
+      "folio": "11v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f012r",
+      "folio": "12r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f012v",
+      "folio": "12v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f013r",
+      "folio": "13r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f013v",
+      "folio": "13v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f014r",
+      "folio": "14r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f014v",
+      "folio": "14v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f015r",
+      "folio": "15r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f015v",
+      "folio": "15v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f016r",
+      "folio": "16r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f016v",
+      "folio": "16v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f017r",
+      "folio": "17r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f017v",
+      "folio": "17v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f018r",
+      "folio": "18r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f018v",
+      "folio": "18v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f019r",
+      "folio": "19r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f019v",
+      "folio": "19v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f020r",
+      "folio": "20r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f020v",
+      "folio": "20v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f021r",
+      "folio": "21r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f021v",
+      "folio": "21v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f022r",
+      "folio": "22r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f022v",
+      "folio": "22v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f023r",
+      "folio": "23r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f023v",
+      "folio": "23v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f024r",
+      "folio": "24r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f024v",
+      "folio": "24v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f025r",
+      "folio": "25r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f025v",
+      "folio": "25v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f026r",
+      "folio": "26r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f026v",
+      "folio": "26v",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f027r",
+      "folio": "27r",
+      "reason": "missing output"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f027v",
+      "folio": "27v",
+      "reason": "missing output"
+    }
+  ],
+  "overall": {
+    "profiles": {
+      "strict": {
+        "edits": 10951,
+        "reference": 43893,
+        "cer": 0.24949308545781787,
+        "pages": 44
+      },
+      "letters": {
+        "edits": 6086,
+        "reference": 35234,
+        "cer": 0.17273088494068228,
+        "pages": 44
+      },
+      "letters_and_spaces": {
+        "edits": 10506,
+        "reference": 43490,
+        "cer": 0.24157277535065533,
+        "pages": 44
+      }
+    }
+  },
+  "witnesses": {
+    "bezae": {
+      "summary": {
+        "pages": 0,
+        "missingOrFailed": 397,
+        "lineCountMismatches": [],
+        "profiles": {
+          "strict": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          },
+          "letters": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          }
+        }
+      },
+      "pages": {}
+    },
+    "bnf_grec17": {
+      "summary": {
+        "pages": 44,
+        "missingOrFailed": 0,
+        "lineCountMismatches": [
+          {
+            "page": "1r",
+            "reference": 54,
+            "recognized": 58
+          },
+          {
+            "page": "2r",
+            "reference": 54,
+            "recognized": 53
+          },
+          {
+            "page": "3v",
+            "reference": 54,
+            "recognized": 29
+          },
+          {
+            "page": "4r",
+            "reference": 54,
+            "recognized": 28
+          },
+          {
+            "page": "4v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "5r",
+            "reference": 29,
+            "recognized": 23
+          },
+          {
+            "page": "5v",
+            "reference": 29,
+            "recognized": 23
+          },
+          {
+            "page": "7v",
+            "reference": 4,
+            "recognized": 10
+          },
+          {
+            "page": "10v",
+            "reference": 54,
+            "recognized": 53
+          },
+          {
+            "page": "11r",
+            "reference": 52,
+            "recognized": 53
+          },
+          {
+            "page": "12r",
+            "reference": 48,
+            "recognized": 45
+          },
+          {
+            "page": "12v",
+            "reference": 48,
+            "recognized": 44
+          },
+          {
+            "page": "13r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "14r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "14v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "15r",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "15v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "16r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "16v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "17v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "18r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "18v",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "19r",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "19v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "20v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "22v",
+            "reference": 56,
+            "recognized": 32
+          }
+        ],
+        "profiles": {
+          "strict": {
+            "pooled": {
+              "edits": 10951,
+              "reference": 43893,
+              "cer": 0.24949308545781787,
+              "pages": 44
+            },
+            "pageMeanCer": 0.26089316490712594,
+            "pagesScored": 44
+          },
+          "letters": {
+            "pooled": {
+              "edits": 6086,
+              "reference": 35234,
+              "cer": 0.17273088494068228,
+              "pages": 44
+            },
+            "pageMeanCer": 0.18364116965439894,
+            "pagesScored": 44
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 10506,
+              "reference": 43490,
+              "cer": 0.24157277535065533,
+              "pages": 44
+            },
+            "pageMeanCer": 0.25189612869614275,
+            "pagesScored": 44
+          }
+        }
+      },
+      "pages": {
+        "1r": {
+          "witness": "bnf_grec17",
+          "page": "1r",
+          "folio": "1r",
+          "referenceLines": 54,
+          "recognizedLines": 58,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "6794ecf7cc938ad685c18904de0c32c17850442a7d0b6191f3e87a9eddf42fc8",
+          "outputSha256": "3b38eb9d4c0c350ad7929d7cf8c5a83496c5b3a478604553e497aea9da4fb8e5",
+          "metrics": {
+            "strict": {
+              "edits": 216,
+              "reference": 1079,
+              "cer": 0.20018535681186284
+            },
+            "letters": {
+              "edits": 127,
+              "reference": 890,
+              "cer": 0.14269662921348314
+            },
+            "letters_and_spaces": {
+              "edits": 213,
+              "reference": 1079,
+              "cer": 0.1974050046339203
+            }
+          }
+        },
+        "1v": {
+          "witness": "bnf_grec17",
+          "page": "1v",
+          "folio": "1v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "4c1b416c322a982b04a75fecc288f591ed502509870de49520e93d4034a0b6fe",
+          "outputSha256": "6f76752b2971af7aabf981bce68fbce1f1667bcb0b56f7c7177be35310ae5f82",
+          "metrics": {
+            "strict": {
+              "edits": 251,
+              "reference": 1052,
+              "cer": 0.23859315589353614
+            },
+            "letters": {
+              "edits": 153,
+              "reference": 863,
+              "cer": 0.1772885283893395
+            },
+            "letters_and_spaces": {
+              "edits": 251,
+              "reference": 1052,
+              "cer": 0.23859315589353614
+            }
+          }
+        },
+        "2r": {
+          "witness": "bnf_grec17",
+          "page": "2r",
+          "folio": "2r",
+          "referenceLines": 54,
+          "recognizedLines": 53,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "25881fb2c44138d6bc59b2e8c45c685aca3b960a57d44c34bfdb85d5147a39f4",
+          "outputSha256": "c3e5bb43f609e1c82e330bf8e29ab0cdc7ccfa8f18f76a9197126a75134ab4ff",
+          "metrics": {
+            "strict": {
+              "edits": 340,
+              "reference": 1058,
+              "cer": 0.32136105860113423
+            },
+            "letters": {
+              "edits": 237,
+              "reference": 872,
+              "cer": 0.2717889908256881
+            },
+            "letters_and_spaces": {
+              "edits": 333,
+              "reference": 1052,
+              "cer": 0.31653992395437264
+            }
+          }
+        },
+        "2v": {
+          "witness": "bnf_grec17",
+          "page": "2v",
+          "folio": "2v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "8975b40535548725f24d561c29afa48fe0e3abb4d5ee5f8412d3c0243230fa7f",
+          "outputSha256": "8ccbb516cedbf7d03ac78ff166d8d5f6c755ee02b3ce77201693096e894501b1",
+          "metrics": {
+            "strict": {
+              "edits": 136,
+              "reference": 1014,
+              "cer": 0.1341222879684418
+            },
+            "letters": {
+              "edits": 60,
+              "reference": 833,
+              "cer": 0.07202881152460984
+            },
+            "letters_and_spaces": {
+              "edits": 135,
+              "reference": 1014,
+              "cer": 0.13313609467455623
+            }
+          }
+        },
+        "3r": {
+          "witness": "bnf_grec17",
+          "page": "3r",
+          "folio": "3r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "9b7fa1a798e0429df295fd6f7634c10bcd19a8b4921da0133c0e581b0495f644",
+          "outputSha256": "0a1bdfb700a268dcd7d771a08efdc42b5a9cb29c69a8fba80f4564956cfaa160",
+          "metrics": {
+            "strict": {
+              "edits": 99,
+              "reference": 999,
+              "cer": 0.0990990990990991
+            },
+            "letters": {
+              "edits": 44,
+              "reference": 818,
+              "cer": 0.05378973105134474
+            },
+            "letters_and_spaces": {
+              "edits": 99,
+              "reference": 999,
+              "cer": 0.0990990990990991
+            }
+          }
+        },
+        "3v": {
+          "witness": "bnf_grec17",
+          "page": "3v",
+          "folio": "3v",
+          "referenceLines": 54,
+          "recognizedLines": 29,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "1a0a824c290cd06d01bf6469d5d1f01d02e9444837cc28df69a7ec3f4a148bd6",
+          "outputSha256": "940f6eb581ba6b4ad4b0bae357685d28f5023bc0934062429ab43cb5a27a4c26",
+          "metrics": {
+            "strict": {
+              "edits": 719,
+              "reference": 1060,
+              "cer": 0.6783018867924528
+            },
+            "letters": {
+              "edits": 551,
+              "reference": 857,
+              "cer": 0.6429404900816803
+            },
+            "letters_and_spaces": {
+              "edits": 695,
+              "reference": 1044,
+              "cer": 0.6657088122605364
+            }
+          }
+        },
+        "4r": {
+          "witness": "bnf_grec17",
+          "page": "4r",
+          "folio": "4r",
+          "referenceLines": 54,
+          "recognizedLines": 28,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "326ad84308c51236601f78e58a799ed297d186526064cecdd2dba7a742f957b8",
+          "outputSha256": "aa8ff9f6fe4ba6e18635967b54f84b9cdd93ef67ba130cbfb58f528d2a29ee0f",
+          "metrics": {
+            "strict": {
+              "edits": 745,
+              "reference": 1038,
+              "cer": 0.7177263969171483
+            },
+            "letters": {
+              "edits": 584,
+              "reference": 844,
+              "cer": 0.6919431279620853
+            },
+            "letters_and_spaces": {
+              "edits": 735,
+              "reference": 1030,
+              "cer": 0.7135922330097088
+            }
+          }
+        },
+        "4v": {
+          "witness": "bnf_grec17",
+          "page": "4v",
+          "folio": "4v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "1f4362b5558d1389e10c29bd8e669ad42a2735b269a78c4da648493f56a347cc",
+          "outputSha256": "f010d0f777afb3978d7c969dd719001acf6ab1d33fd85f6e85f1d956cb8c71ee",
+          "metrics": {
+            "strict": {
+              "edits": 161,
+              "reference": 1055,
+              "cer": 0.15260663507109004
+            },
+            "letters": {
+              "edits": 83,
+              "reference": 867,
+              "cer": 0.09573241061130335
+            },
+            "letters_and_spaces": {
+              "edits": 159,
+              "reference": 1055,
+              "cer": 0.15071090047393365
+            }
+          }
+        },
+        "5r": {
+          "witness": "bnf_grec17",
+          "page": "5r",
+          "folio": "5r",
+          "referenceLines": 29,
+          "recognizedLines": 23,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "691dd66b588c66105163f369168bdd42f1ab89af75b69a399c9d4f30a6b8d064",
+          "outputSha256": "57fe6348f9dd93bb34ecc6a88948085135633e106f7d6a52e7cfef352b60113b",
+          "metrics": {
+            "strict": {
+              "edits": 290,
+              "reference": 568,
+              "cer": 0.5105633802816901
+            },
+            "letters": {
+              "edits": 148,
+              "reference": 391,
+              "cer": 0.37851662404092073
+            },
+            "letters_and_spaces": {
+              "edits": 207,
+              "reference": 484,
+              "cer": 0.42768595041322316
+            }
+          }
+        },
+        "5v": {
+          "witness": "bnf_grec17",
+          "page": "5v",
+          "folio": "5v",
+          "referenceLines": 29,
+          "recognizedLines": 23,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "6bd9f86614f1dafb44bf576abbe0923293b7b884a307c5dde88cf326cded1b88",
+          "outputSha256": "7fe283a05aaa12778b528fc1fae5999b348f5c4555f1214c58908ca3499c750e",
+          "metrics": {
+            "strict": {
+              "edits": 265,
+              "reference": 600,
+              "cer": 0.44166666666666665
+            },
+            "letters": {
+              "edits": 142,
+              "reference": 432,
+              "cer": 0.3287037037037037
+            },
+            "letters_and_spaces": {
+              "edits": 194,
+              "reference": 530,
+              "cer": 0.3660377358490566
+            }
+          }
+        },
+        "6r": {
+          "witness": "bnf_grec17",
+          "page": "6r",
+          "folio": "6r",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "adf214aa19194c3c70c3a0501bb851ab548b98cd1450d1ae4653f045ef5f558b",
+          "outputSha256": "cfa7163c2e9163747f64a231b21a5999c0fc78fbc94826d1a5bafb78532f5b77",
+          "metrics": {
+            "strict": {
+              "edits": 108,
+              "reference": 1000,
+              "cer": 0.108
+            },
+            "letters": {
+              "edits": 43,
+              "reference": 812,
+              "cer": 0.05295566502463054
+            },
+            "letters_and_spaces": {
+              "edits": 108,
+              "reference": 1000,
+              "cer": 0.108
+            }
+          }
+        },
+        "6v": {
+          "witness": "bnf_grec17",
+          "page": "6v",
+          "folio": "6v",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "48c744e3557522a2041819a1cc2f29163c538eff6d22cc600fe02c32d530e3b4",
+          "outputSha256": "87dde44ff5006b44f09fa53aad7c75749a7aa13c526a993f632456ab7227d693",
+          "metrics": {
+            "strict": {
+              "edits": 109,
+              "reference": 957,
+              "cer": 0.11389759665621735
+            },
+            "letters": {
+              "edits": 45,
+              "reference": 780,
+              "cer": 0.057692307692307696
+            },
+            "letters_and_spaces": {
+              "edits": 109,
+              "reference": 957,
+              "cer": 0.11389759665621735
+            }
+          }
+        },
+        "7r": {
+          "witness": "bnf_grec17",
+          "page": "7r",
+          "folio": "7r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "a6a5106fc2676758c8d858f6d13876bae41c17a5c9dff57749326af787657781",
+          "outputSha256": "3839fada1924e94f0581de04f2834b93ce14343b1789a8ab0ebc7b8905a6d2ea",
+          "metrics": {
+            "strict": {
+              "edits": 180,
+              "reference": 1020,
+              "cer": 0.17647058823529413
+            },
+            "letters": {
+              "edits": 74,
+              "reference": 819,
+              "cer": 0.09035409035409035
+            },
+            "letters_and_spaces": {
+              "edits": 177,
+              "reference": 1017,
+              "cer": 0.17404129793510326
+            }
+          }
+        },
+        "7v": {
+          "witness": "bnf_grec17",
+          "page": "7v",
+          "folio": "7v",
+          "referenceLines": 4,
+          "recognizedLines": 10,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "5e49be6020bfe7729f1c19bbbd354a2e747e1edb908ea1e2c8ca70a8ce12b746",
+          "outputSha256": "cb8bbb315ae58888148e4932e448a3eed3a002cdd50a819ea8e811e7c38ba509",
+          "metrics": {
+            "strict": {
+              "edits": 42,
+              "reference": 60,
+              "cer": 0.7
+            },
+            "letters": {
+              "edits": 30,
+              "reference": 50,
+              "cer": 0.6
+            },
+            "letters_and_spaces": {
+              "edits": 39,
+              "reference": 60,
+              "cer": 0.65
+            }
+          }
+        },
+        "8r": {
+          "witness": "bnf_grec17",
+          "page": "8r",
+          "folio": "8r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "98fa8cd99089d24c27fec7b8d1aad0e1badcf9933ad22435cc088b6374126ae2",
+          "outputSha256": "b0ea0a8a3a996e1d3359dd0afe1cf6ad5a1a1dae0b8b1253532a398194ef3d19",
+          "metrics": {
+            "strict": {
+              "edits": 202,
+              "reference": 1041,
+              "cer": 0.19404418828049952
+            },
+            "letters": {
+              "edits": 101,
+              "reference": 840,
+              "cer": 0.12023809523809524
+            },
+            "letters_and_spaces": {
+              "edits": 202,
+              "reference": 1041,
+              "cer": 0.19404418828049952
+            }
+          }
+        },
+        "8v": {
+          "witness": "bnf_grec17",
+          "page": "8v",
+          "folio": "8v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "7649d13f7fdc870ca0efe616f30e09a62ba89cfd22e8e4e9486e39e6eaaa0bdd",
+          "outputSha256": "e7e5f426eb27246993993442d00edb37b4d59efa019628c15bdad37f10940476",
+          "metrics": {
+            "strict": {
+              "edits": 234,
+              "reference": 1063,
+              "cer": 0.22013170272812793
+            },
+            "letters": {
+              "edits": 121,
+              "reference": 857,
+              "cer": 0.1411901983663944
+            },
+            "letters_and_spaces": {
+              "edits": 232,
+              "reference": 1061,
+              "cer": 0.21866163996229973
+            }
+          }
+        },
+        "9r": {
+          "witness": "bnf_grec17",
+          "page": "9r",
+          "folio": "9r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "82d7d04ed65b42e6c753c7f7c226661708a3a90d054e0b828853f63ceaba4b46",
+          "outputSha256": "e8cc72e06bcc2ea67251977a01610a858d498d288e7c0feb1518a8f7b2b43796",
+          "metrics": {
+            "strict": {
+              "edits": 184,
+              "reference": 1044,
+              "cer": 0.17624521072796934
+            },
+            "letters": {
+              "edits": 81,
+              "reference": 846,
+              "cer": 0.09574468085106383
+            },
+            "letters_and_spaces": {
+              "edits": 183,
+              "reference": 1044,
+              "cer": 0.1752873563218391
+            }
+          }
+        },
+        "9v": {
+          "witness": "bnf_grec17",
+          "page": "9v",
+          "folio": "9v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "cffc133c333b8d4d0477521ebeba67de71be5c34a107449c877ed1fa309198cd",
+          "outputSha256": "ccb625f252c9879fcb79adb2e5a395e2925c2f360c7626f5352ea5b705fcdf00",
+          "metrics": {
+            "strict": {
+              "edits": 154,
+              "reference": 1009,
+              "cer": 0.15262636273538158
+            },
+            "letters": {
+              "edits": 54,
+              "reference": 818,
+              "cer": 0.06601466992665037
+            },
+            "letters_and_spaces": {
+              "edits": 153,
+              "reference": 1009,
+              "cer": 0.15163528245787908
+            }
+          }
+        },
+        "10r": {
+          "witness": "bnf_grec17",
+          "page": "10r",
+          "folio": "10r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "1263a2c20988827c6e7a5133d93020e616e950dc04cdb3cfad69989f0c79bbb3",
+          "outputSha256": "28be807703cb7cdd97623c4f70cfc88bf33cfbf0bc480c07be510c443486ba28",
+          "metrics": {
+            "strict": {
+              "edits": 156,
+              "reference": 1028,
+              "cer": 0.1517509727626459
+            },
+            "letters": {
+              "edits": 58,
+              "reference": 818,
+              "cer": 0.07090464547677261
+            },
+            "letters_and_spaces": {
+              "edits": 156,
+              "reference": 1028,
+              "cer": 0.1517509727626459
+            }
+          }
+        },
+        "10v": {
+          "witness": "bnf_grec17",
+          "page": "10v",
+          "folio": "10v",
+          "referenceLines": 54,
+          "recognizedLines": 53,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "b97abfb78656ac15a4dc4230f1647e193e29f46de31ac4677edcedbdabc4c34a",
+          "outputSha256": "98cfebb01d9809f877fee34e591c2db1e183a2151061c40bcff1ab98766fe395",
+          "metrics": {
+            "strict": {
+              "edits": 172,
+              "reference": 1049,
+              "cer": 0.16396568160152525
+            },
+            "letters": {
+              "edits": 72,
+              "reference": 839,
+              "cer": 0.08581644815256258
+            },
+            "letters_and_spaces": {
+              "edits": 172,
+              "reference": 1049,
+              "cer": 0.16396568160152525
+            }
+          }
+        },
+        "11r": {
+          "witness": "bnf_grec17",
+          "page": "11r",
+          "folio": "11r",
+          "referenceLines": 52,
+          "recognizedLines": 53,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "47c1fb64e17f79471312616a9ab47698101210aac9b7a30b863e617e81ffd844",
+          "outputSha256": "dc41ee8829d35d73832fcdd23e6fdee04e552999e4046958fe55b85275bc8c8c",
+          "metrics": {
+            "strict": {
+              "edits": 175,
+              "reference": 995,
+              "cer": 0.17587939698492464
+            },
+            "letters": {
+              "edits": 69,
+              "reference": 797,
+              "cer": 0.08657465495608532
+            },
+            "letters_and_spaces": {
+              "edits": 175,
+              "reference": 995,
+              "cer": 0.17587939698492464
+            }
+          }
+        },
+        "11v": {
+          "witness": "bnf_grec17",
+          "page": "11v",
+          "folio": "11v",
+          "referenceLines": 52,
+          "recognizedLines": 52,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "cc4023b9f7e9297fc1c4f2c89c87f5f019ca6e0cc2368e0d2cda678ef2929c92",
+          "outputSha256": "3f74d39503314ab8056a1903011e1dc8829dfa9dda5fe8755e704c278cd16447",
+          "metrics": {
+            "strict": {
+              "edits": 141,
+              "reference": 1016,
+              "cer": 0.13877952755905512
+            },
+            "letters": {
+              "edits": 53,
+              "reference": 821,
+              "cer": 0.06455542021924482
+            },
+            "letters_and_spaces": {
+              "edits": 141,
+              "reference": 1016,
+              "cer": 0.13877952755905512
+            }
+          }
+        },
+        "12r": {
+          "witness": "bnf_grec17",
+          "page": "12r",
+          "folio": "12r",
+          "referenceLines": 48,
+          "recognizedLines": 45,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "d6778fd73c0e1ac77801d6aa6817cb92de67bc142fbee0fe70f4d78a88c67bf7",
+          "outputSha256": "d93402b2f3f084110f9962009005971b3826ad3390f471f7b9bc687b8e0be6a2",
+          "metrics": {
+            "strict": {
+              "edits": 199,
+              "reference": 928,
+              "cer": 0.21443965517241378
+            },
+            "letters": {
+              "edits": 94,
+              "reference": 729,
+              "cer": 0.1289437585733882
+            },
+            "letters_and_spaces": {
+              "edits": 168,
+              "reference": 898,
+              "cer": 0.1870824053452116
+            }
+          }
+        },
+        "12v": {
+          "witness": "bnf_grec17",
+          "page": "12v",
+          "folio": "12v",
+          "referenceLines": 48,
+          "recognizedLines": 44,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "b9d5f15c2943b141ef41e606e9c8f48d5efe4d310ce6785332546a8ceb0471ba",
+          "outputSha256": "4285bb9be2f2fb092c3e081b25af7b7ac96b49f4d27fe592c8ce19b694661ac9",
+          "metrics": {
+            "strict": {
+              "edits": 218,
+              "reference": 886,
+              "cer": 0.24604966139954854
+            },
+            "letters": {
+              "edits": 105,
+              "reference": 696,
+              "cer": 0.15086206896551724
+            },
+            "letters_and_spaces": {
+              "edits": 189,
+              "reference": 856,
+              "cer": 0.2207943925233645
+            }
+          }
+        },
+        "13r": {
+          "witness": "bnf_grec17",
+          "page": "13r",
+          "folio": "13r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "b46aab656d0b8f897bf217f05fcdbbcb5e6ae11b2937fd9be18d6ad44c1031b2",
+          "outputSha256": "e6a87426a2204ccdc4cc569e07e73cc24b2f4f0c18ab8c7a792e688028613edb",
+          "metrics": {
+            "strict": {
+              "edits": 244,
+              "reference": 1095,
+              "cer": 0.2228310502283105
+            },
+            "letters": {
+              "edits": 89,
+              "reference": 852,
+              "cer": 0.10446009389671361
+            },
+            "letters_and_spaces": {
+              "edits": 244,
+              "reference": 1095,
+              "cer": 0.2228310502283105
+            }
+          }
+        },
+        "13v": {
+          "witness": "bnf_grec17",
+          "page": "13v",
+          "folio": "13v",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "b7d51451c4d30c22888970b08e006c3784c2d4857d5d8320ed2eab1500ea645d",
+          "outputSha256": "4500ae2a4f1a353aed0e9e6649599f79ca685b4270e35aac5b3a8874d52815f7",
+          "metrics": {
+            "strict": {
+              "edits": 166,
+              "reference": 1048,
+              "cer": 0.15839694656488548
+            },
+            "letters": {
+              "edits": 60,
+              "reference": 838,
+              "cer": 0.07159904534606205
+            },
+            "letters_and_spaces": {
+              "edits": 165,
+              "reference": 1048,
+              "cer": 0.15744274809160305
+            }
+          }
+        },
+        "14r": {
+          "witness": "bnf_grec17",
+          "page": "14r",
+          "folio": "14r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "ef762d83550f15be2e037c4674560747596b67e056d87fde8ac49ca6ec2a583c",
+          "outputSha256": "afa34d8d9ba0c2ecc9a87bd30424eb5d0d932f4368d5a9b0045efbdd41d50cbb",
+          "metrics": {
+            "strict": {
+              "edits": 157,
+              "reference": 1050,
+              "cer": 0.14952380952380953
+            },
+            "letters": {
+              "edits": 47,
+              "reference": 842,
+              "cer": 0.055819477434679333
+            },
+            "letters_and_spaces": {
+              "edits": 156,
+              "reference": 1050,
+              "cer": 0.14857142857142858
+            }
+          }
+        },
+        "14v": {
+          "witness": "bnf_grec17",
+          "page": "14v",
+          "folio": "14v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "805eafb7947fedd119e54eacb563adc548d2e72baf2e45ba1202faf42611272a",
+          "outputSha256": "b50f7229bf18e7f9b810ef81e92e8446ae4b96fc88bc558256d92241676ea9f8",
+          "metrics": {
+            "strict": {
+              "edits": 192,
+              "reference": 1039,
+              "cer": 0.18479307025986524
+            },
+            "letters": {
+              "edits": 78,
+              "reference": 842,
+              "cer": 0.09263657957244656
+            },
+            "letters_and_spaces": {
+              "edits": 192,
+              "reference": 1039,
+              "cer": 0.18479307025986524
+            }
+          }
+        },
+        "15r": {
+          "witness": "bnf_grec17",
+          "page": "15r",
+          "folio": "15r",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "88372d0f825ab88eec6655ab7f6bbcc046775fe32e70137a69598f87c1173e10",
+          "outputSha256": "0f1f01ac51b7f5c0dfe93d595cd00c3ba9928e955319024fff4a1e3bc4c64e70",
+          "metrics": {
+            "strict": {
+              "edits": 362,
+              "reference": 1087,
+              "cer": 0.3330266789328427
+            },
+            "letters": {
+              "edits": 222,
+              "reference": 878,
+              "cer": 0.2528473804100228
+            },
+            "letters_and_spaces": {
+              "edits": 354,
+              "reference": 1083,
+              "cer": 0.3268698060941828
+            }
+          }
+        },
+        "15v": {
+          "witness": "bnf_grec17",
+          "page": "15v",
+          "folio": "15v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "7e2ccc99b86f236ad9eeb19044378871a3e92cf726750c71ece845e01f82d26a",
+          "outputSha256": "0822109d7e3d0c8d686f3b0084ca979043f1f37d61482979627aff79d3eae000",
+          "metrics": {
+            "strict": {
+              "edits": 214,
+              "reference": 1026,
+              "cer": 0.20857699805068225
+            },
+            "letters": {
+              "edits": 116,
+              "reference": 835,
+              "cer": 0.13892215568862276
+            },
+            "letters_and_spaces": {
+              "edits": 213,
+              "reference": 1026,
+              "cer": 0.20760233918128654
+            }
+          }
+        },
+        "16r": {
+          "witness": "bnf_grec17",
+          "page": "16r",
+          "folio": "16r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "a8f4612df9a0932c17281ed9b3961b2c79a100621adf83aee227d92e028bbcfe",
+          "outputSha256": "d988ac9cb193403434d6929b57536e0ad2f3eaf951410399971facd9b0339b37",
+          "metrics": {
+            "strict": {
+              "edits": 131,
+              "reference": 1019,
+              "cer": 0.12855740922473013
+            },
+            "letters": {
+              "edits": 53,
+              "reference": 826,
+              "cer": 0.06416464891041163
+            },
+            "letters_and_spaces": {
+              "edits": 131,
+              "reference": 1019,
+              "cer": 0.12855740922473013
+            }
+          }
+        },
+        "16v": {
+          "witness": "bnf_grec17",
+          "page": "16v",
+          "folio": "16v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "2eb7aa86323043bcd4939bfdf56ee51adc8e4358587f7fb90cdcf00bba90661b",
+          "outputSha256": "c1c02132ef8a76dad04670a185b3453ce1195b259097e9ec87698703fa57b024",
+          "metrics": {
+            "strict": {
+              "edits": 191,
+              "reference": 1052,
+              "cer": 0.18155893536121673
+            },
+            "letters": {
+              "edits": 91,
+              "reference": 856,
+              "cer": 0.10630841121495327
+            },
+            "letters_and_spaces": {
+              "edits": 191,
+              "reference": 1052,
+              "cer": 0.18155893536121673
+            }
+          }
+        },
+        "17r": {
+          "witness": "bnf_grec17",
+          "page": "17r",
+          "folio": "17r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "9dea44278d5e72190142a29779c3c9bd1d3dcde4c4eab299f6006b111928064c",
+          "outputSha256": "3b18d55756f6d364c0dc3f1f968c0391f9dbc1024ed1cfa682faf66721fa0d4c",
+          "metrics": {
+            "strict": {
+              "edits": 218,
+              "reference": 1060,
+              "cer": 0.20566037735849058
+            },
+            "letters": {
+              "edits": 112,
+              "reference": 857,
+              "cer": 0.1306884480746791
+            },
+            "letters_and_spaces": {
+              "edits": 213,
+              "reference": 1056,
+              "cer": 0.20170454545454544
+            }
+          }
+        },
+        "17v": {
+          "witness": "bnf_grec17",
+          "page": "17v",
+          "folio": "17v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "bce0526eeb409525a007689f4477a4f004e854250c317776b8886572a8653f4b",
+          "outputSha256": "a42b114768335aa41ec83f4d7c12738a5a70a0110d10c8ac7be3f6cda365f85c",
+          "metrics": {
+            "strict": {
+              "edits": 192,
+              "reference": 1069,
+              "cer": 0.1796071094480823
+            },
+            "letters": {
+              "edits": 80,
+              "reference": 857,
+              "cer": 0.09334889148191365
+            },
+            "letters_and_spaces": {
+              "edits": 186,
+              "reference": 1064,
+              "cer": 0.17481203007518797
+            }
+          }
+        },
+        "18r": {
+          "witness": "bnf_grec17",
+          "page": "18r",
+          "folio": "18r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "6331008b2de6c052eeb78271d734e09d16947ad34e24a487724d63968c3b80ed",
+          "outputSha256": "2eaa4d80657d158ea6fad1d9c20a50819def7c0e761705af72450dab582be63f",
+          "metrics": {
+            "strict": {
+              "edits": 172,
+              "reference": 1045,
+              "cer": 0.1645933014354067
+            },
+            "letters": {
+              "edits": 71,
+              "reference": 843,
+              "cer": 0.08422301304863583
+            },
+            "letters_and_spaces": {
+              "edits": 172,
+              "reference": 1045,
+              "cer": 0.1645933014354067
+            }
+          }
+        },
+        "18v": {
+          "witness": "bnf_grec17",
+          "page": "18v",
+          "folio": "18v",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "c8e53cc51d9f203b42e9aae619f42e61ef0fbfffd9d156b475dab2b763a957ea",
+          "outputSha256": "42833fb8b89bad1558998b1f38561fead53a2591e184b17c87da5f6df9fd4d72",
+          "metrics": {
+            "strict": {
+              "edits": 297,
+              "reference": 1038,
+              "cer": 0.2861271676300578
+            },
+            "letters": {
+              "edits": 163,
+              "reference": 819,
+              "cer": 0.199023199023199
+            },
+            "letters_and_spaces": {
+              "edits": 285,
+              "reference": 1025,
+              "cer": 0.2780487804878049
+            }
+          }
+        },
+        "19r": {
+          "witness": "bnf_grec17",
+          "page": "19r",
+          "folio": "19r",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "7720b60934e63aad5c6b81a7ece286aa0ed938533edd1b5ae7b1e5a6d5486415",
+          "outputSha256": "baa1d74602f3cb0fc2a26d1a91130bc3dbdb8f2e8fc4bc6873ffa667aec537b1",
+          "metrics": {
+            "strict": {
+              "edits": 228,
+              "reference": 1037,
+              "cer": 0.21986499517839922
+            },
+            "letters": {
+              "edits": 115,
+              "reference": 838,
+              "cer": 0.13723150357995226
+            },
+            "letters_and_spaces": {
+              "edits": 228,
+              "reference": 1037,
+              "cer": 0.21986499517839922
+            }
+          }
+        },
+        "19v": {
+          "witness": "bnf_grec17",
+          "page": "19v",
+          "folio": "19v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "8ecfd10cde528684858f8ab19a64ab76fb9c49ce5798448756e9bfcfc18058a0",
+          "outputSha256": "f1b1e6ddfe6bc7fa13ca4fe0357692a34192b5815cbf4e47efef64a0c949e8ab",
+          "metrics": {
+            "strict": {
+              "edits": 200,
+              "reference": 1030,
+              "cer": 0.1941747572815534
+            },
+            "letters": {
+              "edits": 80,
+              "reference": 827,
+              "cer": 0.09673518742442563
+            },
+            "letters_and_spaces": {
+              "edits": 199,
+              "reference": 1030,
+              "cer": 0.19320388349514564
+            }
+          }
+        },
+        "20r": {
+          "witness": "bnf_grec17",
+          "page": "20r",
+          "folio": "20r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "8449d931fd7f31b3eb4209a9d28aedf1ad7df033d54f97d636ca158de2fb2f00",
+          "outputSha256": "a93abce5631b1fc48848819a211ac07ff390860dd5963cb91d33870c6071caa9",
+          "metrics": {
+            "strict": {
+              "edits": 189,
+              "reference": 1002,
+              "cer": 0.18862275449101795
+            },
+            "letters": {
+              "edits": 96,
+              "reference": 818,
+              "cer": 0.11735941320293398
+            },
+            "letters_and_spaces": {
+              "edits": 186,
+              "reference": 1000,
+              "cer": 0.186
+            }
+          }
+        },
+        "20v": {
+          "witness": "bnf_grec17",
+          "page": "20v",
+          "folio": "20v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "286fb749a7192ea44b803fad029ddeb8f742285e820ca3f62c323a940797cd2e",
+          "outputSha256": "a0d83385112a7db6346d72cba3cb9121b18ea226b62efcf7909fa7bdf2f44643",
+          "metrics": {
+            "strict": {
+              "edits": 411,
+              "reference": 1062,
+              "cer": 0.3870056497175141
+            },
+            "letters": {
+              "edits": 253,
+              "reference": 841,
+              "cer": 0.30083234244946494
+            },
+            "letters_and_spaces": {
+              "edits": 384,
+              "reference": 1036,
+              "cer": 0.37065637065637064
+            }
+          }
+        },
+        "21r": {
+          "witness": "bnf_grec17",
+          "page": "21r",
+          "folio": "21r",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "50d70fcd773073b5636667f9a515810359d28154dccf4dccb6242e20a970eae6",
+          "outputSha256": "aac7b1bba27746e8fb1003d1a458de294a1e8bd66ee4854b4a6b058e0e6a1344",
+          "metrics": {
+            "strict": {
+              "edits": 410,
+              "reference": 1088,
+              "cer": 0.37683823529411764
+            },
+            "letters": {
+              "edits": 271,
+              "reference": 874,
+              "cer": 0.3100686498855835
+            },
+            "letters_and_spaces": {
+              "edits": 386,
+              "reference": 1064,
+              "cer": 0.36278195488721804
+            }
+          }
+        },
+        "21v": {
+          "witness": "bnf_grec17",
+          "page": "21v",
+          "folio": "21v",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "69e8a9a39f86716eb2f6cb3f15a8705a353d2015cbe0ef8fde5d5ab1c42b7af1",
+          "outputSha256": "18d6575ed83a1c77745e5af029db4db6b3cad9f97d869eb87734d907d4cf938f",
+          "metrics": {
+            "strict": {
+              "edits": 294,
+              "reference": 1081,
+              "cer": 0.2719703977798335
+            },
+            "letters": {
+              "edits": 170,
+              "reference": 872,
+              "cer": 0.19495412844036697
+            },
+            "letters_and_spaces": {
+              "edits": 284,
+              "reference": 1071,
+              "cer": 0.26517273576097106
+            }
+          }
+        },
+        "22r": {
+          "witness": "bnf_grec17",
+          "page": "22r",
+          "folio": "22r",
+          "referenceLines": 56,
+          "recognizedLines": 56,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "48f4aed26768adfde99a76060cdae3e1b035e0eef0ba66b9b3cd55a3000b8560",
+          "outputSha256": "2a758969613b12ff1e4efcc545df7837ff85024855872031520bb9c93d0671fb",
+          "metrics": {
+            "strict": {
+              "edits": 392,
+              "reference": 1170,
+              "cer": 0.335042735042735
+            },
+            "letters": {
+              "edits": 218,
+              "reference": 911,
+              "cer": 0.23929747530186607
+            },
+            "letters_and_spaces": {
+              "edits": 363,
+              "reference": 1142,
+              "cer": 0.3178633975481611
+            }
+          }
+        },
+        "22v": {
+          "witness": "bnf_grec17",
+          "page": "22v",
+          "folio": "22v",
+          "referenceLines": 56,
+          "recognizedLines": 32,
+          "status": "ok",
+          "flow": "reused-layout:stock-isolated",
+          "imageSha256": "ec879eb9cb6978c044f559ee1aec1e66d2b5c3e1c40d3155ab2519fb2bf2603a",
+          "outputSha256": "147c08dd1fbffa603321da0d95a3673f35e69b49dffa61376013df6539155b5e",
+          "metrics": {
+            "strict": {
+              "edits": 795,
+              "reference": 1176,
+              "cer": 0.6760204081632653
+            },
+            "letters": {
+              "edits": 572,
+              "reference": 919,
+              "cer": 0.6224156692056583
+            },
+            "letters_and_spaces": {
+              "edits": 749,
+              "reference": 1138,
+              "cer": 0.6581722319859402
+            }
+          }
+        }
+      }
+    },
+    "trinity_o424": {
+      "summary": {
+        "pages": 0,
+        "missingOrFailed": 54,
+        "lineCountMismatches": [],
+        "profiles": {
+          "strict": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          },
+          "letters": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 0,
+              "reference": 0,
+              "cer": null,
+              "pages": 0
+            },
+            "pageMeanCer": null,
+            "pagesScored": 0
+          }
+        }
+      },
+      "pages": {}
+    }
+  }
+}

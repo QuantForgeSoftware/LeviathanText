@@ -2257,6 +2257,33 @@ public static class Program
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
+    internal static LayoutResult DetectSegmentLayout(SKBitmap page)
+    {
+        var primary = ProjectionProfileLayout.Detect(page);
+        if (BodyProfileLineRecovery.HorizontalWritingArea(page) is not { } area)
+            return primary;
+        using var isolated = new SKBitmap();
+        if (!page.ExtractSubset(isolated, area))
+            return primary;
+        var candidate = ProjectionProfileLayout.Detect(isolated);
+        // Keep the full-width result only when isolation loses substantial
+        // coverage; otherwise use the writing-area row bands and map them back
+        // into the source frame. This mirrors LayoutService's guarded isolation.
+        if (candidate.Lines.Count == 0 ||
+            (primary.Lines.Count - candidate.Lines.Count >= 4 && candidate.Lines.Count < 0.85 * primary.Lines.Count))
+            return primary;
+        var shifted = candidate.Lines.Select(line => line with
+        {
+            Left = line.Left + area.Left,
+            Right = line.Right + area.Left,
+        }).ToArray();
+        return candidate with
+        {
+            Lines = shifted,
+            Method = $"{primary.Method}+{BodyProfileLineRecovery.WritingAreaIsolationMethod}",
+        };
+    }
+
     private static string SerializeImageOcr<T>(T data, IOcrLineModel model)
     {
         if (model is not LineRecognitionPackage { TrainingReceiptDigest: { } digest } local)
@@ -2321,7 +2348,7 @@ public static class Program
         else
         {
             loaded.RequireStandardGeometry();
-            var layout = ProjectionProfileLayout.Detect(decoded.Bitmap);
+            var layout = DetectSegmentLayout(decoded.Bitmap);
             var selected = layoutOptions?.Apply(layout.Lines, decoded.Bitmap.Width, decoded.Bitmap.Height,
                 line => new(line.Left, line.Top, line.Bottom)) ?? layout.Lines;
             layoutReceipt = ImageLayoutOptions.Receipt(layoutOptions, layout.Lines.Count, selected.Count);

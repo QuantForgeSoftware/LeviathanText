@@ -2666,3 +2666,13 @@ MiniMax/DeepSeek quota checkpoint: valid updated Go key verified. M4 saved 28 va
 
 - [x] Verify oMLX vision inference with OCRia BF16.
 - [x] Replay the Basel and Bezae paired sample and verify pooled CER. [Results](docs/evaluation/ocria-omlx-paired20-2026-12-13/README.md) include seven Basel token-limit failures and 40 independently checked distances.
+
+## Training-data evaluation and local adaptation — December 17, 2026
+
+- [x] Acquire and hash all 495 linked manuscript images (Codex Bezae 397, BnF Grec 17 44, Trinity O.4.24 54) and parse/align the supplied transcriptions.
+- [x] Measure baseline and improved layout behavior with pooled `letters`, `letters_and_spaces` and `strict` CER plus independent C++ verification.
+- [x] Improve default segment OCR with guarded writing-area isolation and improve projection two-column detection (shaded-parchment gutter floor; automatic local-contrast normalization).
+- [x] Train and export local NOMIKOS packages for the three witnesses and verify CLI package loading, held-out line metrics and full-page metrics.
+- [x] Record detailed plan, changes and before/after results in [data/training.data/PLAN.md](data/training.data/PLAN.md) and [data/training.data/RESULTS.md](data/training.data/RESULTS.md).
+
+Full-page pooled letters CER fell from **68.76%** to **19.89%** across 495 pages: Bezae 73.66%→22.07%, Trinity 44.14%→12.98%, BnF Grec 17 87.91%→17.27%. The held-out 71 test pages fell from 69.20% to 18.33%. CLI tests: 815 passed/5 skipped; Layout: 166 passed/14 skipped; Python scorer tests: 4 passed. No source transcription was changed; NOMIKOS base weights remained untouched; adapted packages are local derivatives under `data/training.data/models/`.

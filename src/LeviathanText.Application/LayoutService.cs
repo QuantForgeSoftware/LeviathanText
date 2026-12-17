@@ -45,8 +45,8 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
             throw new ArgumentException("Multi-column search requires a learned column layout with automatic gutters.");
         if (recoverColumnLines && !checkThreeColumns)
             throw new ArgumentException("Column line recovery requires automatic three-column search.");
-        if (normalizeLayoutContrast && (!detectColumns || model is null))
-            throw new ArgumentException("Layout contrast normalization requires a learned column layout.");
+        // Contrast normalization is defined for any detection path; projection
+        // column detection also uses it to separate shaded parchment gutters and rows.
         if (suppliedGutters && (!detectColumns || model is null || recoverTiltedGutter))
             throw new ArgumentException("Supplied gutters require a learned column layout without automatic tilted-gutter recovery.");
         if (columnGutters is not null && (columnGutterX is not null || columnGutters.Count is < 2 or > 3))
@@ -132,7 +132,11 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         using var decoded = ImageDecoder.DecodeBounded(capture.ImageLocation, maxPixels, VerifySource);
         CaptureDisplayService.ValidateObservedFrameDimensions(project, capture.Frame.ImageRef,
             decoded.OriginalWidth, decoded.OriginalHeight);
-        using var contrastPreview = normalizeLayoutContrast ? LayoutContrast.NormalizePreview(decoded.Bitmap) : null;
+        // Projection-based two-column detection also benefits from local-contrast
+        // normalization on shaded parchment scans; learned column layouts keep the
+        // explicit option so historical model behavior is unchanged.
+        using var contrastPreview = normalizeLayoutContrast || (detectColumns && model is null)
+            ? LayoutContrast.NormalizePreview(decoded.Bitmap) : null;
         var detectionPreview = contrastPreview ?? decoded.Bitmap;
         int[] MapGutters(IReadOnlyList<int> sourceGutters, string parameter)
         {

@@ -256,7 +256,10 @@ public static class ProjectionProfileLayout
         var positive = density.Where(v => v > 0).OrderBy(v => v).ToList();
         if (positive.Count == 0) return null;
         double reference = positive[positive.Count * 3 / 4];
-        double gutterThreshold = Math.Max(0.002, reference * 0.10);
+        // A 10% floor is too close to noise on shaded parchment columns; a quarter of
+        // the upper-column density separates the low-ink gutter on real scans while
+        // remaining far below normal column density.
+        double gutterThreshold = Math.Max(0.002, reference * 0.25);
         int minRun = Math.Max(4, (int)(width * 0.025));
         int leftInk = 0, rightInk = 0, totalInk = 0;
         foreach (var value in density) if (value > gutterThreshold) totalInk++;
