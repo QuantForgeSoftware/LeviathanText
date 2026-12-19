@@ -1,0 +1,632 @@
+{
+ "schema": "train-only-trigram-wholepage-v1",
+ "reviewDate": "2026-12-19",
+ "split": "test",
+ "checkpoint": "work/adaptation-v6/bezae-rebuilt-600/adapted-epoch-3.pt",
+ "checkpointSha256": "a90b065da57f2a6a8af1d3cdf38936279195d3bc38c54aff7dfc3845bbc494e5",
+ "dataset": "work/dataset-v6/combined-dataset.json",
+ "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+ "rawRoot": "work/ocr/bezae-rebuilt600-test",
+ "summary": {
+  "pages": 59,
+  "fullReference": 62386,
+  "greedyFullEdits": 12102,
+  "trigramFullEdits": 11933,
+  "greedyFullCer": 0.19398583015420126,
+  "trigramFullCer": 0.1912768890456192,
+  "letterReference": 51674,
+  "greedyLettersEdits": 6195,
+  "trigramLettersEdits": 6121,
+  "greedyLettersCer": 0.1198862096992685,
+  "trigramLettersCer": 0.11845415489414406,
+  "fullBetter": 44,
+  "fullTied": 5,
+  "fullWorse": 10,
+  "letterBetter": 39,
+  "letterTied": 9,
+  "letterWorse": 11,
+  "lmWeight": 0.1,
+  "beam": 6,
+  "topk": 5,
+  "seconds": 86.7,
+  "lm": {
+   "unigrams": 286609,
+   "bigrams": 295384,
+   "trigrams": 286609,
+   "vocab": 260,
+   "trainingSequences": 8775
+  }
+ },
+ "pages": [
+  {
+   "page": "37v",
+   "lines": 32,
+   "fullEditsGreedy": 190,
+   "fullEditsTrigram": 184,
+   "fullReference": 1080,
+   "letterEditsGreedy": 80,
+   "letterEditsTrigram": 78,
+   "letterReference": 887
+  },
+  {
+   "page": "38v",
+   "lines": 34,
+   "fullEditsGreedy": 176,
+   "fullEditsTrigram": 176,
+   "fullReference": 1105,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 62,
+   "letterReference": 919
+  },
+  {
+   "page": "39v",
+   "lines": 33,
+   "fullEditsGreedy": 150,
+   "fullEditsTrigram": 146,
+   "fullReference": 1090,
+   "letterEditsGreedy": 58,
+   "letterEditsTrigram": 56,
+   "letterReference": 901
+  },
+  {
+   "page": "57v",
+   "lines": 33,
+   "fullEditsGreedy": 154,
+   "fullEditsTrigram": 147,
+   "fullReference": 1130,
+   "letterEditsGreedy": 53,
+   "letterEditsTrigram": 49,
+   "letterReference": 939
+  },
+  {
+   "page": "58v",
+   "lines": 33,
+   "fullEditsGreedy": 270,
+   "fullEditsTrigram": 265,
+   "fullReference": 1093,
+   "letterEditsGreedy": 138,
+   "letterEditsTrigram": 137,
+   "letterReference": 895
+  },
+  {
+   "page": "59v",
+   "lines": 33,
+   "fullEditsGreedy": 232,
+   "fullEditsTrigram": 221,
+   "fullReference": 1010,
+   "letterEditsGreedy": 120,
+   "letterEditsTrigram": 112,
+   "letterReference": 824
+  },
+  {
+   "page": "77v",
+   "lines": 33,
+   "fullEditsGreedy": 161,
+   "fullEditsTrigram": 151,
+   "fullReference": 1096,
+   "letterEditsGreedy": 69,
+   "letterEditsTrigram": 62,
+   "letterReference": 916
+  },
+  {
+   "page": "78v",
+   "lines": 33,
+   "fullEditsGreedy": 133,
+   "fullEditsTrigram": 121,
+   "fullReference": 1037,
+   "letterEditsGreedy": 32,
+   "letterEditsTrigram": 30,
+   "letterReference": 858
+  },
+  {
+   "page": "79v",
+   "lines": 30,
+   "fullEditsGreedy": 478,
+   "fullEditsTrigram": 480,
+   "fullReference": 1071,
+   "letterEditsGreedy": 368,
+   "letterEditsTrigram": 368,
+   "letterReference": 904
+  },
+  {
+   "page": "97v",
+   "lines": 31,
+   "fullEditsGreedy": 181,
+   "fullEditsTrigram": 180,
+   "fullReference": 943,
+   "letterEditsGreedy": 94,
+   "letterEditsTrigram": 94,
+   "letterReference": 786
+  },
+  {
+   "page": "98v",
+   "lines": 34,
+   "fullEditsGreedy": 304,
+   "fullEditsTrigram": 303,
+   "fullReference": 1069,
+   "letterEditsGreedy": 200,
+   "letterEditsTrigram": 201,
+   "letterReference": 902
+  },
+  {
+   "page": "99v",
+   "lines": 33,
+   "fullEditsGreedy": 163,
+   "fullEditsTrigram": 157,
+   "fullReference": 1086,
+   "letterEditsGreedy": 71,
+   "letterEditsTrigram": 70,
+   "letterReference": 906
+  },
+  {
+   "page": "117v",
+   "lines": 33,
+   "fullEditsGreedy": 167,
+   "fullEditsTrigram": 163,
+   "fullReference": 1114,
+   "letterEditsGreedy": 76,
+   "letterEditsTrigram": 73,
+   "letterReference": 921
+  },
+  {
+   "page": "118v",
+   "lines": 35,
+   "fullEditsGreedy": 148,
+   "fullEditsTrigram": 145,
+   "fullReference": 1068,
+   "letterEditsGreedy": 48,
+   "letterEditsTrigram": 46,
+   "letterReference": 876
+  },
+  {
+   "page": "119v",
+   "lines": 33,
+   "fullEditsGreedy": 174,
+   "fullEditsTrigram": 174,
+   "fullReference": 1038,
+   "letterEditsGreedy": 72,
+   "letterEditsTrigram": 72,
+   "letterReference": 850
+  },
+  {
+   "page": "137v",
+   "lines": 33,
+   "fullEditsGreedy": 164,
+   "fullEditsTrigram": 165,
+   "fullReference": 1101,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 66,
+   "letterReference": 893
+  },
+  {
+   "page": "138v",
+   "lines": 33,
+   "fullEditsGreedy": 428,
+   "fullEditsTrigram": 425,
+   "fullReference": 1103,
+   "letterEditsGreedy": 285,
+   "letterEditsTrigram": 287,
+   "letterReference": 901
+  },
+  {
+   "page": "139v",
+   "lines": 33,
+   "fullEditsGreedy": 124,
+   "fullEditsTrigram": 116,
+   "fullReference": 1069,
+   "letterEditsGreedy": 42,
+   "letterEditsTrigram": 41,
+   "letterReference": 888
+  },
+  {
+   "page": "157v",
+   "lines": 33,
+   "fullEditsGreedy": 165,
+   "fullEditsTrigram": 157,
+   "fullReference": 1095,
+   "letterEditsGreedy": 70,
+   "letterEditsTrigram": 68,
+   "letterReference": 900
+  },
+  {
+   "page": "158v",
+   "lines": 33,
+   "fullEditsGreedy": 222,
+   "fullEditsTrigram": 213,
+   "fullReference": 1203,
+   "letterEditsGreedy": 74,
+   "letterEditsTrigram": 72,
+   "letterReference": 962
+  },
+  {
+   "page": "159v",
+   "lines": 33,
+   "fullEditsGreedy": 153,
+   "fullEditsTrigram": 150,
+   "fullReference": 1064,
+   "letterEditsGreedy": 55,
+   "letterEditsTrigram": 55,
+   "letterReference": 864
+  },
+  {
+   "page": "177v",
+   "lines": 32,
+   "fullEditsGreedy": 190,
+   "fullEditsTrigram": 187,
+   "fullReference": 1125,
+   "letterEditsGreedy": 81,
+   "letterEditsTrigram": 81,
+   "letterReference": 917
+  },
+  {
+   "page": "178v",
+   "lines": 33,
+   "fullEditsGreedy": 277,
+   "fullEditsTrigram": 275,
+   "fullReference": 1077,
+   "letterEditsGreedy": 171,
+   "letterEditsTrigram": 169,
+   "letterReference": 874
+  },
+  {
+   "page": "179v",
+   "lines": 34,
+   "fullEditsGreedy": 95,
+   "fullEditsTrigram": 93,
+   "fullReference": 1070,
+   "letterEditsGreedy": 13,
+   "letterEditsTrigram": 13,
+   "letterReference": 879
+  },
+  {
+   "page": "197r",
+   "lines": 13,
+   "fullEditsGreedy": 144,
+   "fullEditsTrigram": 142,
+   "fullReference": 109,
+   "letterEditsGreedy": 131,
+   "letterEditsTrigram": 124,
+   "letterReference": 88
+  },
+  {
+   "page": "197v",
+   "lines": 34,
+   "fullEditsGreedy": 120,
+   "fullEditsTrigram": 128,
+   "fullReference": 1204,
+   "letterEditsGreedy": 19,
+   "letterEditsTrigram": 22,
+   "letterReference": 995
+  },
+  {
+   "page": "198v",
+   "lines": 33,
+   "fullEditsGreedy": 255,
+   "fullEditsTrigram": 250,
+   "fullReference": 1109,
+   "letterEditsGreedy": 142,
+   "letterEditsTrigram": 141,
+   "letterReference": 926
+  },
+  {
+   "page": "199v",
+   "lines": 33,
+   "fullEditsGreedy": 199,
+   "fullEditsTrigram": 198,
+   "fullReference": 1117,
+   "letterEditsGreedy": 92,
+   "letterEditsTrigram": 92,
+   "letterReference": 922
+  },
+  {
+   "page": "217v",
+   "lines": 33,
+   "fullEditsGreedy": 148,
+   "fullEditsTrigram": 150,
+   "fullReference": 1126,
+   "letterEditsGreedy": 50,
+   "letterEditsTrigram": 52,
+   "letterReference": 934
+  },
+  {
+   "page": "218v",
+   "lines": 33,
+   "fullEditsGreedy": 153,
+   "fullEditsTrigram": 149,
+   "fullReference": 1032,
+   "letterEditsGreedy": 75,
+   "letterEditsTrigram": 74,
+   "letterReference": 859
+  },
+  {
+   "page": "219v",
+   "lines": 33,
+   "fullEditsGreedy": 187,
+   "fullEditsTrigram": 181,
+   "fullReference": 1186,
+   "letterEditsGreedy": 71,
+   "letterEditsTrigram": 71,
+   "letterReference": 975
+  },
+  {
+   "page": "237v",
+   "lines": 33,
+   "fullEditsGreedy": 176,
+   "fullEditsTrigram": 171,
+   "fullReference": 1134,
+   "letterEditsGreedy": 65,
+   "letterEditsTrigram": 62,
+   "letterReference": 933
+  },
+  {
+   "page": "238v",
+   "lines": 32,
+   "fullEditsGreedy": 269,
+   "fullEditsTrigram": 271,
+   "fullReference": 1104,
+   "letterEditsGreedy": 143,
+   "letterEditsTrigram": 142,
+   "letterReference": 919
+  },
+  {
+   "page": "239v",
+   "lines": 33,
+   "fullEditsGreedy": 157,
+   "fullEditsTrigram": 152,
+   "fullReference": 1132,
+   "letterEditsGreedy": 65,
+   "letterEditsTrigram": 61,
+   "letterReference": 931
+  },
+  {
+   "page": "257v",
+   "lines": 33,
+   "fullEditsGreedy": 171,
+   "fullEditsTrigram": 167,
+   "fullReference": 1127,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 62,
+   "letterReference": 935
+  },
+  {
+   "page": "258v",
+   "lines": 33,
+   "fullEditsGreedy": 180,
+   "fullEditsTrigram": 174,
+   "fullReference": 1100,
+   "letterEditsGreedy": 71,
+   "letterEditsTrigram": 68,
+   "letterReference": 903
+  },
+  {
+   "page": "259v",
+   "lines": 34,
+   "fullEditsGreedy": 118,
+   "fullEditsTrigram": 118,
+   "fullReference": 1052,
+   "letterEditsGreedy": 42,
+   "letterEditsTrigram": 42,
+   "letterReference": 879
+  },
+  {
+   "page": "277v",
+   "lines": 33,
+   "fullEditsGreedy": 124,
+   "fullEditsTrigram": 119,
+   "fullReference": 1085,
+   "letterEditsGreedy": 52,
+   "letterEditsTrigram": 50,
+   "letterReference": 908
+  },
+  {
+   "page": "278v",
+   "lines": 33,
+   "fullEditsGreedy": 202,
+   "fullEditsTrigram": 196,
+   "fullReference": 1028,
+   "letterEditsGreedy": 114,
+   "letterEditsTrigram": 113,
+   "letterReference": 855
+  },
+  {
+   "page": "279v",
+   "lines": 34,
+   "fullEditsGreedy": 155,
+   "fullEditsTrigram": 153,
+   "fullReference": 1057,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 62,
+   "letterReference": 873
+  },
+  {
+   "page": "297v",
+   "lines": 36,
+   "fullEditsGreedy": 209,
+   "fullEditsTrigram": 206,
+   "fullReference": 1135,
+   "letterEditsGreedy": 99,
+   "letterEditsTrigram": 97,
+   "letterReference": 945
+  },
+  {
+   "page": "298v",
+   "lines": 34,
+   "fullEditsGreedy": 205,
+   "fullEditsTrigram": 200,
+   "fullReference": 1118,
+   "letterEditsGreedy": 101,
+   "letterEditsTrigram": 93,
+   "letterReference": 924
+  },
+  {
+   "page": "299r",
+   "lines": 36,
+   "fullEditsGreedy": 844,
+   "fullEditsTrigram": 841,
+   "fullReference": 1128,
+   "letterEditsGreedy": 699,
+   "letterEditsTrigram": 698,
+   "letterReference": 924
+  },
+  {
+   "page": "299v",
+   "lines": 35,
+   "fullEditsGreedy": 180,
+   "fullEditsTrigram": 179,
+   "fullReference": 1124,
+   "letterEditsGreedy": 88,
+   "letterEditsTrigram": 87,
+   "letterReference": 932
+  },
+  {
+   "page": "317v",
+   "lines": 34,
+   "fullEditsGreedy": 153,
+   "fullEditsTrigram": 157,
+   "fullReference": 1086,
+   "letterEditsGreedy": 49,
+   "letterEditsTrigram": 47,
+   "letterReference": 906
+  },
+  {
+   "page": "318v",
+   "lines": 35,
+   "fullEditsGreedy": 235,
+   "fullEditsTrigram": 235,
+   "fullReference": 1011,
+   "letterEditsGreedy": 106,
+   "letterEditsTrigram": 105,
+   "letterReference": 823
+  },
+  {
+   "page": "319v",
+   "lines": 35,
+   "fullEditsGreedy": 171,
+   "fullEditsTrigram": 169,
+   "fullReference": 1065,
+   "letterEditsGreedy": 86,
+   "letterEditsTrigram": 84,
+   "letterReference": 884
+  },
+  {
+   "page": "337v",
+   "lines": 33,
+   "fullEditsGreedy": 149,
+   "fullEditsTrigram": 155,
+   "fullReference": 1042,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 65,
+   "letterReference": 859
+  },
+  {
+   "page": "338v",
+   "lines": 32,
+   "fullEditsGreedy": 197,
+   "fullEditsTrigram": 200,
+   "fullReference": 964,
+   "letterEditsGreedy": 98,
+   "letterEditsTrigram": 95,
+   "letterReference": 803
+  },
+  {
+   "page": "339v",
+   "lines": 34,
+   "fullEditsGreedy": 134,
+   "fullEditsTrigram": 131,
+   "fullReference": 1054,
+   "letterEditsGreedy": 39,
+   "letterEditsTrigram": 36,
+   "letterReference": 878
+  },
+  {
+   "page": "417v",
+   "lines": 35,
+   "fullEditsGreedy": 143,
+   "fullEditsTrigram": 143,
+   "fullReference": 1011,
+   "letterEditsGreedy": 41,
+   "letterEditsTrigram": 45,
+   "letterReference": 840
+  },
+  {
+   "page": "418v",
+   "lines": 32,
+   "fullEditsGreedy": 246,
+   "fullEditsTrigram": 244,
+   "fullReference": 997,
+   "letterEditsGreedy": 152,
+   "letterEditsTrigram": 150,
+   "letterReference": 840
+  },
+  {
+   "page": "419v",
+   "lines": 33,
+   "fullEditsGreedy": 171,
+   "fullEditsTrigram": 175,
+   "fullReference": 931,
+   "letterEditsGreedy": 95,
+   "letterEditsTrigram": 99,
+   "letterReference": 786
+  },
+  {
+   "page": "477v",
+   "lines": 35,
+   "fullEditsGreedy": 233,
+   "fullEditsTrigram": 232,
+   "fullReference": 1068,
+   "letterEditsGreedy": 112,
+   "letterEditsTrigram": 110,
+   "letterReference": 894
+  },
+  {
+   "page": "478v",
+   "lines": 32,
+   "fullEditsGreedy": 373,
+   "fullEditsTrigram": 372,
+   "fullReference": 1038,
+   "letterEditsGreedy": 259,
+   "letterEditsTrigram": 262,
+   "letterReference": 879
+  },
+  {
+   "page": "479v",
+   "lines": 31,
+   "fullEditsGreedy": 192,
+   "fullEditsTrigram": 188,
+   "fullReference": 966,
+   "letterEditsGreedy": 114,
+   "letterEditsTrigram": 115,
+   "letterReference": 816
+  },
+  {
+   "page": "497v",
+   "lines": 33,
+   "fullEditsGreedy": 145,
+   "fullEditsTrigram": 147,
+   "fullReference": 1009,
+   "letterEditsGreedy": 64,
+   "letterEditsTrigram": 65,
+   "letterReference": 856
+  },
+  {
+   "page": "498v",
+   "lines": 33,
+   "fullEditsGreedy": 201,
+   "fullEditsTrigram": 192,
+   "fullReference": 1030,
+   "letterEditsGreedy": 108,
+   "letterEditsTrigram": 106,
+   "letterReference": 874
+  },
+  {
+   "page": "499v",
+   "lines": 33,
+   "fullEditsGreedy": 264,
+   "fullEditsTrigram": 254,
+   "fullReference": 970,
+   "letterEditsGreedy": 163,
+   "letterEditsTrigram": 162,
+   "letterReference": 814
+  }
+ ]
+}

@@ -86,11 +86,13 @@ def load_tensor(wid: str, page: str, idx: int, tensors_root: Path | None = None)
 
 
 def materialize(wid: str, records: list[dict], alphabet: dict[str, int] | None,
-                tensors_root: Path | None = None) -> list[dict]:
+                tensors_root: Path | None = None, strip_spaces: bool = False) -> list[dict]:
     out = []
     for rec in records:
         image, width_tensor, width = load_tensor(wid, rec["page"], rec["ocrLineIndex"], tensors_root)
         label = nfc(rec["trainingLabel"])
+        if strip_spaces:
+            label = label.replace(" ", "")
         target = None
         if alphabet is not None:
             target = torch.tensor([alphabet[c] for c in label], dtype=torch.long)
@@ -190,6 +192,8 @@ def main() -> None:
     parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--strip-target-spaces", action="store_true",
+                        help="Train on continuous-letter labels without spaces (spacing draft evaluated separately).")
     parser.add_argument("--init-checkpoint", type=Path,
                         help="Optional starting checkpoint (e.g. a frozen cross-witness transfer weight file).")
     parser.add_argument("--run-dir", type=Path, help="Optional explicit adaptation output directory.")
@@ -238,8 +242,8 @@ def main() -> None:
     ids = {c: i for i, c in enumerate(codec)}
     unseen_val = Counter(c for r in validation_records for c in nfc(r["trainingLabel"]) if c not in ids)
     # Materialize only train/validation here; test records are not read during fitting.
-    train = materialize(args.witness, train_records, ids, args.tensors_dir)
-    validation = materialize(args.witness, validation_records, None, args.tensors_dir)
+    train = materialize(args.witness, train_records, ids, args.tensors_dir, args.strip_target_spaces)
+    validation = materialize(args.witness, validation_records, None, args.tensors_dir, args.strip_target_spaces)
     train, excluded_train = filter_ctc_capacity(train)
     validation, excluded_validation = filter_ctc_capacity(validation)
     validation_refs = [r["label"] for r in validation]
@@ -343,6 +347,7 @@ def main() -> None:
                        device="cpu", threads=args.threads, torch=torch.__version__),
         selection="Minimum validation letters edits (case-insensitive Greek base letters against cleaned visible labels); earliest epoch on ties. Test split untouched during fitting/selection.",
         baseValidation=base_val, initialization=init_source, initialValidation=init_val,
+        targetFormat="continuous-letters" if args.strip_target_spaces else "visible-cleaned",
         selected=selected, candidates=candidates,
         totalSeconds=round(time.monotonic() - clock, 3),
     )

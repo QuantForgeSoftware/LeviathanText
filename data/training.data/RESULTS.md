@@ -966,6 +966,36 @@ under `work/plan-review-v6/fused-cut-sheets/`. These are review proposals and
 were not automatically added to the training set; human approval/export
 remains open.
 
+### Continuous-letter targets and train-only trigram decoding
+
+- **Continuous-letter targets:** Training Bezae with spaces stripped from the
+  rebuilt 600-line targets (same 3 epochs/seed budget) produced a validation
+  letters score of 788/6,574 vs 793/6,574 for the visible-target seed-20261217
+  checkpoint, but whole-page raw text lost spacing badly: validation 15,263/59,526
+  = 25.64% full, 6,778/49,213 = 13.77% letters; test 15,149/62,386 = 24.28%
+  full, 6,328/51,674 = 12.25% letters. Applying the local Bezae spacing draft
+  recovered space CER but remained worse than visible-target v3 on both splits
+  (combined validation raw 17,066 / draft **10,751** vs v3 14,295 / 10,553;
+  letters 7,864 vs 7,663; test raw 17,948 / draft 11,183 vs v3 14,883 / 11,044).
+  Visible-target v3 therefore remains the selected Bezae candidate.
+- **Train-only trigram decoding:** A character trigram model fitted only on the
+  8,775 rebuilt Bezae training labels (no validation/test text; 260-character
+  vocabulary) was used to rescore a beam CTC decoder (beam 6, top-5 tokens) on
+  the fixed 250-line validation subset. A weight sweep selected **0.10**:
+  greedy letters 793/6,574 = 12.063% improved to **771/6,574 = 11.728%** and
+  full text 1,552/7,674 = 20.224% to **1,486/7,674 = 19.364%**, with
+  28/212/10 better/tied/worse lines (higher weights 0.5–0.75 worsened both
+  metrics). Applying the same weight to whole-page tensor decoding of the
+  Bezae v3 crops improved validation greedy full text 12,513→**12,327**/59,526
+  (21.021%→20.708%; 36/7/15 pages) and letters 6,594→**6,561**/49,213
+  (13.399%→13.332%; 29/10/19), and on the reused test pages full text
+  12,102→**11,933**/62,386 (19.399%→19.127%; 44/5/10) and letters
+  6,195→**6,121**/51,674 (11.989%→11.845%; 39/9/11). This is a separate
+  diagnostic and is not yet applied to the default CLI output.
+  Evidence: [results/v6/trigram-decoding.json](results/v6/trigram-decoding.json),
+  `results/v6/trigram-wholepage-validation.json` and
+  `results/v6/trigram-wholepage-test.json`.
+
 ### Verification, hashes and remaining open work
 
 Final CLI DLL SHA-256 is
@@ -977,8 +1007,7 @@ runs produced two timing-sensitive VlmCancellation process failures). Independen
 C++ Levenshtein verification matched all 140 validation and 142 test checks.
 
 Still open: manual target-block/baseline/reading-order marks and ambiguity
-review UI; CTC valley-cut review for remaining fused training crops; larger
-multi-seed/trigram training experiments and whole-page finalist evaluation;
-blinded human pair audit; fresh-leaf/unseen-witness confirmation (no new leaves
-exist locally). Local scripts/logs/receipts are under ignored
+review UI; human approval/export of the fused-cut proposals; all-pair and
+all-witness finalist checks; blinded human pair audit; fresh-leaf/unseen-witness
+confirmation (no new leaves exist locally). Local scripts/logs/receipts are under ignored
 `work/plan-review-v6/` and new code/tests are tracked.

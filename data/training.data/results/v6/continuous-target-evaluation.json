@@ -1,0 +1,77 @@
+{
+ "schema": "continuous-letter-target-evaluation-v1",
+ "reviewDate": "2026-12-19",
+ "checkpoint": "work/adaptation-v6/bezae-continuous-600/adapted-epoch-3.pt",
+ "targetFormat": "continuous-letters",
+ "selectedEpoch": 3,
+ "selectedWeightSha256": "97dadcb3f9bcfb63161917823558ca58366eccb42fba8eaa450b92183f6cd42f",
+ "selectionValidationLettersEdits": 788,
+ "selectionValidationLettersScalars": 6574,
+ "modelWeightsSha256": "5ef0c43ddf5cd2d6524b9c78dad48a04320027af72346befc0e0dd27e9ecebab",
+ "bezaeWholePage": {
+  "validation": {
+   "pages": 58,
+   "fullTextEdits": 15263,
+   "fullTextReference": 59526,
+   "letterEdits": 6778,
+   "letterReference": 49213,
+   "fullCer": 0.25640896415011927,
+   "letterCer": 0.1377278361408571
+  },
+  "test": {
+   "pages": 59,
+   "fullTextEdits": 15149,
+   "fullTextReference": 62386,
+   "letterEdits": 6328,
+   "letterReference": 51674,
+   "fullCer": 0.24282691629532266,
+   "letterCer": 0.12246003793010024
+  }
+ },
+ "combinedWorkflow": {
+  "validation": {
+   "pages": 70,
+   "rawFullEdits": 17066,
+   "rawFullReference": 78171,
+   "rawLetterEdits": 7864,
+   "rawLetterReference": 64473,
+   "draftFullEdits": 10751,
+   "draftFullReference": 78171,
+   "draftLetterEdits": 7864,
+   "draftLetterReference": 64473,
+   "rawLines": 2396,
+   "draftLines": 2396,
+   "addedSpaces": 7269,
+   "removedSpaces": 45
+  },
+  "test": {
+   "pages": 71,
+   "rawFullEdits": 17948,
+   "rawFullReference": 81560,
+   "rawLetterEdits": 8231,
+   "rawLetterReference": 67256,
+   "draftFullEdits": 11183,
+   "draftFullReference": 81560,
+   "draftLetterEdits": 8231,
+   "draftLetterReference": 67256,
+   "rawLines": 2433,
+   "draftLines": 2433,
+   "addedSpaces": 7803,
+   "removedSpaces": 37
+  }
+ },
+ "comparisonVisibleV3": {
+  "validation": {
+   "rawFullDelta": 2771,
+   "draftFullDelta": 198,
+   "letterDelta": 201
+  },
+  "test": {
+   "rawFullDelta": 3065,
+   "draftFullDelta": 139,
+   "letterDelta": 145
+  }
+ },
+ "conclusion": "Continuous-letter targets trained without spaces lose substantial raw full-text accuracy; the local spacing draft recovers most but remains worse than the visible-target v3 candidate on both validation and test. Visible-target v3 remains selected.",
+ "fitFrozenSha256": "240e257375ef38f0108df68169611c440612a7e078a353f1cc01af008a075a53"
+}

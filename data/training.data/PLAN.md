@@ -222,10 +222,18 @@ and **18.248% / 12.023%** test (draft 13.500%/13.541%). It remains opt-in
 pending fresh-leaf confirmation. A review of 99 tall fused training crops produced
 198 ink-valley cut alternatives and contact sheets; cut proposals improved
 97/99 candidates and remain review evidence pending human approval, not
-auto-added. Remaining open items are manual target-block/reading-order marks
-and ambiguity review, approval/export of fused-cut proposals,
-larger/multi-seed/trigram experiments, human blinded pair audit, and
-new-leaf/unseen-witness confirmation. Evidence and hashes are under
+auto-added. A seed-20261217 continuous-letter target model recovered most
+spacing loss only after the local draft and remained worse than visible-target
+v3 (combined validation draft 10,751 vs 10,553; test 11,183 vs 11,044), so
+visible-target v3 stays selected. Train-only character trigram rescoring at
+weight 0.10 improved greedy letters 793→771 edits and full text 1,552→1,486 on
+250 fixed validation lines, and whole-page Bezae v3 crops improved validation
+full text **20.71%** / letters **13.33%** and reused test **19.13%** / **11.85%**.
+It is a separate diagnostic and is not yet applied to the default CLI output.
+Remaining open items are manual target-block/reading-order marks and ambiguity
+review, approval/export of fused-cut proposals, all-pair/all-witness finalist
+checks, human blinded pair audit, and new-leaf/unseen-witness confirmation.
+Evidence and hashes are under
 [results/v6/](results/v6/) and
 [RESULTS.md](RESULTS.md#sixth-cycle--local-repairs-source-exceptions-rebuilt-pairs-and-leave-target-leaf-checks-2026-12-19).
 
