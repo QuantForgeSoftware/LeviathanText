@@ -23,6 +23,7 @@ public sealed record GuardedPageOcrResult(
     string Reason,
     string PrimaryReason,
     double ConfidenceGainThreshold,
+    double RepairConfidenceGainThreshold,
     IReadOnlyList<GuardedOcrCandidateInfo> Candidates,
     IOcrLineBatch Batch);
 
@@ -34,6 +35,7 @@ public sealed record GuardedPageOcrResult(
 public static class GuardedPageOcr
 {
     public const double ConfidenceGainThreshold = .07;
+    public const double RepairConfidenceGainThreshold = .04;
     public const double PrimaryMeanConfidenceSkipThreshold = .95;
 
     private sealed record Candidate(
@@ -179,6 +181,19 @@ public static class GuardedPageOcr
         };
         if (primaryChoice.Changed && !SameGeometry(primaryChoice.Layout, baseline))
             candidates.Add(new("original", baseline, null));
+        var baselineRectangles = baseline.Lines
+            .Select(line => new SKRectI(line.Left, line.Top, line.Right, line.Bottom)).ToArray();
+        if (BodyProfileLineRecovery.ProposeSlopedRun(page, baselineRectangles) is { } sloped)
+        {
+            var slopedLayout = GuardedLayoutChoice.FilterForegroundRows(page,
+                GuardedLayoutChoice.ApplySlopedRun(baseline, sloped));
+            if (!candidates.Any(candidate => SameGeometry(candidate.Layout, slopedLayout)))
+                candidates.Add(new("sloped-body", slopedLayout, sloped.Correction));
+        }
+        var repaired = BodyProfileLineRecovery.RepairRowGaps(page, primaryChoice.Layout);
+        if (!ReferenceEquals(repaired, primaryChoice.Layout) &&
+            !candidates.Any(candidate => SameGeometry(candidate.Layout, repaired)))
+            candidates.Add(new("gap-repair", repaired, null));
         if (contrastLayout is not null)
         {
             if (!candidates.Any(candidate => SameGeometry(candidate.Layout, contrastLayout)))
@@ -207,6 +222,7 @@ public static class GuardedPageOcr
         bool skipAlternates = primaryChoice.Reason.Contains("primary-block", StringComparison.Ordinal) ||
                               primary.MeanConfidence >= PrimaryMeanConfidenceSkipThreshold;
         double gain = ConfidenceGainThreshold * primary.SumConfidence;
+        double repairGain = RepairConfidenceGainThreshold * primary.SumConfidence;
         if (!skipAlternates)
         {
             for (int i = 1; i < candidates.Count; i++)
@@ -221,7 +237,8 @@ public static class GuardedPageOcr
                     MeanConfidence = candidateMean, SumConfidence = candidateSum, GlyphCount = candidateGlyphs
                 };
                 candidates[i] = candidate;
-                if (candidate.SumConfidence > chosen.SumConfidence + gain)
+                double required = candidate.Name is "gap-repair" or "sloped-body" ? repairGain : gain;
+                if (candidate.SumConfidence > chosen.SumConfidence + required)
                     chosen = candidate;
             }
         }
@@ -235,6 +252,6 @@ public static class GuardedPageOcr
             candidate.MeanConfidence, candidate.SumConfidence, candidate.GlyphCount,
             candidate.Lines is not null)).ToArray();
         return new GuardedPageOcrResult(chosen.Lines!, chosen.Layout, chosen.Name, reason,
-            primaryChoice.Reason, ConfidenceGainThreshold, info, chosen.Batch!);
+            primaryChoice.Reason, ConfidenceGainThreshold, RepairConfidenceGainThreshold, info, chosen.Batch!);
     }
 }

@@ -13,6 +13,7 @@ namespace LeviathanText.Layout;
 public static class GuardedLayoutChoice
 {
     public const string ContrastFallbackMethod = "contrast-fallback-v1";
+    public const string SlopedBodyMethod = "sloped-body-recovery-v1";
     public const string Method = "guarded-layout-choice-v1";
 
     public sealed record Decision(
@@ -85,6 +86,28 @@ public static class GuardedLayoutChoice
     /// <summary>Drop unsupported weak run/border rows on paper-supported frames; preserve titles and isolated rows.</summary>
     public static LayoutResult FilterForegroundRows(SKBitmap page, LayoutResult layout) =>
         ForegroundRowSupport.Filter(page, layout);
+
+    public static LayoutResult ApplySlopedRun(LayoutResult primary, BodyProfileLineRecovery.SlopedRun proposal)
+    {
+        var lines = proposal.Lines.Select((rect, order) => new DetectedLine
+        {
+            Id = new EntityId(EntityKind.Region, $"sloped{rect.Top:x}-{rect.Bottom:x}"),
+            Left = rect.Left,
+            Top = rect.Top,
+            Right = rect.Right,
+            Bottom = rect.Bottom,
+            OrderIndex = order,
+        }).ToArray();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{primary.ParametersHash}:{SlopedBodyMethod}:{proposal.Lines.Count}:" +
+            $"{proposal.Correction.SourceBand}:{proposal.Correction.AnchorX:R}:{proposal.Correction.VerticalPixelsPerColumn:R}")));
+        return primary with
+        {
+            Lines = lines,
+            Method = $"{primary.Method}+{SlopedBodyMethod}",
+            ParametersHash = hash,
+        };
+    }
 
     public static LayoutResult ApplyPaperGrid(LayoutResult primary, BodyProfileLineRecovery.SlopedRun proposal)
     {

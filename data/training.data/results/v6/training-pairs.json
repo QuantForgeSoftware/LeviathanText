@@ -1,0 +1,174 @@
+{
+ "schema": "rebuilt-training-pair-audit-v1",
+ "reviewDate": "2026-12-19",
+ "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+ "datasetRun": "guarded-v8-training-transfer",
+ "cliDllSha256": "a5853b1963199edfa0a5c2be7ea9d1e7c5c503df1ff8568afdcaa3eca65c3754",
+ "packages": {
+  "bezae": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/models/v2/bnf_grec17-adapted",
+  "bnf_grec17": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/models/v2/bezae-adapted",
+  "trinity_o424": "/Users/johnbaima/.leviathantext/models/nomikos-greek-calamari"
+ },
+ "recognitionPolicy": "leave-target-leaf recognition: BnF v2 package transferred to Bezae, Bezae v2 package transferred to BnF, stock NOMIKOS on Trinity; geometry and recognition both never saw target training leaf",
+ "acceptedTrainPairs": 11304,
+ "verifiedTensorFiles": 11304,
+ "allRecordIDsUnique": true,
+ "allTensorsBoundToRecordOrderAndGeometry": true,
+ "sourceExceptionPages": [
+  {
+   "witness": "bezae",
+   "page": "299r",
+   "status": "excluded_source_exception",
+   "exception": "bezae-299r-source-conflict-298v"
+  }
+ ],
+ "zeroPairTrainPagesOld": 8,
+ "zeroPairPagesResolved": [
+  {
+   "witness": "bezae",
+   "page": "102v",
+   "oldStatus": "ok",
+   "newStatus": "ok",
+   "newAccepted": 28,
+   "ops": {
+    "match": 28,
+    "skip_ocr": 8,
+    "skip_ref": 0,
+    "split": 0,
+    "merge": 5
+   }
+  },
+  {
+   "witness": "bezae",
+   "page": "104v",
+   "oldStatus": "ok",
+   "newStatus": "ok",
+   "newAccepted": 30,
+   "ops": {
+    "match": 31,
+    "skip_ocr": 1,
+    "skip_ref": 0,
+    "split": 1,
+    "merge": 1
+   }
+  },
+  {
+   "witness": "bezae",
+   "page": "160v",
+   "oldStatus": "ok",
+   "newStatus": "ok",
+   "newAccepted": 32,
+   "ops": {
+    "match": 32,
+    "skip_ocr": 1,
+    "skip_ref": 0,
+    "split": 0,
+    "merge": 1
+   }
+  },
+  {
+   "witness": "bezae",
+   "page": "162v",
+   "oldStatus": "ok",
+   "newStatus": "ok",
+   "newAccepted": 31,
+   "ops": {
+    "match": 32,
+    "skip_ocr": 0,
+    "skip_ref": 0,
+    "split": 0,
+    "merge": 1
+   }
+  },
+  {
+   "witness": "bnf_grec17",
+   "page": "22v",
+   "oldStatus": "quarantined_column_mismatch",
+   "newStatus": "ok",
+   "newAccepted": 32,
+   "ops": {
+    "match": 39,
+    "skip_ocr": 1,
+    "skip_ref": 0,
+    "split": 5,
+    "merge": 7
+   }
+  },
+  {
+   "witness": "bnf_grec17",
+   "page": "3v",
+   "oldStatus": "quarantined_column_mismatch",
+   "newStatus": "ok",
+   "newAccepted": 39,
+   "ops": {
+    "match": 47,
+    "skip_ocr": 0,
+    "skip_ref": 0,
+    "split": 1,
+    "merge": 5
+   }
+  },
+  {
+   "witness": "bnf_grec17",
+   "page": "4r",
+   "oldStatus": "quarantined_column_mismatch",
+   "newStatus": "ok",
+   "newAccepted": 46,
+   "ops": {
+    "match": 48,
+    "skip_ocr": 0,
+    "skip_ref": 0,
+    "split": 1,
+    "merge": 4
+   }
+  },
+  {
+   "witness": "trinity_o424",
+   "page": "f027v",
+   "oldStatus": "ok",
+   "newStatus": "ok",
+   "newAccepted": 6,
+   "ops": {
+    "match": 7,
+    "skip_ocr": 0,
+    "skip_ref": 0,
+    "split": 1,
+    "merge": 0
+   }
+  }
+ ],
+ "summaryByWitness": {
+  "bezae": {
+   "oldTrainPairs": 7676,
+   "rebuiltTrainPairs": 8775,
+   "delta": 1099,
+   "trainPages": 280,
+   "pagesOk": 280,
+   "quarantinedPages": [],
+   "pagesWithPairs": 280
+  },
+  "bnf_grec17": {
+   "oldTrainPairs": 1274,
+   "rebuiltTrainPairs": 1406,
+   "delta": 132,
+   "trainPages": 32,
+   "pagesOk": 30,
+   "quarantinedPages": [
+    "5r:quarantined_column_mismatch",
+    "5v:quarantined_column_mismatch"
+   ],
+   "pagesWithPairs": 30
+  },
+  "trinity_o424": {
+   "oldTrainPairs": 1060,
+   "rebuiltTrainPairs": 1123,
+   "delta": 63,
+   "trainPages": 42,
+   "pagesOk": 42,
+   "quarantinedPages": [],
+   "pagesWithPairs": 42
+  }
+ },
+ "trainLabelCapacityExcluded": 0,
+ "note": "Sustained-foreground row gap repair and sloped-body recovery selected by final guarded workflow; all accepted records match one tensor row and hash. Human blinded pair audit remains pending."
+}

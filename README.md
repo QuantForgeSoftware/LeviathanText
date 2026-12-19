@@ -93,7 +93,7 @@ dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface
 dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface <projectId> <surfaceId> --package <model-package-dir> --guarded-layout-recovery
 ```
 
-Add `--guarded-layout-recovery` to `recognize surface` or `recognize project` on a fresh single-column project to compare guarded primary, original, contrast and paper-grid candidates by raw grapheme confidence before saving L0 readings. Multi-region column layouts, manual layouts and surfaces with existing edits keep their current geometry and column route. The same guard is available on `layout detect`.
+Add `--guarded-layout-recovery` to `recognize surface` or `recognize project` on a fresh single-column project to compare guarded primary, original, contrast, paper-grid, source-supported row-gap repair and sloped-body candidates by raw grapheme confidence before saving L0 readings. Row-repair candidates require sustained foreground ink and use a 4% repair gain threshold with a 1.75× minimum row-gap ratio; the general challenger threshold remains 7%. Multi-region column layouts, manual layouts and surfaces with existing edits keep their current geometry and column route. The same guard is available on `layout detect`.
 
 The IIIF importer accepts local Presentation 2 and 3 manifests. Add `--pages` for a manuscript to give each canvas its own selectable page in the publisher's order. Remote captures are fetched into a checksummed local cache when an analysis stage first needs them, so later runs work offline.
 

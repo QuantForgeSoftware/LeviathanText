@@ -1,0 +1,934 @@
+{
+ "schema": "leviathan-editorial-review-v1",
+ "reviewDate": "2026-12-19",
+ "source": {
+  "path": "sources/transcriptions-v2.json",
+  "sha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7"
+ },
+ "policy": {
+  "diplomaticScoreReference": "line.raw preserves all supplied marks, punctuation, spacing and editorial brackets",
+  "visibleTrainingLabel": "line.training/visible_training removes editorial brackets/braces and non-Greek signs via clean_training_label; never used for diplomatic scores",
+  "longLineThreshold": 100
+ },
+ "totalRows": 16837,
+ "rowsWithVisibleLabels": 16825,
+ "visibleLabelMismatches": 0,
+ "witnesses": {
+  "bezae": {
+   "counts": {
+    "pages": 397,
+    "totalRows": 13008,
+    "emptyVisibleLabels": 4,
+    "linesWithEditorialMarkers": 77,
+    "linesWithRestorations": 55,
+    "linesWithOmissions": 24,
+    "linesWithUncertainSpans": 0,
+    "linesWithUnmatchedBrackets": 0,
+    "linesWithUnmatchedBraces": 1,
+    "linesWithOmTokens": 31,
+    "omTokens": 31,
+    "longLines": 1,
+    "visibleLabelMismatches": 0
+   },
+   "flaggedLines": [
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "161v",
+     "canvasLabel": "161v",
+     "column": 1,
+     "line": 11,
+     "sourceCharStart": 160680,
+     "sourceCharEnd": 160721,
+     "raw": "ΑΓΑΠΗΝ ΟΥΔΕΙΣ ΕΧΕΙ ΙΝΑ OM ΤΗΝ ΨΥΧΗΝ ΑΥΤΟΥ",
+     "training": "ΑΓΑΠΗΝ ΟΥΔΕΙΣ ΕΧΕΙ ΙΝΑ ΤΗΝ ΨΥΧΗΝ ΑΥΤΟΥ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "162v",
+     "canvasLabel": "162v",
+     "column": 1,
+     "line": 26,
+     "sourceCharStart": 162429,
+     "sourceCharEnd": 162457,
+     "raw": "ΕΓΝΩΣΑΝ ΤΟΝ ΠΡΑ ΟΥΔΕ ΕΜΕ OM",
+     "training": "ΕΓΝΩΣΑΝ ΤΟΝ ΠΡΑ ΟΥΔΕ ΕΜΕ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "163v",
+     "canvasLabel": "163v",
+     "column": 1,
+     "line": 20,
+     "sourceCharStart": 163341,
+     "sourceCharEnd": 163378,
+     "raw": "ΑΦ ΕΑΥΤΟΥ ΑΛΛΑ ΟΣΑ OM ΑΚΟΥΣΕΙ ΛΑΛΗΣΕΙ",
+     "training": "ΑΦ ΕΑΥΤΟΥ ΑΛΛΑ ΟΣΑ ΑΚΟΥΣΕΙ ΛΑΛΗΣΕΙ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "164v",
+     "canvasLabel": "164v",
+     "column": 1,
+     "line": 21,
+     "sourceCharStart": 164542,
+     "sourceCharEnd": 164582,
+     "raw": "ΑΜΗΝ ΑΜΗΝ ΛΕΓΩ ΥΜΕΙΝ OM ΕΑΝ ΤΙ ΑΙΤΗΣΗΤΑΙ",
+     "training": "ΑΜΗΝ ΑΜΗΝ ΛΕΓΩ ΥΜΕΙΝ ΕΑΝ ΤΙ ΑΙΤΗΣΗΤΑΙ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "164v",
+     "canvasLabel": "164v",
+     "column": 1,
+     "line": 26,
+     "sourceCharStart": 164725,
+     "sourceCharEnd": 164763,
+     "raw": "ΤΑΥΤΑ ΕΝ ΠΑΡΟΙΜΙΑΙΣ ΛΕΛΑΛΗΚΑ ΥΜΕΙΝ OM",
+     "training": "ΤΑΥΤΑ ΕΝ ΠΑΡΟΙΜΙΑΙΣ ΛΕΛΑΛΗΚΑ ΥΜΕΙΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "165v",
+     "canvasLabel": "165v",
+     "column": 1,
+     "line": 11,
+     "sourceCharStart": 165438,
+     "sourceCharEnd": 165469,
+     "raw": "ΚΑΙ OM ΕΛΗΛΥΘΕΝ ΙΝΑ ΣΚΟΡΠΙΣΘΗΤΕ",
+     "training": "ΚΑΙ ΕΛΗΛΥΘΕΝ ΙΝΑ ΣΚΟΡΠΙΣΘΗΤΕ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "166v",
+     "canvasLabel": "166v",
+     "column": 1,
+     "line": 17,
+     "sourceCharStart": 166824,
+     "sourceCharEnd": 166871,
+     "raw": "ΠΑΤΕΡ ΑΓΙΕ ΤΗΡΗΣΟΝ ΑΥΤΟΥΣ ΕΝ ΤΩ ΟΝΟΜΑΤΙ ΣΟΥ OM",
+     "training": "ΠΑΤΕΡ ΑΓΙΕ ΤΗΡΗΣΟΝ ΑΥΤΟΥΣ ΕΝ ΤΩ ΟΝΟΜΑΤΙ ΣΟΥ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "166v",
+     "canvasLabel": "166v",
+     "column": 1,
+     "line": 18,
+     "sourceCharStart": 166873,
+     "sourceCharEnd": 166917,
+     "raw": "ΚΑΙ ΟΤΕ ΗΜΗΝ ΜΕΤ ΑΥΤΩΝ OM ΕΓΩ ΕΤΗΡΟΥΝ ΑΥΤΟΥΣ",
+     "training": "ΚΑΙ ΟΤΕ ΗΜΗΝ ΜΕΤ ΑΥΤΩΝ ΕΓΩ ΕΤΗΡΟΥΝ ΑΥΤΟΥΣ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "173v Suppl",
+     "canvasLabel": "173v",
+     "column": 1,
+     "line": 4,
+     "sourceCharStart": 176123,
+     "sourceCharEnd": 176171,
+     "raw": "ΚΑΙ OM ΑΔΕΛΦΗ ΤΗΣ ΜΗΤΡΟΣ ΑΥΤΟΥ ΜΑΡΙΑ Η ΤΟΥ ΚΛΩΠΑ",
+     "training": "ΚΑΙ ΑΔΕΛΦΗ ΤΗΣ ΜΗΤΡΟΣ ΑΥΤΟΥ ΜΑΡΙΑ Η ΤΟΥ ΚΛΩΠΑ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "175v Suppl",
+     "canvasLabel": "175v",
+     "column": 1,
+     "line": 22,
+     "sourceCharStart": 178849,
+     "sourceCharEnd": 178877,
+     "raw": "Ο ΗΛΘΩΝ ΠΡΩΤΟΣ OM ΤΟ ΜΝΗΜΙΟΝ",
+     "training": "Ο ΗΛΘΩΝ ΠΡΩΤΟΣ ΤΟ ΜΝΗΜΙΟΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "180v",
+     "canvasLabel": "180v",
+     "column": 1,
+     "line": 25,
+     "sourceCharStart": 183576,
+     "sourceCharEnd": 183620,
+     "raw": "ΕΛΥΠΗΘΗ Ο ΠΕΤΡΟΣ ΟΤΙ ΕΙΠΕΝ ΑΥΤΩ OM ΦΙΛΕΙΣ ΜΕ",
+     "training": "ΕΛΥΠΗΘΗ Ο ΠΕΤΡΟΣ ΟΤΙ ΕΙΠΕΝ ΑΥΤΩ ΦΙΛΕΙΣ ΜΕ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "180v",
+     "canvasLabel": "180v",
+     "column": 1,
+     "line": 33,
+     "sourceCharStart": 183878,
+     "sourceCharEnd": 183910,
+     "raw": "ΟΠΟΥ ΣΥ OM ΘΕΛΕΙΣ ΤΑΥΤΑ ΔΕ ΕΙΠΕΝ",
+     "training": "ΟΠΟΥ ΣΥ ΘΕΛΕΙΣ ΤΑΥΤΑ ΔΕ ΕΙΠΕΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "182v",
+     "canvasLabel": "182v",
+     "column": 1,
+     "line": 1,
+     "sourceCharStart": 184838,
+     "sourceCharEnd": 184841,
+     "raw": "OM",
+     "training": ""
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "186v",
+     "canvasLabel": "186v",
+     "column": 1,
+     "line": 21,
+     "sourceCharStart": 190287,
+     "sourceCharEnd": 190323,
+     "raw": "OM ΣΥΝΓΕΝΕΙΣ ΑΥΤΗΣ ΟΤΙ ΕΜΕΓΑΛΥΝΕΝ ΚΣ",
+     "training": "ΣΥΝΓΕΝΕΙΣ ΑΥΤΗΣ ΟΤΙ ΕΜΕΓΑΛΥΝΕΝ ΚΣ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "191v",
+     "canvasLabel": "191v",
+     "column": 1,
+     "line": 21,
+     "sourceCharStart": 196133,
+     "sourceCharEnd": 196171,
+     "raw": "ΕΙΣ ΤΗΝ ΓΑΛΙΛΑΙΑΝ ΕΙΣ OM ΠΟΛΙΝ ΕΑΥΤΩΝ",
+     "training": "ΕΙΣ ΤΗΝ ΓΑΛΙΛΑΙΑΝ ΕΙΣ ΠΟΛΙΝ ΕΑΥΤΩΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "195v",
+     "canvasLabel": "195v",
+     "column": 1,
+     "line": 14,
+     "sourceCharStart": 200397,
+     "sourceCharEnd": 200409,
+     "raw": "ΤΟΥ OM ΙΑΚΩΒ",
+     "training": "ΤΟΥ ΙΑΚΩΒ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "198v",
+     "canvasLabel": "198v",
+     "column": 1,
+     "line": 6,
+     "sourceCharStart": 202662,
+     "sourceCharEnd": 202694,
+     "raw": "ΕΛΘΩΝ ΔΕ ΕΙΣ ΝΑΖΑΡΕΔ ΟΠΟΥ ΗΝ OM",
+     "training": "ΕΛΘΩΝ ΔΕ ΕΙΣ ΝΑΖΑΡΕΔ ΟΠΟΥ ΗΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "203v",
+     "canvasLabel": "203v",
+     "column": 1,
+     "line": 13,
+     "sourceCharStart": 208795,
+     "sourceCharEnd": 208839,
+     "raw": "ΤΙΣ ΔΥΝΑΤΑΙ ΑΜΑΡΤΙΑΣ ΑΦΕΙΝΑΙ ΕΙ ΜΗ ΕΙΣ OM ΘΣ",
+     "training": "ΤΙΣ ΔΥΝΑΤΑΙ ΑΜΑΡΤΙΑΣ ΑΦΕΙΝΑΙ ΕΙ ΜΗ ΕΙΣ ΘΣ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "203v",
+     "canvasLabel": "203v",
+     "column": 1,
+     "line": 20,
+     "sourceCharStart": 209064,
+     "sourceCharEnd": 209102,
+     "raw": "Ο ΥΙΟΣ ΤΟΥ ΑΝΘΡΩΠΟΥ ΕΠΙ ΤΗΣ OM ΑΦΙΝΑΙ",
+     "training": "Ο ΥΙΟΣ ΤΟΥ ΑΝΘΡΩΠΟΥ ΕΠΙ ΤΗΣ ΑΦΙΝΑΙ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "210v",
+     "canvasLabel": "210v",
+     "column": 1,
+     "line": 33,
+     "sourceCharStart": 217872,
+     "sourceCharEnd": 217916,
+     "raw": "ΚΑΙ ΥΠΟΣΤΡΕΨΑΝΤΕΣ ΕΙΣ OM ΟΙΚΟΝ ΟΙ ΠΕΜΦΘΕΝΤΕΣ",
+     "training": "ΚΑΙ ΥΠΟΣΤΡΕΨΑΝΤΕΣ ΕΙΣ ΟΙΚΟΝ ΟΙ ΠΕΜΦΘΕΝΤΕΣ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "217v",
+     "canvasLabel": "217v",
+     "column": 1,
+     "line": 19,
+     "sourceCharStart": 225664,
+     "sourceCharEnd": 225684,
+     "raw": "ΦΩΝΗ ΜΕΓΑΛΗ OM ΕΙΠΕΝ",
+     "training": "ΦΩΝΗ ΜΕΓΑΛΗ ΕΙΠΕΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "244v",
+     "canvasLabel": "244v",
+     "column": 1,
+     "line": 27,
+     "sourceCharStart": 257823,
+     "sourceCharEnd": 257857,
+     "raw": "ΑΙΣΧΥΝΗΣ OM ΕΣΧΑΤΟΝ ΤΟΠΟΝ ΚΑΤΕΧΕΙΝ",
+     "training": "ΑΙΣΧΥΝΗΣ ΕΣΧΑΤΟΝ ΤΟΠΟΝ ΚΑΤΕΧΕΙΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "247v",
+     "canvasLabel": "247v",
+     "column": 1,
+     "line": 24,
+     "sourceCharStart": 261202,
+     "sourceCharEnd": 261234,
+     "raw": "ΕΛΘΩ ΔΕ ΕΙΣ OM ΟΙΚΟΝ ΣΥΝΚΑΛΕΙΤΑΙ",
+     "training": "ΕΛΘΩ ΔΕ ΕΙΣ ΟΙΚΟΝ ΣΥΝΚΑΛΕΙΤΑΙ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "249v",
+     "canvasLabel": "249v",
+     "column": 1,
+     "line": 6,
+     "sourceCharStart": 262855,
+     "sourceCharEnd": 262890,
+     "raw": "ΤΡΑΧΗΛΟΝ ΑΥΤΟΥ OM ΚΑΤΕΦΙΛΗΣΕΝ ΑΥΤΟΝ",
+     "training": "ΤΡΑΧΗΛΟΝ ΑΥΤΟΥ ΚΑΤΕΦΙΛΗΣΕΝ ΑΥΤΟΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "249v",
+     "canvasLabel": "249v",
+     "column": 1,
+     "line": 12,
+     "sourceCharStart": 263069,
+     "sourceCharEnd": 263102,
+     "raw": "ΑΥΤΟΥ ΤΑΧΕΩΣ ΕΞΕΝΕΓΚΑΤΕ OM ΣΤΟΛΗΝ",
+     "training": "ΑΥΤΟΥ ΤΑΧΕΩΣ ΕΞΕΝΕΓΚΑΤΕ ΣΤΟΛΗΝ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "251v",
+     "canvasLabel": "251v",
+     "column": 1,
+     "line": 31,
+     "sourceCharStart": 266184,
+     "sourceCharEnd": 266219,
+     "raw": "ΠΑΣ Ο ΑΠΟΛΥΩΝ ΤΗΝ ΓΥΝΑΙΚΑ ΑΥΤΟΥ OM",
+     "training": "ΠΑΣ Ο ΑΠΟΛΥΩΝ ΤΗΝ ΓΥΝΑΙΚΑ ΑΥΤΟΥ"
+    },
+    {
+     "reason": [
+      "unmatched-braces"
+     ],
+     "folio": "256v",
+     "canvasLabel": "256v",
+     "column": 1,
+     "line": 2,
+     "sourceCharStart": 271036,
+     "sourceCharEnd": 271067,
+     "raw": "ΜΝΗΜΟΝΕΥΕΤΕ ΤΗΣ ΓΥΝΑΙΚΟΣ { ΛΩΘ",
+     "training": "ΜΝΗΜΟΝΕΥΕΤΕ ΤΗΣ ΓΥΝΑΙΚΟΣ ΛΩΘ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "262v",
+     "canvasLabel": "262v",
+     "column": 1,
+     "line": 16,
+     "sourceCharStart": 278489,
+     "sourceCharEnd": 278492,
+     "raw": "OM",
+     "training": ""
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "272v",
+     "canvasLabel": "272v",
+     "column": 1,
+     "line": 29,
+     "sourceCharStart": 290524,
+     "sourceCharEnd": 290554,
+     "raw": "ΘΡΟΝΟΥΣ ΚΡΕΙΝΟΝΤΕΣ OM ΙΒ ΦΥΛΑΣ",
+     "training": "ΘΡΟΝΟΥΣ ΚΡΕΙΝΟΝΤΕΣ ΙΒ ΦΥΛΑΣ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "278v",
+     "canvasLabel": "278v",
+     "column": 1,
+     "line": 33,
+     "sourceCharStart": 297655,
+     "sourceCharEnd": 297686,
+     "raw": "ΕΞ ΑΡΙΣΤΕΡΩΝ OM ΔΙΕΜΕΡΙΖΟΝΤΟ ΔΕ",
+     "training": "ΕΞ ΑΡΙΣΤΕΡΩΝ ΔΙΕΜΕΡΙΖΟΝΤΟ ΔΕ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "280v",
+     "canvasLabel": "280v",
+     "column": 1,
+     "line": 16,
+     "sourceCharStart": 299348,
+     "sourceCharEnd": 299392,
+     "raw": "ΤΗΝ ΒΑΣΙΛΕΙΑΝ ΤΟΥ ΘΥ OM ΠΡΟΣΕΛΘΩΝ ΤΩ ΠΕΙΛΑΤΩ",
+     "training": "ΤΗΝ ΒΑΣΙΛΕΙΑΝ ΤΟΥ ΘΥ ΠΡΟΣΕΛΘΩΝ ΤΩ ΠΕΙΛΑΤΩ"
+    },
+    {
+     "reason": [
+      "om-token"
+     ],
+     "folio": "281v",
+     "canvasLabel": "281v",
+     "column": 1,
+     "line": 29,
+     "sourceCharStart": 300944,
+     "sourceCharEnd": 300978,
+     "raw": "ΠΕΡΙ ΠΑΝΤΩΝ OM ΣΥΝΒΕΒΗΚΟΤΩΝ ΤΟΥΤΩΝ",
+     "training": "ΠΕΡΙ ΠΑΝΤΩΝ ΣΥΝΒΕΒΗΚΟΤΩΝ ΤΟΥΤΩΝ"
+    },
+    {
+     "reason": [
+      "long-line"
+     ],
+     "folio": "504v",
+     "canvasLabel": "504v",
+     "column": 1,
+     "line": 24,
+     "sourceCharStart": 440849,
+     "sourceCharEnd": 441053,
+     "raw": "ΕΚ ΚΕΣΑ[ΡΕΙΑΣ] [---] ΑΠΟ ΚΕΣΑΡΑΙΑΣ ΣΥΝ ΗΜΕΙΝ ΟΥΤΟΙ ΔΕ ΗΓΑΓΟΝ ΗΜΑΣ ΠΑΡ Ω ΞΕΝΙΣΘΩΜΕΝ ΓΕΝΟΜΕΝΩΝ ΕΙΣ ΙΕΡΟΣΟΛΥΜΑ ΑΣΜΕΝΩΣ ΕΔΕΞΑΝΤΟ ΗΜΑΣ ΟΙ ΑΔΕΛΦΟΙ ΤΗ ΔΕ ΕΠΙΟΥΣΗ ΕΙΣΗΕΙ Ο ΠΑΥΛΟΣ ΣΥΝ ΗΜΙΝ ΠΡΟΣ ΙΑΚΩΒΟΝ ΠΑΝΤΕΣ ΔΕ )",
+     "training": "ΕΚ ΚΕΣΑ ΑΠΟ ΚΕΣΑΡΑΙΑΣ ΣΥΝ ΗΜΕΙΝ ΟΥΤΟΙ ΔΕ ΗΓΑΓΟΝ ΗΜΑΣ ΠΑΡ Ω ΞΕΝΙΣΘΩΜΕΝ ΓΕΝΟΜΕΝΩΝ ΕΙΣ ΙΕΡΟΣΟΛΥΜΑ ΑΣΜΕΝΩΣ ΕΔΕΞΑΝΤΟ ΗΜΑΣ ΟΙ ΑΔΕΛΦΟΙ ΤΗ ΔΕ ΕΠΙΟΥΣΗ ΕΙΣΗΕΙ Ο ΠΑΥΛΟΣ ΣΥΝ ΗΜΙΝ ΠΡΟΣ ΙΑΚΩΒΟΝ ΠΑΝΤΕΣ ΔΕ"
+    }
+   ],
+   "restorationSamples": [
+    {
+     "restorations": [
+      "[ΠΡ]"
+     ],
+     "folio": "016v",
+     "canvasLabel": "16v",
+     "column": 1,
+     "line": 3,
+     "sourceCharStart": 14112,
+     "sourceCharEnd": 14142,
+     "raw": "ΟΥΤΩΣ ΟΥΝ [ΠΡ]ΟΣΕΥΧΕΣΘΑΙ ΥΜΕΙΣ",
+     "training": "ΟΥΤΩΣ ΟΥΝ ΟΣΕΥΧΕΣΘΑΙ ΥΜΕΙΣ"
+    },
+    {
+     "restorations": [
+      "[ΠΑΤΕΡ]"
+     ],
+     "folio": "016v",
+     "canvasLabel": "16v",
+     "column": 1,
+     "line": 4,
+     "sourceCharStart": 14144,
+     "sourceCharEnd": 14175,
+     "raw": "[ΠΑΤΕΡ] ΗΜΩΝ Ο ΕΝ ΤΟΙΣ ΟΥΡΑΝΟΙΣ",
+     "training": "ΗΜΩΝ Ο ΕΝ ΤΟΙΣ ΟΥΡΑΝΟΙΣ"
+    },
+    {
+     "restorations": [
+      "[ΣΘΗ]"
+     ],
+     "folio": "016v",
+     "canvasLabel": "16v",
+     "column": 1,
+     "line": 5,
+     "sourceCharStart": 14177,
+     "sourceCharEnd": 14201,
+     "raw": "ΑΓΙΑ[ΣΘΗ]ΤΩ ΤΟ ΟΝΟΜΑ ΣΟΥ",
+     "training": "ΑΓΙΑΤΩ ΤΟ ΟΝΟΜΑ ΣΟΥ"
+    },
+    {
+     "restorations": [
+      "[ΥΤΩΝ]"
+     ],
+     "folio": "016v",
+     "canvasLabel": "16v",
+     "column": 1,
+     "line": 15,
+     "sourceCharStart": 14474,
+     "sourceCharEnd": 14521,
+     "raw": "ΕΑΝ ΑΦΗΤΕ ΤΟΙΣ ΑΝΘΡΩΠΟΙΣ ΤΑ ΠΑΡΑΠΤΩΜΑΤΑ Α[ΥΤΩΝ]",
+     "training": "ΕΑΝ ΑΦΗΤΕ ΤΟΙΣ ΑΝΘΡΩΠΟΙΣ ΤΑ ΠΑΡΑΠΤΩΜΑΤΑ Α"
+    },
+    {
+     "restorations": [
+      "[Σ]"
+     ],
+     "folio": "016v",
+     "canvasLabel": "16v",
+     "column": 1,
+     "line": 16,
+     "sourceCharStart": 14523,
+     "sourceCharEnd": 14565,
+     "raw": "ΑΦΗΣΕΙ ΥΜΕΙΝ ΚΑΙ Ο ΠΑΤΗΡ ΥΜΩΝ Ο ΟΥΡΑΝΙΟ[Σ]",
+     "training": "ΑΦΗΣΕΙ ΥΜΕΙΝ ΚΑΙ Ο ΠΑΤΗΡ ΥΜΩΝ Ο ΟΥΡΑΝΙΟ"
+    },
+    {
+     "restorations": [
+      "[ΕΙΠΕΝ]",
+      "[ΙΑΝ]",
+      "[ΕΧΟΥΣΙΝ]"
+     ],
+     "folio": "026v",
+     "canvasLabel": "26v",
+     "column": 1,
+     "line": 1,
+     "sourceCharStart": 16295,
+     "sourceCharEnd": 16337,
+     "raw": "Ο ΔΕ ΑΚΟΥΣΑΣ [ΕΙΠΕΝ] ΟΥ ΧΡΕ[ΙΑΝ] [ΕΧΟΥΣΙΝ]",
+     "training": "Ο ΔΕ ΑΚΟΥΣΑΣ ΟΥ ΧΡΕ"
+    },
+    {
+     "restorations": [
+      "[ΚΑΙ]",
+      "[Ο]",
+      "[ΕΜΕ]",
+      "[ΔΕΧΟΜΕΝΟΣ]",
+      "[ΔΕΧΕΤΑΙ]"
+     ],
+     "folio": "032v",
+     "canvasLabel": "32v",
+     "column": 1,
+     "line": 1,
+     "sourceCharStart": 23200,
+     "sourceCharEnd": 23257,
+     "raw": "[ΚΑΙ] [Ο] [ΕΜΕ] [ΔΕΧΟΜΕΝΟΣ] [ΔΕΧΕΤΑΙ] ΤΟΝ ΑΠΟΣΤΕΙΛΑΝΤΑ ΜΕ",
+     "training": "ΤΟΝ ΑΠΟΣΤΕΙΛΑΝΤΑ ΜΕ"
+    },
+    {
+     "restorations": [
+      "[Ε]"
+     ],
+     "folio": "032v",
+     "canvasLabel": "32v",
+     "column": 1,
+     "line": 7,
+     "sourceCharStart": 23459,
+     "sourceCharEnd": 23501,
+     "raw": "ΚΑΙ ΕΓΕΝΕΤΟ ΟΤΕ ΕΤΕΛΕΣ[Ε]Ν Ο ΙΗΣ ΔΙΑΤΑΣΣΩΝ",
+     "training": "ΚΑΙ ΕΓΕΝΕΤΟ ΟΤΕ ΕΤΕΛΕΣΝ Ο ΙΗΣ ΔΙΑΤΑΣΣΩΝ"
+    },
+    {
+     "restorations": [
+      "[Ο]"
+     ],
+     "folio": "036v",
+     "canvasLabel": "36v",
+     "column": 1,
+     "line": 12,
+     "sourceCharStart": 28198,
+     "sourceCharEnd": 28245,
+     "raw": "ΙΔΟΥ Ο ΠΑΙΣ ΜΟΥ ΕΙΣ ΟΝ ΗΡΕΤΙΣΑ Ο ΑΓΑΠΗΤΟΣ Μ[Ο]Υ",
+     "training": "ΙΔΟΥ Ο ΠΑΙΣ ΜΟΥ ΕΙΣ ΟΝ ΗΡΕΤΙΣΑ Ο ΑΓΑΠΗΤΟΣ ΜΥ"
+    },
+    {
+     "restorations": [
+      "[ΜΟΝΙ]"
+     ],
+     "folio": "036v",
+     "canvasLabel": "36v",
+     "column": 1,
+     "line": 27,
+     "sourceCharStart": 28764,
+     "sourceCharEnd": 28796,
+     "raw": "ΟΥΤΟΣ ΟΥΚ ΕΚΒΑΛΛΕΙ ΤΑ ΔΑΙ[ΜΟΝΙ]Α",
+     "training": "ΟΥΤΟΣ ΟΥΚ ΕΚΒΑΛΛΕΙ ΤΑ ΔΑΙΑ"
+    }
+   ]
+  },
+  "bnf_grec17": {
+   "counts": {
+    "pages": 44,
+    "totalRows": 2264,
+    "emptyVisibleLabels": 8,
+    "linesWithEditorialMarkers": 125,
+    "linesWithRestorations": 110,
+    "linesWithOmissions": 16,
+    "linesWithUncertainSpans": 0,
+    "linesWithUnmatchedBrackets": 0,
+    "linesWithUnmatchedBraces": 0,
+    "linesWithOmTokens": 0,
+    "omTokens": 0,
+    "longLines": 0,
+    "visibleLabelMismatches": 0
+   },
+   "flaggedLines": [],
+   "restorationSamples": [
+    {
+     "restorations": [
+      "[ΤΟΥ]",
+      "[ΩΣ]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "3v",
+     "column": 1,
+     "line": 6,
+     "sourceCharStart": 5777,
+     "sourceCharEnd": 5800,
+     "raw": "ΡΟΙΣ ΤΗΣ ΚΙΒΩ[ΤΟΥ] [ΩΣ]",
+     "training": "ΡΟΙΣ ΤΗΣ ΚΙΒΩ"
+    },
+    {
+     "restorations": [
+      "[Υ]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "3v",
+     "column": 1,
+     "line": 17,
+     "sourceCharStart": 5991,
+     "sourceCharEnd": 6010,
+     "raw": "Δ[Υ]Ο ΧΕΡΟΥΒΕΙΜ ΧΡΥ",
+     "training": "ΔΟ ΧΕΡΟΥΒΕΙΜ ΧΡΥ"
+    },
+    {
+     "restorations": [
+      "[Υ]",
+      "[Τ]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "3v",
+     "column": 1,
+     "line": 23,
+     "sourceCharStart": 6111,
+     "sourceCharEnd": 6135,
+     "raw": "ΙΛΑΣΤΗΡΙΟ[Υ] [Τ]Ο ΕΝ ΚΑΙ",
+     "training": "ΙΛΑΣΤΗΡΙΟ Ο ΕΝ ΚΑΙ"
+    },
+    {
+     "restorations": [
+      "[Α]",
+      "[Ε]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "3v",
+     "column": 1,
+     "line": 24,
+     "sourceCharStart": 6137,
+     "sourceCharEnd": 6164,
+     "raw": "ΧΕΡΟΥΒ ΕΝ[Α] [Ε]ΠΙ ΤΟ ΑΚΡΟΝ",
+     "training": "ΧΕΡΟΥΒ ΕΝ ΠΙ ΤΟ ΑΚΡΟΝ"
+    },
+    {
+     "restorations": [
+      "[Ρ]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "3v",
+     "column": 1,
+     "line": 27,
+     "sourceCharStart": 6210,
+     "sourceCharEnd": 6230,
+     "raw": "[Ρ]ΙΟΥ ΕΠΟΙΗΣΕΝ ΤΟΥΣ",
+     "training": "ΙΟΥ ΕΠΟΙΗΣΕΝ ΤΟΥΣ"
+    },
+    {
+     "restorations": [
+      "[Ε]"
+     ],
+     "folio": "4r",
+     "canvasLabel": "4r",
+     "column": 2,
+     "line": 1,
+     "sourceCharStart": 7379,
+     "sourceCharEnd": 7397,
+     "raw": "ΑΝΑΦΟΡΕΥΣΙΝ ΩΣΤ[Ε]",
+     "training": "ΑΝΑΦΟΡΕΥΣΙΝ ΩΣΤ"
+    },
+    {
+     "restorations": [
+      "[ΙΖΕΙ]"
+     ],
+     "folio": "4r",
+     "canvasLabel": "4r",
+     "column": 2,
+     "line": 18,
+     "sourceCharStart": 7722,
+     "sourceCharEnd": 7741,
+     "raw": "ΧΝΕΙΑΝ ΗΝ ΦΩΤ[ΙΖΕΙ]",
+     "training": "ΧΝΕΙΑΝ ΗΝ ΦΩΤ"
+    },
+    {
+     "restorations": [
+      "[ΡΕΙΣ]"
+     ],
+     "folio": "4r",
+     "canvasLabel": "4r",
+     "column": 2,
+     "line": 25,
+     "sourceCharStart": 7859,
+     "sourceCharEnd": 7881,
+     "raw": "ΣΤΟΙ ΕΞΕΧΟΝΤΕΣ Τ[ΡΕΙΣ]",
+     "training": "ΣΤΟΙ ΕΞΕΧΟΝΤΕΣ Τ"
+    },
+    {
+     "restorations": [
+      "[Μ]"
+     ],
+     "folio": "4r",
+     "canvasLabel": "4r",
+     "column": 2,
+     "line": 27,
+     "sourceCharStart": 7904,
+     "sourceCharEnd": 7924,
+     "raw": "ΕΚ ΤΟΥΤΟΥ ΕΞΙΣΟΥ[Μ]Ε",
+     "training": "ΕΚ ΤΟΥΤΟΥ ΕΞΙΣΟΥΕ"
+    },
+    {
+     "restorations": [
+      "[Ν]"
+     ],
+     "folio": "5r",
+     "canvasLabel": "5r",
+     "column": 1,
+     "line": 10,
+     "sourceCharStart": 9282,
+     "sourceCharEnd": 9302,
+     "raw": "ΣΤΗΡΙΟΝ ΤΟ ΧΑΛΚΟΥ[Ν]",
+     "training": "ΣΤΗΡΙΟΝ ΤΟ ΧΑΛΚΟΥ"
+    }
+   ]
+  },
+  "trinity_o424": {
+   "counts": {
+    "pages": 54,
+    "totalRows": 1565,
+    "emptyVisibleLabels": 0,
+    "linesWithEditorialMarkers": 206,
+    "linesWithRestorations": 201,
+    "linesWithOmissions": 6,
+    "linesWithUncertainSpans": 0,
+    "linesWithUnmatchedBrackets": 0,
+    "linesWithUnmatchedBraces": 0,
+    "linesWithOmTokens": 0,
+    "omTokens": 0,
+    "longLines": 2,
+    "visibleLabelMismatches": 0
+   },
+   "flaggedLines": [
+    {
+     "reason": [
+      "long-line"
+     ],
+     "folio": "12v",
+     "canvasLabel": "f012v",
+     "column": 1,
+     "line": 3,
+     "sourceCharStart": 55847,
+     "sourceCharEnd": 56000,
+     "raw": "επελευσεται ου βασκανια εκτηκει ψυχην αυτου ουδε πορισμον εν απληστεια εννο[---] πορευεται γαρ εν ευθυτητι ζωης και παντα ορα εν απλοτητι μη επιδεχομενος",
+     "training": "επελευσεται ου βασκανια εκτηκει ψυχην αυτου ουδε πορισμον εν απληστεια εννο πορευεται γαρ εν ευθυτητι ζωης και παντα ορα εν απλοτητι μη επιδεχομενος"
+    },
+    {
+     "reason": [
+      "long-line"
+     ],
+     "folio": "26r",
+     "canvasLabel": "f026r",
+     "column": 1,
+     "line": 1,
+     "sourceCharStart": 113688,
+     "sourceCharEnd": 113850,
+     "raw": "αποθανειται εν αιματι διαθηκης επι σρια εθνων και ιηλ και καταργησει βελιαρ και τους[---] υπηρετουντας αυτω ειδετε τεκνα του αγαθου ανδρος το τελος μιμησασθε εν α",
+     "training": "αποθανειται εν αιματι διαθηκης επι σρια εθνων και ιηλ και καταργησει βελιαρ και τους υπηρετουντας αυτω ειδετε τεκνα του αγαθου ανδρος το τελος μιμησασθε εν α"
+    }
+   ],
+   "restorationSamples": [
+    {
+     "restorations": [
+      "[ι]"
+     ],
+     "folio": "1r",
+     "canvasLabel": "f001r",
+     "column": 1,
+     "line": 16,
+     "sourceCharStart": 962,
+     "sourceCharEnd": 1026,
+     "raw": "ταις λαγωσι μου επι μηνας επτα και ει μη ιακωβ προσηυξατο περ[ι]",
+     "training": "ταις λαγωσι μου επι μηνας επτα και ει μη ιακωβ προσηυξατο περ"
+    },
+    {
+     "restorations": [
+      "[αρ]"
+     ],
+     "folio": "1r",
+     "canvasLabel": "f001r",
+     "column": 1,
+     "line": 21,
+     "sourceCharStart": 1316,
+     "sourceCharEnd": 1384,
+     "raw": "αρτον επιθυμιας ουκ εγευσαμην πενθων επι τη αμαρτια μου μεγαλη γ[αρ]",
+     "training": "αρτον επιθυμιας ουκ εγευσαμην πενθων επι τη αμαρτια μου μεγαλη γ"
+    },
+    {
+     "restorations": [
+      "[ν]"
+     ],
+     "folio": "1r",
+     "canvasLabel": "f001r",
+     "column": 1,
+     "line": 22,
+     "sourceCharStart": 1386,
+     "sourceCharEnd": 1462,
+     "raw": "ην και ου μη γενηται εν τω ισραηλ ουτως και νυν ακουσατε μου τεκνα α ειδο[ν]",
+     "training": "ην και ου μη γενηται εν τω ισραηλ ουτως και νυν ακουσατε μου τεκνα α ειδο"
+    },
+    {
+     "restorations": [
+      "[τα]"
+     ],
+     "folio": "1r",
+     "canvasLabel": "f001r",
+     "column": 1,
+     "line": 23,
+     "sourceCharStart": 1464,
+     "sourceCharEnd": 1533,
+     "raw": "περι των επτα πνευματων της πλανης εν τη μετανοια μου επτα πνευμα[τα]",
+     "training": "περι των επτα πνευματων της πλανης εν τη μετανοια μου επτα πνευμα"
+    },
+    {
+     "restorations": [
+      "[ς]"
+     ],
+     "folio": "1r",
+     "canvasLabel": "f001r",
+     "column": 1,
+     "line": 28,
+     "sourceCharStart": 1823,
+     "sourceCharEnd": 1896,
+     "raw": "μεθ ης γινεται διδασκαλια τεταρτον πνευμα οσφρησεως μεθ ης εστι γευσι[ς]",
+     "training": "μεθ ης γινεται διδασκαλια τεταρτον πνευμα οσφρησεως μεθ ης εστι γευσι"
+    },
+    {
+     "restorations": [
+      "[ι]"
+     ],
+     "folio": "2r",
+     "canvasLabel": "f002r",
+     "column": 1,
+     "line": 24,
+     "sourceCharStart": 5649,
+     "sourceCharEnd": 5713,
+     "raw": "βελιαρ κατισχυσει υμων πονηραι εισιν αι γυναικες τεκνα μου οτ[ι]",
+     "training": "βελιαρ κατισχυσει υμων πονηραι εισιν αι γυναικες τεκνα μου οτ"
+    },
+    {
+     "restorations": [
+      "[ν]"
+     ],
+     "folio": "3v",
+     "canvasLabel": "f003v",
+     "column": 1,
+     "line": 34,
+     "sourceCharStart": 13182,
+     "sourceCharEnd": 13254,
+     "raw": "ψυχων υμων εαν δε αφελητε αφ υμων τον φθονον και πασαν σκληροτραχηλια[ν]",
+     "training": "ψυχων υμων εαν δε αφελητε αφ υμων τον φθονον και πασαν σκληροτραχηλια"
+    },
+    {
+     "restorations": [
+      "[η]"
+     ],
+     "folio": "7r",
+     "canvasLabel": "f007r",
+     "column": 1,
+     "line": 32,
+     "sourceCharStart": 31720,
+     "sourceCharEnd": 31801,
+     "raw": "επ αυτον εν τω υδατι αυτος δωσει την μεγαλωσυν[η]ν κυ τοις υιοις αυτου εν αληθεια",
+     "training": "επ αυτον εν τω υδατι αυτος δωσει την μεγαλωσυνν κυ τοις υιοις αυτου εν αληθεια"
+    },
+    {
+     "restorations": [
+      "[ν]"
+     ],
+     "folio": "8v",
+     "canvasLabel": "f008v",
+     "column": 1,
+     "line": 4,
+     "sourceCharStart": 37337,
+     "sourceCharEnd": 37415,
+     "raw": "ημας οτι αι πολεις των δυο βασιλεων εν οχλω βαρει ερχονται προς ημας εγω ου[ν]",
+     "training": "ημας οτι αι πολεις των δυο βασιλεων εν οχλω βαρει ερχονται προς ημας εγω ου"
+    },
+    {
+     "restorations": [
+      "[τι]"
+     ],
+     "folio": "8v",
+     "canvasLabel": "f008v",
+     "column": 1,
+     "line": 5,
+     "sourceCharStart": 37417,
+     "sourceCharEnd": 37500,
+     "raw": "και δαν προσποιησαμενοι αμορραιους ως συμμαχοι ηλθομεν εις την πολιν αυτων νυκ[τι]",
+     "training": "και δαν προσποιησαμενοι αμορραιους ως συμμαχοι ηλθομεν εις την πολιν αυτων νυκ"
+    }
+   ]
+  }
+ }
+}

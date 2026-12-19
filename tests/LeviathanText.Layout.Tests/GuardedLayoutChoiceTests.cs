@@ -162,6 +162,44 @@ public sealed class GuardedLayoutChoiceTests
         Assert.Same(layout, filtered);
     }
 
+    [Fact]
+    public void Row_gap_repair_adds_only_foreground_supported_rows_in_large_gaps()
+    {
+        using var page = new SKBitmap(240, 500, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        page.Erase(new SKColor(220, 218, 205));
+        using (var canvas = new SKCanvas(page))
+        using (var ink = new SKPaint { Color = new SKColor(10, 10, 10) })
+        {
+            foreach (int center in new[] { 40, 80, 120, 160, 200, 240, 280, 320, 360 })
+                canvas.DrawRect(new SKRect(30, center - 1, 210, center + 1), ink);
+            canvas.Flush();
+        }
+        var lines = new[] { 40, 80, 120, 160, 360 }.Select((center, index) => new DetectedLine
+        {
+            Id = new EntityId(EntityKind.Region, $"row{index}"), Left = 30, Right = 210,
+            Top = center - 10, Bottom = center + 10, OrderIndex = index,
+        }).ToArray();
+        var layout = new LayoutResult(lines, "test-layout", "test-hash");
+
+        var repaired = BodyProfileLineRecovery.RepairRowGaps(page, layout);
+
+        Assert.Equal(9, repaired.Lines.Count);
+        Assert.Equal([40, 80, 120, 160, 200, 240, 280, 320, 360],
+            repaired.Lines.Select(line => (line.Top + line.Bottom) / 2).ToArray());
+        Assert.Contains(BodyProfileLineRecovery.RowGapRepairMethod, repaired.Method);
+
+        using var blank = new SKBitmap(240, 500, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        blank.Erase(new SKColor(220, 218, 205));
+        using (var canvas = new SKCanvas(blank))
+        using (var ink = new SKPaint { Color = new SKColor(10, 10, 10) })
+        {
+            foreach (int center in new[] { 40, 80, 120, 160, 360 })
+                canvas.DrawRect(new SKRect(30, center - 1, 210, center + 1), ink);
+            canvas.Flush();
+        }
+        Assert.Same(layout, BodyProfileLineRecovery.RepairRowGaps(blank, layout));
+    }
+
     private static LayoutResult Layout(int count, int width, int height, Func<int, (int Top, int Bottom)> rows)
     {
         var lines = Enumerable.Range(0, count).Select(index =>

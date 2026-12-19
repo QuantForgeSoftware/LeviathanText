@@ -60,6 +60,7 @@ public sealed class RecognitionPipeline
         string Reason,
         string? PrimaryReason,
         double? ConfidenceGainThreshold,
+        double? RepairConfidenceGainThreshold,
         IReadOnlyList<GuardedOcrCandidateInfo> Candidates,
         bool ReplacedLayout);
 
@@ -307,13 +308,13 @@ public sealed class RecognitionPipeline
                 }
                 recovery = new GuardedRecovery(GuardedLayoutChoice.Method, "selected", selection.Chosen,
                     selection.Reason, selection.PrimaryReason, selection.ConfidenceGainThreshold,
-                    selection.Candidates, geometryChanged);
+                    selection.RepairConfidenceGainThreshold, selection.Candidates, geometryChanged);
             }
             else
             {
                 if (options.GuardedLayoutRecovery)
                     recovery = new GuardedRecovery(GuardedLayoutChoice.Method, "preserved", null,
-                        guardedPreservedReason!, null, null, [], false);
+                        guardedPreservedReason!, null, null, null, [], false);
                 batch = package is not null
                     ? package.StartBatch(cancellation)
                     : new CtcLineBatch(new TorchLineRecognizer(model!, labels!), preprocessing!, cancellation);

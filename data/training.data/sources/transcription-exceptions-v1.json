@@ -1,0 +1,61 @@
+{
+  "schema": "leviathan-training-transcription-exceptions-v1",
+  "reviewDate": "2026-12-19",
+  "source": {
+    "path": "sources/transcriptions-v2.json",
+    "sha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7"
+  },
+  "policy": "Excluded pages never contribute positive Greek OCR alignment pairs or adaptation tensors. Diplomatic/page scoring and the read-only supplied transcription files remain unchanged.",
+  "exceptions": [
+    {
+      "id": "bezae-299r-source-conflict-298v",
+      "witness": "bezae",
+      "status": "exclude-positive-greek-pairs-until-verified",
+      "reason": "source-image-mismatch-and-duplicated-greek-reference",
+      "page": {
+        "folioDisplay": "299r",
+        "canvasLabel": "299r",
+        "canvasId": "http://cudl.lib.cam.ac.uk/iiif/MS-NN-00002-00041/canvas/578",
+        "resourceId": "https://images.lib.cam.ac.uk/iiif/MS-NN-00002-00041-002-00251.jp2",
+        "imageSha256": "74c0c7e314e28554f30cfea09e34afb92ee17c418c33a58b39193df460a9952a",
+        "sourceCharStart": 321017,
+        "sourceCharEnd": 322194,
+        "sourceLines": 33,
+        "normalizedGreekLetters": 924,
+        "rawTextSha256": "38d52401f2ad6dd79e91ebc4d64cf054eeca79691d5963a79cfa9bf9e0023118"
+      },
+      "duplicateOf": {
+        "folioDisplay": "298v",
+        "canvasLabel": "298v",
+        "canvasId": "http://cudl.lib.cam.ac.uk/iiif/MS-NN-00002-00041/canvas/577",
+        "resourceId": "https://images.lib.cam.ac.uk/iiif/MS-NN-00002-00041-002-00250.jp2",
+        "imageSha256": "a59e448889ca57fdf7dcd94d694f340b30582c177adb050d26f9fbcdd32d3b6f",
+        "sourceCharStart": 319838,
+        "sourceCharEnd": 321017,
+        "sourceLines": 33,
+        "normalizedGreekLetters": 924,
+        "rawTextSha256": "888a754a3983be445c83a0b3bfd828c256ac0f60e837b13adc55ecc3d03d7bc5"
+      },
+      "evidence": {
+        "imageObserved": "Latin body text on canvas 578 while supplied Greek transcription contains 33 Greek lines",
+        "normalizedGreekLetters": 924,
+        "normalizedGreekLettersSha256": "49c352480f07deef09ca19a0142c05e6a2a9ba7c61ff671034b68d716956ec4c",
+        "normalizedGreekLettersEqual": true,
+        "sourceOffsetsMatchSuppliedFile": true
+      },
+      "action": {
+        "excludeFromPositivePairs": true,
+        "excludeFromAdaptationTensors": true,
+        "retainInDiplomaticScoring": true,
+        "requiresManualVerification": true
+      },
+      "sourceFiles": [
+        {
+          "path": "Bezae_VMR-published_MAJ_spaced_TS-format.txt",
+          "sha256": "cef96b8edd7e3dc8e58d6415369324a7c1aa3ff9bdf91ed2438927005a69189a",
+          "bytes": 796860
+        }
+      ]
+    }
+  ]
+}

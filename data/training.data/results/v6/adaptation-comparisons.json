@@ -1,0 +1,470 @@
+{
+ "schema": "rebuilt-pair-adaptation-comparison-v1",
+ "reviewDate": "2026-12-19",
+ "cliDllSha256": "a5853b1963199edfa0a5c2be7ea9d1e7c5c503df1ff8568afdcaa3eca65c3754",
+ "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+ "validationCrops": "fixed old dataset-v2 validation crops (same 250 records except Trinity 159)",
+ "selection": "minimum validation letters edits; diagnostic comparison only, frozen v2 packages retained",
+ "runs": {
+  "bezae-600-old": {
+   "runDir": "work/adaptation-v2/bezae-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "eac8b299c3dfbbf07537ceef87fda8e86fb599e19e4b727d2a939255d87a5cc0",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "initialValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 810,
+   "validationLettersScalars": 6574,
+   "validationLettersCer": 0.12321265591724977,
+   "validationStrictCer": 0.2018504039614282,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+   "fitFrozenSha256": "34499c2199edfebdd0666239c0d179e2d920cdaca5e361883307b78ab8853969",
+   "totalSeconds": 380.277
+  },
+  "bezae-600-rebuilt": {
+   "runDir": "work/adaptation-v6/bezae-rebuilt-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "initialValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 793,
+   "validationLettersScalars": 6574,
+   "validationLettersCer": 0.12062671128688773,
+   "validationStrictCer": 0.20224133437581443,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "a90b065da57f2a6a8af1d3cdf38936279195d3bc38c54aff7dfc3845bbc494e5",
+   "fitFrozenSha256": "dce0c6c26e842fdf2b39a223aeb21c9ce75bd174417efc0408e64784359b860f",
+   "totalSeconds": 371.206
+  },
+  "bnf-base-600-old": {
+   "runDir": "work/adaptation-v2/bnf_grec17-base-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "eac8b299c3dfbbf07537ceef87fda8e86fb599e19e4b727d2a939255d87a5cc0",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "initialValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 427,
+   "validationLettersScalars": 3915,
+   "validationLettersCer": 0.10906768837803321,
+   "validationStrictCer": 0.20047888550282977,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "aea06b998e47a777a631cb28c7aae0df8a671a17fcfc97fabf106afd80bf388b",
+   "fitFrozenSha256": "f3f6f340e8cc721e0cd71d6448e2a7cc092cbb85fbaea9ce64a3a87c3b15f7a5",
+   "totalSeconds": 375.442
+  },
+  "bnf-base-600-rebuilt": {
+   "runDir": "work/adaptation-v6/bnf-base-rebuilt-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "initialValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 449,
+   "validationLettersScalars": 3915,
+   "validationLettersCer": 0.11468710089399745,
+   "validationStrictCer": 0.20570309098824555,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "69f06b5dbfc41f02f2b56ad762990bc468fdf4f4d4c1233ec3d384a854a2fe31",
+   "fitFrozenSha256": "4b91dacfba15f2eb12e19341487094636e4c76c61ea0dd876d9b5203b3d14754",
+   "totalSeconds": 320.249
+  },
+  "bnf-transfer-600-old": {
+   "runDir": "work/adaptation-v2/bnf_grec17-transfer-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "eac8b299c3dfbbf07537ceef87fda8e86fb599e19e4b727d2a939255d87a5cc0",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": {
+    "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v2/bezae-600/adapted-epoch-3.pt",
+    "sha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+    "validation": {
+     "lettersEdits": 1088,
+     "lettersScalars": 3915,
+     "lettersCer": 0.27790549169859513,
+     "strictEdits": 1678,
+     "strictScalars": 4594,
+     "strictCer": 0.3652590335219852
+    },
+    "validationAgreementWithBase": false
+   },
+   "baseValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "initialValidation": {
+    "lettersEdits": 1088,
+    "lettersScalars": 3915,
+    "lettersCer": 0.27790549169859513,
+    "strictEdits": 1678,
+    "strictScalars": 4594,
+    "strictCer": 0.3652590335219852
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 329,
+   "validationLettersScalars": 3915,
+   "validationLettersCer": 0.08403575989782887,
+   "validationStrictCer": 0.16456247279059644,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "6d0b4fd228e89b458da7e6a630d265d55057a86629dec2eb4614dec505e47801",
+   "fitFrozenSha256": "306f5256d545b12111258d44095fff3835e326ed966dfe72911ea8e4de5e7337",
+   "totalSeconds": 305.472
+  },
+  "bnf-transfer-600-oldinit-newpairs": {
+   "runDir": "work/adaptation-v6/bnf-transfer-oldinit-newpairs-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": {
+    "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v2/bezae-600/adapted-epoch-3.pt",
+    "sha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+    "validation": {
+     "lettersEdits": 1088,
+     "lettersScalars": 3915,
+     "lettersCer": 0.27790549169859513,
+     "strictEdits": 1678,
+     "strictScalars": 4594,
+     "strictCer": 0.3652590335219852
+    },
+    "validationAgreementWithBase": false
+   },
+   "baseValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "initialValidation": {
+    "lettersEdits": 1088,
+    "lettersScalars": 3915,
+    "lettersCer": 0.27790549169859513,
+    "strictEdits": 1678,
+    "strictScalars": 4594,
+    "strictCer": 0.3652590335219852
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 353,
+   "validationLettersScalars": 3915,
+   "validationLettersCer": 0.09016602809706258,
+   "validationStrictCer": 0.174140182847192,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "447d805d327b90d5dc11beb866dfe641867bc8a67bafbc46955a4be3efb366bd",
+   "fitFrozenSha256": "62b2ff6c5b92d1b187fb8a3282670ee40ece9dc20bd7986de3d1e776f057dcbb",
+   "totalSeconds": 260.584
+  },
+  "bnf-transfer-600-newinit-newpairs": {
+   "runDir": "work/adaptation-v6/bnf-transfer-newinit-newpairs-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 600,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": {
+    "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v6/bezae-rebuilt-600/adapted-epoch-3.pt",
+    "sha256": "a90b065da57f2a6a8af1d3cdf38936279195d3bc38c54aff7dfc3845bbc494e5",
+    "validation": {
+     "lettersEdits": 1182,
+     "lettersScalars": 3915,
+     "lettersCer": 0.30191570881226054,
+     "strictEdits": 1744,
+     "strictScalars": 4594,
+     "strictCer": 0.37962559860687856
+    },
+    "validationAgreementWithBase": false
+   },
+   "baseValidation": {
+    "lettersEdits": 3852,
+    "lettersScalars": 3915,
+    "lettersCer": 0.9839080459770115,
+    "strictEdits": 5205,
+    "strictScalars": 4594,
+    "strictCer": 1.132999564649543
+   },
+   "initialValidation": {
+    "lettersEdits": 1182,
+    "lettersScalars": 3915,
+    "lettersCer": 0.30191570881226054,
+    "strictEdits": 1744,
+    "strictScalars": 4594,
+    "strictCer": 0.37962559860687856
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 369,
+   "validationLettersScalars": 3915,
+   "validationLettersCer": 0.09425287356321839,
+   "validationStrictCer": 0.1719634305616021,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "cde3cff10814ff57e8aac1c1598c1addbef31f43ba27c271fd0dfe6e635ec2b6",
+   "fitFrozenSha256": "9fd3ba09c58a3077ef75b0fc3fce0928d3f8dc982a633b22664eb6e225a9e36d",
+   "totalSeconds": 260.104
+  },
+  "trinity-600-old": {
+   "runDir": "work/adaptation-v2/trinity_o424-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "eac8b299c3dfbbf07537ceef87fda8e86fb599e19e4b727d2a939255d87a5cc0",
+   "trainingRecords": 600,
+   "validationRecords": 159,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 3010,
+    "lettersScalars": 9772,
+    "lettersCer": 0.30802292263610315,
+    "strictEdits": 5462,
+    "strictScalars": 11680,
+    "strictCer": 0.46763698630136985
+   },
+   "initialValidation": {
+    "lettersEdits": 3010,
+    "lettersScalars": 9772,
+    "lettersCer": 0.30802292263610315,
+    "strictEdits": 5462,
+    "strictScalars": 11680,
+    "strictCer": 0.46763698630136985
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 432,
+   "validationLettersScalars": 9772,
+   "validationLettersCer": 0.044207941056078594,
+   "validationStrictCer": 0.04178082191780822,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "20028205d25b9c008368c6939a58f74bdde61a4907cce47162b53a1e887feb0c",
+   "fitFrozenSha256": "254002b20b6fe7b22e725e33dc6bf2dcb7538a7d945371aa065224e335ce8564",
+   "totalSeconds": 394.801
+  },
+  "trinity-600-rebuilt": {
+   "runDir": "work/adaptation-v6/trinity-rebuilt-600",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 600,
+   "validationRecords": 159,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 4,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 3010,
+    "lettersScalars": 9772,
+    "lettersCer": 0.30802292263610315,
+    "strictEdits": 5462,
+    "strictScalars": 11680,
+    "strictCer": 0.46763698630136985
+   },
+   "initialValidation": {
+    "lettersEdits": 3010,
+    "lettersScalars": 9772,
+    "lettersCer": 0.30802292263610315,
+    "strictEdits": 5462,
+    "strictScalars": 11680,
+    "strictCer": 0.46763698630136985
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 458,
+   "validationLettersScalars": 9772,
+   "validationLettersCer": 0.04686860417519443,
+   "validationStrictCer": 0.04434931506849315,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "64b91e8f9a9f5ecfaec5e45512e242acc47680b067da9adfb3b2fe585860b5dc",
+   "fitFrozenSha256": "66f1c3ff51e989140226d3dd0f090b572f81fca16d12ef4e40a84f3b3e032cbf",
+   "totalSeconds": 350.605
+  }
+ },
+ "comparisons": {
+  "bezae-600": {
+   "oldLettersEdits": 810,
+   "newLettersEdits": 793,
+   "oldCer": 0.12321265591724977,
+   "newCer": 0.12062671128688773,
+   "deltaEdits": -17,
+   "deltaCerPoints": -0.2585944630362033,
+   "improved": true
+  },
+  "bnf-base-600": {
+   "oldLettersEdits": 427,
+   "newLettersEdits": 449,
+   "oldCer": 0.10906768837803321,
+   "newCer": 0.11468710089399745,
+   "deltaEdits": 22,
+   "deltaCerPoints": 0.5619412515964234,
+   "improved": false
+  },
+  "trinity-600": {
+   "oldLettersEdits": 432,
+   "newLettersEdits": 458,
+   "oldCer": 0.044207941056078594,
+   "newCer": 0.04686860417519443,
+   "deltaEdits": 26,
+   "deltaCerPoints": 0.2660663119115836,
+   "improved": false
+  },
+  "bnf-transfer-600": {
+   "bnf-transfer-600-old": {
+    "validationLettersEdits": 329,
+    "validationLettersCer": 0.08403575989782887,
+    "initialization": {
+     "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v2/bezae-600/adapted-epoch-3.pt",
+     "sha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+     "validation": {
+      "lettersEdits": 1088,
+      "lettersScalars": 3915,
+      "lettersCer": 0.27790549169859513,
+      "strictEdits": 1678,
+      "strictScalars": 4594,
+      "strictCer": 0.3652590335219852
+     },
+     "validationAgreementWithBase": false
+    }
+   },
+   "bnf-transfer-600-oldinit-newpairs": {
+    "validationLettersEdits": 353,
+    "validationLettersCer": 0.09016602809706258,
+    "initialization": {
+     "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v2/bezae-600/adapted-epoch-3.pt",
+     "sha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+     "validation": {
+      "lettersEdits": 1088,
+      "lettersScalars": 3915,
+      "lettersCer": 0.27790549169859513,
+      "strictEdits": 1678,
+      "strictScalars": 4594,
+      "strictCer": 0.3652590335219852
+     },
+     "validationAgreementWithBase": false
+    }
+   },
+   "bnf-transfer-600-newinit-newpairs": {
+    "validationLettersEdits": 369,
+    "validationLettersCer": 0.09425287356321839,
+    "initialization": {
+     "path": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/adaptation-v6/bezae-rebuilt-600/adapted-epoch-3.pt",
+     "sha256": "a90b065da57f2a6a8af1d3cdf38936279195d3bc38c54aff7dfc3845bbc494e5",
+     "validation": {
+      "lettersEdits": 1182,
+      "lettersScalars": 3915,
+      "lettersCer": 0.30191570881226054,
+      "strictEdits": 1744,
+      "strictScalars": 4594,
+      "strictCer": 0.37962559860687856
+     },
+     "validationAgreementWithBase": false
+    }
+   }
+  }
+ }
+}

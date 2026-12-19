@@ -1,0 +1,102 @@
+{
+ "schema": "rebuilt-pair-audit-samples-v1",
+ "reviewDate": "2026-12-19",
+ "datasetRun": "guarded-v8-training-transfer",
+ "trainPairs": 11304,
+ "samplesDirectory": "work/review-v6",
+ "byWitness": {
+  "bezae": {
+   "trainAccepted": 8775,
+   "trainRejected": 320,
+   "acceptedSampled": 100,
+   "rejectedSampled": 100,
+   "acceptedStrata": {
+    "ordinary": 6717,
+    "damaged-geometry": 1844,
+    "hard": 214
+   },
+   "rejectedReasons": {
+    "low-cost": 20,
+    "merge": 134,
+    "skip_ocr": 23,
+    "skip_ref": 15,
+    "split": 127,
+    "suspicious": 1
+   },
+   "pagesWithPairs": 280,
+   "trainPages": 280,
+   "pagesWithoutPairs": [],
+   "acceptedPrecisionHumanReview": "pending blinded human review of 100 accepted + up to 100 rejected samples per manuscript",
+   "oldRejectedByReason": {
+    "low-cost": 16,
+    "merge": 105,
+    "skip_ocr": 9,
+    "skip_ref": 247,
+    "split": 575,
+    "suspicious": 5
+   }
+  },
+  "bnf_grec17": {
+   "trainAccepted": 1406,
+   "trainRejected": 132,
+   "acceptedSampled": 100,
+   "rejectedSampled": 100,
+   "acceptedStrata": {
+    "ordinary": 999,
+    "damaged-geometry": 117,
+    "hard": 290
+   },
+   "rejectedReasons": {
+    "low-cost": 57,
+    "merge": 33,
+    "skip_ocr": 4,
+    "skip_ref": 4,
+    "split": 24,
+    "suspicious": 10
+   },
+   "pagesWithPairs": 30,
+   "trainPages": 32,
+   "pagesWithoutPairs": [
+    "5r",
+    "5v"
+   ],
+   "acceptedPrecisionHumanReview": "pending blinded human review of 100 accepted + up to 100 rejected samples per manuscript",
+   "oldRejectedByReason": {
+    "low-cost": 67,
+    "merge": 27,
+    "skip_ocr": 5,
+    "skip_ref": 8,
+    "split": 31,
+    "suspicious": 14
+   }
+  },
+  "trinity_o424": {
+   "trainAccepted": 1123,
+   "trainRejected": 66,
+   "acceptedSampled": 100,
+   "rejectedSampled": 66,
+   "acceptedStrata": {
+    "ordinary": 949,
+    "damaged-geometry": 68,
+    "hard": 106
+   },
+   "rejectedReasons": {
+    "low-cost": 7,
+    "merge": 17,
+    "skip_ocr": 1,
+    "split": 41
+   },
+   "pagesWithPairs": 42,
+   "trainPages": 42,
+   "pagesWithoutPairs": [],
+   "acceptedPrecisionHumanReview": "pending blinded human review of 100 accepted + up to 100 rejected samples per manuscript",
+   "oldRejectedByReason": {
+    "low-cost": 6,
+    "merge": 21,
+    "skip_ocr": 5,
+    "split": 71
+   }
+  }
+ },
+ "limitations": "Samples and strata are prepared; blinded human precision labels, missed-line recovery timing, and fresh-leaf confirmation are still pending."
+}

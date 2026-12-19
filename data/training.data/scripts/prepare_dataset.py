@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 WORK = ROOT / "work"
 TRANSCRIPTIONS = ROOT / "sources/transcriptions-v2.json"
+EXCEPTIONS = ROOT / "sources/transcription-exceptions-v1.json"
 TENSORS_DLL = ROOT / "scripts/tensors/bin/Release/net10.0/Tensors.dll"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import score as scorer  # noqa: E402
@@ -76,6 +77,27 @@ def ref_page_lines(page: dict) -> list[dict]:
     for col in page["columns"]:
         for line in col["lines"]:
             out.append(dict(column=col["column"], **line))
+    return out
+
+def load_source_exceptions(parsed: dict | None = None) -> dict[tuple[str, str], dict]:
+    """Load versioned page exceptions bound to the current reference digest."""
+    if not EXCEPTIONS.exists():
+        return {}
+    doc = json.loads(EXCEPTIONS.read_text(encoding="utf-8"))
+    if doc.get("schema") != "leviathan-training-transcription-exceptions-v1":
+        raise ValueError("unsupported transcription exception schema")
+    if doc.get("source", {}).get("sha256") != sha256_file(TRANSCRIPTIONS):
+        raise ValueError("transcription exception list does not match the current reference SHA-256")
+    out: dict[tuple[str, str], dict] = {}
+    for exception in doc.get("exceptions", []):
+        page = exception.get("page", {})
+        key = (exception.get("witness"), page.get("canvasLabel"))
+        if not all(key):
+            raise ValueError("transcription exception lacks witness or canvas label")
+        if exception.get("action", {}).get("excludeFromPositivePairs"):
+            if key in out:
+                raise ValueError(f"duplicate transcription exception page {key}")
+            out[key] = exception
     return out
 
 
@@ -260,6 +282,7 @@ def align_column(ocr_global: list[int], ocr_features: list[dict], refs: list[dic
 
 def build_dataset(run_name: str, align_runs: dict[str, str], params: dict) -> dict:
     parsed = json.loads(TRANSCRIPTIONS.read_text(encoding="utf-8"))
+    exceptions = load_source_exceptions(parsed)
     records = []
     rejected_records = []
     page_summaries = []
@@ -272,6 +295,22 @@ def build_dataset(run_name: str, align_runs: dict[str, str], params: dict) -> di
             split = split_for_folio(page["folio_display"])
             refs_by_col = [dict(column=col["column"], lines=col["lines"]) for col in page["columns"]]
             refs = ref_page_lines(page)
+            if (wid, label) in exceptions:
+                exception = exceptions[(wid, label)]
+                for ref_i, ref in enumerate(refs):
+                    rejected_records.append(dict(
+                        witness=wid, page=label, split=split, reason="source-exception",
+                        exceptionId=exception["id"], ocrLineIndex=None, refLineIndex=ref_i,
+                        refColumn=ref["column"], evidenceText=None,
+                        rawReference=ref["raw"], trainingLabel=ref["training"],
+                        image=str(ROOT / "images" / wid / f"{label}.jpg"),
+                    ))
+                page_summaries.append(dict(
+                    witness=wid, page=label, folio=page["folio_display"], split=split,
+                    status="excluded_source_exception", sourceException=exception["id"],
+                    refLines=len(refs), ocrLines=0, accepted=0,
+                ))
+                continue
             main_path = main_root / wid / f"{label}.json"
             ocr_path = align_root / wid / f"{label}.json"
             if not main_path.exists() or not ocr_path.exists():
@@ -429,6 +468,8 @@ def build_dataset(run_name: str, align_runs: dict[str, str], params: dict) -> di
             rejectedLowCost=sum(p.get("rejectedLowCost", 0) for p in pages),
             rejectedSuspicious=sum(p.get("rejectedSuspicious", 0) for p in pages),
             quarantinedPages=[p["page"] + ":" + p["status"] for p in pages if p["status"].startswith("quarantined")],
+            sourceExceptionPages=[p["page"] for p in pages if p["status"] == "excluded_source_exception"],
+            sourceExceptionLines=sum(p.get("refLines", 0) for p in pages if p["status"] == "excluded_source_exception"),
             ops={k: sum(p.get("ops", {}).get(k, 0) for p in pages)
                  for k in ("match", "skip_ocr", "skip_ref", "split", "merge")},
             splits=by_split,
@@ -463,11 +504,14 @@ def write_geometry_and_tensors(parsed: dict, run_name: str, run_tensors: bool, w
     pages_dir = WORK / "pages"
     tensors_root = tensors_dir
     ocr_root = WORK / "ocr" / run_name
+    exceptions = load_source_exceptions(parsed)
     jobs = []
     for witness in parsed["witnesses"]:
         wid = witness["witness"]
         for page in witness["pages"]:
             label = page["canvas_label"]
+            if (wid, label) in exceptions:
+                continue
             image = ROOT / "images" / wid / f"{label}.jpg"
             ocr_path = ocr_root / wid / f"{label}.json"
             if not image.exists() or not ocr_path.exists():

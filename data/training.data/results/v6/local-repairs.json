@@ -1,0 +1,253 @@
+{
+ "schema": "local-layout-repair-diagnostics-v1",
+ "reviewDate": "2026-12-19",
+ "model": "NOMIKOS v2 adapted",
+ "cliDllSha256": "a5853b1963199edfa0a5c2be7ea9d1e7c5c503df1ff8568afdcaa3eca65c3754",
+ "entries": [
+  {
+   "witness": "trinity_o424",
+   "page": "f027r",
+   "repair": "sloped body recovery",
+   "selection": "selected:sloped-body",
+   "new": {
+    "fullEdits": 268,
+    "fullReference": 2079,
+    "letterEdits": 213,
+    "letterReference": 1700,
+    "lines": 27,
+    "sha256": "c02047c365725082132770941ba1e105d0eb3eb881cdb015a65846b1e9bd4733"
+   },
+   "newOps": {
+    "lines": 27,
+    "matched": 27,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   },
+   "previousV5": {
+    "fullEdits": 431,
+    "fullReference": 2079,
+    "letterEdits": 351,
+    "letterReference": 1700,
+    "lines": 25,
+    "sha256": "09fe1f1bfd828f73637ec8c6ab917e4fa85b3186b8b140e02a99a4122b5c31fb"
+   },
+   "previousV5Ops": {
+    "lines": 25,
+    "matched": 25,
+    "lostReferenceRows": 2,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   }
+  },
+  {
+   "witness": "trinity_o424",
+   "page": "f002r",
+   "repair": "sloped body recovery",
+   "selection": "selected:sloped-body",
+   "new": {
+    "fullEdits": 161,
+    "fullReference": 1814,
+    "letterEdits": 136,
+    "letterReference": 1500,
+    "lines": 28,
+    "sha256": "9df3b6ffc07afb04eb50987dd4b9b9a721ddf5967eba490b720ba2593b4648c3"
+   },
+   "newOps": {
+    "lines": 28,
+    "matched": 28,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   }
+  },
+  {
+   "witness": "trinity_o424",
+   "page": "f025r",
+   "repair": "sloped body recovery",
+   "selection": "selected:sloped-body",
+   "new": {
+    "fullEdits": 274,
+    "fullReference": 2203,
+    "letterEdits": 232,
+    "letterReference": 1791,
+    "lines": 27,
+    "sha256": "212a3ebda9a9ac4c9b5e523e596ee92d9e0ca40062684537974561346d9b7d59"
+   },
+   "newOps": {
+    "lines": 27,
+    "matched": 27,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   }
+  },
+  {
+   "witness": "bezae",
+   "page": "476v",
+   "repair": "row-gap repair",
+   "selection": "selected:gap-repair",
+   "new": {
+    "fullEdits": 439,
+    "fullReference": 1024,
+    "letterEdits": 325,
+    "letterReference": 865,
+    "lines": 33,
+    "sha256": "4ad05de0978ada51305b291a36d5a22d89a321037015369f8b6a835f13661e8d"
+   },
+   "newOps": {
+    "lines": 33,
+    "matched": 33,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   },
+   "previousV5": {
+    "fullEdits": 486,
+    "fullReference": 1024,
+    "letterEdits": 366,
+    "letterReference": 865,
+    "lines": 26,
+    "sha256": "659f3f65f13482f00aef312630baa3697fa2ff35a020e7c6bb7b57e0836c0c2d"
+   },
+   "previousV5Ops": {
+    "lines": 26,
+    "matched": 22,
+    "lostReferenceRows": 3,
+    "fusedOrSplitRows": 4,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   }
+  },
+  {
+   "witness": "bezae",
+   "page": "56v",
+   "repair": "row-gap repair",
+   "selection": "selected:gap-repair",
+   "new": {
+    "fullEdits": 404,
+    "fullReference": 1098,
+    "letterEdits": 266,
+    "letterReference": 909,
+    "lines": 33,
+    "sha256": "f5955dc28fcfc30f45d704507c018835f49589d455e68b1a25ef9aeaacf4025f"
+   },
+   "newOps": {
+    "lines": 33,
+    "matched": 33,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 0,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   },
+   "previousV5": {
+    "fullEdits": 437,
+    "fullReference": 1098,
+    "letterEdits": 294,
+    "letterReference": 909,
+    "lines": 29,
+    "sha256": "1c9edbc8525dc7e7fd972447be21afb24afe85712d1fb733ffc847cf366ca5a7"
+   },
+   "previousV5Ops": {
+    "lines": 29,
+    "matched": 25,
+    "lostReferenceRows": 0,
+    "fusedOrSplitRows": 4,
+    "mergedRows": 0,
+    "outOfScopeRows": 0,
+    "clippedRows": 0,
+    "duplicateBoxes": 0
+   }
+  }
+ ],
+ "stainCorrection": {
+  "policy": "feed layout contrast preview to OCR compared on identical boxes; not adopted broadly because it hurt 66 of 69 validation sides",
+  "tested": {
+   "bezae/16v": {
+    "fullBase": 548,
+    "fullContrastPreview": 585,
+    "letterBase": 393,
+    "letterContrastPreview": 433,
+    "fullDelta": 37,
+    "letterDelta": 40
+   },
+   "bezae/36v": {
+    "fullBase": 747,
+    "fullContrastPreview": 678,
+    "letterBase": 580,
+    "letterContrastPreview": 514,
+    "fullDelta": -69,
+    "letterDelta": -66
+   }
+  },
+  "matchedCleanControls": {
+   "bezae/114v": {
+    "fullBase": 344,
+    "fullContrastPreview": 389,
+    "letterBase": 216,
+    "letterContrastPreview": 260,
+    "fullDelta": 45,
+    "letterDelta": 44
+   },
+   "bezae/135v": {
+    "fullBase": 240,
+    "fullContrastPreview": 313,
+    "letterBase": 92,
+    "letterContrastPreview": 155,
+    "fullDelta": 73,
+    "letterDelta": 63
+   },
+   "bezae/155v": {
+    "fullBase": 177,
+    "fullContrastPreview": 229,
+    "letterBase": 68,
+    "letterContrastPreview": 109,
+    "fullDelta": 52,
+    "letterDelta": 41
+   },
+   "bezae/156v": {
+    "fullBase": 279,
+    "fullContrastPreview": 307,
+    "letterBase": 143,
+    "letterContrastPreview": 167,
+    "fullDelta": 28,
+    "letterDelta": 24
+   },
+   "bezae/174v": {
+    "fullBase": 151,
+    "fullContrastPreview": 165,
+    "letterBase": 87,
+    "letterContrastPreview": 97,
+    "fullDelta": 14,
+    "letterDelta": 10
+   },
+   "bezae/195v": {
+    "fullBase": 98,
+    "fullContrastPreview": 144,
+    "letterBase": 36,
+    "letterContrastPreview": 77,
+    "fullDelta": 46,
+    "letterDelta": 41
+   }
+  }
+ }
+}

@@ -94,6 +94,8 @@ internal static class ForegroundRowSupport
         catch (InvalidDataException) { return null; }
     }
 
+    internal static Map? TryCreateMap(SKBitmap page) => TryCreate(page);
+
     /// <summary>Reference strong-ink level from the top quartile of rows.</summary>
     internal static double Reference(IEnumerable<double> scores)
     {

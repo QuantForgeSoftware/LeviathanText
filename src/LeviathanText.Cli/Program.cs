@@ -2346,6 +2346,7 @@ public static class Program
                     reason = guarded.Reason,
                     primaryReason = guarded.PrimaryReason,
                     confidenceGainThreshold = guarded.ConfidenceGainThreshold,
+                    repairConfidenceGainThreshold = guarded.RepairConfidenceGainThreshold,
                     candidates = guarded.Candidates.Select(candidate => new
                     {
                         name = candidate.Name,

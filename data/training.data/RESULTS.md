@@ -803,3 +803,136 @@ Artifacts: `results/v5/guarded-confidence-validation.json` (+ verification),
 `results/v5/spacing-fit-reproduction.json`. Local outputs, layout/OCR cache
 records, fit logs and targeted control outputs remain under ignored
 `work/plan-review-v5/`.
+
+---
+
+## Sixth cycle — Local repairs, source exceptions, rebuilt pairs and leave-target-leaf checks (2026-12-19)
+
+This follow-up cycle started from the fifth-cycle commit and worked through the
+locally feasible checklist milestones on CPU. Supplied transcription files and
+images stayed read-only; v1/v2 packages and v4/v5 results remained intact.
+
+### Source exception list and editorial audit
+
+- Added [sources/transcription-exceptions-v1.json](sources/transcription-exceptions-v1.json),
+  bound to `sources/transcriptions-v2.json` SHA-256
+  `0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`.
+  It records Bezae canvas `298v` (canvas 577, resource `…00250.jp2`) and canvas
+  `299r` (canvas 578, resource `…00251.jp2`) with source offsets
+  `319838–321017` and `321017–322194`, image hashes, 33 source lines each,
+  and the exact 924-letter normalized Greek duplication. `299r` is excluded
+  from positive Greek pairs and adaptation tensors until manually verified,
+  while diplomatic page scoring remains unchanged.
+- `scripts/prepare_dataset.py` now loads and enforces the exception list before
+  alignment and skips excluded pages during geometry/tensor export. The rebuilt
+  run records `299r` as `excluded_source_exception` with 33 rejected
+  `source-exception` reference rows. New `scripts/test_exceptions.py` checks the
+  file, offsets, canvas IDs, normalization, dataset exclusion and editorial
+  audit invariants.
+- `scripts/audit_editorial.py` generated
+  [results/v6/editorial-review.json](results/v6/editorial-review.json):
+  16,837 source rows, 0 visible-label mismatches, editorial markers on 77 Bezae
+  / 125 BnF / 206 Trinity rows, 55/110/201 restoration rows, 31 Bezae `OM`
+  tokens, one Bezae unmatched brace, and one Bezae / two Trinity long rows.
+  Flagged lines are listed with source offsets, raw and cleaned text; raw
+  references stay separate from cleaned visible training labels.
+
+### Local layout repairs and controls
+
+- Added source-bound row-gap repair (`BodyProfileRowGaps.cs`,
+  `row-gap-repair-v1`): gaps larger than 1.75× the local median pitch are filled
+  at the expected pitch only when every inserted band carries sustained
+  foreground ink (`>=0.42×` top-quartile reference); low-paper frames and blank
+  gaps are unchanged. Added `sloped-body-recovery-v1` candidate application and
+  wired `gap-repair`/`sloped-body` as confidence candidates with a 4% repair gain
+  threshold; general challengers keep the 7% threshold.
+- **Bezae 476v:** 26→33 boxes; full text 486→**439**/1024, letters 366→**325**/865.
+- **Bezae 56v:** 29→33 boxes; full text 437→**404**/1098, letters 294→**266**/909.
+- **Trinity f027r:** 25→27 boxes; full text 431→**268**/2079, letters 351→**213**/1700.
+- **Trinity f002r / f025r** sloping development leaves: 28 / 27 sloped-body rows,
+  full/letter edits 161/136 of 1,814/1,500 and 274/232 of 2,203/1,791.
+- Row-alignment checks on all five repaired pages show 0 lost reference rows,
+  0 fused/split rows, 0 merged rows, 0 duplicate boxes, 0 clipped boxes and
+  0 out-of-scope rows. Details and hashes are in
+  [results/v6/local-repairs.json](results/v6/local-repairs.json).
+- **Stain controls:** feeding contrast-preview crops to OCR improved stained
+  36v (747→678 full / 580→514 letters) but worsened 16v (548→585 / 393→433)
+  and every matched clean control (114v, 135v, 155v, 156v, 174v, 195v); it
+  remains experimental and is not in the frozen path.
+- Targeted repeats after freezing: Trinity f027v 27→8 boxes and 215→134 letter
+  edits; BnF 7v 10→5 boxes and 27→19 letter edits; controls 96v/196v unchanged.
+
+### Final guarded OCR validation and reused test regression
+
+| Split | Pages | Full-text edits / scalars | Full text CER | Letter edits / scalars | Letter CER | Opt-in spacing draft |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Validation | 70 | 15,239 / 78,171 | **19.494%** | 8,428 / 64,473 | **13.072%** | 11,425 = **14.616%** |
+| Reused test | 71 | 15,442 / 81,560 | **18.933%** | 8,505 / 67,256 | **12.646%** | 11,493 = **14.091%** |
+
+Against fifth-cycle v5: validation improved 2 full-text and 2 letter sides with
+68 ties and 0 worse (Bezae 56v and 476v); test improved 3 full-text and 3 letter
+sides with 67 ties and 1 worse (Bezae 39v worsened by 2 full-text and 4 letter
+edits under gap-repair). Against raw v2 fixed layouts test is 32 better, 38
+tied and 1 worse. Per-validation-witness v8: Bezae 13,436/59,526 = 22.572% full
+and 7,342/49,213 = 14.919% letters; BnF 1,105/6,273 = 17.615% and
+537/5,079 = 10.573%; Trinity 698/12,372 = 5.642% and 549/10,181 = 5.392%.
+Independent verification passed 140 validation and 142 test profile-page
+checks. Receipts and per-row hashes are
+[results/v6/validation.json](results/v6/validation.json) and
+[results/v6/test.json](results/v6/test.json), with corresponding verification
+files and word-division receipts.
+
+### Rebuilt 354 training-side pairs with leave-target-leaf recognizers
+
+- First ran the stock model directly on all 354 training sides; that produced
+  poor Bezae/BnF alignment (only 6,701 pairs and 2,623 `low-cost` rejections) and
+  was rejected rather than used. The accepted rebuild is
+  `guarded-v8-training-transfer`, using BnF v2 transferred to Bezae, Bezae v2
+  transferred to BnF and stock NOMIKOS on Trinity: no target leaf was seen by
+  its OCR model.
+- Accepted **11,304** training pairs versus 10,010 in dataset-v2: Bezae 8,775
+  (from 7,676), BnF 1,406 (from 1,274), Trinity 1,123 (from 1,060). All eight
+  previously zero-pair training pages now yield pairs (Bezae 102v 28, 104v 30,
+  160v 32, 162v 31; BnF 22v 32, 3v 39, 4r 46; Trinity f027v 6). BnF 5r/5v
+  remain explicitly quarantined for column mismatch; 299r is excluded.
+- All 11,304 selected records have unique IDs, in-frame geometry, correct
+  padded tensor capacity and SHA-256-verified tensor files matching manifest
+  order/box bindings (`results/v6/training-pairs.json`). Deterministic
+  stratified review samples (100 accepted + up to 100 rejected per manuscript)
+  are prepared under `work/review-v6/` with summary in
+  `results/v6/pair-audit-summary.json`; blinded human adjudication is still
+  pending.
+
+### 600-line, three-epoch old-versus-rebuilt comparisons
+
+Validation crops were held fixed on old dataset-v2 validation records while
+training used each dataset at the same 600-line, three-epoch, seed/lr/weight
+decay budget (`results/v6/adaptation-comparisons.json`):
+
+| Run | Old validation letters edits | Rebuilt validation letters edits | Result |
+| --- | ---: | ---: | --- |
+| Bezae base | 810 / 6,574 = 12.321% | **793 / 6,574 = 12.063%** | −17 edits (−0.259 pts) |
+| BnF base | 427 / 3,915 = 10.907% | 449 / 3,915 = 11.469% | +22 edits, worse |
+| BnF Bezae-init transfer | 329 / 3,915 = 8.404% | 353 (old init) / 369 (new init) | worse |
+| Trinity | 432 / 9,772 = 4.421% | 458 / 9,772 = 4.687% | +26 edits, worse |
+
+Only Bezae improved slightly; the frozen v2 packages remain unchanged. This is
+one fixed-budget check, not a replacement decision; 2,000-line/all-pair/trigram,
+three-seed and whole-page finalist selection remain open.
+
+### Verification, hashes and remaining open work
+
+Final CLI DLL SHA-256 is
+`a5853b1963199edfa0a5c2be7ea9d1e7c5c503df1ff8568afdcaa3eca65c3754`; reference
+SHA-256 is `0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`.
+Python **16 passed**; Layout **175 passed, 14 skipped**; Application **1,031
+passed, 3 skipped**; CLI **818 passed, 5 skipped** (isolated rerun; concurrent
+runs produced two timing-sensitive VlmCancellation process failures). Independent
+C++ Levenshtein verification matched all 140 validation and 142 test checks.
+
+Still open: manual target-block/baseline/reading-order marks and ambiguity
+review UI; CTC valley-cut review for remaining fused training crops; larger
+multi-seed/trigram training experiments and whole-page finalist evaluation;
+blinded human pair audit; fresh-leaf/unseen-witness confirmation (no new leaves
+exist locally). Local scripts/logs/receipts are under ignored
+`work/plan-review-v6/` and new code/tests are tracked.

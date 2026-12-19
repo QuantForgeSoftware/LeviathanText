@@ -93,7 +93,7 @@ reading from the matching passage, folio ID or expected row count.
       field. Test BnF 7v and Trinity f027v below. Retain short final lines and
       isolated titles. Reject bleed-through, borders and parallel writing.
       Preserve ambiguous regions for review. Check 96v and 196v as controls.
-- [ ] Test local repairs on Bezae 476v (26 boxes for 33 rows) and 56v. Compare
+- [x] Test local repairs on Bezae 476v (26 boxes for 33 rows) and 56v. Compare
       baseline rectification on Trinity f027r and additional sloping development
       leaves. Test stain correction on 16v and 36v with matched clean controls.
       Count lost, split, fused, duplicate, clipped and out-of-scope rows as well
@@ -101,7 +101,7 @@ reading from the matching passage, folio ID or expected row count.
 
 ### 3. Use the transcriptions to improve recognition
 
-- [ ] Preserve the source files. Record the 298v/299r conflict with canvas IDs
+- [x] Preserve the source files. Record the 298v/299r conflict with canvas IDs
       and source offsets in a versioned exception list. Keep 299r out of positive
       Greek pairs until verified. Review restorations, `OM`, unmatched braces
       and long lines. Keep diplomatic scores and visible training labels distinct.
@@ -182,10 +182,36 @@ regression versus raw fixed layouts). Full evidence, hashes and remaining open i
 [RESULTS.md](RESULTS.md#fifth-cycle--reproducible-guarded-project-workflow-foreground-guard-and-versioned-models-2026-12-19)
 and [results/v5/](results/v5/).
 
-The remaining checklist items stay open: manual target-block/reading-order
-marks and ambiguity review workflow, local repairs for Bezae 476v/56v and
-Trinity slope/stain controls, rebuilt training pairs and larger fits, human
-blind audit, and new-leaf/unseen-witness confirmation.
+The follow-up cycle added source-supported `gap-repair` and `sloped-body`
+candidates to the guarded workflow (repair gain threshold 4%, minimum row-gap
+ratio 1.75) and fixed the 298v/299r conflict in
+[sources/transcription-exceptions-v1.json](sources/transcription-exceptions-v1.json)
+with a generated [editorial audit](results/v6/editorial-review.json). Local
+repairs improved Bezae 476v (486→**439** full / 366→**325** letters, 26→33
+rows), Bezae 56v (437→**404** / 294→**266**, 29→33 rows), Trinity f027r
+(431→**268** / 351→**213**, 25→27 rows), f002r and f025r; matched row
+alignment on all five has zero lost, fused/split, merged, duplicate, clipped
+or out-of-scope rows. Stain-preview correction still improved 36v but hurt
+16v and matched clean controls, so it remains experimental. Final validation
+v8 reached **15,239 / 78,171 = 19.49%** full text, **8,428 / 64,473 = 13.07%**
+letters and **11,425 = 14.62%** with the spacing draft, improving 2 sides and
+regressing none versus v5; the reused test sides reached **15,442 / 81,560 =
+18.93%** full text, **8,505 / 67,256 = 12.65%** letters and **11,493 = 14.09%**
+with the draft (3 better, 67 tied, 1 worse versus v5).
+
+The rebuilt 354 training-side run (`guarded-v8-training-transfer`, using
+cross-witness BnF→Bezae and Bezae→BnF transfer plus stock on Trinity so the
+target leaf is never seen) yielded **11,304** verified train pairs versus
+10,010 previously; all eight old zero-pair pages now yield pairs, 299r is
+explicitly excluded, and all tensor hashes/geometry/order match. The first
+600-line, three-epoch comparison improved Bezae only slightly (793 vs 810
+validation letter edits) while BnF base/transfer and Trinity were worse, so
+the frozen v2 packages remain in use. Remaining open items are manual
+target-block/reading-order marks and ambiguity review, CTC cut review of fused
+crops and larger/multi-seed/trigram experiments, human blinded pair audit, and
+new-leaf/unseen-witness confirmation. Evidence and hashes are under
+[results/v6/](results/v6/) and
+[RESULTS.md](RESULTS.md#sixth-cycle--local-repairs-source-exceptions-rebuilt-pairs-and-leave-target-leaf-checks-2026-12-19).
 
 ## Validation experiments
 
