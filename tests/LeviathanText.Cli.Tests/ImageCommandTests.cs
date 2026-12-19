@@ -438,6 +438,150 @@ public sealed class ImageCommandTests : IDisposable
     }
 
     [Fact]
+    public void Project_ocr_matches_cli_guarded_selection_geometry_order_text_and_crops()
+    {
+        var input = PathOf("project-guarded.png");
+        var direct = PathOf("direct-guarded.json");
+        WritePageWithBars(input);
+        var package = CreatePackage();
+        var imageSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(input)));
+        var captureId = new EntityId(EntityKind.Capture, "guard-cap");
+        var surfaceId = new EntityId(EntityKind.Surface, "guard-surf");
+        var project = new NativeProject
+        {
+            Id = new EntityId(EntityKind.Collection, "guard-col"),
+            Name = "Guarded project comparison",
+            Objects = [new NativeObject
+            {
+                Id = new EntityId(EntityKind.PhysicalObject, "guard-obj"),
+                Surfaces = [new NativeSurface
+                {
+                    Id = surfaceId,
+                    Kind = "page",
+                    Regions = [],
+                    Lines = [],
+                    Captures = [new NativeCapture
+                    {
+                        Id = captureId,
+                        Frame = new CoordinateFrame
+                        {
+                            ImageRef = captureId,
+                            ImageChecksum = new Checksum { Algorithm = "sha256", Digest = imageSha },
+                        },
+                        ImageLocation = input,
+                    }],
+                }],
+            }],
+        };
+        using (var store = new LocalStore(PathOf("store.db")))
+            store.SaveProject(project);
+
+        Assert.Equal(0, Run("image", "ocr", input, direct, "--mode", "segment", "--format", "json",
+            "--package", package, "--guarded-layout-recovery"));
+        Assert.Equal(0, Run("layout", "detect", project.Id.ToString(), surfaceId.ToString(), "--guarded-layout-recovery"));
+        Assert.Equal(0, Run("recognize", "surface", project.Id.ToString(), surfaceId.ToString(),
+            "--package", package, "--guarded-layout-recovery"));
+
+        using var json = JsonDocument.Parse(File.ReadAllText(direct));
+        using var storeAfter = new LocalStore(PathOf("store.db"));
+        var savedSurface = storeAfter.LoadProject(project.Id)!.Objects[0].Surfaces[0];
+        var directLines = json.RootElement.GetProperty("lines").EnumerateArray().ToArray();
+        Assert.Equal(directLines.Length, savedSurface.Lines.Count);
+        using var cropSource = SKBitmap.Decode(input);
+        for (int i = 0; i < directLines.Length; i++)
+        {
+            var bbox = directLines[i].GetProperty("bbox").EnumerateArray().Select(x => x.GetInt32()).ToArray();
+            var line = savedSurface.Lines[i];
+            Assert.Equal(new[] { (double)bbox[0], (double)bbox[1], (double)bbox[2], (double)bbox[3] },
+                new[] { line.Polygon[0].X, line.Polygon[0].Y, line.Polygon[2].X, line.Polygon[2].Y });
+            var revision = Assert.Single(savedSurface.Revisions,
+                item => item.ScopeId == line.Id && item.Layer == TextLayer.L0RawRecognition);
+            Assert.Equal(directLines[i].GetProperty("text").GetString(), revision.Text);
+            var extracted = LeviathanText.Imaging.LineCropper.Extract(cropSource, [
+                new SKPoint((float)bbox[0], bbox[1]), new SKPoint((float)bbox[2], bbox[1]),
+                new SKPoint((float)bbox[2], bbox[3]), new SKPoint((float)bbox[0], bbox[3])]);
+            Assert.Equal(64, extracted.DerivativeChecksum.Digest.Length);
+        }
+        Assert.Single(savedSurface.Regions);
+        Assert.Equal(LayoutSource.Automatic, savedSurface.Regions[0].LayoutSource);
+    }
+
+    [Fact]
+    public void Project_ocr_preserves_multi_region_column_layout_with_guarded_flag()
+    {
+        var input = PathOf("project-columns.png");
+        WritePageWithBars(input);
+        var package = CreatePackage();
+        var imageSha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(input)));
+        var captureId = new EntityId(EntityKind.Capture, "column-cap");
+        var surfaceId = new EntityId(EntityKind.Surface, "column-surf");
+        var left = new EntityId(EntityKind.Region, "left-col");
+        var right = new EntityId(EntityKind.Region, "right-col");
+        var frame = new CoordinateFrame
+        {
+            ImageRef = captureId,
+            ImageChecksum = new Checksum { Algorithm = "sha256", Digest = imageSha },
+        };
+        NativeRegion ColumnRegion(EntityId id, double leftX, double rightX, int order) => new()
+        {
+            Id = id,
+            FrameRef = captureId,
+            LayoutSource = LayoutSource.Automatic,
+            ReadingOrderIndex = order,
+            Polygon = [new(leftX, 0), new(rightX, 0), new(rightX, 100), new(leftX, 100)],
+        };
+        NativeLine ColumnLine(string id, EntityId region, double leftX, double rightX) => new()
+        {
+            Id = new EntityId(EntityKind.Line, id),
+            RegionId = region,
+            FrameRef = captureId,
+            Polygon = [new(leftX, 20), new(rightX, 20), new(rightX, 30), new(leftX, 30)],
+            Baseline = [new(leftX, 30), new(rightX, 30)],
+        };
+        var project = new NativeProject
+        {
+            Id = new EntityId(EntityKind.Collection, "column-col"),
+            Name = "Column route",
+            Objects = [new NativeObject
+            {
+                Id = new EntityId(EntityKind.PhysicalObject, "column-obj"),
+                Surfaces = [new NativeSurface
+                {
+                    Id = surfaceId,
+                    Kind = "page",
+                    Regions = [ColumnRegion(left, 0, 90, 0), ColumnRegion(right, 90, 180, 1)],
+                    Lines = [ColumnLine("left-line", left, 5, 85), ColumnLine("right-line", right, 95, 175)],
+                    Captures = [new NativeCapture
+                    {
+                        Id = captureId,
+                        Frame = frame,
+                        ImageLocation = input,
+                    }],
+                }],
+            }],
+        };
+        string before;
+        using (var store = new LocalStore(PathOf("store.db")))
+        {
+            store.SaveProject(project);
+            before = NativeJson.Save(store.LoadProject(project.Id)!);
+        }
+
+        Assert.Equal(0, Run("recognize", "surface", project.Id.ToString(), surfaceId.ToString(),
+            "--package", package, "--guarded-layout-recovery"));
+
+        using var verify = new LocalStore(PathOf("store.db"));
+        var saved = verify.LoadProject(project.Id)!;
+        var savedSurface = saved.Objects[0].Surfaces[0];
+        Assert.Equal(2, savedSurface.Regions.Count);
+        Assert.Equal([left, right], savedSurface.Regions.Select(region => region.Id).ToArray());
+        Assert.Equal(["left-line", "right-line"], savedSurface.Lines.Select(line => line.Id.Suffix).ToArray());
+        Assert.Equal(2, savedSurface.Lines.Count(line => line.Polygon.Count == 4));
+        Assert.Equal(2, savedSurface.Revisions.Count(revision => revision.Layer == TextLayer.L0RawRecognition));
+        Assert.NotEqual(before, NativeJson.Save(saved));
+    }
+
+    [Fact]
     public void Ocr_without_a_package_or_configured_default_fails_clearly()
     {
         var input = PathOf("ocr-missing-package.png");

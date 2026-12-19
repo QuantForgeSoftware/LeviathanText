@@ -1,0 +1,32 @@
+{
+ "schema": "spacing-fit-reproduction-v1",
+ "reviewDate": "2026-12-19",
+ "script": "scripts/fit_spacing_model.py",
+ "trainingOnly": true,
+ "sourceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+ "models": {
+  "bezae": {
+   "command": "python3 -B scripts/fit_spacing_model.py --witness bezae --out work/plan-review-v5/fit/bezae-spacing.json",
+   "trainingLeavesOnly": true,
+   "contexts": 153804,
+   "features": 133221,
+   "trainingGaps": 41892,
+   "trainingLetters": 240137,
+   "iterations": 100,
+   "outputSha256": "3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51",
+   "matchesEvaluatedModel": true
+  },
+  "bnf_grec17": {
+   "command": "python3 -B scripts/fit_spacing_model.py --witness bnf_grec17 --out work/plan-review-v5/fit/bnf_grec17-spacing.json",
+   "trainingLeavesOnly": true,
+   "contexts": 16985,
+   "features": 23545,
+   "trainingGaps": 4221,
+   "trainingLetters": 23122,
+   "iterations": 76,
+   "outputSha256": "7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c",
+   "matchesEvaluatedModel": true
+  }
+ },
+ "note": "Both refits are byte-identical (same SHA-256) to the versioned models in models/word-spacing/ and to the earlier evaluated spacing files. No validation/test rows, lexicon or passage lookup enter fitting."
+}

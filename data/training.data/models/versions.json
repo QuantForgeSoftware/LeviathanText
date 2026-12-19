@@ -1,0 +1,97 @@
+{
+  "schema": "training-data-model-versions-v1",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "packages": {
+    "v1": {
+      "bezae": {
+        "path": "models/bezae-adapted",
+        "descriptor": "models/bezae-adapted/nomikos-adaptation.json",
+        "receipt": "models/bezae-adapted/training-receipt.json",
+        "modelId": "nomikos-training-data-bezae-2026-12-17",
+        "weightsSha256": "4cc38dae1c272b2016c47120ccd0503d9e1d9971adee56cf0e41d6787175d6f5",
+        "trainingReceiptSha256": "e158d036becf7610611e8bae078adc9310c8afa3d0b33470104412fdd044d147",
+        "classes": 259
+      },
+      "bnf_grec17": {
+        "path": "models/bnf_grec17-adapted",
+        "descriptor": "models/bnf_grec17-adapted/nomikos-adaptation.json",
+        "receipt": "models/bnf_grec17-adapted/training-receipt.json",
+        "modelId": "nomikos-training-data-bnf_grec17-2026-12-17",
+        "weightsSha256": "6995eea4d75a32829518634e3c1f7a791a973d80041231e91bee00f2c693e302",
+        "trainingReceiptSha256": "44d179f1917d7b120a4cd6c0d5175bfbe7c6105a3fd9da02960bae6c6a87d3e3",
+        "classes": 259
+      },
+      "trinity_o424": {
+        "path": "models/trinity_o424-adapted",
+        "descriptor": "models/trinity_o424-adapted/nomikos-adaptation.json",
+        "receipt": "models/trinity_o424-adapted/training-receipt.json",
+        "modelId": "nomikos-training-data-trinity_o424-2026-12-17",
+        "weightsSha256": "fa66bd1005f9361809870c52f6e51c711e7fc750bc80006c67a2e2ac41855c7b",
+        "trainingReceiptSha256": "ab55b684b572fbc581d2dbfa2d6b23c0fd8d1201bfec2b8f388af76cd0511062",
+        "classes": 259
+      }
+    },
+    "v2": {
+      "bezae": {
+        "path": "models/v2/bezae-adapted",
+        "descriptor": "models/v2/bezae-adapted/nomikos-adaptation.json",
+        "receipt": "models/v2/bezae-adapted/training-receipt.json",
+        "modelId": "nomikos-review-v2-bezae-2026-12-17",
+        "weightsSha256": "d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca",
+        "trainingReceiptSha256": "ab74ceafc6e02d8ca3cc5c7b91284ccdfb133a0b5cc3eb0b2aee87fd76e632e2",
+        "classes": 259
+      },
+      "bnf_grec17": {
+        "path": "models/v2/bnf_grec17-adapted",
+        "descriptor": "models/v2/bnf_grec17-adapted/nomikos-adaptation.json",
+        "receipt": "models/v2/bnf_grec17-adapted/training-receipt.json",
+        "modelId": "nomikos-review-v2-bnf_grec17-2026-12-17",
+        "weightsSha256": "522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de",
+        "trainingReceiptSha256": "f4791b5fb766b1c98dc93c80d76d495ca5bf79a08a517dbb5907536ed316eea7",
+        "classes": 259
+      },
+      "trinity_o424": {
+        "path": "models/v2/trinity_o424-adapted",
+        "descriptor": "models/v2/trinity_o424-adapted/nomikos-adaptation.json",
+        "receipt": "models/v2/trinity_o424-adapted/training-receipt.json",
+        "modelId": "nomikos-review-v2-trinity_o424-2026-12-17",
+        "weightsSha256": "d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8",
+        "trainingReceiptSha256": "1d554021a78ffa494046a1b9a4c738ab5303cd1f05cffce614d97d2fc5bf2b3d",
+        "classes": 259
+      }
+    }
+  },
+  "wordSpacing": {
+    "bezae": {
+      "path": "models/word-spacing/bezae-v2.json",
+      "sha256": "3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51",
+      "formatVersion": 1,
+      "additionThreshold": 0.7,
+      "removalThreshold": 0.15,
+      "features": 133221,
+      "weights": 133221,
+      "lexicon": 0
+    },
+    "bnf_grec17": {
+      "path": "models/word-spacing/bnf_grec17-v2.json",
+      "sha256": "7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c",
+      "formatVersion": 1,
+      "additionThreshold": 0.7,
+      "removalThreshold": 0.15,
+      "features": 23545,
+      "weights": 23545,
+      "lexicon": 0
+    }
+  },
+  "fittingRecipe": {
+    "script": "scripts/fit_spacing_model.py",
+    "trainingOnly": true,
+    "splitRule": "prepare_dataset.split_for_folio == train",
+    "thresholds": {
+      "addition": 0.7,
+      "removal": 0.15
+    },
+    "lexicon": {}
+  },
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7"
+}

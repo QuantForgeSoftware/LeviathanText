@@ -1,6 +1,7 @@
 using LeviathanText.Contracts;
 using LeviathanText.Formats;
 using LeviathanText.Imaging;
+using LeviathanText.Layout;
 using LeviathanText.Recognition;
 using SkiaSharp;
 
@@ -43,12 +44,32 @@ public sealed class RecognitionPipeline
 
         /// <summary>Derive a stable id from verified batch evidence and the ordered native line identities.</summary>
         public Func<IReadOnlyList<EntityId>, string>? VerifiedRunId { get; init; }
+
+        /// <summary>
+        /// Compare guarded layout candidates with the loaded line model by raw grapheme
+        /// confidence on a fresh single-column surface. Multi-region (column) layouts,
+        /// manual layouts and surfaces with existing edits are preserved unchanged.
+        /// </summary>
+        public bool GuardedLayoutRecovery { get; init; }
     }
+
+    public sealed record GuardedRecovery(
+        string Method,
+        string Status,
+        string? Chosen,
+        string Reason,
+        string? PrimaryReason,
+        double? ConfidenceGainThreshold,
+        IReadOnlyList<GuardedOcrCandidateInfo> Candidates,
+        bool ReplacedLayout);
 
     public sealed record SurfaceOutcome(
         IReadOnlyList<LineRecognition> Lines,
         IReadOnlyList<StageRun> Stages,
-        IReadOnlyList<EntityId> SkippedLines);
+        IReadOnlyList<EntityId> SkippedLines)
+    {
+        public GuardedRecovery? Recovery { get; init; }
+    }
 
     public sealed record LineRecognition(
         EntityId LineId,
@@ -139,28 +160,27 @@ public sealed class RecognitionPipeline
         var labels = package is null ? options.LabelSetFactory!() : null;
         var model = package is null ? options.ModelFactory!() : null;
         using var ownedModel = options.LeaveModelOpen ? null : model;
+        if (options.GuardedLayoutRecovery && package is null)
+            throw new ArgumentException("Guarded layout recovery requires a loaded recognition package.", nameof(options));
         var preprocessing = options.PreprocessingProfile;
-        IOcrLineBatch batch;
         string transform;
         if (package is null)
         {
             preprocessing ??= LinePreprocessingProfile.LegacyInkPositive(model!.InputHeightPixels);
             preprocessing.Validate(model!.InputHeightPixels);
             preprocessing.RequireStandardGeometry();
-            batch = new CtcLineBatch(new TorchLineRecognizer(model, labels!), preprocessing, cancellation);
             transform = preprocessing.Describe();
         }
         else
         {
             package.RequireStandardGeometry();
-            batch = package.StartBatch(cancellation);
             transform = package.TransformDescription;
         }
 
         // Large JPEGs share bounded scanline bands across nearby crops. Keep the
         // per-line bounded extractor for other enabled formats and large snapshots.
         var extension = Path.GetExtension(capture.ImageLocation).ToLowerInvariant();
-        bool useBanded = extension is ".jpg" or ".jpeg" or ".png";
+        bool useBanded = !options.GuardedLayoutRecovery && extension is (".jpg" or ".jpeg" or ".png");
         if (useBanded)
         {
             var (width, height) = ImageDecoder.Dimensions(capture.ImageLocation);
@@ -203,28 +223,120 @@ public sealed class RecognitionPipeline
         var results = new List<LineRecognition>();
         var lineImages = new List<(EntityId Id, Checksum CropChecksum)>();
         var skippedLines = new List<EntityId>();
+        IOcrLineBatch? batch = null;
+        GuardedRecovery? recovery = null;
+        bool geometryChanged = false;
 
         try
         {
-            foreach (var line in surface.Lines)
+            bool guardedEligible = false;
+            string? guardedPreservedReason = null;
+            if (options.GuardedLayoutRecovery)
+            {
+                if (surface.Regions.Count > 1)
+                    guardedPreservedReason = "preserved-multi-region-column-route";
+                else if (surface.Revisions.Count > 0 || surface.GeometryEdits.Count > 0)
+                    guardedPreservedReason = "preserved-existing-edits";
+                else if (surface.Regions.Count == 1 && surface.Regions[0].LayoutSource != LayoutSource.Automatic)
+                    guardedPreservedReason = "preserved-manual-layout";
+                else
+                    guardedEligible = true;
+            }
+
+            if (guardedEligible)
             {
                 cancellation.ThrowIfCancellationRequested();
-                var geometry = CropGeometry(line);
-                if (geometry.Count < 2)
-                {
-                    skippedLines.Add(line.Id); // absent geometry: explicit skip, never silent
-                    continue;
-                }
+                var page = decoded?.Bitmap ?? throw new InvalidDataException("Guarded layout recovery needs the decoded page image.");
+                if (decoded!.SourceChecksum != sourceChecksum)
+                    throw new InvalidDataException("The capture changed before guarded layout recovery. No readings were written.");
+                var selection = GuardedPageOcr.Select(page, package!);
+                cancellation.ThrowIfCancellationRequested();
+                var beforeGeometry = surface.Lines.Select(line => (
+                    line.Polygon.Count >= 3 ? line.Polygon.Min(p => p.X) : line.Baseline.Min(p => p.X),
+                    line.Polygon.Count >= 3 ? line.Polygon.Min(p => p.Y) : line.Baseline.Min(p => p.Y),
+                    line.Polygon.Count >= 3 ? line.Polygon.Max(p => p.X) : line.Baseline.Max(p => p.X),
+                    line.Polygon.Count >= 3 ? line.Polygon.Max(p => p.Y) : line.Baseline.Max(p => p.Y))).ToArray();
+                var afterGeometry = selection.Lines.Select(line => ((double)line.Left, (double)line.Top, (double)line.Right, (double)line.Bottom)).ToArray();
+                geometryChanged = !beforeGeometry.SequenceEqual(afterGeometry);
 
-                var extracted = grouped is not null ? grouped.Extract(lineImages.Count) : ExtractLine(line);
-                try
+                var fullPage = new PointD[]
                 {
-                    batch.Add(extracted.Bitmap);
-                    lineImages.Add((line.Id, extracted.DerivativeChecksum));
+                    new(0, 0), new(page.Width, 0), new(page.Width, page.Height), new(0, page.Height),
+                };
+                var frameRef = surface.Regions.Count == 1 ? surface.Regions[0].FrameRef : capture.Frame.ImageRef;
+                var region = surface.Regions.Count == 1
+                    ? surface.Regions[0] with
+                    {
+                        Polygon = fullPage, LayoutSource = LayoutSource.Automatic, ReadingOrderIndex = 0,
+                    }
+                    : new NativeRegion
+                    {
+                        Id = new EntityId(EntityKind.Region, Guid.NewGuid().ToString("N")[..12]),
+                        FrameRef = frameRef,
+                        Polygon = fullPage,
+                        LayoutSource = LayoutSource.Automatic,
+                        ReadingOrderIndex = 0,
+                    };
+                var oldIds = surface.Lines.Select(line => line.Id).ToArray();
+                bool reuseIds = oldIds.Length == selection.Lines.Count && oldIds.Distinct().Count() == oldIds.Length;
+                var newLines = new NativeLine[selection.Lines.Count];
+                for (int i = 0; i < selection.Lines.Count; i++)
+                {
+                    var chosenLine = selection.Lines[i];
+                    newLines[i] = new NativeLine
+                    {
+                        Id = reuseIds ? oldIds[i] : new EntityId(EntityKind.Line, Guid.NewGuid().ToString("N")[..12]),
+                        RegionId = region.Id,
+                        FrameRef = region.FrameRef,
+                        Polygon =
+                        [
+                            new PointD(chosenLine.Left, chosenLine.Top), new PointD(chosenLine.Right, chosenLine.Top),
+                            new PointD(chosenLine.Right, chosenLine.Bottom), new PointD(chosenLine.Left, chosenLine.Bottom),
+                        ],
+                        Baseline = [new PointD(chosenLine.Left, chosenLine.Bottom), new PointD(chosenLine.Right, chosenLine.Bottom)],
+                    };
                 }
-                finally
+                surface = surface with { Regions = [region], Lines = newLines };
+                for (int i = 0; i < selection.Lines.Count; i++)
                 {
-                    extracted.Bitmap.Dispose();
+                    var chosenLine = selection.Lines[i];
+                    var checksum = new Checksum { Algorithm = "sha256", Digest = chosenLine.CropSha256 };
+                    lineImages.Add((newLines[i].Id, checksum));
+                    results.Add(new LineRecognition(newLines[i].Id, chosenLine.Text, chosenLine.Confidence,
+                        checksum, $"crop>{transform}"));
+                }
+                recovery = new GuardedRecovery(GuardedLayoutChoice.Method, "selected", selection.Chosen,
+                    selection.Reason, selection.PrimaryReason, selection.ConfidenceGainThreshold,
+                    selection.Candidates, geometryChanged);
+            }
+            else
+            {
+                if (options.GuardedLayoutRecovery)
+                    recovery = new GuardedRecovery(GuardedLayoutChoice.Method, "preserved", null,
+                        guardedPreservedReason!, null, null, [], false);
+                batch = package is not null
+                    ? package.StartBatch(cancellation)
+                    : new CtcLineBatch(new TorchLineRecognizer(model!, labels!), preprocessing!, cancellation);
+                foreach (var line in surface.Lines)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    var geometry = CropGeometry(line);
+                    if (geometry.Count < 2)
+                    {
+                        skippedLines.Add(line.Id); // absent geometry: explicit skip, never silent
+                        continue;
+                    }
+
+                    var extracted = grouped is not null ? grouped.Extract(lineImages.Count) : ExtractLine(line);
+                    try
+                    {
+                        batch.Add(extracted.Bitmap);
+                        lineImages.Add((line.Id, extracted.DerivativeChecksum));
+                    }
+                    finally
+                    {
+                        extracted.Bitmap.Dispose();
+                    }
                 }
             }
         }
@@ -241,14 +353,17 @@ public sealed class RecognitionPipeline
                 throw new InvalidDataException("The capture changed during archive replay. No readings were written.");
         }
 
-        var recognition = batch.Complete();
-        cancellation.ThrowIfCancellationRequested();
-        if (recognition.Count != lineImages.Count)
-            throw new InvalidDataException("Recognizer returned a different number of readings than supplied crops.");
-        for (int i = 0; i < lineImages.Count; i++)
+        if (recovery?.Status != "selected")
         {
-            var (lineId, cropChecksum) = lineImages[i];
-            results.Add(new LineRecognition(lineId, recognition[i].Text, recognition[i].Graphemes, cropChecksum, $"crop>{transform}"));
+            var recognition = batch!.Complete();
+            cancellation.ThrowIfCancellationRequested();
+            if (recognition.Count != lineImages.Count)
+                throw new InvalidDataException("Recognizer returned a different number of readings than supplied crops.");
+            for (int i = 0; i < lineImages.Count; i++)
+            {
+                var (lineId, cropChecksum) = lineImages[i];
+                results.Add(new LineRecognition(lineId, recognition[i].Text, recognition[i].Graphemes, cropChecksum, $"crop>{transform}"));
+            }
         }
 
         if (persistL0)
@@ -303,7 +418,7 @@ public sealed class RecognitionPipeline
                 });
             }
 
-            if (l0Revisions.Count > 0)
+            if (l0Revisions.Count > 0 || geometryChanged)
             {
                 var updatedSurface = surface with { Revisions = [.. surface.Revisions, .. l0Revisions] };
                 var updatedProject = project with
@@ -328,10 +443,10 @@ public sealed class RecognitionPipeline
             Model = modelRef,
             ConfigHash = options.ModelName,
             Status = StageStatus.Succeeded,
-            LayoutSourceUsed = LayoutSource.Imported,
+            LayoutSourceUsed = recovery?.Status == "selected" ? LayoutSource.Automatic : LayoutSource.Imported,
         });
 
-        return new SurfaceOutcome(results, stages, skippedLines);
+        return new SurfaceOutcome(results, stages, skippedLines) { Recovery = recovery };
 
         static SKPoint[] CropPoints(NativeLine line) => CropGeometry(line)
             .Select(point => new SKPoint((float)point.X, (float)point.Y)).ToArray();

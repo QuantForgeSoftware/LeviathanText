@@ -35,6 +35,11 @@ public static class GuardedLayoutChoice
         string fallbackReason = unavailableReason ?? "original-layout-retained";
         if (page.Width <= 0 || page.Height <= 0)
             return new(primary, "invalid-frame", false);
+        var sourcePrimary = primary;
+        primary = ForegroundRowSupport.Filter(page, primary);
+        bool primaryFiltered = !ReferenceEquals(primary, sourcePrimary);
+        if (contrast is not null)
+            contrast = ForegroundRowSupport.Filter(page, contrast);
 
         if (allowPaperGrid)
         {
@@ -56,13 +61,13 @@ public static class GuardedLayoutChoice
         if (allowContrast && contrast is not null)
         {
             if (!LayoutContrast.HasSupportedPaperArea(page, out double lit))
-                return new(primary, $"kept-original:contrast-rejected-low-paper-area({lit:0.00})", false);
+                return new(primary, $"kept-original:contrast-rejected-low-paper-area({lit:0.00})", primaryFiltered);
             if (contrast.Lines.Count < primary.Lines.Count + 4 || primary.Lines.Count >= .85 * contrast.Lines.Count)
-                return new(primary, $"kept-original:contrast-rejected-insufficient-row-gain({primary.Lines.Count}->{contrast.Lines.Count})", false);
+                return new(primary, $"kept-original:contrast-rejected-insufficient-row-gain({primary.Lines.Count}->{contrast.Lines.Count})", primaryFiltered);
             if (contrast.Lines.Count == 0 || contrast.Lines.Any(line =>
                     line.Left < 0 || line.Top < 0 || line.Right > page.Width || line.Bottom > page.Height ||
                     line.Right <= line.Left || line.Bottom <= line.Top))
-                return new(primary, "kept-original:contrast-candidate-invalid-frame", false);
+                return new(primary, "kept-original:contrast-candidate-invalid-frame", primaryFiltered);
             var tag = ContrastFallbackMethod;
             var layout = contrast with
             {
@@ -73,9 +78,13 @@ public static class GuardedLayoutChoice
             return new(layout, $"used-{tag}", true);
         }
         if (allowContrast && contrast is null && unavailableReason is not null)
-            return new(primary, $"kept-original:{unavailableReason}", false);
-        return new(primary, $"kept-original:{fallbackReason}", false);
+            return new(primary, $"kept-original:{unavailableReason}", primaryFiltered);
+        return new(primary, $"kept-original:{fallbackReason}", primaryFiltered);
     }
+
+    /// <summary>Drop unsupported weak run/border rows on paper-supported frames; preserve titles and isolated rows.</summary>
+    public static LayoutResult FilterForegroundRows(SKBitmap page, LayoutResult layout) =>
+        ForegroundRowSupport.Filter(page, layout);
 
     public static LayoutResult ApplyPaperGrid(LayoutResult primary, BodyProfileLineRecovery.SlopedRun proposal)
     {

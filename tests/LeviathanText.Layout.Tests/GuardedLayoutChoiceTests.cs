@@ -101,6 +101,67 @@ public sealed class GuardedLayoutChoiceTests
         Assert.Equal("used-contrast-fallback-v1", decision.Reason);
     }
 
+    [Fact]
+    public void Foreground_guard_rejects_weak_run_and_tiny_border_but_keeps_title_and_strong_rows()
+    {
+        using var page = new SKBitmap(240, 420, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        page.Erase(new SKColor(220, 218, 205));
+        using var canvas = new SKCanvas(page);
+        using var ink = new SKPaint { Color = new SKColor(10, 10, 10) };
+        using var bleed = new SKPaint { Color = new SKColor(207, 205, 193) };
+        canvas.DrawRect(new SKRect(30, 38, 210, 40), ink);
+        canvas.DrawRect(new SKRect(30, 93, 210, 95), ink);
+        canvas.DrawRect(new SKRect(30, 148, 210, 150), ink);
+        // Two consecutive faint bleed-through bands in a blank field.
+        canvas.DrawRect(new SKRect(30, 213, 210, 215), bleed);
+        canvas.DrawRect(new SKRect(30, 258, 210, 260), bleed);
+        // Isolated short title stays; a very thin bottom border row is rejected.
+        canvas.DrawRect(new SKRect(85, 318, 155, 320), ink);
+        canvas.DrawRect(new SKRect(30, 401, 210, 402), ink);
+        canvas.Flush();
+        DetectedLine Row(string id, int top, int bottom) => new()
+        {
+            Id = new EntityId(EntityKind.Region, id), Left = 30, Right = 210,
+            Top = top, Bottom = bottom, OrderIndex = int.Parse(id),
+        };
+        var lines = new[]
+        {
+            Row("0", 30, 52), Row("1", 85, 107), Row("2", 140, 162), Row("3", 205, 227),
+            Row("4", 250, 272), Row("5", 310, 332), Row("6", 400, 404),
+        };
+        var layout = new LayoutResult(lines, "test-layout", "test-hash");
+
+        var filtered = GuardedLayoutChoice.FilterForegroundRows(page, layout);
+
+        Assert.True(filtered.Lines.Count == 4,
+            $"kept {filtered.Lines.Count}: " + string.Join(",", filtered.Lines.Select(line => $"{line.Id.Suffix}@{line.Top}-{line.Bottom}")));
+        Assert.Equal(["0", "1", "2", "5"], filtered.Lines.Select(line => line.Id.Suffix).ToArray());
+        Assert.Contains("foreground-row-guard-v1", filtered.Method);
+    }
+
+    [Fact]
+    public void Foreground_guard_leaves_low_paper_dark_frames_unchanged()
+    {
+        using var page = new SKBitmap(240, 240, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        page.Erase(new SKColor(12, 12, 12));
+        using (var canvas = new SKCanvas(page))
+        using (var ink = new SKPaint { Color = new SKColor(230, 230, 230) })
+        {
+            canvas.DrawRect(new SKRect(130, 20, 190, 50), ink);
+            canvas.DrawRect(new SKRect(130, 80, 190, 110), ink);
+        }
+        var lines = new[]
+        {
+            new DetectedLine { Id = new(EntityKind.Region, "0"), Left = 130, Right = 190, Top = 20, Bottom = 50, OrderIndex = 0 },
+            new DetectedLine { Id = new(EntityKind.Region, "1"), Left = 130, Right = 190, Top = 80, Bottom = 110, OrderIndex = 1 },
+        };
+        var layout = new LayoutResult(lines, "test-layout", "test-hash");
+
+        var filtered = GuardedLayoutChoice.FilterForegroundRows(page, layout);
+
+        Assert.Same(layout, filtered);
+    }
+
     private static LayoutResult Layout(int count, int width, int height, Func<int, (int Top, int Bottom)> rows)
     {
         var lines = Enumerable.Range(0, count).Select(index =>

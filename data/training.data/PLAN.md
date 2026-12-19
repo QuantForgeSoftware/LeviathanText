@@ -1,5 +1,295 @@
 # Lowering full-page CER on Bezae, BnF Grec 17 and Trinity O.4.24
 
+**Review of `5dc5b0c` · 19 December 2026**
+
+**Guarded layout recovery reduced raw full-text character error rate (CER)
+from 23.16% to 20.31%** on 71 previously scored test sides. The existing
+word divider for Bezae and BnF reduced the separate edition draft to **15.53%**.
+Both readings have **14.05% Greek letter CER**.
+
+For a better draft today, preserve the raw reading and offer word division
+for those two manuscripts. For better letter recognition, first prevent LT
+from reading blank areas and neighboring text. Then rebuild the training pairs.
+The improved layouts recovered substantial text on seven training sides that
+previously supplied no usable pairs.
+
+[Implementation checklist](#next-implementation-cycle) · [Page-by-page counts and hashes](results/v4/full-page-review.tsv) · [Validation experiments](#validation-experiments) · [Verification](#verification-and-reproduction)
+
+## What changed on the same pages
+
+The [third](results/v3/guarded-layout-validation.json) and
+[fourth](RESULTS.md#fourth-cycle--confidence-selected-guarded-ocr-candidates-2026-12-17)
+cycles changed layout recovery and selection. They used the same three v2
+recognizers trained on 600 lines each. I verified the saved readings against
+the supplied text and ran the spacing rule chosen in the previous review.
+Trinity retains its original spacing. No test threshold or model was refitted.
+
+| Pages | Sides | Fixed boxes, full text | Guarded OCR, full text | Spacing draft, full text | Guarded OCR and draft, Greek letters |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bezae test | 59 | 24.53% | 20.96% | 15.20% | 13.49% |
+| BnF test | 6 | 19.03% | 19.03% | 14.11% | 11.47% |
+| Trinity test | 6 | 18.57% | 17.81% | 17.81% | 18.00% |
+| **[Test](results/v4/guarded-confidence-test.json)** | **71** | **23.16%** | **20.31%** | **15.53%** | **14.05%** |
+| [Validation](results/v4/guarded-confidence-validation.json) | 70 | 24.24% | 19.60% | 14.74% | 13.18% |
+
+- **Raw OCR.** Test errors fell from 18,891 to 16,565 over 81,560 full-text
+  scalars. Of 71 sides, 29 improved, 40 tied and two regressed. The 90th
+  percentile fell from 48.55% to 30.50%. The pooled validation targets of
+  20% full text and 15% letters were met. The per-manuscript targets remain open.
+- **Spacing.** The draft removed another 3,897 edits, leaving 12,668 / 81,560.
+  It improved 64 sides, tied six and worsened Bezae 197r by six edits. The
+  90th percentile fell to 25.16%. Every line retained its non-space characters,
+  order and box. On Bezae and BnF, word-boundary precision rose from 77.03%
+  to 94.82% and recall from 52.02% to 89.16%. This diagnostic covers 45,155
+  gaps between correctly recognized consecutive Greek letters. It excludes
+  misread letters, punctuation and line breaks.
+- **Greek letters.** CER fell from 17.66% to 14.05% (11,875 → 9,447 edits
+  over 67,256 letters). Deletions fell from 7,648 to 4,016, while substitutions
+  rose from 3,289 to 3,912 and insertions from 938 to 1,519. The 30 sides with
+  matching row counts still account for 3,222 errors. Check the extent and
+  content of each row as well as the count.
+- **Source mismatch.** [Bezae 299r](images/bezae/299r.jpg) has Latin body
+  text. Its Greek reference repeats all 924 normalized letters from
+  [298v](images/bezae/298v.jpg). The table retains 299r and its 837 raw edits.
+  Omitting it only as a sensitivity check gives 19.55% raw, 14.72% draft and
+  13.21% letters. [197r](images/bezae/197r.jpg) has genuine Greek alongside
+  Latin. A rule that drops all rectos would lose valid text.
+
+## Next implementation cycle
+
+**Success criterion.** Keep the existing goal of ≤15% raw full text and ≤10%
+Greek letters **per manuscript on new leaves**. On the current validation set
+Bezae alone needs 4,588 fewer full-text edits and 2,490 fewer letter edits to
+reach those rates. Report draft CER separately. Never choose a layout or
+reading from the matching passage, folio ID or expected row count.
+
+### 1. Make the measured workflow reproducible in LT
+
+- [x] Version the v2 packages and the two training-only spacing models with
+      checksums and their fitting recipes. The descriptors in [models/](models/)
+      still identify v1. The evaluated v2 files are under the Git-ignored
+      `work/plan-review-5082532/`. Keep v1 available for rollback.
+- [x] Bring [CLI candidate selection](../../src/LeviathanText.Cli/Program.cs)
+      into the project OCR path. [LayoutService](../../src/LeviathanText.Application/LayoutService.cs)
+      shares the geometric guards. The subsequent confidence comparison runs
+      in segment OCR. Preserve BnF's column route. Test a fresh project against
+      the CLI for the same chosen regions, line order, crops and readings.
+- [x] Offer `image edition-draft --local-word-division` as an opt-in project
+      draft for Bezae and BnF. Keep Trinity unchanged. Verify source hashes,
+      row IDs, non-space equality and reversible edits. Reproduce the 70-side
+      validation totals of 15,325 raw and 11,519 draft edits over 78,171 scalars.
+
+### 2. Prevent false rows and recover missing ones
+
+- [x] Keep the original layout as a candidate when a grid or contrast fallback
+      becomes the primary. On 197r the fallback expanded 19 boxes to 34 for
+      11 Greek rows, yielding 185 insertions among 186 letter edits. On 297v
+      the grid expanded 34 boxes to 36 for 33 rows. The confidence comparison
+      kept both replacements. Full-text edits rose 173 → 229 and 217 → 242.
+      Use these as regression checks after freezing rules on other leaves.
+- [ ] Mark target blocks, baselines, line ends and reading order on training and
+      validation scans. In [grid recovery](../../src/LeviathanText.Layout/BodyProfilePaperGrid.cs),
+      require sustained foreground ink before extending a run into a blank
+      field. Test BnF 7v and Trinity f027v below. Retain short final lines and
+      isolated titles. Reject bleed-through, borders and parallel writing.
+      Preserve ambiguous regions for review. Check 96v and 196v as controls.
+- [ ] Test local repairs on Bezae 476v (26 boxes for 33 rows) and 56v. Compare
+      baseline rectification on Trinity f027r and additional sloping development
+      leaves. Test stain correction on 16v and 36v with matched clean controls.
+      Count lost, split, fused, duplicate, clipped and out-of-scope rows as well
+      as CER. Require no newly lost verified text and no manuscript regression.
+
+### 3. Use the transcriptions to improve recognition
+
+- [ ] Preserve the source files. Record the 298v/299r conflict with canvas IDs
+      and source offsets in a versioned exception list. Keep 299r out of positive
+      Greek pairs until verified. Review restorations, `OM`, unmatched braces
+      and long lines. Keep diplomatic scores and visible training labels distinct.
+- [ ] Recompute the **354 training sides** with the chosen geometry and a
+      recognizer that has not seen the target leaf, including via transfer.
+      Realign within each column. Start with the eight sides that previously
+      yielded zero pairs. For each remaining fused crop, test cuts at ink valleys
+      against both known rows with connectionist temporal classification (CTC).
+      Show the original, alternative cuts and neighboring rows on the scan.
+      Export approved image and text pairs for local adaptation.
+- [ ] In a separate review queue, compare low-confidence lines plus detected
+      gaps against random sampling at equal reviewer time. Track verified
+      errors fixed per minute and missed lines recovered. Keep the accuracy
+      audit independent of this queue.
+- [ ] Refresh the [review samples](results/v2/alignment-review-summary.json).
+      Blind reviewers to OCR, acceptance and cost. Inspect 100 accepted and
+      100 rejected cases per manuscript, plus ambiguous matches. Require at
+      least 98/100 correct accepted pairs per manuscript and report recovered
+      rows, pages without pairs and coverage of damaged text. Use actual padded
+      tensor widths for CTC capacity. Verify selected IDs, order, image, geometry,
+      preprocessing and tensor hashes at both fit and evaluation.
+- [ ] Compare the old and rebuilt pairs at the same 600-line, three-epoch
+      budget. Hold validation crops fixed and sample across damage levels. Try
+      2,000 Bezae lines and all verified pairs per manuscript. Compare BnF base
+      and Bezae initialization. Change one variable at a time. Stop after three
+      validation checks without improvement, cap at 12 epochs and repeat
+      finalists with three seeds. Compare continuous-letter targets plus a
+      spacing draft and train-only trigram decoding separately. Select on
+      whole-page validation, including every failed or unaligned page.
+
+### 4. Confirm on independent leaves
+
+- [ ] Freeze packages, selection rules and draft settings. Compare against
+      guarded v4 and stock with identical inputs. Use the 71 reused sides for
+      regression only. On new physical leaves report raw and draft counts, row
+      coverage, wins/ties/losses, median, p90, paired uncertainty and CPU time
+      by manuscript. Score failures as empty and flag the run. Verify parser,
+      cache, Layout, CLI and project tests and publish receipts in [RESULTS.md](RESULTS.md).
+- [ ] Add difficult Trinity development and confirmation leaves. Validation
+      was 5.42% letters and test was 18.00%. Two sides, f019r and f017v,
+      account for 1,278 of 1,897 test letter errors. BnF and Trinity each have
+      three test leaves. Evaluate an unseen manuscript before claiming a general gain.
+
+## Implementation status — 19 December 2026
+
+The first four checklist items are implemented and verified locally on CPU.
+The v2 descriptors and receipts remain under [models/v2/](models/v2/) while v1
+stays in place for rollback; [models/versions.json](models/versions.json) binds
+the packages and the two training-only spacing models by SHA-256. Refitting
+with [scripts/fit_spacing_model.py](scripts/fit_spacing_model.py) reproduced
+both spacing files byte-for-byte from training-leaf rows only.
+
+The shared guarded OCR workflow now lives in
+[GuardedPageOcr](../../src/LeviathanText.Application/GuardedPageOcr.cs) and is
+available to project recognition through `recognize surface`/`recognize project
+--guarded-layout-recovery` while multi-region column layouts, manual layouts
+and surfaces with existing edits preserve their geometry. The fresh-project
+CLI test compares chosen regions, order and readings against direct CLI OCR.
+The original layout is retained as a confidence candidate whenever a grid or
+contrast fallback becomes the primary.
+
+A source-bound `foreground-row-guard-v1` now rejects weak bleed-through runs
+and tiny border rows on paper-supported frames and requires sustained
+foreground ink before paper-grid extension; it preserves isolated titles and
+skips low-paper frames. On the training diagnostics Trinity f027v improved
+from 356 to **171** full-text edits and 215 to **134** letter edits over 520
+letters (27 → 8 boxes), and BnF 7v from 40 to **27** full-text edits and 27 to
+**19** letter edits over 50 letters (10 → 5 boxes). Controls 96v and 196v are
+unchanged. On the 70 validation sides the new workflow moved from v4's
+15,325 / 8,500 edits to **15,319** full-text (19.60%) and **8,497** Greek
+letters (13.18%) with no page regression, and the opt-in local draft reached
+**11,513 / 78,171 = 14.73%** full text with non-space equality and reversible
+offsets verified. On the 71 reused test regression sides the frozen workflow
+reached **16,103 / 81,560 = 19.74%** full text and **9,109 / 67,256 = 13.54%**
+Greek letters (draft **12,201 / 81,560 = 14.96%**), improving 6 full-text and
+3 letter sides over v4 with no test-side regression vs v4 (297v remains the one
+regression versus raw fixed layouts). Full evidence, hashes and remaining open items are in
+[RESULTS.md](RESULTS.md#fifth-cycle--reproducible-guarded-project-workflow-foreground-guard-and-versioned-models-2026-12-19)
+and [results/v5/](results/v5/).
+
+The remaining checklist items stay open: manual target-block/reading-order
+marks and ambiguity review workflow, local repairs for Bezae 476v/56v and
+Trinity slope/stain controls, rebuilt training pairs and larger fits, human
+blind audit, and new-leaf/unseen-witness confirmation.
+
+## Validation experiments
+
+I reproduced all 2,395 original validation line readings from their selected
+boxes and slopes with the Release recognizer. Each trial kept ineligible sides
+unchanged. Scores below include all 70 sides. None of these trials ran on test.
+
+| Change to recognition input | Sides tried | Full text | Letters | Better / tied / worse full text |
+| --- | ---: | ---: | ---: | ---: |
+| Guarded v4 control | 70 | 19.60% | 13.18% | — |
+| Feed the layout contrast preview to OCR | 69 | 24.10% | 18.08% | 3 / 1 / 66 |
+| Apply the proposed slope on primary grids | 10 | 19.59% | 13.20% | 4 / 63 / 3 |
+| Extend each horizontal end by 24 pixels | 67 | 19.54% | 13.06% | 41 / 4 / 25 |
+| Choose wider lines by confidence and length | 67 | 19.46% | 12.96% | 35 / 10 / 25 |
+
+**Keep all four changes experimental.** Contrast helped stained 36v but hurt
+16v. The wider-line rule saved 142 letter edits and still hurt 25 pages on
+full text. It required higher mean confidence, no letter loss by count and
+growth capped at 10% rounded up. Try confidence ranking for review instead.
+The lowest-confidence fifth of lines containing Greek letters (476 of 2,376)
+contained 2,205 of 4,909 substitutions and insertions. Review blank
+outputs and large gaps separately because missing letters can lack an OCR row.
+
+### Training-page controls
+
+Of eight training sides with no [v2 accepted pairs](results/v2/alignment-dataset-summary.json),
+the four Bezae sides (102v, 104v, 160v, 162v) improved from 93.21% to 27.53%
+letters pooled and the [three BnF sides](results/v3/guarded-layout-bnf-diagnostics.json)
+from 66.15% to 27.14%. Trinity f027v worsened from 34.81% to 41.35%.
+The old count of 575 Bezae two-row crops needs to be recomputed on new boxes.
+
+| Training side | Guarded boxes / visible rows | Automatic letter CER | Hand-marked bands | Bands with slope correction |
+| --- | ---: | ---: | ---: | ---: |
+| [Trinity f027v](images/trinity_o424/f027v.jpg) | 27 / 9 | 215 / 520 = 41.35% | 30 / 520 = 5.77% | 29 / 520 = 5.58% |
+| [BnF 7v](images/bnf_grec17/7v.jpg) | 10 / 4 | 27 / 50 = 54.00% | 4 / 50 = 8.00% | 3 / 50 = 6.00% |
+
+On f027v the first box spans two rows and the detector continues deep into
+blank parchment. On 7v reverse-side text shows through around three lines and
+a short title. Correcting the bands produced most of the gain on both scans.
+These are hand-assisted diagnostics outside the automatic results.
+
+## Verification and reproduction
+
+<details>
+<summary>Scoring, implementation details and local evidence for this review</summary>
+
+- [x] Verify the page IDs, image, OCR, weights, receipt and reference hashes for
+      all 141 validation and test sides. Use the original physical-leaf split.
+      No pages failed. The CLI hash begins `9c1e58d8b113`, the corrected
+      references `0063e60d27bd`. All 11 Python tests passed.
+- [x] Compare the fixed, guarded and draft readings with LT's
+      [default full-text comparison](../../src/LeviathanText.Evaluation/TextComparison.cs)
+      and [Python scorer](scripts/score.py). Sum page edits over reference scalars,
+      preserving punctuation, marks, spaces and line feeds after NFC, full case
+      folding and NFC. Report Greek base letters separately. The independent
+      [C++ scorer](scripts/independent_distance.cpp) matched all 1,186 distances
+      across the 423 readings, 146 crop alternatives and 24 training controls.
+- [x] Resample paired leaves within each manuscript 10,000 times, seed 20261219.
+      On 63 test leaves the raw improvement was 2.85 percentage points (95%
+      interval 1.76–4.12), followed by 4.78 points for spacing (4.49–5.05).
+      Use nearest rank for p90. These intervals describe the reused sample.
+- [x] Check the [v4 selection rule](../../src/LeviathanText.Cli/Program.cs#L2375).
+      Bezae and Trinity used `image ocr --mode segment --guarded-layout-recovery`.
+      BnF used project columns with normalized layout contrast. Segment OCR
+      skips alternatives for a restricted primary block or mean confidence
+      ≥0.95. A challenger must beat the current winner by more than 7% of the
+      primary confidence sum. “Primary” can already be a replacement. The
+      primary grid currently passes no slope correction to the recognizer.
+      The contrast grid does. The validation trial above tested that difference.
+- [x] Reuse the training-only spacing files with SHA-256 prefixes `3908d29a5917`
+      and `7fc7d7e2e747`, adding at probability ≥0.70 and removing at ≤0.15.
+      No text lookup or matching transcription entered inference. The
+      [review table](results/v4/full-page-review.tsv) stores the original and
+      resulting file hashes. Trinity uses the same raw file for both.
+
+Local evidence lives under `work/plan-review-5dc5b0c/` in this checkout.
+The folder contains the score audit, drafts, candidate predictions, hand-marked
+PAGE files and slope manifests. The prior local folders contain the frozen
+weights, spacing models and v4 receipts. These files are ignored by Git. With
+them present, recheck from `data/training.data` using the original Release build.
+
+```sh
+r=work/plan-review-5dc5b0c
+python3 -B "$r/audit.py"
+python3 -B "$r/verify.py"
+python3 -B "$r/report.py"
+python3 -B "$r/diagnose.py"
+python3 -B "$r/ledger.py"
+```
+
+The other local checks are `probe.py`, `probe-report.py`, `line_review.py`,
+`training_checks.py` and `manual.py`. The review changed no supplied text,
+images, packages, training scripts or LT program code.
+
+</details>
+
+## Second review and implementation archive
+
+<details>
+<summary>Fixed-layout baseline and subsequent layout work on 17 December 2026</summary>
+
+The following scores and conclusions record the earlier stages. The current
+review above supersedes the previous priorities.
+
 **Second review · 17 December 2026 · `5082532`**
 
 **Recover missing lines before expanding training.** On the same 71 test sides,
@@ -135,36 +425,7 @@ fell from 67.65% to 15.76% on BnF 4r and 47.00% to 5.24% on Trinity f027r
 53.76% errors, down from 96.87%. That page needs a separate image-quality
 experiment. These controls are excluded from every automatic score.
 
-## Next implementation cycle
-
-**Proposed first milestone** — ≤20% raw full-text and ≤15% Greek letter CER
-on the 70 validation sides, lower 90th percentile, no manuscript regression
-and no newly lost or out-of-scope rows on reviewed pages. The fourth-cycle
-confidence-selected guarded run **meets both pooled validation targets**
-(19.60% full text, 13.18% Greek letters) with zero worse validation pages versus
-the previous guarded run and lower median/p90; fresh-leaf/unseen-witness
-confirmation, the two frozen-test regressions, and the open image-quality and
-pair-audit items below remain open. Keep raw OCR and edition drafts separate.
-
-### 1. Verify what each scan can teach LT
-
-- [ ] Reconcile 298v and 299r with the canvas IDs, facing pages and source
-      offsets. Record the disposition in a versioned exception list. Preserve
-      both originals and the fixed benchmark. Require a verified Greek image
-      or matching transcription before using 299r as a positive pair. Check
-      [197r](images/bezae/197r.jpg) separately because its left block is Greek.
-- [ ] Flag duplicate normalized passages, script mismatches and pages with no
-      accepted lines across all splits. Start with Bezae 102v, 104v, 160v and
-      162v, Trinity f027v and the three BnF training sides below.
-      Check the `OM` tokens, unmatched brace on 256v and unusually long rows
-      against the scans. Retain a diplomatic reference and a separately reviewed
-      visible-text reference with explicit masks for restorations and omissions.
-- [ ] Freeze a small train/validation set with target regions, line ends, baselines
-      and reading order. Include clean controls, fragments, stains, slopes, weak
-      gutters and equal-count failures. Measure recall of visible rows, extra
-      lines, clipping and order alongside CER. Keep labels out of automatic OCR.
-
-### 2. Recover the right rows with v2 weights fixed
+### Implementation record from the third and fourth cycles
 
 - [x] **Bezae first.** It accounts for 10,944 of 12,054 validation letter edits.
       In [body recovery](../../src/LeviathanText.Layout/BodyProfileLineRecovery.cs),
@@ -190,12 +451,6 @@ pair-audit items below remain open. Keep raw OCR and edition drafts separate.
       28→57 / 70.42→28.03% / 67.65→22.87%; 22v 32→59 / 67.09→40.90% / 63.00→34.17%.
       7v remains one region with 10 rows (matching assisted mode; source 4 rows
       still need a bleed-through line cleanup). Validation BnF is unchanged.
-- [ ] **Trinity.** Compare local slope correction and baseline rectification
-      against the original crop before splitting tall bands. Check both ends
-      and descenders on f027r and clean controls. Retain the original when
-      support is weak. Add more damaged and sloping development leaves.
-      Not changed in this cycle: validation 5.76% full text / 5.63% letters is
-      identical before and after guarded recovery.
 - [x] Share the guarded choice between the CLI and [LayoutService](../../src/LeviathanText.Application/LayoutService.cs).
       Rerun from JPEGs with no saved boxes, folio rules, expected counts or
       passage text. Compare stock and v2 on both layouts. Keep the original
@@ -220,61 +475,8 @@ pair-audit items below remain open. Keep raw OCR and edition drafts separate.
       without using their labels for choices: 20.31% full text / 14.05% letters
       versus 23.16%/17.66% raw v2 fixed layouts, 29/40/2 better/tied/worse.
       Keep the two regressions (Bezae 197r, 297v) in the report.
-- [ ] Confirm on fresh physical leaves and an unseen witness; add brighter
-      stain/rectification controls and evaluate the remaining Bezae 16v/36v/476v
-      error pages before release.
 
-### 3. Verify the training pairs before increasing the budget
-
-- [ ] Present the [review samples](results/v2/alignment-review-summary.json)
-      blind to acceptance, model text and cost. Include adjacent boxes and
-      full-page context for skips, both members of splits and merges, and the
-      three quarantined BnF sides. Review 100 accepted and 100 rejected training
-      cases per witness. Require at least 98/100 correct accepted pairs per
-      witness and report coverage across all pages and damage levels.
-- [ ] Use the known **training** transcriptions to recover pairs. Start with
-      the 575 Bezae training crops aligned to two rows each. Propose cuts
-      between ink bands, score both new crops against the two visible labels
-      with connectionist temporal classification (CTC) and compare with leaving
-      the band intact. Show both options with adjacent lines for review. Save
-      approved geometry and count new verified rows. Train LT to detect those
-      boundaries from pixels alone.
-- [ ] Compare the current nearby-row cost gap with the best alternative monotone
-      path. Review the 20 training pairs with gap ≤0.05, including seven in the
-      BnF fit. For alignment use a recognizer that has never trained on the
-      target leaf, including through transfer. Save selected IDs and model ancestry.
-- [ ] Use padded tensor widths for CTC capacity, including repeated symbols.
-      Require complete tensor manifests at fit and evaluation. Check image,
-      ordered boxes, bytes, preprocessing and build hashes. Give v2 a separate
-      package destination and reject accidental v1 dataset or tensor defaults.
-- [ ] Reproduce the 600-line, three-epoch control on verified data. Compare
-      2,000 Bezae lines, then all verified pairs per witness. Keep validation
-      pages fixed. Compare base and Bezae initialization for BnF. Start with
-      the existing optimizer, stop after three checks without improvement up
-      to 12 epochs, and repeat finalists with three seeds. Report time and range.
-- [ ] On identical reviewed crops, compare original pixels with local background
-      correction and train-only blur, contrast and skew variation. If errors persist,
-      compare pooled majuscule training followed by witness adaptation. Select by
-      whole-page validation CER and coverage, with crop CER as a diagnostic.
-
-### 4. Offer a separate spacing draft and verify on new leaves
-
-- [ ] Package the training-only spacing experiment for Bezae and BnF behind an
-      opt-in setting. Leave Trinity unchanged. Compare greedy OCR, train-only
-      trigram decoding and continuous-letter optical training plus word division
-      one change at a time. Report boundary precision/recall and draft CER.
-      Require identical non-space scalars, source IDs and line order for spacing.
-- [ ] Freeze the recipe, then rerun the 71 regression sides once. Report pooled
-      edits and denominators, paired wins/ties/losses, median, 90th percentile,
-      leaf bootstrap, failures, row coverage and CPU time by manuscript. Count
-      failed pages as empty and flag the run. Run parser, alignment, cache,
-      CLI and Layout tests and verify distances independently.
-- [ ] Confirm on fresh physical leaves before release. Aim for ≤15% full text
-      and ≤10% letters per manuscript. Use an unseen manuscript to test generality.
-      Record commands, hashes and rejected trials in [RESULTS.md](RESULTS.md).
-      Preserve rollback packages. In LT, let a user import known transcriptions,
-      inspect doubtful matches on the scan and approve pairs for local adaptation.
-      Verify recognition of a new page without loading its transcription.
+</details>
 
 ## Reproduction notes
 

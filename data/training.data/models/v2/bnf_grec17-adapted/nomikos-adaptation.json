@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-review-v2-bnf_grec17-2026-12-17",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de",
+  "trainingReceiptSha256": "f4791b5fb766b1c98dc93c80d76d495ca5bf79a08a517dbb5907536ed316eea7",
+  "classes": 259
+}

@@ -1916,10 +1916,13 @@ public static class Program
                             Package = loaded,
                             ModelName = modelName,
                             ModelVersion = loaded.Version("pilot"),
+                            GuardedLayoutRecovery = rest.Contains("--guarded-layout-recovery"),
                         });
                         surfaces++;
                         lines += outcome.Lines.Count;
                         reviewEntries.AddRange(outcome.Lines);
+                        if (outcome.Recovery is { } projectRecovery)
+                            Console.Error.WriteLine($"layout recovery: {projectRecovery.Status}:{projectRecovery.Reason}");
                         Console.WriteLine($"{surface.Id}\t{outcome.Lines.Count} lines");
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
@@ -1963,9 +1966,12 @@ public static class Program
                         Package = loaded,
                         ModelName = loaded.DeclaredName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(localDirectory!)),
                         ModelVersion = loaded.Version("pilot"),
+                        GuardedLayoutRecovery = rest.Contains("--guarded-layout-recovery"),
                     });
                 }
 
+                if (outcome.Recovery is { } recovery)
+                    Console.Error.WriteLine($"layout recovery: {recovery.Status}:{recovery.Reason}");
                 foreach (var line in outcome.Lines)
                     Console.WriteLine($"{line.LineId}\t{line.L0Text}");
                 var surfaceQueueIndex = Array.IndexOf(rest, "--review-queue");
@@ -2260,204 +2266,8 @@ public static class Program
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static LayoutResult DetectSegmentLayout(SKBitmap page, bool guardedRecovery = false)
-    {
-        var primary = ProjectionProfileLayout.Detect(page);
-        LayoutResult layout = primary;
-        if (BodyProfileLineRecovery.HorizontalWritingArea(page) is { } area)
-        {
-            using var isolated = new SKBitmap();
-            if (page.ExtractSubset(isolated, area))
-            {
-                var candidate = ProjectionProfileLayout.Detect(isolated);
-                // Keep the full-width result only when isolation loses substantial
-                // coverage; otherwise use the writing-area row bands and map them back
-                // into the source frame. This mirrors LayoutService's guarded isolation.
-                if (candidate.Lines.Count != 0 &&
-                    !(primary.Lines.Count - candidate.Lines.Count >= 4 && candidate.Lines.Count < 0.85 * primary.Lines.Count))
-                {
-                    var shifted = candidate.Lines.Select(line => line with
-                    {
-                        Left = line.Left + area.Left,
-                        Right = line.Right + area.Left,
-                    }).ToArray();
-                    layout = candidate with
-                    {
-                        Lines = shifted,
-                        Method = $"{primary.Method}+{BodyProfileLineRecovery.WritingAreaIsolationMethod}",
-                    };
-                }
-            }
-        }
-        if (guardedRecovery)
-        {
-            using var contrastPreview = LayoutContrast.HasSupportedPaperArea(page, out _)
-                ? LayoutContrast.NormalizePreview(page) : null;
-            var contrast = contrastPreview is null
-                ? null
-                : ProjectionProfileLayout.Detect(contrastPreview) with { Method = $"{nameof(ProjectionProfileLayout)}+{LayoutContrast.Method}" };
-            var choice = GuardedLayoutChoice.Choose(page, layout, contrast,
-                allowPaperGrid: true, allowContrast: contrast is not null);
-            Console.Error.WriteLine($"layout recovery: {choice.Reason}");
-            layout = choice.Layout;
-        }
-        return layout;
-    }
-
-    private const double GuardedConfidenceGainThreshold = .07;
-    private const double GuardedPrimaryMeanConfidenceSkipThreshold = .95;
-
-    private sealed record GuardedSegmentCandidate(
-        string Name,
-        LayoutResult Layout,
-        LineSlopeCropper.Correction? Slope,
-        List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>? Entries = null,
-        IOcrLineBatch? Batch = null,
-        int SelectedCount = 0,
-        double MeanConfidence = 0,
-        double SumConfidence = 0,
-        int GlyphCount = 0);
-
-    private static List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>
-        RunSegmentCandidate(IOcrLineModel model, SKBitmap page, GuardedSegmentCandidate candidate, TargetLeafReadingOrder? layoutOptions,
-            out IOcrLineBatch batch, out int selectedCount, out double meanConfidence, out double sumConfidence, out int glyphCount)
-    {
-        var selected = layoutOptions?.Apply(candidate.Layout.Lines, page.Width, page.Height,
-            line => new(line.Left, line.Top, line.Bottom)) ?? candidate.Layout.Lines;
-        selectedCount = selected.Count;
-        batch = model.StartBatch();
-        var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
-        foreach (var line in selected)
-        {
-            var points = new[]
-            {
-                new SKPoint(line.Left, line.Top), new SKPoint(line.Right, line.Top),
-                new SKPoint(line.Right, line.Bottom), new SKPoint(line.Left, line.Bottom),
-            };
-            var tilted = candidate.Slope is null ? null : LineSlopeCropper.TryExtract(page, points, candidate.Slope);
-            var extracted = tilted ?? LineCropper.Extract(page, points);
-            try
-            {
-                batch.Add(extracted.Bitmap);
-            }
-            finally
-            {
-                extracted.Bitmap.Dispose();
-            }
-        }
-        var results = selected.Count == 0 ? [] : batch.Complete();
-        double lineMeanSum = 0, confidenceSum = 0;
-        int lineMeans = 0, glyphs = 0;
-        for (int i = 0; i < results.Count; i++)
-        {
-            var line = selected[i];
-            var result = results[i];
-            var values = result.Graphemes.Where(g => !g.Confidence.IsNone).Select(g => g.Confidence.Value).ToArray();
-            if (values.Length > 0)
-            {
-                lineMeanSum += values.Average();
-                confidenceSum += values.Sum();
-                lineMeans++;
-                glyphs += values.Length;
-            }
-            entries.Add((line.Left, line.Top, line.Right, line.Bottom, result.Text, result.Graphemes));
-        }
-        meanConfidence = lineMeans == 0 ? 0 : lineMeanSum / lineMeans;
-        sumConfidence = confidenceSum;
-        glyphCount = glyphs;
-        return entries;
-    }
-
-    private static (
-        List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)> Entries,
-        IOcrLineBatch Batch,
-        object Receipt)
-        RunGuardedSegmentOcr(SKBitmap page, IOcrLineModel model, TargetLeafReadingOrder? layoutOptions)
-    {
-        var baseline = DetectSegmentLayout(page);
-        LayoutResult? contrastLayout = null;
-        using var contrastPreview = LayoutContrast.HasSupportedPaperArea(page, out _)
-            ? LayoutContrast.NormalizePreview(page) : null;
-        if (contrastPreview is not null)
-            contrastLayout = ProjectionProfileLayout.Detect(contrastPreview) with
-            {
-                Method = $"{nameof(ProjectionProfileLayout)}+{LayoutContrast.Method}"
-            };
-        var primaryChoice = GuardedLayoutChoice.Choose(page, baseline, contrastLayout,
-            allowPaperGrid: true, allowContrast: contrastLayout is not null,
-            unavailableReason: contrastLayout is null ? "contrast-unavailable-low-paper-support" : null);
-        var candidates = new List<GuardedSegmentCandidate>
-        {
-            new("guarded-primary", primaryChoice.Layout, null),
-        };
-        if (contrastLayout is not null)
-        {
-            candidates.Add(new("contrast", contrastLayout, null));
-            if (contrastPreview is not null)
-            {
-                var rectangles = contrastLayout.Lines.Select(line => new SKRectI(line.Left, line.Top, line.Right, line.Bottom)).ToArray();
-                var grid = BodyProfileLineRecovery.ProposePaperSupportedGrid(contrastPreview, rectangles, out string gridReason);
-                if (grid is not null)
-                    candidates.Add(new($"contrast-grid:{gridReason}", GuardedLayoutChoice.ApplyPaperGrid(contrastLayout, grid), grid.Correction));
-            }
-        }
-
-        var primary = candidates[0];
-        primary = primary with
-        {
-            Entries = RunSegmentCandidate(model, page, primary, layoutOptions, out var primaryBatch, out int primarySelected,
-                out double primaryMean, out double primarySum, out int primaryGlyphs),
-            Batch = primaryBatch, SelectedCount = primarySelected,
-            MeanConfidence = primaryMean, SumConfidence = primarySum, GlyphCount = primaryGlyphs
-        };
-        candidates[0] = primary;
-        var chosen = primary;
-        bool skipAlternates = primaryChoice.Reason.Contains("primary-block", StringComparison.Ordinal) ||
-                              primary.MeanConfidence >= GuardedPrimaryMeanConfidenceSkipThreshold;
-        double gainThreshold = GuardedConfidenceGainThreshold * primary.SumConfidence;
-        if (!skipAlternates)
-        {
-            for (int i = 1; i < candidates.Count; i++)
-            {
-                var candidate = candidates[i];
-                if (candidate.Layout.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom))
-                        .SequenceEqual(primary.Layout.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom))))
-                    continue;
-                candidate = candidate with
-                {
-                    Entries = RunSegmentCandidate(model, page, candidate, layoutOptions, out var candidateBatch,
-                        out int candidateSelected, out double candidateMean, out double candidateSum, out int candidateGlyphs),
-                    Batch = candidateBatch, SelectedCount = candidateSelected,
-                    MeanConfidence = candidateMean, SumConfidence = candidateSum, GlyphCount = candidateGlyphs
-                };
-                candidates[i] = candidate;
-                if (candidate.SumConfidence > chosen.SumConfidence + gainThreshold)
-                    chosen = candidate;
-            }
-        }
-        string reason = chosen.Name == "guarded-primary"
-            ? $"kept-primary:{primaryChoice.Reason}"
-            : $"selected:{chosen.Name}";
-        Console.Error.WriteLine($"layout recovery: {reason} (confidence sum {primary.SumConfidence:0.0}->{chosen.SumConfidence:0.0}, mean {primary.MeanConfidence:0.000}->{chosen.MeanConfidence:0.000})");
-        var receipt = new
-        {
-            method = GuardedLayoutChoice.Method,
-            chosen = chosen.Name,
-            reason,
-            primaryReason = primaryChoice.Reason,
-            confidenceGainThreshold = GuardedConfidenceGainThreshold,
-            candidates = candidates.Select(candidate => new
-            {
-                name = candidate.Name,
-                lines = candidate.Entries is null ? candidate.Layout.Lines.Count : candidate.SelectedCount,
-                meanConfidence = candidate.MeanConfidence,
-                sumConfidence = candidate.SumConfidence,
-                glyphs = candidate.GlyphCount,
-                evaluated = candidate.Entries is not null,
-            }).ToArray(),
-        };
-        return (chosen.Entries!, chosen.Batch!, receipt);
-    }
+    internal static LayoutResult DetectSegmentLayout(SKBitmap page, bool guardedRecovery = false) =>
+        GuardedPageOcr.DetectSegmentLayout(page, guardedRecovery);
 
     private static string SerializeImageOcr<T>(T data, IOcrLineModel model)
     {
@@ -2526,10 +2336,26 @@ public static class Program
             loaded.RequireStandardGeometry();
             if (args.Contains("--guarded-layout-recovery"))
             {
-                var guarded = RunGuardedSegmentOcr(decoded.Bitmap, loaded, layoutOptions);
-                entries.AddRange(guarded.Entries);
+                var guarded = GuardedPageOcr.Select(decoded.Bitmap, loaded, layoutOptions);
+                entries.AddRange(guarded.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom, line.Text, line.Confidence)));
                 batch = guarded.Batch;
-                recoveryReceipt = guarded.Receipt;
+                recoveryReceipt = new
+                {
+                    method = GuardedLayoutChoice.Method,
+                    chosen = guarded.Chosen,
+                    reason = guarded.Reason,
+                    primaryReason = guarded.PrimaryReason,
+                    confidenceGainThreshold = guarded.ConfidenceGainThreshold,
+                    candidates = guarded.Candidates.Select(candidate => new
+                    {
+                        name = candidate.Name,
+                        lines = candidate.Lines,
+                        meanConfidence = candidate.MeanConfidence,
+                        sumConfidence = candidate.SumConfidence,
+                        glyphs = candidate.Glyphs,
+                        evaluated = candidate.Evaluated,
+                    }).ToArray(),
+                };
             }
             else
             {
@@ -2928,9 +2754,9 @@ public static class Program
               leviathan [--store <path>] export searchable-pdf <projectId> <out.pdf> --all
               leviathan [--store <path>] export tei <projectId> <surfaceId>
               leviathan [--store <path>] export alto <projectId> <surfaceId>
-              leviathan [--store <path>] recognize surface <projectId> <surfaceId> [--model gemini-4-neon | --package <model-package-dir>]
+              leviathan [--store <path>] recognize surface <projectId> <surfaceId> [--model gemini-4-neon | --package <model-package-dir>] [--guarded-layout-recovery]
               leviathan [--store <path>] recognize surface <projectId> <surfaceId> --neon-archive <local-dir> [--review-queue <new-path>]
-              leviathan [--store <path>] recognize project <projectId> [--model gemini-4-neon | --package <model-package-dir>]
+              leviathan [--store <path>] recognize project <projectId> [--model gemini-4-neon | --package <model-package-dir>] [--guarded-layout-recovery]
 
             Lossy exports print a loss report to stderr; nothing is silently flattened.
             Model packages are self-verifying (manifest + label hash + weights).

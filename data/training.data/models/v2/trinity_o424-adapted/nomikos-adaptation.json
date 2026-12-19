@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-review-v2-trinity_o424-2026-12-17",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8",
+  "trainingReceiptSha256": "1d554021a78ffa494046a1b9a4c738ab5303cd1f05cffce614d97d2fc5bf2b3d",
+  "classes": 259
+}

@@ -227,6 +227,10 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         }
 
         var (result, unresolved) = DetectInWritingArea(model);
+        if (model is null && !detectColumns && (guardedLayoutRecovery || normalizeLayoutContrast))
+            result = GuardedLayoutChoice.FilterForegroundRows(decoded.Bitmap, result);
+        else if (model is null && detectColumns && !rtlColumns)
+            result = GuardedLayoutChoice.FilterForegroundRows(decoded.Bitmap, result);
         string? recoveryDecision = contrastUnavailable;
         SingleColumnLayoutSelection.Decision? decision = null;
         if (alternateOnFusedSlope)
@@ -264,7 +268,8 @@ public sealed class LayoutService(IProjectStore store, ImageResolver? imageResol
         {
             LayoutResult? contrastLayout = null;
             if (contrastPreview is not null && model is null && !detectColumns)
-                contrastLayout = DetectAndRecover(contrastPreview, null).Layout;
+                contrastLayout = GuardedLayoutChoice.FilterForegroundRows(decoded.Bitmap,
+                    DetectAndRecover(contrastPreview, null).Layout);
             var choice = GuardedLayoutChoice.Choose(decoded.Bitmap, result, contrastLayout,
                 allowPaperGrid: model is null && !detectColumns, allowContrast: model is null && !detectColumns,
                 unavailableReason: contrastUnavailable);

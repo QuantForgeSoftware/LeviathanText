@@ -90,7 +90,10 @@ dotnet run --project src/LeviathanText.Cli -- --store pilot.db export tei <proje
 dotnet run --project src/LeviathanText.Cli -- validate tei record.xml --strict
 dotnet run --project src/LeviathanText.Cli -- --store pilot.db export training <projectId>   # L1-only labels + annotation status
 dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface <projectId> <surfaceId> --package <model-package-dir>
+dotnet run --project src/LeviathanText.Cli -- --store pilot.db recognize surface <projectId> <surfaceId> --package <model-package-dir> --guarded-layout-recovery
 ```
+
+Add `--guarded-layout-recovery` to `recognize surface` or `recognize project` on a fresh single-column project to compare guarded primary, original, contrast and paper-grid candidates by raw grapheme confidence before saving L0 readings. Multi-region column layouts, manual layouts and surfaces with existing edits keep their current geometry and column route. The same guard is available on `layout detect`.
 
 The IIIF importer accepts local Presentation 2 and 3 manifests. Add `--pages` for a manuscript to give each canvas its own selectable page in the publisher's order. Remote captures are fetched into a checksummed local cache when an analysis stage first needs them, so later runs work offline.
 
@@ -221,7 +224,7 @@ For proposals collected separately, use `--word-division-file proposals.json` wi
 
 #### Local word division
 
-Run `leviathan image edition-draft raw.json spaced.json --local-word-division model.json` with a fitted Greek spacing model. It uses the saved raw OCR locally and preserves its case, accents, punctuation, line geometry and source file. The draft records the model checksum and the Unicode scalar offsets of inserted and removed spaces. The Bezae pilot fitted and calibrated the model on later leaves. [Held-out results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=117)
+Run `leviathan image edition-draft raw.json spaced.json --local-word-division model.json` with a fitted Greek spacing model. It uses the saved raw OCR locally and preserves its case, accents, punctuation, line geometry and source file. The draft records the model checksum and the Unicode scalar offsets of inserted and removed spaces. For Bezae and BnF Grec 17, the current training-only logistic models are versioned under `data/training.data/models/word-spacing/{bezae,bnf_grec17}-v2.json` with checksums in `data/training.data/models/versions.json`; Trinity O.4.24 retains its original spacing. `data/training.data/scripts/fit_spacing_model.py` refits both models byte-for-byte from training-leaf rows only, and `scripts/verify_spacing_workflow.py` checks hashes, row geometry/order, non-space equality and reversible offsets. The Bezae pilot fitted and calibrated the model on later leaves. [Held-out results](docs/evaluation/csntm-greek-htr-2026-12-01/CSNTM-LeviathanText-Neon-2026-12-04.pdf#page=117)
 
 #### Welsby’s edition of John
 

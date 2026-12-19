@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-review-v2-bezae-2026-12-17",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca",
+  "trainingReceiptSha256": "ab74ceafc6e02d8ca3cc5c7b91284ccdfb133a0b5cc3eb0b2aee87fd76e632e2",
+  "classes": 259
+}

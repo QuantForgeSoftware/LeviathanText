@@ -184,6 +184,10 @@ public static partial class BodyProfileLineRecovery
             var row = candidate with { Top = Math.Max(candidate.Top, rows[^1].Bottom) };
             if (row.Height * scale < .5 * pitch)
                 return fitted.Run;
+            var probe = new SKRectI(Math.Max(0, row.Left), Math.Max(0, candidate.Top),
+                Math.Min(page.Width, row.Right), Math.Min(page.Height, candidate.Bottom));
+            if (!ForegroundRowSupport.SupportsExtension(page, fitted.Run.Lines, probe))
+                break;
             rows.Add(row);
         }
         var band = fitted.Run.Correction.SourceBand;

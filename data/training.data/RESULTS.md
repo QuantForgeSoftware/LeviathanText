@@ -648,3 +648,158 @@ BnF weights `522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de`,
 Trinity weights `d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8`.
 Final tests: Python **11 passed**; Layout **172 passed, 14 skipped, 0 failed**;
 CLI **816 passed, 5 skipped, 0 failed**; `git diff --check` clean.
+
+---
+
+## Fifth cycle — Reproducible guarded project workflow, foreground guard and versioned models (2026-12-19)
+
+Starting from `5dc5b0c`, this local CPU-only cycle implemented the four workflow
+items in the 19 December review, added a source-bound foreground row guard, and
+verified the versioned v2 packages and the two training-only spacing models.
+The v1 packages and all previous v4 evidence remain available for rollback.
+
+### What changed
+
+- **Versioned models and recipes.** `models/versions.json` is the authoritative
+  manifest for v1 and v2 package descriptors, receipt hashes and model IDs,
+  including the two optional spacing models. `models/v2/{bezae,bnf_grec17,
+  trinity_o424}-adapted/` stores the evaluated v2 descriptors/receipts while
+  `models/{witness}-adapted/` remains v1. Adapted ONNX weights stay ignored by
+  Git and are bound by `weightsSha256`. `models/word-spacing/{bezae,bnf_grec17}
+  -v2.json` holds the training-only logistic models consumed by
+  `image edition-draft --local-word-division`; Trinity uses its original
+  spacing. `scripts/fit_spacing_model.py` refits both files byte-for-byte from
+  training-leaf rows only (no validation/test text, lexicon or passage lookup):
+  Bezae `3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51`
+  and BnF `7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c`.
+  `scripts/test_models.py` verifies the manifest/descriptors/receipts/models.
+- **Shared guarded OCR in the project path.** `GuardedPageOcr` now owns the
+  candidate construction and deterministic raw-grapheme-confidence comparison
+  used by CLI segment OCR. `RecognitionPipeline.Options.GuardedLayoutRecovery`
+  and the opt-in `recognize surface` / `recognize project --guarded-layout-recovery`
+  path compare `guarded-primary`, `original`, `contrast` and contrast-grid
+  candidates on fresh single-column surfaces, persist chosen geometry and L0
+  readings together, and log the receipt. Multi-region column layouts (BnF
+  project columns), manual layouts and surfaces with existing edits preserve
+  their geometry and route unchanged.
+- **Original layout candidate.** Whenever a paper-grid or contrast fallback
+  becomes the primary candidate, the original baseline layout is retained as an
+  additional confidence candidate. On the regression checks this improved
+  Bezae 197r from 34 to 13 selected boxes: full text 229→**159** edits and
+  Greek letters 186→**141** (raw v2 fixed layout 173/149), removing the
+  previous v4 regression. Bezae 297v stayed at 36 boxes and 242/1,135 full-text
+  and 124/945 letter edits against raw v2 217/116; it remains the only reused
+  test-side regression versus raw fixed layouts and is recorded, not tuned.
+- **Foreground row guard.** `ForegroundRowSupport.cs` measures strong ink in
+  paper-supported rows. It rejects consecutive weak rows below 0.42× the
+  page's top-quartile strong-ink reference and tiny border rows below 0.22×
+  median height, skips low-paper frames (96v), and preserves isolated titles
+  and single rows. `ExtendPaperGrid` also requires sustained foreground ink
+  before appending a candidate row in a blank field. The guard is used by
+  `GuardedLayoutChoice`, segment candidate construction and projection/guarded
+  `LayoutService` paths.
+- **Word-division reproducibility.** `scripts/verify_spacing_workflow.py`
+  reproduces the edition-draft workflow over raw OCR JSON and verifies source
+  and model hashes, row order/geometry, non-space equality, and reconstructed
+  draft text from the recorded scalar insertion/removal offsets. Re-running it
+  on the v4 validation raw files reproduced **15,325 raw** and **11,519 draft**
+  edits over **78,171** scalars exactly (Bezae 13,516→10,025; BnF 1,106→791;
+  Trinity unchanged 703), with 4,000 added and 1,155 removed spaces. Current
+  v5 validation raw/draft totals are **15,319 / 11,513** edits.
+
+### Validation results (70 sides, frozen v2 weights, CPU)
+
+| Validation output | Full-text edits / 78,171 | Full-text CER | Letter edits / 64,473 | Letter CER |
+| --- | ---: | ---: | ---: | ---: |
+| v4 guarded-confidence control | 15,325 | 19.604% | 8,500 | 13.184% |
+| **v5 guarded + foreground/original guards** | **15,319** | **19.597%** | **8,497** | **13.179%** |
+| v5 opt-in local spacing draft | 11,513 | 14.728% | 8,497 | 13.179% |
+
+Per witness (v5 raw / draft): Bezae 58 sides 13,516/59,526 = 22.706% full,
+7,411/49,213 = 15.059% letters, draft 10,025/59,526 = 16.841%; BnF 6 sides
+1,105/6,273 = 17.615% full, 537/5,079 = 10.573% letters, draft 790/6,273 =
+12.594%; Trinity 6 sides 698/12,372 = 5.642% full, 549/10,181 = 5.392%
+letters, draft unchanged 698/12,372. Against v4: full text 2 better, 68 tied,
+0 worse; letters 1 better, 69 tied, 0 worse. Improvements: BnF 16r 109→108
+full; Trinity f016v 181→176 full and 139→136 letters. `96v` and `196v`
+controls were unchanged (same geometry and scores).
+
+### Frozen reused test regression (71 sides, run once after validation freeze)
+
+Full text fell from v4 16,565/81,560 = 20.310% to **16,103/81,560 = 19.744%**;
+Greek letters from 9,447/67,256 = 14.046% to **9,109/67,256 = 13.544%**. The
+optional local spacing draft reached **12,201/81,560 = 14.960%** full text.
+Against v4: full text 6 better, 65 tied, 0 worse; letters 3 better, 68 tied,
+0 worse. Against raw v2 fixed layouts: 31 better, 39 tied and 1 worse (Bezae
+297v). Per witness: Bezae 59 sides 12,999/62,386 = 20.836% full, 6,927/51,674 =
+13.405% letters, draft 9,406/62,386 = 15.077%; BnF 6 sides 1,195/6,279 =
+19.032% full, 578/5,041 = 11.466% letters, draft 886/6,279 = 14.111%;
+Trinity 6 sides 1,909/12,895 = 14.804% full, 1,604/10,541 = 15.217% letters,
+draft unchanged.
+
+### Training-side controls and remaining work
+
+- **Trinity f027v:** 27→**8** boxes, full-text edits 356→**171**/643
+  (55.4%→26.6%), letter edits 215→**134**/520 (41.3%→25.8%).
+- **BnF Grec 17 7v:** 10→**5** boxes, full-text edits 40→**27**/60
+  (66.7%→45.0%), letter edits 27→**19**/50 (54.0%→38.0%).
+- **Bezae 197r:** 34→**13** boxes, full-text edits 229→**159**/109 and
+  letters 186→**141**/88.
+- **Bezae 297v:** unchanged 36 boxes, full-text 242/1,135 and letters 124/945.
+- **Bezae 96v / 196v controls:** unchanged 10/33 boxes and 66/43 and 69/39
+  full/letter edits.
+
+Not yet done: explicit manual target-block/baseline/reading-order marks and an
+ambiguous-region review queue; local repairs for Bezae 476v/56v and Trinity
+slope/stain controls; versioned 298v/299r exception list; recomputing all 354
+training sides with leave-leaf recognition, CTC cut review and rebuilt pair
+audits; larger adaptation fits; blinded human pair audit; and confirmation on
+fresh physical leaves or an unseen witness. The 297v raw-layout regression
+remains open with the surplus rows.
+
+### Verification, hashes and reproduction
+
+Run from the repository root unless noted:
+
+```sh
+dotnet build src/LeviathanText.Cli/LeviathanText.Cli.csproj -c Release --no-restore
+python3 -B -m unittest discover -s data/training.data/scripts -p 'test_*.py'
+dotnet test tests/LeviathanText.Layout.Tests/LeviathanText.Layout.Tests.csproj -c Release --no-restore
+dotnet test tests/LeviathanText.Application.Tests/LeviathanText.Application.Tests.csproj -c Release --no-restore
+dotnet test tests/LeviathanText.Cli.Tests/LeviathanText.Cli.Tests.csproj -c Release --no-restore
+# from data/training.data
+python3 -B work/plan-review-v5/run_validation.py
+python3 -B work/plan-review-v5/score_validation.py
+python3 -B work/plan-review-v5/verify_independent.py
+python3 -B work/plan-review-v5/run_test.py
+python3 -B work/plan-review-v5/score_test.py
+python3 -B work/plan-review-v5/verify_independent_test.py
+python3 -B scripts/verify_spacing_workflow.py --raw-root work/ocr/guarded-v2-validation-selection --output-root work/plan-review-v5/word-draft --result results/v5/word-division-v4-reproduction.json
+python3 -B scripts/verify_spacing_workflow.py --raw-root work/ocr/guarded-v5-validation-selection --output-root work/plan-review-v5/word-draft-current --result results/v5/word-division-validation.json
+python3 -B scripts/verify_spacing_workflow.py --raw-root work/ocr/guarded-v5-test-selection --output-root work/plan-review-v5/word-draft-test --result results/v5/word-division-test.json --split test
+python3 -B scripts/fit_spacing_model.py --witness bezae --out work/plan-review-v5/fit/bezae-spacing.json
+python3 -B scripts/fit_spacing_model.py --witness bnf_grec17 --out work/plan-review-v5/fit/bnf_grec17-spacing.json
+```
+
+Final checks: the Release CLI DLL SHA-256 is
+`d720dcb1c7df52e8beed120e3d266d966e227182e3ba6a215fbc1308c8bb6b88`;
+corrected references are
+`0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7`;
+v2 weights are Bezae `d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca`,
+BnF `522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de`,
+Trinity `d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8`.
+Python **13 passed**; Layout **174 passed, 14 skipped**; Application **1031
+passed, 3 skipped**; CLI **818 passed, 5 skipped** (an initial parallel
+combined run saw two `VlmCancellationProcessTests` timeouts under CPU
+contention; the isolated rerun passed all 823). Independent C++ Levenshtein
+verification matched all 140 validation and 142 test profile-page checks, and
+Python Myers/Audit checks agreed. `git diff --check` is clean.
+
+Artifacts: `results/v5/guarded-confidence-validation.json` (+ verification),
+`results/v5/guarded-confidence-test.json` (+ verification),
+`results/v5/word-division-v4-reproduction.json`,
+`results/v5/word-division-validation.json`,
+`results/v5/word-division-test.json` and
+`results/v5/spacing-fit-reproduction.json`. Local outputs, layout/OCR cache
+records, fit logs and targeted control outputs remain under ignored
+`work/plan-review-v5/`.

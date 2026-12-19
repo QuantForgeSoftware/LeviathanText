@@ -911,4 +911,5 @@ previous guarded run. Frozen test rerun: 20.31% full text / 14.05% letters versu
 test profile-page checks verified independently. See `data/training.data/results/v4/`
 and `RESULTS.md`.
 
-- [ ] Remaining: fresh-leaf/unseen-witness confirmation; Bezae 16v/36v/476v stain and row cleanup; Trinity slope rectification; BnF 7v bleed-through rows; human pair audit; extended-budget/three-seed training; spacing packaging.
+- [x] Verify the latest raw and spacing scores, review both layout regressions and test crop changes on validation. See the [full-page review](data/training.data/PLAN.md).
+- [ ] [Package the verified OCR and spacing settings](data/training.data/PLAN.md#next-implementation-cycle). Check short-page coverage on BnF 7v and Trinity f027v before rebuilding the training pairs.
