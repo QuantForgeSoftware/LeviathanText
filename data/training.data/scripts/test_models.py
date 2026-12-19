@@ -18,9 +18,12 @@ class VersionedModelTests(unittest.TestCase):
         self.assertEqual(manifest["baseWeightsSha256"],
                          "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b")
         self.assertEqual(manifest["referenceSha256"], sha(ROOT / "sources/transcriptions-v2.json"))
+        self.assertIn("v3", manifest["packages"])
+        self.assertEqual(set(manifest["packages"]["v3"]), {"bezae"})
         for version, packages in manifest["packages"].items():
-            self.assertIn(version, ("v1", "v2"))
-            self.assertEqual(set(packages), {"bezae", "bnf_grec17", "trinity_o424"})
+            self.assertIn(version, ("v1", "v2", "v3"))
+            self.assertEqual(set(packages),
+                             {"bezae", "bnf_grec17", "trinity_o424"} if version in ("v1", "v2") else {"bezae"})
             for witness, entry in packages.items():
                 descriptor = json.loads((ROOT / entry["descriptor"]).read_text())
                 self.assertEqual(descriptor["modelId"], entry["modelId"])

@@ -59,6 +59,17 @@
         "trainingReceiptSha256": "1d554021a78ffa494046a1b9a4c738ab5303cd1f05cffce614d97d2fc5bf2b3d",
         "classes": 259
       }
+    },
+    "v3": {
+      "bezae": {
+        "path": "models/v3/bezae-adapted",
+        "descriptor": "models/v3/bezae-adapted/nomikos-adaptation.json",
+        "receipt": "models/v3/bezae-adapted/training-receipt.json",
+        "modelId": "nomikos-rebuilt-v3-bezae-2026-12-19",
+        "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
+        "trainingReceiptSha256": "eed63d94a90b4c2a9c7c0163104be47ec5923344bf2f93ada3e298ad3970c8fd",
+        "classes": 259
+      }
     }
   },
   "wordSpacing": {
@@ -93,5 +104,8 @@
     },
     "lexicon": {}
   },
-  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7"
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "packageNotes": {
+    "v3": "Experimental Bezae v3 candidate from the rebuilt 354-side leave-target-leaf pair set. Selected on whole-page validation across the 600-line 3-epoch budget and checked across three seeds; ONNX weights remain Git-ignored and are bound by descriptor/receipt checksums. Fresh-leaf confirmation pending."
+  }
 }

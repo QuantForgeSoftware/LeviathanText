@@ -1,0 +1,238 @@
+{
+ "schema": "bezae-rebuilt-3seed-evaluation-v1",
+ "reviewDate": "2026-12-19",
+ "runs": {
+  "20261217": {
+   "seed": 20261217,
+   "bezae-old": {
+    "selectionValidationLettersEdits": 810,
+    "selectionValidationLettersScalars": 6574,
+    "selectionValidationLettersCer": 0.12321265591724977,
+    "selectedWeightSha256": "008fb9a12fa9a6a22a492ea541c6a9676b9f2bee3037016c309536c4629cb80a",
+    "fitFrozenSha256": "34499c2199edfebdd0666239c0d179e2d920cdaca5e361883307b78ab8853969"
+   },
+   "bezae-rebuilt": {
+    "selectionValidationLettersEdits": 793,
+    "selectionValidationLettersScalars": 6574,
+    "selectionValidationLettersCer": 0.12062671128688773,
+    "selectedWeightSha256": "a90b065da57f2a6a8af1d3cdf38936279195d3bc38c54aff7dfc3845bbc494e5",
+    "fitFrozenSha256": "dce0c6c26e842fdf2b39a223aeb21c9ce75bd174417efc0408e64784359b860f"
+   },
+   "rebuiltWholePage_validation": {
+    "pages": 58,
+    "fullTextEdits": 12492,
+    "fullTextReference": 59526,
+    "letterEdits": 6577,
+    "letterReference": 49213,
+    "fullCer": 0.20985787723011792,
+    "letterCer": 0.13364354946863632,
+    "vsV2": {
+     "fullBetter": 34,
+     "fullTied": 0,
+     "fullWorse": 24,
+     "letterBetter": 41,
+     "letterTied": 0,
+     "letterWorse": 17
+    }
+   },
+   "rebuiltWholePage_test": {
+    "pages": 59,
+    "fullTextEdits": 12084,
+    "fullTextReference": 62386,
+    "letterEdits": 6183,
+    "letterReference": 51674,
+    "fullCer": 0.1936973038822813,
+    "letterCer": 0.1196539845957348,
+    "vsV2": {
+     "fullBetter": 34,
+     "fullTied": 0,
+     "fullWorse": 25,
+     "letterBetter": 30,
+     "letterTied": 4,
+     "letterWorse": 25
+    }
+   }
+  },
+  "20261218": {
+   "seed": 20261218,
+   "bezae-old": {
+    "selectionValidationLettersEdits": 790,
+    "selectionValidationLettersScalars": 6544,
+    "selectionValidationLettersCer": 0.12072127139364303,
+    "selectedWeightSha256": "3a236b2ecba78cf8548f9b055a18038144d595c6fe66d3e100a66666854e898e",
+    "fitFrozenSha256": "0decb94265ded502c97d5834188a501b0bc0b28f3dcb344492f6d3638d9ee58b"
+   },
+   "bezae-rebuilt": {
+    "selectionValidationLettersEdits": 860,
+    "selectionValidationLettersScalars": 6544,
+    "selectionValidationLettersCer": 0.13141809290953546,
+    "selectedWeightSha256": "4b0349cb29c861896107e9e69d05325d278cd277b2dfbc7b56dba2f7a095f8dd",
+    "fitFrozenSha256": "7f666560ade8f454302ea85bfbb20ee5ed596785403d92bb1d01f069e79f2cd6"
+   },
+   "rebuiltWholePage_validation": {
+    "pages": 58,
+    "fullTextEdits": 12881,
+    "fullTextReference": 59526,
+    "letterEdits": 6806,
+    "letterReference": 49213,
+    "fullCer": 0.21639283674360785,
+    "letterCer": 0.1382967914981814,
+    "vsV2": {
+     "fullBetter": 26,
+     "fullTied": 1,
+     "fullWorse": 31,
+     "letterBetter": 31,
+     "letterTied": 3,
+     "letterWorse": 24
+    }
+   },
+   "rebuiltWholePage_test": {
+    "pages": 59,
+    "fullTextEdits": 12211,
+    "fullTextReference": 62386,
+    "letterEdits": 6193,
+    "letterReference": 51674,
+    "fullCer": 0.19573301702305004,
+    "letterCer": 0.1198475055153462,
+    "vsV2": {
+     "fullBetter": 29,
+     "fullTied": 1,
+     "fullWorse": 29,
+     "letterBetter": 30,
+     "letterTied": 1,
+     "letterWorse": 28
+    }
+   }
+  },
+  "20261219": {
+   "seed": 20261219,
+   "bezae-old": {
+    "selectionValidationLettersEdits": 733,
+    "selectionValidationLettersScalars": 6521,
+    "selectionValidationLettersCer": 0.112406072688238,
+    "selectedWeightSha256": "3c83bae41a6a14546134350d61728eae896ebc73971aea46ce4256f8a77efe50",
+    "fitFrozenSha256": "f2ddc722d92d1f4febe58cb17c9ccba93258ee1eaa5613680077cff64f66d273"
+   },
+   "bezae-rebuilt": {
+    "selectionValidationLettersEdits": 768,
+    "selectionValidationLettersScalars": 6521,
+    "selectionValidationLettersCer": 0.11777334764606655,
+    "selectedWeightSha256": "620d6642a0c4e4fea7417f611d038e4051b8dd1a999d16860e1ed113486c2193",
+    "fitFrozenSha256": "b93ea983cb153847cb7148645570555350c566435beb83d4d861ee617f6ec2c5"
+   },
+   "rebuiltWholePage_validation": {
+    "pages": 58,
+    "fullTextEdits": 12946,
+    "fullTextReference": 59526,
+    "letterEdits": 6788,
+    "letterReference": 49213,
+    "fullCer": 0.2174847965594866,
+    "letterCer": 0.13793103448275862,
+    "vsV2": {
+     "fullBetter": 29,
+     "fullTied": 2,
+     "fullWorse": 27,
+     "letterBetter": 38,
+     "letterTied": 0,
+     "letterWorse": 20
+    }
+   },
+   "rebuiltWholePage_test": {
+    "pages": 59,
+    "fullTextEdits": 12414,
+    "fullTextReference": 62386,
+    "letterEdits": 6180,
+    "letterReference": 51674,
+    "fullCer": 0.19898695220081428,
+    "letterCer": 0.11959592831985137,
+    "vsV2": {
+     "fullBetter": 22,
+     "fullTied": 4,
+     "fullWorse": 33,
+     "letterBetter": 34,
+     "letterTied": 2,
+     "letterWorse": 23
+    }
+   }
+  }
+ },
+ "summary": {
+  "seeds": [
+   "20261217",
+   "20261218",
+   "20261219"
+  ],
+  "oldLineValidation": {
+   "letters": {
+    "edits": 2333,
+    "reference": 19639,
+    "cer": 0.11879423595906105
+   }
+  },
+  "rebuiltLineValidation": {
+   "letters": {
+    "edits": 2421,
+    "reference": 19639,
+    "cer": 0.12327511584092876
+   }
+  },
+  "rebuiltWholePage": {
+   "validation": {
+    "fullText": {
+     "edits": 38319,
+     "reference": 178578,
+     "cer": 0.2145785035110708
+    },
+    "letters": {
+     "edits": 20171,
+     "reference": 147639,
+     "cer": 0.13662379181652545
+    }
+   },
+   "test": {
+    "fullText": {
+     "edits": 36709,
+     "reference": 187158,
+     "cer": 0.19613909103538188
+    },
+    "letters": {
+     "edits": 18556,
+     "reference": 155022,
+     "cer": 0.11969913947697747
+    }
+   }
+  },
+  "v2WholePage": {
+   "validation": {
+    "fullText": {
+     "edits": 13436,
+     "reference": 59526,
+     "cer": 0.2257164936330343
+    },
+    "letters": {
+     "edits": 7342,
+     "reference": 49213,
+     "cer": 0.1491882226241034
+    }
+   },
+   "test": {
+    "fullText": {
+     "edits": 12643,
+     "reference": 62386,
+     "cer": 0.2026576475491296
+    },
+    "letters": {
+     "edits": 6602,
+     "reference": 51674,
+     "cer": 0.12776251112745288
+    }
+   }
+  },
+  "v3SelectedPackage": {
+   "seed": 20261217,
+   "path": "models/v3/bezae-adapted",
+   "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae"
+  },
+  "note": "Three seeds 20261217-19, same 600-line/3-epoch budget; old wins 2/3 line-validation seeds but rebuilt whole-page validation/test improve in all three seeds. Selected v3 Bezae candidate is versioned for next-cycle confirmation; fresh leaves pending."
+ }
+}

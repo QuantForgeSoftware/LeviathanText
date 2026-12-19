@@ -927,8 +927,44 @@ rerunning the frozen guarded workflow lowered full text from v2's
 7,342/49,213 = 14.919% to 6,577/49,213 = **13.364%** (34/0/24 and 41/0/17
 better/tied/worse pages;
 [results/v6/bezae-rebuilt600-validation.json](results/v6/bezae-rebuilt600-validation.json)).
-It remains an experimental candidate, not the frozen v2 package. All-pair,
-trigram and three-seed experiments remain open.
+On the 59 reused Bezae test sides that checkpoint reached 12,084/62,386 =
+**19.37%** full text and 6,183/51,674 = **11.97%** letters versus v2's
+12,643/62,386 = 20.27% and 6,602/51,674 = 12.78% (34/0/25 and 30/4/25
+better/tied/worse).
+
+A three-seed repeat (`results/v6/bezae-3seed-evaluation.json`, seeds
+20261217–19, same budget) showed the rebuilt training pairs were slightly worse
+on the 250-line validation subset pooled (2,421/19,639 = 12.328% vs
+2,333/19,639 = 11.879%; old won 2/3 seeds), but the whole-page Bezae evaluation
+improved in all three seeds: validation pooled **21.458%** full /
+**13.662%** letters (v2 22.572%/14.919%) and reused test **19.614%** full /
+**11.970%** letters (v2 20.266%/12.776%). The seed-20261217 package is
+versioned as an experimental Bezae v3 candidate under
+`models/v3/bezae-adapted/` with its descriptor/receipt checksum; combining it
+with the unchanged v2 BnF/Trinity packages gives full-page validation
+**14,295/78,171 = 18.287%** raw, **7,663/64,473 = 11.885%** letters and
+**10,553 = 13.500%** spacing draft, and reused test **14,883/81,560 = 18.248%**
+raw, **8,086/67,256 = 12.023%** letters and **11,044 = 13.541%** draft
+(`results/v6/v3-validation.json`, `results/v6/v3-test.json`). This candidate
+is not yet switched on in the default evaluation path pending fresh-leaf
+confirmation; all-pair, trigram and unseen-witness checks remain open.
+
+### Remaining fused-crop CTC cut review
+
+For the 99 tall OCR boxes (`>=1.5×` page median height) that the rebuilt
+alignment could only match to two reference rows (`split`), two ink-valley cuts
+inside the central 25–75% band were generated and OCR-decoded with the same
+leave-target-leaf packages used for pair building. Across 71 pages, 198 cut
+alternatives were scored against both known reference rows; cuts improved the
+combined normalized text distance on **97/99** candidates (Bezae 55/56, BnF
+6/7, Trinity 36/36), with mean original cost 0.83/0.80/0.75 falling to
+best-cut 0.28/0.47/0.36. The full per-candidate evidence, cut coordinates,
+CTC readings and hashes are in
+[results/v6/fused-cut-review.json](results/v6/fused-cut-review.json); 99
+contact sheets showing original, alternative cuts and neighboring rows are
+under `work/plan-review-v6/fused-cut-sheets/`. These are review proposals and
+were not automatically added to the training set; human approval/export
+remains open.
 
 ### Verification, hashes and remaining open work
 

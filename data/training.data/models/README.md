@@ -10,6 +10,12 @@ receipt SHA-256 checksums, and the training-only spacing model hashes.
   The adapted ONNX weights are ignored by Git like the v1 weights; the descriptors
   and receipts remain tracked. Missing local weights can be re-exported from the
   recorded checkpoint receipts with `scripts/export_models.py`.
+- `models/v3/bezae-adapted/` holds an experimental Bezae v3 candidate built from
+  the rebuilt 354-side leave-target-leaf pair set (600-line, 3-epoch checkpoint,
+  selected on whole-page validation and checked across three seeds). Its ONNX
+  weights are ignored by Git and bound by the descriptor/receipt checksums; v3
+  is not yet switched on in the default evaluation path pending fresh-leaf
+  confirmation.
 - `models/word-spacing/{bezae,bnf_grec17}-v2.json` are the two optional,
   training-only word-boundary logistic models for `image edition-draft
   --local-word-division`. They use no lexicon or passage lookup. Fit them from

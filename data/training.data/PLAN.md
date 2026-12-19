@@ -209,10 +209,22 @@ validation letter edits) while BnF base/transfer and Trinity were worse, so
 the frozen v2 packages remain in use. The 2,000-line Bezae rebuilt comparison
 was also worse (590 vs 567 validation letter edits), so checks stopped. An
 experimental whole-page check of the Bezae 600-line rebuild lowered validation
-CER to **20.99%** full / **13.36%** letters, 58 sides, but is not frozen or
-adopted yet. Remaining open items are manual
-target-block/reading-order marks and ambiguity review, CTC cut review of fused
-crops and larger/multi-seed/trigram experiments, human blinded pair audit, and
+CER to **20.99%** full / **13.36%** letters on 58 sides, and reached **19.37%**
+full / **11.97%** letters on the 59 reused test sides (v2 20.27%/12.78%).
+A three-seed repeat (seeds 20261217–19) showed line-validation letters were
+pooled worse (12.328% vs 11.879%), while whole-page Bezae improved in all three
+seeds: validation **21.458%** full / **13.662%** letters and reused test
+**19.614%** full / **11.970%** letters. The seed-20261217 checkpoint is
+versioned as experimental `models/v3/bezae-adapted/` (descriptor/receipt
+checksums in `models/versions.json`); with unchanged v2 BnF/Trinity, combined
+full-page v3 candidate results are **18.287% / 11.885%** raw/letters validation
+and **18.248% / 12.023%** test (draft 13.500%/13.541%). It remains opt-in
+pending fresh-leaf confirmation. A review of 99 tall fused training crops produced
+198 ink-valley cut alternatives and contact sheets; cut proposals improved
+97/99 candidates and remain review evidence pending human approval, not
+auto-added. Remaining open items are manual target-block/reading-order marks
+and ambiguity review, approval/export of fused-cut proposals,
+larger/multi-seed/trigram experiments, human blinded pair audit, and
 new-leaf/unseen-witness confirmation. Evidence and hashes are under
 [results/v6/](results/v6/) and
 [RESULTS.md](RESULTS.md#sixth-cycle--local-repairs-source-exceptions-rebuilt-pairs-and-leave-target-leaf-checks-2026-12-19).
