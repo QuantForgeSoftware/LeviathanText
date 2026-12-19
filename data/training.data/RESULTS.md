@@ -915,10 +915,20 @@ decay budget (`results/v6/adaptation-comparisons.json`):
 | BnF base | 427 / 3,915 = 10.907% | 449 / 3,915 = 11.469% | +22 edits, worse |
 | BnF Bezae-init transfer | 329 / 3,915 = 8.404% | 353 (old init) / 369 (new init) | worse |
 | Trinity | 432 / 9,772 = 4.421% | 458 / 9,772 = 4.687% | +26 edits, worse |
+| Bezae 2,000 lines | 567 / 6,574 = 8.625% | 590 / 6,574 = 8.975% | +23 edits, worse |
 
-Only Bezae improved slightly; the frozen v2 packages remain unchanged. This is
-one fixed-budget check, not a replacement decision; 2,000-line/all-pair/trigram,
-three-seed and whole-page finalist selection remain open.
+Only Bezae at 600 lines improved slightly, and its 2,000-line rebuilt run was
+worse (590 vs 567); BnF base/transfer and Trinity were worse at 600 lines. The
+frozen v2 packages remain unchanged and the stop rule was applied after these
+validation checks. As a whole-page check on the 58 Bezae validation sides,
+exporting the Bezae 600-line rebuilt checkpoint to a fresh ONNX package and
+rerunning the frozen guarded workflow lowered full text from v2's
+13,436/59,526 = 22.572% to 12,492/59,526 = **20.987%** and letters from
+7,342/49,213 = 14.919% to 6,577/49,213 = **13.364%** (34/0/24 and 41/0/17
+better/tied/worse pages;
+[results/v6/bezae-rebuilt600-validation.json](results/v6/bezae-rebuilt600-validation.json)).
+It remains an experimental candidate, not the frozen v2 package. All-pair,
+trigram and three-seed experiments remain open.
 
 ### Verification, hashes and remaining open work
 

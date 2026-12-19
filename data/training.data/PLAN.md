@@ -206,7 +206,11 @@ target leaf is never seen) yielded **11,304** verified train pairs versus
 explicitly excluded, and all tensor hashes/geometry/order match. The first
 600-line, three-epoch comparison improved Bezae only slightly (793 vs 810
 validation letter edits) while BnF base/transfer and Trinity were worse, so
-the frozen v2 packages remain in use. Remaining open items are manual
+the frozen v2 packages remain in use. The 2,000-line Bezae rebuilt comparison
+was also worse (590 vs 567 validation letter edits), so checks stopped. An
+experimental whole-page check of the Bezae 600-line rebuild lowered validation
+CER to **20.99%** full / **13.36%** letters, 58 sides, but is not frozen or
+adopted yet. Remaining open items are manual
 target-block/reading-order marks and ambiguity review, CTC cut review of fused
 crops and larger/multi-seed/trigram experiments, human blinded pair audit, and
 new-leaf/unseen-witness confirmation. Evidence and hashes are under

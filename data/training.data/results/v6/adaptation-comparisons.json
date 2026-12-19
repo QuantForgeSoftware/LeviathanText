@@ -383,6 +383,82 @@
    "weightSha256": "64b91e8f9a9f5ecfaec5e45512e242acc47680b067da9adfb3b2fe585860b5dc",
    "fitFrozenSha256": "66f1c3ff51e989140226d3dd0f090b572f81fca16d12ef4e40a84f3b3e032cbf",
    "totalSeconds": 350.605
+  },
+  "bezae-2000-old": {
+   "runDir": "work/adaptation-v6/bezae-oldpairs-2000",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "eac8b299c3dfbbf07537ceef87fda8e86fb599e19e4b727d2a939255d87a5cc0",
+   "trainingRecords": 2000,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 8,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "initialValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 567,
+   "validationLettersScalars": 6574,
+   "validationLettersCer": 0.08624885914207484,
+   "validationStrictCer": 0.14125618973156112,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "9736b60b531f3240b077ce0a307256d2859594fa9182426bd3024537f9d50150",
+   "fitFrozenSha256": "56535d527928dd5197eb8c2895429da7095210db48e268ad471b461fb9a495d9",
+   "totalSeconds": 1141.241
+  },
+  "bezae-2000-rebuilt": {
+   "runDir": "work/adaptation-v6/bezae-newpairs-2000",
+   "datasetRun": "stock-isolated",
+   "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+   "trainingRecords": 2000,
+   "validationRecords": 250,
+   "epochs": 3,
+   "seed": 20261217,
+   "threads": 8,
+   "learningRate": 0.0001,
+   "weightDecay": 0.01,
+   "initialization": null,
+   "baseValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "initialValidation": {
+    "lettersEdits": 4743,
+    "lettersScalars": 6574,
+    "lettersCer": 0.721478551871007,
+    "strictEdits": 7886,
+    "strictScalars": 7674,
+    "strictCer": 1.0276257492832943
+   },
+   "selectedEpoch": 3,
+   "validationLettersEdits": 590,
+   "validationLettersScalars": 6574,
+   "validationLettersCer": 0.08974749011256465,
+   "validationStrictCer": 0.14698983580922595,
+   "weightFile": "adapted-epoch-3.pt",
+   "weightSha256": "a336a88a6e3325fde83ca093e5ef16ecb13f384495d8f7e6277f1f4f85f7c5bf",
+   "fitFrozenSha256": "a68ff1e8b85979fbb1659b9b38e7d8ed18ed0565bc85facf34973d9e81b4845c",
+   "totalSeconds": 1322.478
   }
  },
  "comparisons": {
@@ -411,6 +487,15 @@
    "newCer": 0.04686860417519443,
    "deltaEdits": 26,
    "deltaCerPoints": 0.2660663119115836,
+   "improved": false
+  },
+  "bezae-2000": {
+   "oldLettersEdits": 567,
+   "newLettersEdits": 590,
+   "oldCer": 0.08624885914207484,
+   "newCer": 0.08974749011256465,
+   "deltaEdits": 23,
+   "deltaCerPoints": 0.3498630970489816,
    "improved": false
   },
   "bnf-transfer-600": {

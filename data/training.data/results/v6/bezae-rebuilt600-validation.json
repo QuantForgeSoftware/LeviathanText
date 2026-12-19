@@ -1,0 +1,539 @@
+{
+ "schema": "rebuilt-bezae600-validation-v1",
+ "run": "bezae-rebuilt600-validation",
+ "cliDllSha256": "a5853b1963199edfa0a5c2be7ea9d1e7c5c503df1ff8568afdcaa3eca65c3754",
+ "package": "/Volumes/WDExternal/Code/LeviathanText/data/training.data/work/plan-review-v6/models/bezae-rebuilt-600",
+ "modelWeightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
+ "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+ "summary": {
+  "pages": 58,
+  "fullTextEdits": 12492,
+  "fullTextReference": 59526,
+  "letterEdits": 6577,
+  "letterReference": 49213
+ },
+ "rows": [
+  {
+   "page": "14v",
+   "lines": 32,
+   "lt": 234,
+   "ltn": 1026,
+   "e": 125,
+   "n": 855,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "15v",
+   "lines": 31,
+   "lt": 190,
+   "ltn": 976,
+   "e": 94,
+   "n": 806,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "16v",
+   "lines": 36,
+   "lt": 488,
+   "ltn": 1111,
+   "e": 338,
+   "n": 912,
+   "chosen": "contrast-grid:supported-paper-grid"
+  },
+  {
+   "page": "34v",
+   "lines": 32,
+   "lt": 297,
+   "ltn": 1146,
+   "e": 163,
+   "n": 943,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "35v",
+   "lines": 33,
+   "lt": 195,
+   "ltn": 1103,
+   "e": 78,
+   "n": 909,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "36v",
+   "lines": 34,
+   "lt": 682,
+   "ltn": 1157,
+   "e": 519,
+   "n": 958,
+   "chosen": "contrast-grid:supported-paper-grid"
+  },
+  {
+   "page": "54v",
+   "lines": 33,
+   "lt": 195,
+   "ltn": 1028,
+   "e": 88,
+   "n": 849,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "55v",
+   "lines": 33,
+   "lt": 169,
+   "ltn": 1032,
+   "e": 82,
+   "n": 853,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "56v",
+   "lines": 33,
+   "lt": 341,
+   "ltn": 1098,
+   "e": 216,
+   "n": 909,
+   "chosen": "gap-repair"
+  },
+  {
+   "page": "74v",
+   "lines": 33,
+   "lt": 166,
+   "ltn": 1137,
+   "e": 72,
+   "n": 949,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "75v",
+   "lines": 32,
+   "lt": 182,
+   "ltn": 1071,
+   "e": 71,
+   "n": 876,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "76v",
+   "lines": 33,
+   "lt": 144,
+   "ltn": 1048,
+   "e": 37,
+   "n": 865,
+   "chosen": "contrast"
+  },
+  {
+   "page": "94v",
+   "lines": 32,
+   "lt": 221,
+   "ltn": 1069,
+   "e": 119,
+   "n": 885,
+   "chosen": "contrast-grid:supported-paper-grid"
+  },
+  {
+   "page": "95v",
+   "lines": 33,
+   "lt": 167,
+   "ltn": 1030,
+   "e": 72,
+   "n": 858,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "96v",
+   "lines": 10,
+   "lt": 71,
+   "ltn": 75,
+   "e": 47,
+   "n": 51,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "114v",
+   "lines": 32,
+   "lt": 334,
+   "ltn": 1075,
+   "e": 201,
+   "n": 875,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "115v",
+   "lines": 32,
+   "lt": 207,
+   "ltn": 1076,
+   "e": 84,
+   "n": 880,
+   "chosen": "contrast"
+  },
+  {
+   "page": "116v",
+   "lines": 33,
+   "lt": 276,
+   "ltn": 1048,
+   "e": 153,
+   "n": 859,
+   "chosen": "contrast"
+  },
+  {
+   "page": "134v",
+   "lines": 33,
+   "lt": 301,
+   "ltn": 1151,
+   "e": 163,
+   "n": 938,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "135v",
+   "lines": 33,
+   "lt": 175,
+   "ltn": 1145,
+   "e": 53,
+   "n": 931,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "136v",
+   "lines": 33,
+   "lt": 206,
+   "ltn": 1112,
+   "e": 92,
+   "n": 910,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "154v",
+   "lines": 33,
+   "lt": 179,
+   "ltn": 1162,
+   "e": 59,
+   "n": 945,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "155v",
+   "lines": 33,
+   "lt": 183,
+   "ltn": 1143,
+   "e": 60,
+   "n": 931,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "156v",
+   "lines": 33,
+   "lt": 215,
+   "ltn": 1133,
+   "e": 82,
+   "n": 921,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "174v",
+   "lines": 26,
+   "lt": 152,
+   "ltn": 639,
+   "e": 86,
+   "n": 518,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "175v",
+   "lines": 32,
+   "lt": 253,
+   "ltn": 1086,
+   "e": 156,
+   "n": 883,
+   "chosen": "gap-repair"
+  },
+  {
+   "page": "194v",
+   "lines": 33,
+   "lt": 147,
+   "ltn": 1052,
+   "e": 65,
+   "n": 880,
+   "chosen": "contrast-grid:supported-paper-grid"
+  },
+  {
+   "page": "195v",
+   "lines": 34,
+   "lt": 88,
+   "ltn": 644,
+   "e": 27,
+   "n": 531,
+   "chosen": "contrast"
+  },
+  {
+   "page": "196v",
+   "lines": 33,
+   "lt": 54,
+   "ltn": 341,
+   "e": 24,
+   "n": 276,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "214v",
+   "lines": 33,
+   "lt": 172,
+   "ltn": 1123,
+   "e": 75,
+   "n": 933,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "215v",
+   "lines": 34,
+   "lt": 145,
+   "ltn": 1169,
+   "e": 48,
+   "n": 966,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "216v",
+   "lines": 34,
+   "lt": 209,
+   "ltn": 1148,
+   "e": 96,
+   "n": 945,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "234v",
+   "lines": 33,
+   "lt": 336,
+   "ltn": 1032,
+   "e": 228,
+   "n": 866,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "235v",
+   "lines": 33,
+   "lt": 171,
+   "ltn": 1086,
+   "e": 85,
+   "n": 915,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "236v",
+   "lines": 33,
+   "lt": 227,
+   "ltn": 1083,
+   "e": 122,
+   "n": 890,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "254v",
+   "lines": 33,
+   "lt": 160,
+   "ltn": 1090,
+   "e": 75,
+   "n": 911,
+   "chosen": "contrast-grid:supported-paper-grid"
+  },
+  {
+   "page": "255v",
+   "lines": 34,
+   "lt": 160,
+   "ltn": 1091,
+   "e": 58,
+   "n": 898,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "256v",
+   "lines": 33,
+   "lt": 213,
+   "ltn": 1112,
+   "e": 100,
+   "n": 915,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "274v",
+   "lines": 34,
+   "lt": 212,
+   "ltn": 1115,
+   "e": 95,
+   "n": 918,
+   "chosen": "contrast"
+  },
+  {
+   "page": "275v",
+   "lines": 33,
+   "lt": 143,
+   "ltn": 1149,
+   "e": 60,
+   "n": 948,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "276v",
+   "lines": 33,
+   "lt": 170,
+   "ltn": 1130,
+   "e": 73,
+   "n": 934,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "294v",
+   "lines": 37,
+   "lt": 251,
+   "ltn": 1126,
+   "e": 144,
+   "n": 922,
+   "chosen": "contrast"
+  },
+  {
+   "page": "295v",
+   "lines": 35,
+   "lt": 180,
+   "ltn": 1004,
+   "e": 95,
+   "n": 837,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "296v",
+   "lines": 35,
+   "lt": 206,
+   "ltn": 1061,
+   "e": 105,
+   "n": 873,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "314v",
+   "lines": 36,
+   "lt": 269,
+   "ltn": 1071,
+   "e": 152,
+   "n": 882,
+   "chosen": "contrast"
+  },
+  {
+   "page": "315v",
+   "lines": 37,
+   "lt": 136,
+   "ltn": 1059,
+   "e": 48,
+   "n": 886,
+   "chosen": "contrast"
+  },
+  {
+   "page": "316v",
+   "lines": 33,
+   "lt": 240,
+   "ltn": 1144,
+   "e": 114,
+   "n": 945,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "334v",
+   "lines": 33,
+   "lt": 148,
+   "ltn": 1003,
+   "e": 58,
+   "n": 832,
+   "chosen": "contrast"
+  },
+  {
+   "page": "335v",
+   "lines": 33,
+   "lt": 175,
+   "ltn": 920,
+   "e": 93,
+   "n": 760,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "336v",
+   "lines": 32,
+   "lt": 238,
+   "ltn": 975,
+   "e": 148,
+   "n": 810,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "415v",
+   "lines": 33,
+   "lt": 151,
+   "ltn": 975,
+   "e": 63,
+   "n": 820,
+   "chosen": "contrast"
+  },
+  {
+   "page": "416v",
+   "lines": 34,
+   "lt": 176,
+   "ltn": 887,
+   "e": 94,
+   "n": 746,
+   "chosen": "contrast"
+  },
+  {
+   "page": "474v",
+   "lines": 33,
+   "lt": 351,
+   "ltn": 962,
+   "e": 261,
+   "n": 818,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "475v",
+   "lines": 33,
+   "lt": 220,
+   "ltn": 962,
+   "e": 130,
+   "n": 815,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "476v",
+   "lines": 33,
+   "lt": 433,
+   "ltn": 1024,
+   "e": 318,
+   "n": 865,
+   "chosen": "gap-repair"
+  },
+  {
+   "page": "494v",
+   "lines": 33,
+   "lt": 215,
+   "ltn": 1064,
+   "e": 110,
+   "n": 887,
+   "chosen": "guarded-primary"
+  },
+  {
+   "page": "495v",
+   "lines": 33,
+   "lt": 127,
+   "ltn": 1071,
+   "e": 43,
+   "n": 902,
+   "chosen": "contrast"
+  },
+  {
+   "page": "496v",
+   "lines": 33,
+   "lt": 146,
+   "ltn": 976,
+   "e": 60,
+   "n": 818,
+   "chosen": "contrast"
+  }
+ ]
+}
