@@ -1,0 +1,842 @@
+{
+  "schema": "sloped-row-recovery-v1",
+  "source": "66v.jpg",
+  "source_sha256": "f9129483696a8e82adf8a1a8725aec79b32628ad14573b36f6c5b417bd6cc0f7",
+  "region": [
+    62,
+    251,
+    1689,
+    1757
+  ],
+  "region_selection": "automatic",
+  "slope": -0.015999999999999993,
+  "min_pitch": 25,
+  "max_slope": 0.075,
+  "source_mapping": "local source y = rectified y + round(slope * (rectified x - region width // 2)); add region origin",
+  "raster_sha256": "dc987fc27852052d2d3377c0e96b0df397855b253e20a544b0a1942c2549bc78",
+  "page_sha256": "17688ab38800c494edbbcd66b91dbb1448e037a011a96320b7c39a3fa910934a",
+  "rows": [
+    {
+      "row": 1,
+      "rectified_box": [
+        358,
+        66,
+        1283,
+        123
+      ]
+    },
+    {
+      "row": 2,
+      "rectified_box": [
+        362,
+        123,
+        1246,
+        165
+      ]
+    },
+    {
+      "row": 3,
+      "rectified_box": [
+        370,
+        165,
+        1314,
+        206
+      ]
+    },
+    {
+      "row": 4,
+      "rectified_box": [
+        359,
+        206,
+        1181,
+        250
+      ]
+    },
+    {
+      "row": 5,
+      "rectified_box": [
+        365,
+        250,
+        1446,
+        292
+      ]
+    },
+    {
+      "row": 6,
+      "rectified_box": [
+        369,
+        292,
+        1206,
+        331
+      ]
+    },
+    {
+      "row": 7,
+      "rectified_box": [
+        359,
+        331,
+        1056,
+        367
+      ]
+    },
+    {
+      "row": 8,
+      "rectified_box": [
+        367,
+        367,
+        1155,
+        415
+      ]
+    },
+    {
+      "row": 9,
+      "rectified_box": [
+        365,
+        415,
+        1161,
+        456
+      ]
+    },
+    {
+      "row": 10,
+      "rectified_box": [
+        80,
+        456,
+        893,
+        497
+      ]
+    },
+    {
+      "row": 11,
+      "rectified_box": [
+        366,
+        497,
+        1066,
+        542
+      ]
+    },
+    {
+      "row": 12,
+      "rectified_box": [
+        376,
+        542,
+        1253,
+        583
+      ]
+    },
+    {
+      "row": 13,
+      "rectified_box": [
+        368,
+        583,
+        961,
+        623
+      ]
+    },
+    {
+      "row": 14,
+      "rectified_box": [
+        349,
+        623,
+        1225,
+        664
+      ]
+    },
+    {
+      "row": 15,
+      "rectified_box": [
+        377,
+        664,
+        1341,
+        706
+      ]
+    },
+    {
+      "row": 16,
+      "rectified_box": [
+        377,
+        706,
+        1351,
+        747
+      ]
+    },
+    {
+      "row": 17,
+      "rectified_box": [
+        377,
+        747,
+        855,
+        790
+      ]
+    },
+    {
+      "row": 18,
+      "rectified_box": [
+        346,
+        790,
+        954,
+        832
+      ]
+    },
+    {
+      "row": 19,
+      "rectified_box": [
+        381,
+        832,
+        1432,
+        873
+      ]
+    },
+    {
+      "row": 20,
+      "rectified_box": [
+        368,
+        873,
+        1121,
+        912
+      ]
+    },
+    {
+      "row": 21,
+      "rectified_box": [
+        372,
+        912,
+        895,
+        953
+      ]
+    },
+    {
+      "row": 22,
+      "rectified_box": [
+        345,
+        953,
+        1454,
+        991
+      ]
+    },
+    {
+      "row": 23,
+      "rectified_box": [
+        371,
+        991,
+        1111,
+        1031
+      ]
+    },
+    {
+      "row": 24,
+      "rectified_box": [
+        374,
+        1031,
+        1499,
+        1075
+      ]
+    },
+    {
+      "row": 25,
+      "rectified_box": [
+        292,
+        1075,
+        1327,
+        1116
+      ]
+    },
+    {
+      "row": 26,
+      "rectified_box": [
+        283,
+        1116,
+        1326,
+        1156
+      ]
+    },
+    {
+      "row": 27,
+      "rectified_box": [
+        327,
+        1156,
+        996,
+        1193
+      ]
+    },
+    {
+      "row": 28,
+      "rectified_box": [
+        353,
+        1193,
+        1214,
+        1238
+      ]
+    },
+    {
+      "row": 29,
+      "rectified_box": [
+        384,
+        1238,
+        1274,
+        1280
+      ]
+    },
+    {
+      "row": 30,
+      "rectified_box": [
+        376,
+        1280,
+        1372,
+        1324
+      ]
+    },
+    {
+      "row": 31,
+      "rectified_box": [
+        388,
+        1324,
+        1415,
+        1365
+      ]
+    },
+    {
+      "row": 32,
+      "rectified_box": [
+        358,
+        1365,
+        1358,
+        1407
+      ]
+    },
+    {
+      "row": 33,
+      "rectified_box": [
+        392,
+        1407,
+        964,
+        1443
+      ]
+    }
+  ],
+  "ignore_frame_ink": true,
+  "recovered_page": {
+    "raster_sha256": "3cedaf0d639c9b936fe534373df577cf86fc2845d9e54043afa5431cd9f6f689",
+    "page_sha256": "f766565455c6d31c0df2ad7bf40506104d54e8d7a010f77e488db195fda5cef8",
+    "rows": [
+      {
+        "rectified_capture": [
+          350,
+          60,
+          1291,
+          129
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          6,
+          933,
+          63
+        ]
+      },
+      {
+        "rectified_capture": [
+          354,
+          117,
+          1254,
+          171
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          91,
+          892,
+          133
+        ]
+      },
+      {
+        "rectified_capture": [
+          362,
+          159,
+          1322,
+          212
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          161,
+          952,
+          202
+        ]
+      },
+      {
+        "rectified_capture": [
+          351,
+          200,
+          1189,
+          256
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          230,
+          830,
+          274
+        ]
+      },
+      {
+        "rectified_capture": [
+          357,
+          244,
+          1454,
+          298
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          302,
+          1089,
+          344
+        ]
+      },
+      {
+        "rectified_capture": [
+          361,
+          286,
+          1214,
+          337
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          372,
+          845,
+          411
+        ]
+      },
+      {
+        "rectified_capture": [
+          351,
+          325,
+          1064,
+          373
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          439,
+          705,
+          475
+        ]
+      },
+      {
+        "rectified_capture": [
+          359,
+          361,
+          1163,
+          421
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          503,
+          796,
+          551
+        ]
+      },
+      {
+        "rectified_capture": [
+          357,
+          409,
+          1169,
+          462
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          579,
+          804,
+          620
+        ]
+      },
+      {
+        "rectified_capture": [
+          336,
+          450,
+          901,
+          503
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          648,
+          557,
+          689
+        ]
+      },
+      {
+        "rectified_capture": [
+          358,
+          491,
+          1074,
+          548
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          717,
+          708,
+          762
+        ]
+      },
+      {
+        "rectified_capture": [
+          368,
+          536,
+          1261,
+          589
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          790,
+          885,
+          831
+        ]
+      },
+      {
+        "rectified_capture": [
+          360,
+          577,
+          969,
+          629
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          859,
+          601,
+          899
+        ]
+      },
+      {
+        "rectified_capture": [
+          341,
+          617,
+          1233,
+          670
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          927,
+          884,
+          968
+        ]
+      },
+      {
+        "rectified_capture": [
+          369,
+          658,
+          1349,
+          712
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          996,
+          972,
+          1038
+        ]
+      },
+      {
+        "rectified_capture": [
+          369,
+          700,
+          1359,
+          753
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1066,
+          982,
+          1107
+        ]
+      },
+      {
+        "rectified_capture": [
+          369,
+          741,
+          863,
+          796
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1135,
+          486,
+          1178
+        ]
+      },
+      {
+        "rectified_capture": [
+          338,
+          784,
+          962,
+          838
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1206,
+          616,
+          1248
+        ]
+      },
+      {
+        "rectified_capture": [
+          373,
+          826,
+          1440,
+          879
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1276,
+          1059,
+          1317
+        ]
+      },
+      {
+        "rectified_capture": [
+          360,
+          867,
+          1129,
+          918
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1345,
+          761,
+          1384
+        ]
+      },
+      {
+        "rectified_capture": [
+          364,
+          906,
+          903,
+          959
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1412,
+          531,
+          1453
+        ]
+      },
+      {
+        "rectified_capture": [
+          337,
+          947,
+          1462,
+          997
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1481,
+          1117,
+          1519
+        ]
+      },
+      {
+        "rectified_capture": [
+          363,
+          985,
+          1119,
+          1037
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1547,
+          748,
+          1587
+        ]
+      },
+      {
+        "rectified_capture": [
+          366,
+          1025,
+          1507,
+          1081
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1615,
+          1133,
+          1659
+        ]
+      },
+      {
+        "rectified_capture": [
+          284,
+          1069,
+          1335,
+          1122
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1687,
+          1043,
+          1728
+        ]
+      },
+      {
+        "rectified_capture": [
+          376,
+          1110,
+          1334,
+          1162
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1756,
+          950,
+          1796
+        ]
+      },
+      {
+        "rectified_capture": [
+          319,
+          1150,
+          1004,
+          1199
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1824,
+          677,
+          1861
+        ]
+      },
+      {
+        "rectified_capture": [
+          345,
+          1187,
+          1222,
+          1244
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1889,
+          869,
+          1934
+        ]
+      },
+      {
+        "rectified_capture": [
+          376,
+          1232,
+          1282,
+          1286
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          1962,
+          898,
+          2004
+        ]
+      },
+      {
+        "rectified_capture": [
+          368,
+          1274,
+          1380,
+          1330
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          2032,
+          1004,
+          2076
+        ]
+      },
+      {
+        "rectified_capture": [
+          380,
+          1318,
+          1423,
+          1371
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          2104,
+          1035,
+          2145
+        ]
+      },
+      {
+        "rectified_capture": [
+          350,
+          1359,
+          1434,
+          1413
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          2173,
+          1076,
+          2215
+        ]
+      },
+      {
+        "rectified_capture": [
+          384,
+          1401,
+          1066,
+          1449
+        ],
+        "restored_components": [],
+        "ocr_box": [
+          8,
+          2243,
+          674,
+          2279
+        ]
+      }
+    ],
+    "contacts": []
+  },
+  "reviewed_horizontal_changes": [
+    {
+      "row": 10,
+      "left_inset": 264,
+      "right_extension": 0
+    },
+    {
+      "row": 26,
+      "left_inset": 101,
+      "right_extension": 0
+    },
+    {
+      "row": 32,
+      "left_inset": 0,
+      "right_extension": 68
+    },
+    {
+      "row": 33,
+      "left_inset": 0,
+      "right_extension": 94
+    }
+  ]
+}

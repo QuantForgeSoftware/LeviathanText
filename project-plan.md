@@ -2705,3 +2705,13 @@ Full-page pooled letters CER fell from **68.76%** to **19.89%** across 495 pages
 - [x] Froze the recipe and ran the 71 test sides once: full text 20.31% and letters 14.05% vs 23.16%/17.66% raw v2 fixed layouts (29/40/2; record 197r and 297v regressions). Python 11, Layout 172 passed/14 skipped, CLI 816 passed/5 skipped.
 - [x] [Recheck guarded OCR and frozen word spacing](data/training.data/PLAN.md) on 19 December. On the 71 regression sides, the optional Bezae and BnF spacing draft lowered full-text CER from 20.31% to 15.53%. Letter CER stayed at 14.05%.
 - [ ] [Make the evaluated workflow reproducible and improve recognition](data/training.data/PLAN.md#next-implementation-cycle). Protect short pages, regenerate and audit training pairs on current layouts, then compare larger fits on fresh leaves.
+
+## Bezae 66v image review
+
+- [x] Diagnose the 66v errors, replay the local OCR, and test crops for marginal writing and faint right-edge strokes.
+- [x] Apply scan-supported Greek corrections and record raw and assisted CER and remaining uncertainties. [66v image-verified review](data/training.data/PLAN.md#bezae-66v-image-verified-passage-assistance)
+
+## Generalize manuscript OCR review
+
+- [x] Consolidate the Trinity and Bezae trials into a reusable review workflow and prioritized implementation checks in the training plan.
+- [x] Verify the guidance against the recorded trials, metrics and source exceptions. [Generalized workflow](data/training.data/PLAN.md#passage-aware-ocr-review)

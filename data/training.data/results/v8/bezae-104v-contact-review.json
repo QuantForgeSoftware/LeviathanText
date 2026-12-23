@@ -1,0 +1,9 @@
+{
+  "rectified_sha256": "c854c8333ded5b678907183885ad6bc04029e95878c41b0c85cc868a9132b54e",
+  "layout_sha256": "be2ba30f4efe198286bd85d1a9efa0c2cef86ba12103259915f40d8d0aeb88fe",
+  "contacts": [
+    {"component": 1680, "rows": [12, 13], "split_y": 449},
+    {"component": 1785, "rows": [13]}
+  ],
+  "row_side_padding": {"13": 4}
+}

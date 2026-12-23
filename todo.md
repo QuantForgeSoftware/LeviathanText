@@ -913,3 +913,6 @@ and `RESULTS.md`.
 
 - [x] Verify the latest raw and spacing scores, review both layout regressions and test crop changes on validation. See the [full-page review](data/training.data/PLAN.md).
 - [ ] [Package the verified OCR and spacing settings](data/training.data/PLAN.md#next-implementation-cycle). Check short-page coverage on BnF 7v and Trinity f027v before rebuilding the training pairs.
+
+- [x] Diagnose Bezae 66v errors, retest four body crops with local OCR, and score the image-verified reading. [66v assisted comparison](data/training.data/PLAN.md#bezae-66v-image-verified-passage-assistance)
+- [x] Generalize the manuscript OCR trials into the training plan and verify the evidence links. [Generalized workflow](data/training.data/PLAN.md#passage-aware-ocr-review)

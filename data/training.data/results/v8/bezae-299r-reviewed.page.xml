@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15">
+  <Metadata><Creator>LeviathanText training evaluation</Creator><Created>2026-12-17T00:00:00Z</Created><LastChange>2026-12-17T00:00:00Z</LastChange></Metadata>
+  <Page imageFilename="299r.jpg" imageWidth="1721" imageHeight="2000">
+    <TextRegion id="region-0001">
+      <Coords points="128,321 1010,321 1010,369 128,369" />
+      <TextLine id="line0001">
+        <Coords points="128,321 1010,321 1010,369 128,369" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0002">
+      <Coords points="128,369 1360,369 1360,411 128,411" />
+      <TextLine id="line0002">
+        <Coords points="128,369 1360,369 1360,411 128,411" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0003">
+      <Coords points="128,411 1360,411 1360,453 128,453" />
+      <TextLine id="line0003">
+        <Coords points="128,411 1360,411 1360,453 128,453" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0004">
+      <Coords points="128,453 1360,453 1360,495 128,495" />
+      <TextLine id="line0004">
+        <Coords points="128,453 1360,453 1360,495 128,495" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0005">
+      <Coords points="128,495 1360,495 1360,528 128,528" />
+      <TextLine id="line0005">
+        <Coords points="128,495 1360,495 1360,528 128,528" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0006">
+      <Coords points="128,528 1360,528 1360,573 128,573" />
+      <TextLine id="line0006">
+        <Coords points="128,528 1360,528 1360,573 128,573" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0007">
+      <Coords points="128,573 1360,573 1360,614 128,614" />
+      <TextLine id="line0007">
+        <Coords points="128,573 1360,573 1360,614 128,614" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0008">
+      <Coords points="128,614 1360,614 1360,654 128,654" />
+      <TextLine id="line0008">
+        <Coords points="128,614 1360,614 1360,654 128,654" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0009">
+      <Coords points="128,654 1360,654 1360,693 128,693" />
+      <TextLine id="line0009">
+        <Coords points="128,654 1360,654 1360,693 128,693" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0010">
+      <Coords points="128,693 1360,693 1360,734 128,734" />
+      <TextLine id="line0010">
+        <Coords points="128,693 1360,693 1360,734 128,734" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0011">
+      <Coords points="128,734 1360,734 1360,776 128,776" />
+      <TextLine id="line0011">
+        <Coords points="128,734 1360,734 1360,776 128,776" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0012">
+      <Coords points="128,776 1360,776 1360,818 128,818" />
+      <TextLine id="line0012">
+        <Coords points="128,776 1360,776 1360,818 128,818" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0013">
+      <Coords points="128,818 1360,818 1360,857 128,857" />
+      <TextLine id="line0013">
+        <Coords points="128,818 1360,818 1360,857 128,857" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0014">
+      <Coords points="128,857 1360,857 1360,897 128,897" />
+      <TextLine id="line0014">
+        <Coords points="128,857 1360,857 1360,897 128,897" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0015">
+      <Coords points="128,897 1360,897 1360,937 128,937" />
+      <TextLine id="line0015">
+        <Coords points="128,897 1360,897 1360,937 128,937" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0016">
+      <Coords points="128,937 1360,937 1360,979 128,979" />
+      <TextLine id="line0016">
+        <Coords points="128,937 1360,937 1360,979 128,979" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0017">
+      <Coords points="128,979 1360,979 1360,1022 128,1022" />
+      <TextLine id="line0017">
+        <Coords points="128,979 1360,979 1360,1022 128,1022" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0018">
+      <Coords points="128,1022 1360,1022 1360,1064 128,1064" />
+      <TextLine id="line0018">
+        <Coords points="128,1022 1360,1022 1360,1064 128,1064" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0019">
+      <Coords points="128,1064 1360,1064 1360,1105 128,1105" />
+      <TextLine id="line0019">
+        <Coords points="128,1064 1360,1064 1360,1105 128,1105" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0020">
+      <Coords points="128,1105 1360,1105 1360,1140 128,1140" />
+      <TextLine id="line0020">
+        <Coords points="128,1105 1360,1105 1360,1140 128,1140" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0021">
+      <Coords points="128,1140 1360,1140 1360,1182 128,1182" />
+      <TextLine id="line0021">
+        <Coords points="128,1140 1360,1140 1360,1182 128,1182" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0022">
+      <Coords points="128,1182 1360,1182 1360,1224 128,1224" />
+      <TextLine id="line0022">
+        <Coords points="128,1182 1360,1182 1360,1224 128,1224" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0023">
+      <Coords points="128,1224 1360,1224 1360,1265 128,1265" />
+      <TextLine id="line0023">
+        <Coords points="128,1224 1360,1224 1360,1265 128,1265" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0024">
+      <Coords points="128,1265 1360,1265 1360,1307 128,1307" />
+      <TextLine id="line0024">
+        <Coords points="128,1265 1360,1265 1360,1307 128,1307" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0025">
+      <Coords points="128,1307 1360,1307 1360,1348 128,1348" />
+      <TextLine id="line0025">
+        <Coords points="128,1307 1360,1307 1360,1348 128,1348" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0026">
+      <Coords points="128,1348 1360,1348 1360,1387 128,1387" />
+      <TextLine id="line0026">
+        <Coords points="128,1348 1360,1348 1360,1387 128,1387" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0027">
+      <Coords points="128,1387 1360,1387 1360,1425 128,1425" />
+      <TextLine id="line0027">
+        <Coords points="128,1387 1360,1387 1360,1425 128,1425" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0028">
+      <Coords points="128,1425 1360,1425 1360,1465 128,1465" />
+      <TextLine id="line0028">
+        <Coords points="128,1425 1360,1425 1360,1465 128,1465" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0029">
+      <Coords points="128,1465 1360,1465 1360,1506 128,1506" />
+      <TextLine id="line0029">
+        <Coords points="128,1465 1360,1465 1360,1506 128,1506" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0030">
+      <Coords points="128,1506 1360,1506 1360,1547 128,1547" />
+      <TextLine id="line0030">
+        <Coords points="128,1506 1360,1506 1360,1547 128,1547" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0031">
+      <Coords points="128,1547 1360,1547 1360,1589 128,1589" />
+      <TextLine id="line0031">
+        <Coords points="128,1547 1360,1547 1360,1589 128,1589" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0032">
+      <Coords points="128,1589 1360,1589 1360,1631 128,1631" />
+      <TextLine id="line0032">
+        <Coords points="128,1589 1360,1589 1360,1631 128,1631" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0033">
+      <Coords points="128,1631 1360,1631 1360,1667 128,1667" />
+      <TextLine id="line0033">
+        <Coords points="128,1631 1360,1631 1360,1667 128,1667" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0034">
+      <Coords points="207,1661 705,1661 705,1733 207,1733" />
+      <TextLine id="line0034">
+        <Coords points="207,1661 705,1661 705,1733 207,1733" />
+      </TextLine>
+    </TextRegion>
+    <TextRegion id="region-0035">
+      <Coords points="265,1730 1140,1730 1140,1810 265,1810" />
+      <TextLine id="line0035">
+        <Coords points="265,1730 1140,1730 1140,1810 265,1810" />
+      </TextLine>
+    </TextRegion>
+  </Page>
+</PcGts>

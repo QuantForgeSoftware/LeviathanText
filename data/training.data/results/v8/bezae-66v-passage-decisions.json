@@ -1,0 +1,1142 @@
+{
+  "schema": "lt-image-reviewed-ocr-v1",
+  "page": "66v",
+  "passage": "Matthew 20:17–26",
+  "canvas": "http://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/188/",
+  "source_image_sha256": "f9129483696a8e82adf8a1a8725aec79b32628ad14573b36f6c5b417bd6cc0f7",
+  "layout_sha256": "f766565455c6d31c0df2ad7bf40506104d54e8d7a010f77e488db195fda5cef8",
+  "manifest_sha256": "f70deb2910b039bc2caaa1e46295fe41d8be61a2453862b0ab4e29509c292eb1",
+  "raster_sha256": "3cedaf0d639c9b936fe534373df577cf86fc2845d9e54043afa5431cd9f6f689",
+  "previous_raw_sha256": "17ec138801dbbd21470a8fee485cbe5f72ff4f9f2a56117024cba88cc4399122",
+  "reviewed_raw_sha256": "c9e1fffc980c4df7ffe2efffd76835a3f85a5b24e0debe539ae86bb341b93622",
+  "weights_sha256": "a1ee172c421643d4392abd48885210ec7c1b82bf4433a3a97efc05471a2d1fdf",
+  "scoring_reference_sha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "tei_source": "https://github.com/itsee-birmingham/codex-bezae/blob/e8178f122418ec215ab402b74ddf14b8f763f083/Bezae-Greek.xml",
+  "tei_sha256": "494725684d6211acda3d4abcb147054cc54c26e22d76b3552170eea94e8b0256",
+  "review_convention": "Visible body text and editorial word divisions. Raw readings retained in unresolved spans.",
+  "lines": [
+    {
+      "row": 1,
+      "tei_line": "P66vC1L1-05",
+      "rectified_box": [
+        350,
+        60,
+        1291,
+        129
+      ],
+      "geometry": null,
+      "previous_raw": "ΠΑΡΕΛΑΒΕΝ ΤΟΥΣ ΙΒ ΚΑΠΔΙΑΗ ΕΝ ΤΗΟΔΩ",
+      "raw": "ΠΑΡΕΛΑΒΕΝ ΤΟΥΣ ΙΒ ΚΑΠΔΙΑΗ ΕΝ ΤΗΟΔΩ",
+      "assisted": "ΠΑΡΕΛΑΒΕΝ ΤΟΥΣ ΙΒ ΚΑΤ ΙΔΙΑΝ ΕΝ ΤΗ ΟΔΩ",
+      "status": "verified",
+      "evidence": "The numeral ΙΒ is overlined. After ΚΑ are a top bar, a separate narrow upright, and ΔΙΑ followed by diagonal-linked Ν.",
+      "edits": [
+        {
+          "start": 20,
+          "end": 21,
+          "observed": "Π",
+          "replacement": "Τ Ι"
+        },
+        {
+          "start": 24,
+          "end": 25,
+          "observed": "Η",
+          "replacement": "Ν"
+        },
+        {
+          "start": 31,
+          "end": 31,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 2,
+      "tei_line": "P66vC1L2-05",
+      "rectified_box": [
+        354,
+        117,
+        1254,
+        171
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΕΙΠΕΝ ΑΥΤΟΙΣ ΙΔΟΥΑΝΑΒΕΝΟΜΕΝ",
+      "raw": "ΚΑΙ ΕΙΠΕΝ ΑΥΤΟΙΣ ΙΔΟΥΑΝΑΒΕΝΟΜΕΝ",
+      "assisted": "ΚΑΙ ΕΙΠΕΝ ΑΥΤΟΙΣ ΙΔΟΥ ΑΝΑΒΕΝΟΜΕΝ",
+      "status": "verified",
+      "evidence": "Divide ΙΔΟΥ from ΑΝΑΒΕΝΟΜΕΝ, preserving the inked witness spelling.",
+      "edits": [
+        {
+          "start": 21,
+          "end": 21,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 3,
+      "tei_line": "P66vC1L3-05",
+      "rectified_box": [
+        362,
+        159,
+        1322,
+        212
+      ],
+      "geometry": null,
+      "previous_raw": "ΕΙΣ ΙΕΡΟΣΟΛΥΜΑ ΚΑΙ Ο ΥΙΟΣ ΤΟΥ ΑΝΘΡΩΠΟΥ",
+      "raw": "ΕΙΣ ΙΕΡΟΣΟΛΥΜΑ ΚΑΙ Ο ΥΙΟΣ ΤΟΥ ΑΝΘΡΩΠΟΥ",
+      "assisted": "ΕΙΣ ΙΕΡΟΣΟΛΥΜΑ ΚΑΙ Ο ΥΙΟΣ ΤΟΥ ΑΝΘΡΩΠΟΥ",
+      "status": "verified",
+      "evidence": "Visible groups agree with the local OCR.",
+      "edits": []
+    },
+    {
+      "row": 4,
+      "tei_line": "P66vC1L4-05",
+      "rectified_box": [
+        351,
+        200,
+        1189,
+        256
+      ],
+      "geometry": null,
+      "previous_raw": "ΠΑΡΑΔΟΘΗΣΕΤΑΙ ΤΟΙΣ ΑΡΧΙΕΡΕΥΣΙΝ",
+      "raw": "ΠΑΡΑΔΟΘΗΣΕΤΑΙ ΤΟΙΣ ΑΡΧΙΕΡΕΥΣΙΝ",
+      "assisted": "ΠΑΡΑΔΟΘΗΣΕΤΑΙ ΤΟΙΣ ΑΡΧΙΕΡΕΥΣΙΝ",
+      "status": "verified",
+      "evidence": "Visible groups agree with the local OCR.",
+      "edits": []
+    },
+    {
+      "row": 5,
+      "tei_line": "P66vC1L5-05",
+      "rectified_box": [
+        357,
+        244,
+        1454,
+        298
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΓΡΑΜΜΑΤΕΥΣΙΝ ΚΑΙ ΚΑΤΑΚΡΕΙΝΟΥΣΙΝ ΑΥΤΟΝ",
+      "raw": "ΚΑΙ ΓΡΑΜΜΑΤΕΥΣΙΝ ΚΑΙ ΚΑΤΑΚΡΕΙΝΟΥΣΙΝ ΑΥΤΟΝ",
+      "assisted": "ΚΑΙ ΓΡΑΜΜΑΤΕΥΣΙΝ ΚΑΙ ΚΑΤΑΚΡΕΙΝΟΥΣΙΝ ΑΥΤΟΝ",
+      "status": "verified",
+      "evidence": "Visible groups agree with the local OCR.",
+      "edits": []
+    },
+    {
+      "row": 6,
+      "tei_line": "P66vC1L6-05",
+      "rectified_box": [
+        361,
+        286,
+        1214,
+        337
+      ],
+      "geometry": null,
+      "previous_raw": "ΘΑΝΑΤΩ ΚΑΙ ΠΑΡΑΔΩΣΟΥΣΙΝ ΑΥΤΟΝ",
+      "raw": "ΘΑΝΑΤΩ ΚΑΙ ΠΑΡΑΔΩΣΟΥΣΙΝ ΑΥΤΟΝ",
+      "assisted": "ΘΑΝΑΤΩ ΚΑΙ ΠΑΡΑΔΩΣΟΥΣΙΝ ΑΥΤΟΝ",
+      "status": "verified",
+      "evidence": "Visible groups agree with the local OCR.",
+      "edits": []
+    },
+    {
+      "row": 7,
+      "tei_line": "P66vC1L7-05",
+      "rectified_box": [
+        351,
+        325,
+        1064,
+        373
+      ],
+      "geometry": null,
+      "previous_raw": "ΤΟΙΣ ΕΘΝΕΣΙΝ ΕΙΣ ΤΟ ΕΝ ΠΑΙ ΚΑΙ",
+      "raw": "ΤΟΙΣ ΕΘΝΕΣΙΝ ΕΙΣ ΤΟ ΕΝ ΠΑΙ ΚΑΙ",
+      "assisted": "ΤΟΙΣ ΕΘΝΕΣΙΝ ΕΙΣ ΤΟ ΕΝΠΑΙΞΑΙ",
+      "status": "verified",
+      "evidence": "The letter after ΠΑΙ has the stacked strokes of xi, before the final ΑΙ.",
+      "edits": [
+        {
+          "start": 22,
+          "end": 23,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 26,
+          "end": 28,
+          "observed": " Κ",
+          "replacement": "Ξ"
+        }
+      ]
+    },
+    {
+      "row": 8,
+      "tei_line": "P66vC1L8-05",
+      "rectified_box": [
+        359,
+        361,
+        1163,
+        421
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΜΑΣΤΕΙΓΩΣΑΙ ΚΑΙΣΤΑΥΡΩΣΑΙ",
+      "raw": "ΚΑΙ ΜΑΣΤΕΙΓΩΣΑΙ ΚΑΙΣΤΑΥΡΩΣΑΙ",
+      "assisted": "ΚΑΙ ΜΑΣΤΕΙΓΩΣΑΙ ΚΑΙ ΣΤΑΥΡΩΣΑΙ",
+      "status": "verified",
+      "evidence": "Divide the conjunction from the verb, preserving the preceding ΜΑΣΤΕΙΓΩΣΑΙ.",
+      "edits": [
+        {
+          "start": 19,
+          "end": 19,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 9,
+      "tei_line": "P66vC1L9-05",
+      "rectified_box": [
+        357,
+        409,
+        1169,
+        462
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΤΗΤΡΙΤΗ Η ΜΕΡΑΑΝΑΣ ΤΗΣΕΤΑ",
+      "raw": "ΚΑΙ ΤΗΤΡΙΤΗ Η ΜΕΡΑΑΝΑΣ ΤΗΣΕΤΑ",
+      "assisted": "ΚΑΙ ΤΗ ΤΡΙΤΗ ΗΜΕΡΑ ΑΝΑΣΤΗΣΕΤΑΙ",
+      "status": "verified",
+      "evidence": "The run ΤΗ ΤΡΙΤΗ ΗΜΕΡΑ separates from ΑΝΑΣΤΗΣΕΤΑΙ. The last pale upright after Α is visible.",
+      "edits": [
+        {
+          "start": 6,
+          "end": 6,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 13,
+          "end": 14,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 18,
+          "end": 18,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 22,
+          "end": 23,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 29,
+          "end": 29,
+          "observed": "",
+          "replacement": "Ι"
+        }
+      ]
+    },
+    {
+      "row": 10,
+      "tei_line": "P66vC1L10-05",
+      "rectified_box": [
+        336,
+        450,
+        901,
+        503
+      ],
+      "geometry": "Left inset 264 px in the rectified raster; excludes lection annotation and ΣΒ.",
+      "previous_raw": "Η ΟΣΜΤΟΤΕ ΠΡΟΣ ΗΛΒΕΝ ΑΥΤΩ",
+      "raw": "ΤΟΤΕ ΠΡΟΣ ΗΛΘΕΝ ΑΥΤΩ",
+      "assisted": "ΤΟΤΕ ΠΡΟΣΗΛΘΕΝ ΑΥΤΩ",
+      "status": "verified",
+      "evidence": "The body crop starts with ΤΟΤΕ. Join ΠΡΟΣΗΛΘΕΝ; the lection annotation and numeral are off the left edge.",
+      "edits": [
+        {
+          "start": 9,
+          "end": 10,
+          "observed": " ",
+          "replacement": ""
+        }
+      ]
+    },
+    {
+      "row": 11,
+      "tei_line": "P66vC1L11-05",
+      "rectified_box": [
+        358,
+        491,
+        1074,
+        548
+      ],
+      "geometry": null,
+      "previous_raw": "Η ΜΗΤΗΡ ΤΩΝ ΥΚΝΖΕΘΕΔΕΟΥ",
+      "raw": "Η ΜΗΤΗΡ ΤΩΝ ΥΚΝΖΕΘΕΔΕΟΥ",
+      "assisted": "Η ΜΗΤΗΡ ΤΩΝ ΥΙΩΝ ΖΕΒΕΔΕΟΥ",
+      "status": "verified",
+      "evidence": "The narrow upright and broad omega precede nu. The letter after ΖΕ has a spine and two lobes.",
+      "edits": [
+        {
+          "start": 13,
+          "end": 14,
+          "observed": "Κ",
+          "replacement": "ΙΩ"
+        },
+        {
+          "start": 15,
+          "end": 15,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 17,
+          "end": 18,
+          "observed": "Θ",
+          "replacement": "Β"
+        }
+      ]
+    },
+    {
+      "row": 12,
+      "tei_line": "P66vC1L12-05",
+      "rectified_box": [
+        368,
+        536,
+        1261,
+        589
+      ],
+      "geometry": null,
+      "previous_raw": "ΜΕΤΑ ΤΩΝ ΥΙΩΝ ΑΥΤΗΣ ΠΡΟΣΙΥΝΟΥΣΑ",
+      "raw": "ΜΕΤΑ ΤΩΝ ΥΙΩΝ ΑΥΤΗΣ ΠΡΟΣΙΥΝΟΥΣΑ",
+      "assisted": "ΜΕΤΑ ΤΩΝ ΥΙΩΝ ΑΥΤΗΣ ΠΡΟΣΚΥΝΟΥΣΑ",
+      "status": "verified",
+      "evidence": "Two angled strokes meet the upright after sigma, forming kappa.",
+      "edits": [
+        {
+          "start": 24,
+          "end": 25,
+          "observed": "Ι",
+          "replacement": "Κ"
+        }
+      ]
+    },
+    {
+      "row": 13,
+      "tei_line": "P66vC1L13-05",
+      "rectified_box": [
+        360,
+        577,
+        969,
+        629
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΑΙ ΤΟΥ ΣΑΤΙΑΠΑΥΠΟΥ",
+      "raw": "ΚΑΙ ΑΙ ΤΟΥ ΣΑΤΙΑΠΑΥΠΟΥ",
+      "assisted": "ΚΑΙ ΑΙΤΟΥΣΑ ΤΙ ΑΠ ΑΥΤΟΥ",
+      "status": "verified",
+      "evidence": "The tau crossbar after ΑΥ is visible; the groups ΑΙΤΟΥΣΑ and ΤΙ precede ΑΠ.",
+      "edits": [
+        {
+          "start": 6,
+          "end": 7,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 10,
+          "end": 11,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 13,
+          "end": 13,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 15,
+          "end": 15,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 17,
+          "end": 17,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 19,
+          "end": 20,
+          "observed": "Π",
+          "replacement": "Τ"
+        }
+      ]
+    },
+    {
+      "row": 14,
+      "tei_line": "P66vC1L14-05",
+      "rectified_box": [
+        341,
+        617,
+        1233,
+        670
+      ],
+      "geometry": null,
+      "previous_raw": "Ο ΔΕ ΕΙΠΕΝ ΑΥΤΗΤΙ Θ ΕΛΕΙΣ ΛΕΓΕΙ ΑΥΤΩ",
+      "raw": "Ο ΔΕ ΕΙΠΕΝ ΑΥΤΗΤΙ Θ ΕΛΕΙΣ ΛΕΓΕΙ ΑΥΤΩ",
+      "assisted": "Ο ΔΕ ΕΙΠΕΝ ΑΥΤΗ ΤΙ ΘΕΛΕΙΣ ΛΕΓΕΙ ΑΥΤΩ",
+      "status": "verified",
+      "evidence": "The groups ΑΥΤΗ, ΤΙ and ΘΕΛΕΙΣ can be followed across continuous ink.",
+      "edits": [
+        {
+          "start": 15,
+          "end": 15,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 19,
+          "end": 20,
+          "observed": " ",
+          "replacement": ""
+        }
+      ]
+    },
+    {
+      "row": 15,
+      "tei_line": "P66vC1L15-05",
+      "rectified_box": [
+        369,
+        658,
+        1349,
+        712
+      ],
+      "geometry": null,
+      "previous_raw": "ΕΙ ΠΕΙΝΑΚΑΘΙΣΩΣΙΝ ΟΥΤΟΙΟΙ ΔΥΔΥΙΟΙΜΟΥ",
+      "raw": "ΕΙ ΠΕΙΝΑΚΑΘΙΣΩΣΙΝ ΟΥΤΟΙΟΙ ΔΥΔΥΙΟΙΜΟΥ",
+      "assisted": "ΕΙΠΕ ΙΝΑ ΚΑΘΙΣΩΣΙΝ ΟΥΤΟΙ ΟΙ ΔΥΟ ΥΙΟΙ ΜΟΥ",
+      "status": "verified",
+      "evidence": "A small round omicron follows ΔΥ before ΥΙΟΙ; the remaining changes divide visible words.",
+      "edits": [
+        {
+          "start": 2,
+          "end": 3,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 5,
+          "end": 5,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 8,
+          "end": 8,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 23,
+          "end": 23,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 28,
+          "end": 29,
+          "observed": "Δ",
+          "replacement": "Ο "
+        },
+        {
+          "start": 33,
+          "end": 33,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 16,
+      "tei_line": "P66vC1L16-05",
+      "rectified_box": [
+        369,
+        700,
+        1359,
+        753
+      ],
+      "geometry": null,
+      "previous_raw": "ΕΙΣ ΕΚ ΔΕΞΙΩΝ ΣΟΥ ΚΑΙΕΙΣ ΕΞΕΥΩΝΥΜΩ",
+      "raw": "ΕΙΣ ΕΚ ΔΕΞΙΩΝ ΣΟΥ ΚΑΙΕΙΣ ΕΞΕΥΩΝΥΜΩ",
+      "assisted": "ΕΙΣ ΕΚ ΔΕΞΙΩΝ ΣΟΥ ΚΑΙ ΕΙΣ ΕΞ ΕΥΩΝΥΜΩΝ",
+      "status": "verified",
+      "evidence": "The last faint verticals have a diagonal connector; ΚΑΙ ΕΙΣ ΕΞ precedes ΕΥΩΝΥΜΩΝ.",
+      "edits": [
+        {
+          "start": 21,
+          "end": 21,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 27,
+          "end": 27,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 34,
+          "end": 34,
+          "observed": "",
+          "replacement": "Ν"
+        }
+      ]
+    },
+    {
+      "row": 17,
+      "tei_line": "P66vC1L17-05",
+      "rectified_box": [
+        369,
+        741,
+        863,
+        796
+      ],
+      "geometry": null,
+      "previous_raw": "ΕΝ ΤΗ ΒΑΣΙΛΕΙΑ ΣΟΥ",
+      "raw": "ΕΝ ΤΗ ΒΑΣΙΛΕΙΑ ΣΟΥ",
+      "assisted": "ΕΝ ΤΗ ΒΑΣΙΛΕΙΑ ΣΟΥ",
+      "status": "verified",
+      "evidence": "Visible groups agree with the local OCR.",
+      "edits": []
+    },
+    {
+      "row": 18,
+      "tei_line": "P66vC1L18-05",
+      "rectified_box": [
+        338,
+        784,
+        962,
+        838
+      ],
+      "geometry": null,
+      "previous_raw": "ΑΠΟΚΡΙΘΕΙΣ ΔΕ ΟΙΗΘΕΙΠΕΝ",
+      "raw": "ΑΠΟΚΡΙΘΕΙΣ ΔΕ ΟΙΗΘΕΙΠΕΝ",
+      "assisted": "ΑΠΟΚΡΙΘΕΙΣ ΔΕ Ο ΙΗΣ ΕΙΠΕΝ",
+      "status": "verified",
+      "evidence": "The overlined group ΙΗΣ ends in a C-shaped sigma; ΕΙΠΕΝ follows.",
+      "edits": [
+        {
+          "start": 15,
+          "end": 15,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 17,
+          "end": 18,
+          "observed": "Θ",
+          "replacement": "Σ "
+        }
+      ]
+    },
+    {
+      "row": 19,
+      "tei_line": "P66vC1L19-05",
+      "rectified_box": [
+        373,
+        826,
+        1440,
+        879
+      ],
+      "geometry": null,
+      "previous_raw": "ΟΥΚ ΟΙΔΑΤΕΤΙ ΑΙΤΕΙΤΕ ΔΥΝΑΖΑΙΤΟΜΗΠΩΝ",
+      "raw": "ΟΥΚ ΟΙΔΑΤΕΤΙ ΑΙΤΕΙΤΕ ΔΥΝΑΖΑΙΤΟΜΗΠΩΝ",
+      "assisted": "ΟΥΚ ΟΙΔΑΤΕ ΤΙ ΑΙΤΕΙΤΕ ΔΥΝΑΣΘΑΙ ΤΟ ΠΟΤΗΡΙΟΝ",
+      "status": "verified",
+      "evidence": "The closeup resolves the pale crescent and barred round letter after ΔΥΝΑ, then ΑΙ ΤΟ. The next group opens with pi and omicron, with the form ΤΗΡΙΟΝ discernible at the right. Keep the first-hand reading ΑΙΤΕΙΤΕ.",
+      "edits": [
+        {
+          "start": 10,
+          "end": 10,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 25,
+          "end": 26,
+          "observed": "Ζ",
+          "replacement": "ΣΘ"
+        },
+        {
+          "start": 28,
+          "end": 28,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 30,
+          "end": 31,
+          "observed": "Μ",
+          "replacement": " ΠΟΤ"
+        },
+        {
+          "start": 32,
+          "end": 34,
+          "observed": "ΠΩ",
+          "replacement": "ΡΙΟ"
+        }
+      ]
+    },
+    {
+      "row": 20,
+      "tei_line": "P66vC1L20-05",
+      "rectified_box": [
+        360,
+        867,
+        1129,
+        918
+      ],
+      "geometry": null,
+      "previous_raw": "ΠΕΙΕΙΝΙ Ο ΕΓΩΜΕΑΛΩ ΠΕΙΝ ΕΙΝ",
+      "raw": "ΠΕΙΕΙΝΙ Ο ΕΓΩΜΕΑΛΩ ΠΕΙΝ ΕΙΝ",
+      "assisted": "ΠΕΙΕΙΝ Ο ΕΓΩ ΜΕΛΛΩ ΠΕΙΝΕΙΝ",
+      "status": "verified",
+      "evidence": "The small mark after ΠΕΙΕΙΝ is a point. The middle shows two angled lambdas, and the last word reads ΠΕΙΝΕΙΝ.",
+      "edits": [
+        {
+          "start": 6,
+          "end": 7,
+          "observed": "Ι",
+          "replacement": ""
+        },
+        {
+          "start": 13,
+          "end": 13,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 15,
+          "end": 16,
+          "observed": "Α",
+          "replacement": "Λ"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "observed": " ",
+          "replacement": ""
+        }
+      ]
+    },
+    {
+      "row": 21,
+      "tei_line": "P66vC1L21-05",
+      "rectified_box": [
+        364,
+        906,
+        903,
+        959
+      ],
+      "geometry": null,
+      "previous_raw": "ΛΕΓΘΥΣΙΝ ΔΥΜΑΜΕΘΑ",
+      "raw": "ΛΕΓΘΥΣΙΝ ΔΥΜΑΜΕΘΑ",
+      "assisted": "ΛΕΓΟΥΣΙΝ ΔΥΝΑΜΕΘΑ",
+      "status": "verified",
+      "evidence": "The rounded letter after gamma has an open center, and the first letter after ΔΥ has a nu diagonal.",
+      "edits": [
+        {
+          "start": 3,
+          "end": 4,
+          "observed": "Θ",
+          "replacement": "Ο"
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "observed": "Μ",
+          "replacement": "Ν"
+        }
+      ]
+    },
+    {
+      "row": 22,
+      "tei_line": "P66vC1L22-05",
+      "rectified_box": [
+        337,
+        947,
+        1462,
+        997
+      ],
+      "geometry": null,
+      "previous_raw": "ΛΕΓΕΙ ΑΥΤΟΙΣ Ο ΙΗΣ ΤΟ Μ ΕΝ ΠΟΘΗΡΙΟΝΜΟΥΠΙΕΣΘΕ",
+      "raw": "ΛΕΓΕΙ ΑΥΤΟΙΣ Ο ΙΗΣ ΤΟ Μ ΕΝ ΠΟΘΗΡΙΟΝΜΟΥΠΙΕΣΘΕ",
+      "assisted": "ΛΕΓΕΙ ΑΥΤΟΙΣ Ο ΙΗΣ ΤΟ ΜΕΝ ΠΟΤΗΡΙΟΝ ΜΟΥ ΠΙΕΣΘΕ",
+      "status": "verified",
+      "evidence": "The letter after ΠΟ has a top bar on its stem. ΜΟΥ and ΠΙΕΣΘΕ follow.",
+      "edits": [
+        {
+          "start": 23,
+          "end": 24,
+          "observed": " ",
+          "replacement": ""
+        },
+        {
+          "start": 29,
+          "end": 30,
+          "observed": "Θ",
+          "replacement": "Τ"
+        },
+        {
+          "start": 35,
+          "end": 35,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 38,
+          "end": 38,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 23,
+      "tei_line": "P66vC1L23-05",
+      "rectified_box": [
+        363,
+        985,
+        1119,
+        1037
+      ],
+      "geometry": null,
+      "previous_raw": "ΤΟ ΔΕ ΚΑΘΕΙΣΑΙ ΕΚΔΕΓΙΩΝΤΟΥ",
+      "raw": "ΤΟ ΔΕ ΚΑΘΕΙΣΑΙ ΕΚΔΕΓΙΩΝΤΟΥ",
+      "assisted": "ΤΟ ΔΕ ΚΑΘΕΙΣΑΙ ΕΚ ΔΕΞΙΩΝ ΜΟΥ",
+      "status": "verified",
+      "evidence": "Stacked xi strokes follow ΔΕ. At right there are converging strokes of mu before ΟΥ.",
+      "edits": [
+        {
+          "start": 17,
+          "end": 17,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 19,
+          "end": 20,
+          "observed": "Γ",
+          "replacement": "Ξ"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "observed": "Τ",
+          "replacement": " Μ"
+        }
+      ]
+    },
+    {
+      "row": 24,
+      "tei_line": "P66vC1L24-05",
+      "rectified_box": [
+        366,
+        1025,
+        1507,
+        1081
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΕΞΕΥΩΝΥΜΩΝ ΟΥΚΕΣΤΙΝΘΜΟΝΤΟΥΤΟΔΑΝΑΙ",
+      "raw": "ΚΑΙ ΕΞΕΥΩΝΥΜΩΝ ΟΥΚΕΣΤΙΝΘΜΟΝΤΟΥΤΟΔΑΝΑΙ",
+      "assisted": "ΚΑΙ ΕΞ ΕΥΩΝΥΜΩΝ ΟΥΚ ΕΣΤΙΝ ΕΜΟΝ ΤΟΥΤΟ ΔΟΥΝΑΙ",
+      "status": "verified",
+      "evidence": "The open crescent with middle arm after ΕΣΤΙΝ supports epsilon. Both the rounded Ο and fork of Υ are faintly visible in ΔΟΥΝΑΙ.",
+      "edits": [
+        {
+          "start": 6,
+          "end": 6,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 18,
+          "end": 18,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "observed": "Θ",
+          "replacement": " Ε"
+        },
+        {
+          "start": 27,
+          "end": 27,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 32,
+          "end": 32,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 33,
+          "end": 34,
+          "observed": "Α",
+          "replacement": "ΟΥ"
+        }
+      ]
+    },
+    {
+      "row": 25,
+      "tei_line": "P66vC1L25-05",
+      "rectified_box": [
+        284,
+        1069,
+        1335,
+        1122
+      ],
+      "geometry": null,
+      "previous_raw": "ΑΛΛΟΙΣΗΤΟΙΜΑΣΤΑΙ ΥΠΟΤΕΥ ΠΜΕΡΟΣΜΟΥ",
+      "raw": "ΑΛΛΟΙΣΗΤΟΙΜΑΣΤΑΙ ΥΠΟΤΕΥ ΠΜΕΡΟΣΜΟΥ",
+      "assisted": "ΑΛΛ ΟΙΣ ΗΤΟΙΜΑΣΤΑΙ ΥΠΟ ΤΟΥ ΠΑΤΡΟΣ ΜΟΥ",
+      "status": "verified",
+      "evidence": "The round letter between tau and upsilon is visible. After pi are the lower alpha trace and a top bar on tau before ΡΟΣ.",
+      "edits": [
+        {
+          "start": 3,
+          "end": 3,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 6,
+          "end": 6,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 20,
+          "end": 20,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 21,
+          "end": 22,
+          "observed": "Ε",
+          "replacement": "Ο"
+        },
+        {
+          "start": 25,
+          "end": 27,
+          "observed": "ΜΕ",
+          "replacement": "ΑΤ"
+        },
+        {
+          "start": 30,
+          "end": 30,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 26,
+      "tei_line": "P66vC1L26-05",
+      "rectified_box": [
+        376,
+        1110,
+        1334,
+        1162
+      ],
+      "geometry": "Left inset 101 px in the rectified raster; excludes ΣΓ.",
+      "previous_raw": "ΚΑΙ ΑΚΟΥΣΑΝΤΕΣΟΙ ΔΕΚΑΗΓΑΙΚΤΗΣΑΝ",
+      "raw": "ΚΑΙ ΑΚΟΥΣΑΝΤΕΣΟΙ ΔΕΚΑΗΓΑΙΚΤΗΣΑΝ",
+      "assisted": "ΚΑΙ ΑΚΟΥΣΑΝΤΕΣ ΟΙ ΔΕΚΑ ΗΓΑΝΑΚΤΗΣΑΝ",
+      "status": "verified",
+      "evidence": "Pale angular strokes for ΝΑ survive before ΚΤΗΣΑΝ. The cropped numeral at left is separate from the line.",
+      "edits": [
+        {
+          "start": 14,
+          "end": 14,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 21,
+          "end": 21,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 24,
+          "end": 25,
+          "observed": "Ι",
+          "replacement": "ΝΑ"
+        }
+      ]
+    },
+    {
+      "row": 27,
+      "tei_line": "P66vC1L27-05",
+      "rectified_box": [
+        319,
+        1150,
+        1004,
+        1199
+      ],
+      "geometry": null,
+      "previous_raw": "ΠΕΡΙ ΤΩΝ ΔΥΟΑΔΕΛΦΩΗ",
+      "raw": "ΠΕΡΙ ΤΩΝ ΔΥΟΑΔΕΛΦΩΗ",
+      "assisted": "ΠΕΡΙ ΤΩΝ ΔΥΟ ΑΔΕΛΦΩΝ",
+      "status": "verified",
+      "evidence": "The last letter has a weak diagonal between its two uprights.",
+      "edits": [
+        {
+          "start": 12,
+          "end": 12,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 18,
+          "end": 19,
+          "observed": "Η",
+          "replacement": "Ν"
+        }
+      ]
+    },
+    {
+      "row": 28,
+      "tei_line": "P66vC1L28-05",
+      "rectified_box": [
+        345,
+        1187,
+        1222,
+        1244
+      ],
+      "geometry": null,
+      "previous_raw": "Ο ΕΙΕΠΡΟΣΚΑΛΕΣΑΜΕΙΗΣΙΟΥΣ",
+      "raw": "Ο ΕΙΕΠΡΟΣΚΑΛΕΣΑΜΕΙΗΣΙΟΥΣ",
+      "assisted": "Ο ΔΕ ΙΗΣ ΠΡΟΣΚΑΛΕΣΑΜΕΝΟΣ ΑΥΤΟΥΣ",
+      "status": "verified",
+      "evidence": "The enhanced scan shows ΔΕ and the short ΙΗΣ group before ΠΡΟΣΚΑΛΕΣΑ. The right-hand strokes continue through ΜΕΝΟΣ ΑΥΤΟΥΣ.",
+      "edits": [
+        {
+          "start": 2,
+          "end": 2,
+          "observed": "",
+          "replacement": "Δ"
+        },
+        {
+          "start": 3,
+          "end": 3,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "observed": "Ε",
+          "replacement": "ΗΣ "
+        },
+        {
+          "start": 17,
+          "end": 19,
+          "observed": "ΙΗ",
+          "replacement": "ΝΟ"
+        },
+        {
+          "start": 20,
+          "end": 21,
+          "observed": "Ι",
+          "replacement": " ΑΥΤ"
+        }
+      ]
+    },
+    {
+      "row": 29,
+      "tei_line": "P66vC1L29-05",
+      "rectified_box": [
+        376,
+        1232,
+        1282,
+        1286
+      ],
+      "geometry": null,
+      "previous_raw": "ΕΙΠΕΝ ΑΥΤΟΙΣ Ο ΔΑΤΕ ΟΠΙ ΟΙΑΡΧΟΝΤΕΣ",
+      "raw": "ΕΙΠΕΝ ΑΥΤΟΙΣ Ο ΔΑΤΕ ΟΠΙ ΟΙΑΡΧΟΝΤΕΣ",
+      "assisted": "ΕΙΠΕΝ ΑΥΤΟΙΣ ΟΙΔΑΤΕ ΟΤΙ ΟΙ ΑΡΧΟΝΤΕΣ",
+      "status": "verified",
+      "evidence": "A separate narrow upright follows Ο and the crossbar of tau spans its stem in ΟΤΙ.",
+      "edits": [
+        {
+          "start": 14,
+          "end": 15,
+          "observed": " ",
+          "replacement": "Ι"
+        },
+        {
+          "start": 21,
+          "end": 22,
+          "observed": "Π",
+          "replacement": "Τ"
+        },
+        {
+          "start": 26,
+          "end": 26,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 30,
+      "tei_line": "P66vC1L30-05",
+      "rectified_box": [
+        368,
+        1274,
+        1380,
+        1330
+      ],
+      "geometry": null,
+      "previous_raw": "ΤΩΝ ΕΘΝΩΝ ΚΑΤΑΚΥΡΙΕΙΙΑΣΙΝ ΑΥΤΩΝ",
+      "raw": "ΤΩΝ ΕΘΝΩΝ ΚΑΤΑΚΥΡΙΕΙΙΑΣΙΝ ΑΥΤΩΝ",
+      "assisted": "ΤΩΝ ΕΘΝΩΝ ΚΑΤΑΚΥΡΙΕΥΟΥΣΙΝ ΑΥΤΩΝ",
+      "status": "verified",
+      "evidence": "In the faded middle, forked strokes flank a round letter after ΡΙΕ. The ending ΣΙΝ is legible.",
+      "edits": [
+        {
+          "start": 19,
+          "end": 22,
+          "observed": "ΙΙΑ",
+          "replacement": "ΥΟΥ"
+        }
+      ]
+    },
+    {
+      "row": 31,
+      "tei_line": "P66vC1L31-05",
+      "rectified_box": [
+        380,
+        1318,
+        1423,
+        1371
+      ],
+      "geometry": null,
+      "previous_raw": "ΚΑΙ ΟΙ ΜΕΓΑΛΘΩΜΤΕΞΟΥΣΙΠΣΟΙΣΙ Ν ΑΥΤΩ",
+      "raw": "ΚΑΙ ΟΙ ΜΕΓΑΛΘΩΜΤΕΞΟΥΣΙΠΣΟΙΣΙ Ν ΑΥΤΩ",
+      "assisted": "ΚΑΙ ΟΙ ΜΕΓΑΛΟΙ ΚΑΤΕΞΟΥΣΙΠΣΟΙΣΙΝ ΑΥΤΩ",
+      "status": "partial",
+      "evidence": "The faded letters after lambda include a round letter and narrow upright; the next group shows ΚΑΤΕΞ. The right-hand ΣΙΝ can be joined. Keep the worn middle and the ending after ΑΥΤΩ provisional.",
+      "edits": [
+        {
+          "start": 12,
+          "end": 15,
+          "observed": "ΘΩΜ",
+          "replacement": "ΟΙ ΚΑ"
+        },
+        {
+          "start": 28,
+          "end": 29,
+          "observed": " ",
+          "replacement": ""
+        }
+      ]
+    },
+    {
+      "row": 32,
+      "tei_line": "P66vC1L32-05",
+      "rectified_box": [
+        350,
+        1359,
+        1434,
+        1413
+      ],
+      "geometry": "Right extension 68 px in the rectified raster; restores pale end strokes.",
+      "previous_raw": "ΟΥΧΟΥΤΩΣ ΕΣΤΙΙΕΝΥΜΕΙΟ ΑΛΑΟΣΑΝΘΕΑ",
+      "raw": "ΟΥΧΟΥΤΩΣ ΕΣΤΙΙΕΝΥΜΕΙΟ ΑΛΛΟΣΑΝΘΕΛ",
+      "assisted": "ΟΥΧ ΟΥΤΩΣ ΕΣΤΙΝ ΕΝ ΥΜΕΙΟ ΑΛΛ ΟΣ ΑΝ ΘΕΛ",
+      "status": "partial",
+      "evidence": "ΟΥΧ and ΟΥΤΩΣ have distinct spellings. A pale diagonal after ΕΣΤΙ supports nu. The extension shows lambda at the right, with weak traces beyond it. Keep the last letter of ΥΜΕΙΟ and the missing letter after ΘΕΛ provisional.",
+      "edits": [
+        {
+          "start": 3,
+          "end": 3,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 13,
+          "end": 14,
+          "observed": "Ι",
+          "replacement": "Ν "
+        },
+        {
+          "start": 16,
+          "end": 16,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 25,
+          "end": 25,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 27,
+          "end": 27,
+          "observed": "",
+          "replacement": " "
+        },
+        {
+          "start": 29,
+          "end": 29,
+          "observed": "",
+          "replacement": " "
+        }
+      ]
+    },
+    {
+      "row": 33,
+      "tei_line": "P66vC1L33-05",
+      "rectified_box": [
+        384,
+        1401,
+        1066,
+        1449
+      ],
+      "geometry": "Right extension 94 px in the rectified raster; restores ΘΕ.",
+      "previous_raw": "ΕΝ ΥΜΕΙΝ ΜΕΓΑΕΓΕΝΕ",
+      "raw": "ΕΝ ΥΜΕΙΝ ΜΕΓΑΕΓΕΝΕΣΘΕ",
+      "assisted": "ΕΝ ΥΜΕΙΝ ΜΕΓΑΣ ΓΕΝΕΣΘΕ",
+      "status": "verified",
+      "evidence": "The open crescent after Α supports sigma. The expanded crop contains the visible final ΘΕ.",
+      "edits": [
+        {
+          "start": 13,
+          "end": 14,
+          "observed": "Ε",
+          "replacement": "Σ "
+        }
+      ]
+    }
+  ]
+}
