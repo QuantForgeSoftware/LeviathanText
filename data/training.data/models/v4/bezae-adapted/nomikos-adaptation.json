@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-rebuilt-v4-bezae-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "a1ee172c421643d4392abd48885210ec7c1b82bf4433a3a97efc05471a2d1fdf",
+  "trainingReceiptSha256": "04c9fb5f0e2ea194fbe9c70ca511c8c0d5187341d0d7199cc3f7d78f3d2f6913",
+  "classes": 259
+}

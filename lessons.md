@@ -259,3 +259,17 @@ The user further specified the product default: normal scoring/comparison must i
 During the GA1219 199v audit, nine candidate replacements improved CER, but visual comparison found newly omitted existing body text on other pages. Do not equate lower pooled or per-page CER with preserved coverage. Compare changed source geometries with the prior layout and protect reliable prior rows and internal bands using source-only guards. Preserve rejected candidates and their scores; never use page-specific score selection to hide a coverage regression.
 
 - Greek OCR spacing: check the whole form with accents ignored before interpreting a strict Morpheus miss as a join. Require positive boundary evidence and keep the raw transcription available.
+
+### 2026-12-23 pin the local OCR package
+
+For local-only LT retests, pass an explicit local package on every invocation,
+including exploratory probes. The CLI default can resolve to a hosted provider.
+Verify the local weights hash in the output and deny network access when the
+test environment supports it.
+
+### 2026-12-23 use biblical context in routine OCR review
+
+Identify the passage from readable text and use the closest witness to
+prioritize uncertain readings, missing rows and source mismatches. Confirm
+corrections on the image. Keep raw OCR and its CER independent of
+reference-assisted review.

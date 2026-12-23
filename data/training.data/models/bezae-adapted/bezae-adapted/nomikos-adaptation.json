@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-bezae-2026-12-17",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "4cc38dae1c272b2016c47120ccd0503d9e1d9971adee56cf0e41d6787175d6f5",
+  "trainingReceiptSha256": "e158d036becf7610611e8bae078adc9310c8afa3d0b33470104412fdd044d147",
+  "classes": 259
+}

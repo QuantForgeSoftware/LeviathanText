@@ -1,0 +1,56 @@
+{
+  "schema": "lt-review-queue-summary-v1",
+  "bundleId": "f80ca67a83363b03c8cf224a468257aedbdb82e67439169247c278a8a103334f",
+  "armSeconds": 600,
+  "pages": 354,
+  "tasks": 12194,
+  "byWitness": {
+    "bezae": {
+      "pages": 280,
+      "leaves": 280,
+      "tasksByKind": {
+        "line": 9214,
+        "gap": 135
+      },
+      "knownConfidenceLines": 9137,
+      "unknownConfidenceLines": 77,
+      "blankOcrLines": 77
+    },
+    "bnf_grec17": {
+      "pages": 32,
+      "leaves": 16,
+      "tasksByKind": {
+        "line": 1608,
+        "gap": 28
+      },
+      "knownConfidenceLines": 1597,
+      "unknownConfidenceLines": 11,
+      "blankOcrLines": 11
+    },
+    "trinity_o424": {
+      "pages": 42,
+      "leaves": 21,
+      "tasksByKind": {
+        "line": 1206,
+        "gap": 3
+      },
+      "knownConfidenceLines": 1205,
+      "unknownConfidenceLines": 1,
+      "blankOcrLines": 2
+    }
+  },
+  "warnings": [],
+  "arms": {
+    "A": {
+      "strategy": "priority",
+      "leaves": 158,
+      "tasks": 6016
+    },
+    "B": {
+      "strategy": "random",
+      "leaves": 159,
+      "tasks": 6178
+    }
+  },
+  "humanReview": "pending; queue preparation is not measured reviewer productivity or CER improvement"
+}

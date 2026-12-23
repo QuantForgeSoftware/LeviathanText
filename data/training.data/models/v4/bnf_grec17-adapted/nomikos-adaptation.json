@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-rebuilt-v4-bnf_grec17-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "96198a560d73689f77cd1a2dc0d46215657f62a2fb2b7289d8573dcb6dfca078",
+  "trainingReceiptSha256": "0a2b7867619afdcf0ac706f7b49f25cc352c65d28c2f63b5101ae58127d0588e",
+  "classes": 259
+}

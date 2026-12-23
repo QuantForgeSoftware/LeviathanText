@@ -2021,6 +2021,7 @@ public static class Program
             throw new ArgumentException($"Unsupported --linetype '{linetype}'; use auto, baselines or bbox.");
         if (format is not ("text" or "json"))
             throw new ArgumentException($"XML OCR supports --format text or json (not '{format}').");
+        var includeConfidence = ReadImageOcrConfidenceOption(args, format);
 
         bool captureNeon = args.Contains("--neon-capture");
         var baselineManifest = SuppliedBaselineManifest.ReadOption(args);
@@ -2196,7 +2197,8 @@ public static class Program
                 image = Path.GetFileName(imagePath),
                 imageSha256 = decoded.SourceChecksum.Digest,
                 linetype,
-                lines = entries,
+                lines = entries.Select((entry, i) => ImageOcrLine(entry.bbox, entry.text,
+                    results[i].Graphemes, includeConfidence)).ToArray(),
                 newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.text), newTestamentReference) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = ImageLayoutOptions.Receipt(layoutOptions, inputLines, selected.Count),
                 neonUsage = args.Contains("--neon-usage") ? GeminiNeonRecognizer.ImageBatchUsage(batch) : null,
@@ -2266,6 +2268,40 @@ public static class Program
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
+    private static bool ReadImageOcrConfidenceOption(string[] args, string format)
+    {
+        var enabled = args.Skip(4).Contains("--include-confidence");
+        if (enabled && format != "json")
+            throw new ArgumentException("--include-confidence requires --format json.");
+        return enabled;
+    }
+
+    private sealed record ImageOcrLineWithConfidence(
+        int[] bbox,
+        string text,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)]
+        double? confidence,
+        int confidenceCount);
+
+    private static object ImageOcrLine(int[] bbox, string text,
+        IReadOnlyList<GraphemeConfidence> graphemes, bool includeConfidence)
+    {
+        if (!includeConfidence)
+            return new { bbox, text };
+
+        double sum = 0;
+        int count = 0;
+        foreach (var grapheme in graphemes)
+        {
+            var value = grapheme.Confidence.Value;
+            if (grapheme.Confidence.IsNone || !double.IsFinite(value) || value is < 0 or > 1)
+                continue;
+            sum += value;
+            count++;
+        }
+        return new ImageOcrLineWithConfidence(bbox, text, count == 0 ? null : sum / count, count);
+    }
+
     internal static LayoutResult DetectSegmentLayout(SKBitmap page, bool guardedRecovery = false) =>
         GuardedPageOcr.DetectSegmentLayout(page, guardedRecovery);
 
@@ -2285,7 +2321,7 @@ public static class Program
         return output.ToJsonString(OcrJsonOptions);
     }
 
-    private static int ImageOcr(string[] args)
+    internal static int ImageOcr(string[] args, Func<string[], IOcrLineModel>? openModel = null)
     {
         string? Flag(string name) =>
             Array.IndexOf(args, name) is var index && index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
@@ -2293,7 +2329,7 @@ public static class Program
         var input = args[2];
         var output = args[3];
         if (Flag("--input-format") == "xml" || input.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-            return ImageOcrXml(args);
+            return ImageOcrXml(args, openModel);
         if (args.Contains("--neon-capture"))
             throw new ArgumentException("--neon-capture requires PAGE or ALTO input.");
         if (args.Contains(LocalSlopeManifest.Option))
@@ -2310,6 +2346,7 @@ public static class Program
             throw new ArgumentException("Page-layout options require segment OCR or PAGE/ALTO input.");
         if (format is not ("text" or "json" or "page" or "alto"))
             throw new ArgumentException($"Unsupported --format '{format}'; use text, json, page or alto.");
+        var includeConfidence = ReadImageOcrConfidenceOption(args, format);
         if (SamePath(input, output))
         {
             Console.Error.WriteLine("refusing to overwrite the source image; choose a different output path");
@@ -2317,7 +2354,7 @@ public static class Program
         }
 
         using var tensorScope = TorchSharp.torch.NewDisposeScope();
-        using var loaded = NeonOcrOptions.Open(args);
+        using var loaded = openModel is null ? NeonOcrOptions.Open(args) : openModel(args);
         using var decoded = ImageDecoder.Decode(input);
         var entries = new List<(int Left, int Top, int Right, int Bottom, string Text, IReadOnlyList<GraphemeConfidence> Confidence)>();
         object? layoutReceipt = null;
@@ -2336,7 +2373,11 @@ public static class Program
             loaded.RequireStandardGeometry();
             if (args.Contains("--guarded-layout-recovery"))
             {
-                var guarded = GuardedPageOcr.Select(decoded.Bitmap, loaded, layoutOptions);
+                var guarded = GuardedPageOcr.Select(decoded.Bitmap, loaded, layoutOptions,
+                    compareAllLayouts: args.Contains("--compare-all-layouts"),
+                    tallBoxTrigger: args.Contains("--tall-box-trigger"),
+                    rowRepair: args.Contains("--row-repair"),
+                    splitMergedLines: !args.Contains("--no-merged-line-split"));
                 entries.AddRange(guarded.Lines.Select(line => (line.Left, line.Top, line.Right, line.Bottom, line.Text, line.Confidence)));
                 batch = guarded.Batch;
                 recoveryReceipt = new
@@ -2355,6 +2396,7 @@ public static class Program
                         sumConfidence = candidate.SumConfidence,
                         glyphs = candidate.Glyphs,
                         evaluated = candidate.Evaluated,
+                        skipReason = candidate.SkipReason,
                     }).ToArray(),
                 };
             }
@@ -2460,11 +2502,9 @@ public static class Program
                 image = Path.GetFileName(input),
                 imageSha256 = decoded.SourceChecksum.Digest,
                 mode,
-                lines = entries.Select(entry => new
-                {
-                    bbox = new[] { entry.Left, entry.Top, entry.Right, entry.Bottom },
-                    text = entry.Text,
-                }).ToArray(),
+                lines = entries.Select(entry => ImageOcrLine(
+                    [entry.Left, entry.Top, entry.Right, entry.Bottom], entry.Text,
+                    entry.Confidence, includeConfidence)).ToArray(),
                 newTestament = identifyNewTestament ? NewTestamentCommand.AnnotateOcr(entries.Select(entry => entry.Text), newTestamentReference) : (System.Text.Json.JsonElement?)null,
                 layoutSelection = layoutReceipt,
                 recoverySelection = recoveryReceipt,
@@ -2700,10 +2740,12 @@ public static class Program
               leviathan [--store <path>] project list
               leviathan image binarize <input-image> <output.png>
               leviathan image segment <input-image> <output> [--format json|page|alto] [--direction horizontal-lr|horizontal-rl]
-              leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto]
+              leviathan image ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--mode line|segment] [--format text|json|page|alto] [--guarded-layout-recovery [--compare-all-layouts] [--tall-box-trigger] [--row-repair] [--no-merged-line-split]]
               leviathan image segment-ocr <input-image> <output> [--model gemini-4-neon | --package <model-package-dir>] [--format text|json|page|alto]
               leviathan image edition-draft <ocr.json> <draft.json> [--lowercase] [--edition-profile welsby-john|bezae-sigma|bezae-sigma-latin-c] [--word-division [--fail-on-provider-error] | --word-division-file <proposals.json> | --local-word-division <model.json>]
               Add --neon-usage to Neon image OCR with --format json to include per-batch token usage.
+              Add --include-confidence with --format json to image or PAGE/ALTO OCR for each line's
+              confidence (mean of known grapheme values, null if none) and confidenceCount (known values).
               Add --new-testament to image OCR for JSON with a passage and possible variants.
               leviathan new-testament identify <greek-text-file> [--reference <verses.tsv> --reference-name <edition>]
               leviathan new-testament assist <ocr.json> <review.json> [--reference <verses.tsv> --reference-name <edition>]

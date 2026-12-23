@@ -21,9 +21,12 @@ class VersionedModelTests(unittest.TestCase):
         self.assertIn("v3", manifest["packages"])
         self.assertEqual(set(manifest["packages"]["v3"]), {"bezae"})
         for version, packages in manifest["packages"].items():
-            self.assertIn(version, ("v1", "v2", "v3"))
+            self.assertIn(version, ("v1", "v2", "v3", "v4", "v6-experiments"))
             self.assertEqual(set(packages),
-                             {"bezae", "bnf_grec17", "trinity_o424"} if version in ("v1", "v2") else {"bezae"})
+                             {"bezae", "bnf_grec17", "trinity_o424"} if version in ("v1", "v2", "v4") else
+                             {"bezae-teacher-on-fold0", "bezae-teacher-on-fold1", "bezae-independent-600",
+                              "bezae-combined-600-control", "bezae-combined-2000-control",
+                              "bezae-combined-2000-contrast"} if version == "v6-experiments" else {"bezae"})
             for witness, entry in packages.items():
                 descriptor = json.loads((ROOT / entry["descriptor"]).read_text())
                 self.assertEqual(descriptor["modelId"], entry["modelId"])
@@ -35,6 +38,13 @@ class VersionedModelTests(unittest.TestCase):
                     self.assertEqual(sha(weights), entry["weightsSha256"])
         self.assertNotEqual(manifest["packages"]["v1"]["bezae"]["modelId"],
                             manifest["packages"]["v2"]["bezae"]["modelId"])
+        model_ids = [entry["modelId"] for packages in manifest["packages"].values()
+                     for entry in packages.values()]
+        self.assertEqual(len(model_ids), len(set(model_ids)), "modelIds must be unique")
+        for witness, entry in manifest["packages"]["v4"].items():
+            self.assertEqual(entry["seed"], 20261217)
+            self.assertTrue((ROOT / entry["fitRun"] / "fit-frozen.json").exists())
+            self.assertEqual(len(entry["datasetSha256"]), 64)
 
     def test_two_training_only_spacing_models(self):
         manifest = json.loads((ROOT / "models/versions.json").read_text())

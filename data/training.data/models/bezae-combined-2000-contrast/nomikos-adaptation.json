@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-bezae-combined-2000-contrast-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "252e26ccc90f2043e612b83531a73ccc99aa2388fb79a375c52ed62261da1d6e",
+  "trainingReceiptSha256": "85cf62c5493a33e67a065cb80661060d8033f85c57f8b5709057a33d31d51010",
+  "classes": 259
+}

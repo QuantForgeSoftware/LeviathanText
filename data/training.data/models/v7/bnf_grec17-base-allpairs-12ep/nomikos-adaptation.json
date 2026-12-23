@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-bnf_grec17-base-allpairs-12ep-2026-12-23",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "71695f626ef3e93212ebdd9db143f9d12e9467a203444b605b37155d11777ed7",
+  "trainingReceiptSha256": "64f8486865afa92d8f034b5f71136a3afb343952039511ddece97719a347bc11",
+  "classes": 259
+}

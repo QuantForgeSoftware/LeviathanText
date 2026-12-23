@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-bnf-faint-control-600-2026-12-23",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "22d4eb6df62014160d74e4d0438cd5b1ec324a47677f8fb5f9aaa9b022ffa76d",
+  "trainingReceiptSha256": "93b9866364a12b80d36e748f30ab51133dfaee8b090ab4e88e8cec1fb25f6122",
+  "classes": 259
+}

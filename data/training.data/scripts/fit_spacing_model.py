@@ -38,26 +38,33 @@ def pages_for(witness: str) -> list[dict]:
     raise ValueError(f"unknown witness {witness}")
 
 
-def examples(witness: str):
+def line_examples(line: dict):
+    """Yield ((left, right) context, is_gap) for every inter-letter boundary."""
+    text = unicodedata.normalize("NFD", line["training"]).lower().translate(
+        str.maketrans("ϲς", "σσ"))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    for raw in re.findall(r"[α-ω ]+", text):
+        word = ""
+        gaps = set()
+        for ch in raw:
+            if ch == " ":
+                gaps.add(len(word))
+            else:
+                word += ch
+        for j in range(1, len(word)):
+            left = ("\x02" * 4 + word[:j])[-4:]
+            right = (word[j:] + "\x03" * 4)[:4]
+            yield (left, right), int(j in gaps)
+
+
+def examples(witness: str, skip_folios: frozenset[str] = frozenset()):
     for page in pages_for(witness):
         if prep.split_for_folio(page["folio_display"]) != "train":
             continue
+        if page["folio_display"] in skip_folios:
+            continue
         for line in prep.ref_page_lines(page):
-            text = unicodedata.normalize("NFD", line["training"]).lower().translate(
-                str.maketrans("ϲς", "σσ"))
-            text = "".join(ch for ch in text if not unicodedata.combining(ch))
-            for raw in re.findall(r"[α-ω ]+", text):
-                word = ""
-                gaps = set()
-                for ch in raw:
-                    if ch == " ":
-                        gaps.add(len(word))
-                    else:
-                        word += ch
-                for j in range(1, len(word)):
-                    left = ("\x02" * 4 + word[:j])[-4:]
-                    right = (word[j:] + "\x03" * 4)[:4]
-                    yield (left, right), int(j in gaps)
+            yield from line_examples(line)
 
 
 def features(left: str, right: str):
@@ -70,9 +77,9 @@ def features(left: str, right: str):
         yield f"LR{a}:" + left[-a:] + "|" + right[:b]
 
 
-def fit(witness: str, output: Path) -> None:
+def fit(witness: str, output: Path, skip_folios: frozenset[str] = frozenset()) -> None:
     counts: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
-    for key, is_gap in examples(witness):
+    for key, is_gap in examples(witness, skip_folios):
         counts[key][is_gap] += 1
     totals: collections.Counter[str] = collections.Counter()
     for key, (negative, positive) in counts.items():

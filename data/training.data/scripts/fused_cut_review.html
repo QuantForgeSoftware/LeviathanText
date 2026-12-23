@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fused-cut human review — proposals only</title>
+<style>
+body{font:16px system-ui;max-width:1250px;margin:20px auto;padding:0 16px;background:#f5f3eb;color:#222}
+button,input,textarea,select{font:inherit;margin:5px;padding:6px}
+textarea{display:block;width:95%;min-height:65px}
+canvas{max-width:100%;height:auto;border:1px solid #777}
+img{max-width:100%}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+fieldset{margin:12px 0}#message{white-space:pre-wrap;color:#842700}
+@media(max-width:750px){.columns{grid-template-columns:1fr}}
+</style>
+<h1>Fused-cut proposals — human approval required</h1>
+<p>No proposal is approved initially. Inspect the full source scan, neighboring rows,
+and tested cuts. Source labels are editorial suggestions, not verified visible text.
+Correct labels to match visible training text, including any editorial corrections.
+This page works offline and downloads a receipt only; it cannot export training pairs.</p>
+<p>Reviewer <input id="reviewer" aria-label="Reviewer" autocomplete="name">
+<button id="download">Download saved human decisions</button></p>
+<p>Receipt is bound to bundle <code id="bundleId"></code>.
+No automatic saving: download before closing. Reopening starts with no decisions.</p>
+<nav><button id="prev">Previous</button><select id="jump" aria-label="Proposal"></select>
+<button id="next">Next</button><span id="status"></span></nav>
+<h2 id="title"></h2>
+<div class="columns">
+<section><h3>Full source scan and proposed fused box</h3>
+<p>Red: original box. Cyan: currently selected tested cut.
+<a id="scanLink" target="_blank" rel="noopener">Open original scan at full resolution</a></p>
+<canvas id="scan"></canvas></section>
+<section><h3>Scan context (neighboring rows retained)</h3>
+<canvas id="context"></canvas>
+<fieldset><legend>Select exactly one tested cut (no preselection)</legend><div id="cuts"></div></fieldset>
+<label><input type="checkbox" id="scanVerified">I inspected this source scan, both rows and the selected cut.</label>
+<p id="raw"></p>
+<label>Top visible training label (editable source suggestion)
+<textarea id="topLabel"></textarea></label>
+<label><input type="checkbox" id="topVerified">I verified the top label against the scan.</label>
+<label>Bottom visible training label (editable source suggestion)
+<textarea id="bottomLabel"></textarea></label>
+<label><input type="checkbox" id="bottomVerified">I verified the bottom label against the scan.</label>
+<p><button id="approve">Save approval</button><button id="reject">Save rejection</button>
+<button id="defer">Save deferral</button><button id="clear">Clear saved decision</button></p>
+<p id="message" role="status"></p></section></div>
+<details><summary>Original contact sheet (alternatives and neighbors; not approval)</summary><img id="sheet" alt="Original fused-cut contact sheet"></details>
+<script>
+"use strict";
+const bundle = __BUNDLE__;
+const $ = id => document.getElementById(id);
+let index=0, currentImage=null, imageGeneration=0;
+const decisions = new Map();
+$("bundleId").textContent=bundle.bundleId;
+bundle.proposals.forEach((p,i)=>{
+  const option=document.createElement("option");
+  option.value=String(i); option.textContent=`${i+1}: ${p.witness} ${p.page} row ${p.ocrLineIndex}`;
+  $("jump").append(option);
+});
+function proposal(){return bundle.proposals[index];}
+function selectedCut(){const element=document.querySelector('input[name="cut"]:checked');return element?Number(element.value):null;}
+function invalidate(){decisions.delete(proposal().proposalId);$("message").textContent="Unsaved changes; verify and save a decision.";status();}
+function status(){
+  const approvals=[...decisions.values()].filter(d=>d.decision==="approve").length;
+  $("status").textContent=`${decisions.size} saved decisions; ${approvals} approvals`;
+}
+function draw(){
+  if(!currentImage)return;
+  const p=proposal(), b=p.bbox, y=selectedCut();
+  for(const id of ["scan","context"]){
+    const c=$(id), ctx=c.getContext("2d");
+    const region=id==="scan"?[0,0,...p.size]:[
+      Math.max(0,b[0]-60),Math.max(0,b[1]-2*(b[3]-b[1])),
+      Math.min(p.size[0],b[2]+60),Math.min(p.size[1],b[3]+2*(b[3]-b[1]))];
+    c.width=region[2]-region[0];c.height=region[3]-region[1];
+    ctx.drawImage(currentImage,...region.slice(0,2),c.width,c.height,0,0,c.width,c.height);
+    ctx.strokeStyle="#ff2525";ctx.lineWidth=id==="scan"?5:2;
+    ctx.strokeRect(b[0]-region[0],b[1]-region[1],b[2]-b[0],b[3]-b[1]);
+    if(y!==null){ctx.strokeStyle="#00cce9";ctx.beginPath();ctx.moveTo(b[0]-region[0],y-region[1]);ctx.lineTo(b[2]-region[0],y-region[1]);ctx.stroke();}
+  }
+}
+function render(){
+  const p=proposal(), d=decisions.get(p.proposalId);
+  $("jump").value=String(index);
+  $("title").textContent=`${index+1}/${bundle.proposals.length}: ${p.witness} ${p.page}, OCR row ${p.ocrLineIndex} (zero-based)`;
+  $("cuts").replaceChildren();
+  p.cuts.forEach(c=>{
+    const label=document.createElement("label"), input=document.createElement("input");
+    input.type="radio";input.name="cut";input.value=String(c.cutY);
+    input.checked=!!d&&d.cutY===c.cutY;
+    input.onchange=()=>{
+      invalidate();
+      for(const id of ["scanVerified","topVerified","bottomVerified"])$(id).checked=false;
+      draw();
+    };
+    label.append(input,document.createTextNode(` y=${c.cutY} `));$("cuts").append(label);
+  });
+  $("topLabel").value=d?.topLabel??p.suggestedLabels[0];
+  $("bottomLabel").value=d?.bottomLabel??p.suggestedLabels[1];
+  $("scanVerified").checked=d?.scanVerified===true;
+  $("topVerified").checked=d?.topLabelVerified===true;
+  $("bottomVerified").checked=d?.bottomLabelVerified===true;
+  $("raw").textContent="Diplomatic source rows (not automatically training text): "+p.sourceRows.map(r=>r.raw).join(" / ");
+  $("sheet").src=p.sheet.asset;$("scanLink").href=p.scan.asset;
+  $("message").textContent=d?`Saved: ${d.decision}`:"No saved decision. Labels are suggestions.";
+  currentImage=null;
+  for(const id of ["scan","context"]){const c=$(id);c.getContext("2d").clearRect(0,0,c.width,c.height);}
+  const generation=++imageGeneration, image=new Image();
+  image.onload=()=>{if(generation===imageGeneration){currentImage=image;draw();}};
+  image.onerror=()=>{if(generation===imageGeneration)$("message").textContent="Cannot load source image. Do not approve.";};
+  image.src=p.scan.asset;
+  status();
+}
+for(const [field,check] of [["topLabel","topVerified"],["bottomLabel","bottomVerified"]]){
+  $(field).oninput=()=>{$(check).checked=false;invalidate();};
+}
+for(const id of ["scanVerified","topVerified","bottomVerified"])$(id).onchange=invalidate;
+function save(kind){
+  const p=proposal(), d={proposalId:p.proposalId,decision:kind};
+  if(kind==="approve"){
+    if(!currentImage||selectedCut()===null||!$("scanVerified").checked||
+      !$("topVerified").checked||!$("bottomVerified").checked||
+      !$("topLabel").value.trim()||!$("bottomLabel").value.trim()){
+      $("message").textContent="Inspect the loaded scan, select a cut, provide both labels and explicitly verify all three checks.";return;
+    }
+    if(["topLabel","bottomLabel"].some(id=>/[\p{Cc}\u2028\u2029]/u.test($(id).value))){
+      $("message").textContent="Training labels must each be one line without control characters. Correct the labels, verify and save again.";return;
+    }
+    Object.assign(d,{cutY:selectedCut(),topLabel:$("topLabel").value,bottomLabel:$("bottomLabel").value,
+      scanVerified:true,topLabelVerified:true,bottomLabelVerified:true});
+  }
+  decisions.set(p.proposalId,d);$("message").textContent=`Saved: ${kind}`;status();
+}
+$("approve").onclick=()=>save("approve");$("reject").onclick=()=>save("reject");$("defer").onclick=()=>save("defer");
+$("clear").onclick=()=>{decisions.delete(proposal().proposalId);render();};
+function navigate(next){index=Math.max(0,Math.min(bundle.proposals.length-1,next));render();}
+$("prev").onclick=()=>navigate(index-1);$("next").onclick=()=>navigate(index+1);
+$("jump").onchange=()=>navigate(Number($("jump").value));
+$("download").onclick=()=>{
+  if(!$("reviewer").value.trim()){$("message").textContent="Enter the human reviewer name.";return;}
+  const receipt={schema:bundle.schema,bundleId:bundle.bundleId,reviewer:$("reviewer").value.trim(),
+    decisions:[...decisions.values()]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)+"\n"],{type:"application/json"}));
+  const link=document.createElement("a");link.href=url;link.download="fused-cut-human-receipt.json";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+window.addEventListener("beforeunload",e=>{if(decisions.size){e.preventDefault();e.returnValue="";}});
+render();
+</script>
+</html>

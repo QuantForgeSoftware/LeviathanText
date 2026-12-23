@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-bnf-base-allpairs-12ep-seed18-2026-12-23",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "a9e4a2b89ade604d5cfa30b584251c46de5f3cee23738a8d125fa349823dedc9",
+  "trainingReceiptSha256": "42920b9a2aa02487463dafd9fef9165f26307866349ca60f05526b25c6b4506b",
+  "classes": 259
+}

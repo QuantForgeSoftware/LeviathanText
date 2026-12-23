@@ -36,6 +36,7 @@ INSTALLED_ONNX = Path.home() / ".leviathantext/models/nomikos-greek-calamari/nom
 INSTALLED_SHA = "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import score as scorer  # noqa: E402
+from line_selection import select_train, select_validation  # noqa: E402
 
 from nomikos_inference.export.calamari.checkpoint import load_calamari_checkpoint  # noqa: E402
 from nomikos_inference.export.calamari.config import default_model_config  # noqa: E402
@@ -54,17 +55,23 @@ def nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
-def stable_rank(seed: int, identifier: str) -> bytes:
-    return hashlib.sha256(f"{seed}:{identifier}".encode()).digest()
+def contrast_factor(seed: int, record_id: str, lo: float = 0.55, hi: float = 1.45) -> float:
+    """Deterministic contrast scale in [lo, hi] for one training crop.
+
+    Fixed per (seed, record) so a run is reproducible; validation crops are
+    never augmented.
+    """
+    digest = hashlib.sha256(f"contrast:{seed}:{record_id}".encode()).digest()
+    return lo + (int.from_bytes(digest[:8], "big") / (1 << 64)) * (hi - lo)
 
 
-def select_lines(records: list[dict], split: str, limit: int | None, seed: int) -> list[dict]:
-    usable = [r for r in records if r["split"] == split and r.get("trainingLabel")]
-    usable.sort(key=lambda r: r["id"])
-    if limit is not None and len(usable) > limit:
-        usable = sorted(usable, key=lambda r: stable_rank(seed, r["id"]))[:limit]
-        usable.sort(key=lambda r: r["id"])
-    return usable
+def apply_contrast(image: torch.Tensor, factor: float) -> torch.Tensor:
+    """Scale pixel contrast around the image mean, clamped to uint8 range."""
+    if factor == 1.0:
+        return image
+    shifted = image.to(torch.float32)
+    pivot = shifted.mean()
+    return torch.clamp(pivot + (shifted - pivot) * factor, 0, 255).round().to(torch.uint8)
 
 
 def load_tensor(wid: str, page: str, idx: int, tensors_root: Path | None = None) -> tuple[torch.Tensor, torch.Tensor, int]:
@@ -86,10 +93,15 @@ def load_tensor(wid: str, page: str, idx: int, tensors_root: Path | None = None)
 
 
 def materialize(wid: str, records: list[dict], alphabet: dict[str, int] | None,
-                tensors_root: Path | None = None, strip_spaces: bool = False) -> list[dict]:
+                tensors_root: Path | None = None, strip_spaces: bool = False,
+                contrast_variation: bool = False, seed: int = 20261217,
+                contrast_range: tuple[float, float] = (0.55, 1.45),
+                contrast_only_ids: set[str] | None = None) -> list[dict]:
     out = []
     for rec in records:
         image, width_tensor, width = load_tensor(wid, rec["page"], rec["ocrLineIndex"], tensors_root)
+        if contrast_variation and (contrast_only_ids is None or rec["id"] in contrast_only_ids):
+            image = apply_contrast(image, contrast_factor(seed, rec["id"], *contrast_range))
         label = nfc(rec["trainingLabel"])
         if strip_spaces:
             label = label.replace(" ", "")
@@ -185,7 +197,12 @@ def expand_model(base_model: CalamariTorchModel, meta, charset: list[str], valid
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--witness", required=True)
-    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--epochs", type=int, default=12,
+                        help="Maximum epochs; training stops after --patience epochs "
+                             "without improving validation letters edits.")
+    parser.add_argument("--patience", type=int, default=3,
+                        help="Epochs without a new best validation letters-edit count "
+                             "before stopping.")
     parser.add_argument("--max-train-lines", type=int, default=600)
     parser.add_argument("--max-validation-lines", type=int, default=250)
     parser.add_argument("--seed", type=int, default=20261217)
@@ -194,6 +211,13 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--strip-target-spaces", action="store_true",
                         help="Train on continuous-letter labels without spaces (spacing draft evaluated separately).")
+    parser.add_argument("--contrast-variation", action="store_true",
+                        help="Scale train-crop contrast deterministically per record; validation untouched.")
+    parser.add_argument("--contrast-faint-file", type=Path, default=None,
+                        help="JSON id list from select_faint_lines.py; with --contrast-variation, "
+                             "scale contrast only for those measured-faint records.")
+    parser.add_argument("--contrast-min", type=float, default=0.55)
+    parser.add_argument("--contrast-max", type=float, default=1.45)
     parser.add_argument("--init-checkpoint", type=Path,
                         help="Optional starting checkpoint (e.g. a frozen cross-witness transfer weight file).")
     parser.add_argument("--run-dir", type=Path, help="Optional explicit adaptation output directory.")
@@ -217,8 +241,9 @@ def main() -> None:
     if not witness_records:
         raise SystemExit(f"no records for witness {args.witness}")
     # Confirm dataset records came from the expected run if recorded.
-    train_records = select_lines(witness_records, "train", args.max_train_lines, args.seed)
-    validation_records = select_lines(witness_records, "validation", args.max_validation_lines, args.seed)
+    train_records = select_train(witness_records, args.max_train_lines, args.seed)
+    # Fixed across seeds: every seed is scored on the same validation crops.
+    validation_records = select_validation(witness_records, args.max_validation_lines)
     if not train_records or not validation_records:
         raise SystemExit("empty train or validation selection")
     assert {r["id"] for r in train_records}.isdisjoint(r["id"] for r in validation_records)
@@ -242,7 +267,14 @@ def main() -> None:
     ids = {c: i for i, c in enumerate(codec)}
     unseen_val = Counter(c for r in validation_records for c in nfc(r["trainingLabel"]) if c not in ids)
     # Materialize only train/validation here; test records are not read during fitting.
-    train = materialize(args.witness, train_records, ids, args.tensors_dir, args.strip_target_spaces)
+    contrast_only_ids = None
+    if args.contrast_faint_file is not None:
+        assert args.contrast_variation, "--contrast-faint-file requires --contrast-variation"
+        contrast_only_ids = set(json.loads(args.contrast_faint_file.read_text())["ids"])
+    train = materialize(args.witness, train_records, ids, args.tensors_dir, args.strip_target_spaces,
+                        contrast_variation=args.contrast_variation, seed=args.seed,
+                        contrast_range=(args.contrast_min, args.contrast_max),
+                        contrast_only_ids=contrast_only_ids)
     validation = materialize(args.witness, validation_records, None, args.tensors_dir, args.strip_target_spaces)
     train, excluded_train = filter_ctc_capacity(train)
     validation, excluded_validation = filter_ctc_capacity(validation)
@@ -290,6 +322,8 @@ def main() -> None:
     rng = random.Random(args.seed)
     clock = time.monotonic()
     candidates = []
+    best_edits: int | None = None
+    epochs_since_best = 0
     for epoch in range(1, args.epochs + 1):
         started = time.monotonic()
         model.train()
@@ -331,6 +365,15 @@ def main() -> None:
                     weightSha256=sha256_file(checkpoint))
         candidates.append(cand)
         print(args.witness, cand, flush=True)
+        if best_edits is None or cand["validationLettersEdits"] < best_edits:
+            best_edits = cand["validationLettersEdits"]
+            epochs_since_best = 0
+        else:
+            epochs_since_best += 1
+            if epochs_since_best >= args.patience:
+                print(f"{args.witness}: stopping at epoch {epoch} after {args.patience} "
+                      f"epochs without improvement (best {best_edits} letters edits)", flush=True)
+                break
     selected = min(candidates, key=lambda c: (c["validationLettersEdits"], c["epoch"]))
     record = dict(
         witness=args.witness, datasetRun=dataset_run, datasetSha256=sha256_file(dataset_path),
@@ -344,7 +387,13 @@ def main() -> None:
         codecClasses=len(codec), codecSha256=hashlib.sha256("\x1f".join(codec).encode("utf-8")).hexdigest(),
         optimizer=dict(name="AdamW", learningRate=args.learning_rate, weightDecay=args.weight_decay,
                        batchLines=4, clipGradNorm=5.0, seed=args.seed, epochs=args.epochs,
+                       patience=args.patience, epochsRun=len(candidates),
                        device="cpu", threads=args.threads, torch=torch.__version__),
+        augmentation=dict(contrastVariation=args.contrast_variation,
+                          contrastRange=[args.contrast_min, args.contrast_max],
+                          contrastFaintFile=str(args.contrast_faint_file) if args.contrast_faint_file else None,
+                          contrastFaintIds=len(contrast_only_ids) if contrast_only_ids is not None else None)
+        if args.contrast_variation else None,
         selection="Minimum validation letters edits (case-insensitive Greek base letters against cleaned visible labels); earliest epoch on ties. Test split untouched during fitting/selection.",
         baseValidation=base_val, initialization=init_source, initialValidation=init_val,
         targetFormat="continuous-letters" if args.strip_target_spaces else "visible-cleaned",

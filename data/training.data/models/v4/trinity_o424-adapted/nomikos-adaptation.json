@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-rebuilt-v4-trinity_o424-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "743c29bbdffac07b88109018af71b5205fa7e7b103315dd1eb317c9a307ca22a",
+  "trainingReceiptSha256": "9bb1c26c2486aa5d7d326e44f0399281ee2d44c838c34ddc0826e81915f2eb15",
+  "classes": 259
+}

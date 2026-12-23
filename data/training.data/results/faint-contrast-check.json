@@ -1,0 +1,54 @@
+{
+  "factor": 0.5,
+  "packageVersion": "v4",
+  "pages": [
+    {
+      "witness": "bezae",
+      "page": "115v",
+      "original": {
+        "lines": 31,
+        "refLetters": 880,
+        "edits": 141,
+        "accuracy": 0.8398
+      },
+      "faint": {
+        "lines": 32,
+        "refLetters": 880,
+        "edits": 113,
+        "accuracy": 0.8716
+      }
+    },
+    {
+      "witness": "bezae",
+      "page": "194v",
+      "original": {
+        "lines": 33,
+        "refLetters": 880,
+        "edits": 119,
+        "accuracy": 0.8648
+      },
+      "faint": {
+        "lines": 33,
+        "refLetters": 880,
+        "edits": 25,
+        "accuracy": 0.9716
+      }
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "14r",
+      "original": {
+        "lines": 25,
+        "refLetters": 842,
+        "edits": 566,
+        "accuracy": 0.3278
+      },
+      "faint": {
+        "lines": 25,
+        "refLetters": 842,
+        "edits": 564,
+        "accuracy": 0.3302
+      }
+    }
+  ]
+}

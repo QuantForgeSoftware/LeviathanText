@@ -1,0 +1,168 @@
+{
+ "witness": "bnf_grec17",
+ "split": "validation",
+ "method": "vote.py character vote on identical boxes",
+ "x0Threshold": 1000,
+ "pages": [
+  {
+   "page": "14r",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 28,
+     "singleFullEdits": 74,
+     "voteFullEdits": 66,
+     "singleLetterEdits": 18,
+     "voteLetterEdits": 16,
+     "exactRowsSingle": 14,
+     "exactRowsVote": 15
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 48,
+     "voteFullEdits": 48,
+     "singleLetterEdits": 12,
+     "voteLetterEdits": 12,
+     "exactRowsSingle": 19,
+     "exactRowsVote": 19
+    }
+   }
+  },
+  {
+   "page": "14v",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 62,
+     "voteFullEdits": 55,
+     "singleLetterEdits": 19,
+     "voteLetterEdits": 15,
+     "exactRowsSingle": 15,
+     "exactRowsVote": 17
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 28,
+     "singleFullEdits": 80,
+     "voteFullEdits": 81,
+     "singleLetterEdits": 33,
+     "voteLetterEdits": 32,
+     "exactRowsSingle": 7,
+     "exactRowsVote": 8
+    }
+   }
+  },
+  {
+   "page": "15r",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 29,
+     "singleFullEdits": 127,
+     "voteFullEdits": 123,
+     "singleLetterEdits": 68,
+     "voteLetterEdits": 64,
+     "exactRowsSingle": 2,
+     "exactRowsVote": 3
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 181,
+     "voteFullEdits": 173,
+     "singleLetterEdits": 122,
+     "voteLetterEdits": 116,
+     "exactRowsSingle": 0,
+     "exactRowsVote": 0
+    }
+   }
+  },
+  {
+   "page": "15v",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 86,
+     "voteFullEdits": 83,
+     "singleLetterEdits": 43,
+     "voteLetterEdits": 44,
+     "exactRowsSingle": 13,
+     "exactRowsVote": 14
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 28,
+     "singleFullEdits": 88,
+     "voteFullEdits": 87,
+     "singleLetterEdits": 49,
+     "voteLetterEdits": 48,
+     "exactRowsSingle": 6,
+     "exactRowsVote": 6
+    }
+   }
+  },
+  {
+   "page": "16r",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 49,
+     "voteFullEdits": 42,
+     "singleLetterEdits": 21,
+     "voteLetterEdits": 19,
+     "exactRowsSingle": 11,
+     "exactRowsVote": 11
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 49,
+     "voteFullEdits": 42,
+     "singleLetterEdits": 15,
+     "voteLetterEdits": 14,
+     "exactRowsSingle": 15,
+     "exactRowsVote": 15
+    }
+   }
+  },
+  {
+   "page": "16v",
+   "columns": {
+    "1": {
+     "referenceLines": 27,
+     "ocrLines": 28,
+     "singleFullEdits": 71,
+     "voteFullEdits": 63,
+     "singleLetterEdits": 33,
+     "voteLetterEdits": 28,
+     "exactRowsSingle": 11,
+     "exactRowsVote": 12
+    },
+    "2": {
+     "referenceLines": 27,
+     "ocrLines": 27,
+     "singleFullEdits": 76,
+     "voteFullEdits": 70,
+     "singleLetterEdits": 33,
+     "voteLetterEdits": 30,
+     "exactRowsSingle": 9,
+     "exactRowsVote": 9
+    }
+   }
+  }
+ ],
+ "totals": {
+  "referenceLines": 324,
+  "ocrLines": 330,
+  "singleFullEdits": 991,
+  "voteFullEdits": 933,
+  "singleLetterEdits": 466,
+  "voteLetterEdits": 438,
+  "exactRowsSingle": 122,
+  "exactRowsVote": 129
+ }
+}

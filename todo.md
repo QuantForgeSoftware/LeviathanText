@@ -912,7 +912,22 @@ test profile-page checks verified independently. See `data/training.data/results
 and `RESULTS.md`.
 
 - [x] Verify the latest raw and spacing scores, review both layout regressions and test crop changes on validation. See the [full-page review](data/training.data/PLAN.md).
-- [ ] [Package the verified OCR and spacing settings](data/training.data/PLAN.md#next-implementation-cycle). Check short-page coverage on BnF 7v and Trinity f027v before rebuilding the training pairs.
+- [x] Package v2 OCR and spacing, check BnF 7v and Trinity f027v and rebuild candidate training pairs.
 
+## Whole-page review — December 22, 2026
+
+- [x] Check the larger OCR models against all 141 expected sides, compare layout and spacing choices and update [PLAN.md](data/training.data/PLAN.md).
+- [ ] [Version the all-pair candidate and fix split scoring](data/training.data/PLAN.md#next-implementation-cycle). Check teacher ancestry, protect good rows, verify BnF on additional leaves and complete the independent human audits.
+- [x] Implement and verify automatic recovery for merged body lines on Trinity and Bezae. See [the automatic retest](data/training.data/PLAN.md#automatic-merged-line-recovery).
+- [x] Restore the clipped outer edges and recover the eight unmatched lines on [Bezae 7v](data/training.data/PLAN.md#bezae-7v-body-region-recovery).
+- [x] Detect the Bezae 7v body automatically, restore clipped ink, and rerun the same 39 sides. [Retest results](data/training.data/PLAN.md#bezae-7v-automatic-body-and-clipping-retest)
+- [x] Reduce 7v CER while preserving the recovered strokes and check automatic body detection on the other Bezae sides with unmatched lines. [Cohort retest](data/training.data/PLAN.md#bezae-recognition-and-automatic-body-detection-on-additional-pages)
+- [x] Recover the visible Bezae 104v heading and split lines 14 and 15, then retest the same 39 sides with local OCR. [104v local retest](data/training.data/PLAN.md#bezae-104v-heading-and-merged-line-retest)
+- [x] Repair the two reviewed contacts on 104v, test the heading with local OCR, and retest the same pages while preserving the recovered 7v crops. [104v stroke retest](data/training.data/PLAN.md#bezae-104v-row-13-stroke-retest)
+- [x] Review all 58 passage differences on 104v and compare the local raw OCR with the image-verified assisted reading. [Assisted CER](data/training.data/PLAN.md#bezae-104v-image-verified-passage-assistance)
+- [x] Correct the 299r reference to the matching Latin source, review the body and footer geometry, and retest with local OCR. [299r Latin retest](data/training.data/PLAN.md#bezae-299r-latin-reference-and-layout-retest)
+- [x] Compare local raw OCR and image-verified assisted text on 299r, with independent scores for the Latin body and the Greek footer. [299r assisted comparison](data/training.data/PLAN.md#bezae-299r-image-verified-passage-assistance)
+- [x] Review Bezae 478v against the matching Greek transcription and test the physical row omitted by the guarded OCR. [478v assisted comparison](data/training.data/PLAN.md#bezae-478v-image-verified-passage-assistance)
+- [x] Diagnose Bezae 474v errors, retest the lower rows with local OCR, and score the image-verified reading. [474v assisted comparison](data/training.data/PLAN.md#bezae-474v-image-verified-passage-assistance)
 - [x] Diagnose Bezae 66v errors, retest four body crops with local OCR, and score the image-verified reading. [66v assisted comparison](data/training.data/PLAN.md#bezae-66v-image-verified-passage-assistance)
 - [x] Generalize the manuscript OCR trials into the training plan and verify the evidence links. [Generalized workflow](data/training.data/PLAN.md#passage-aware-ocr-review)

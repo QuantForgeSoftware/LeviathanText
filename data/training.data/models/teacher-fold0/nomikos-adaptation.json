@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-bezae-teacher-on-fold0-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "2a264cec3242bd117b61eebc44a4ac9988639ac015f9f455ff3acdf2f9edae9c",
+  "trainingReceiptSha256": "81b9624dd5b52c7bb42b5f1ec2ddef22280c123fb33946ba03ae1b34fcf16ee3",
+  "classes": 259
+}

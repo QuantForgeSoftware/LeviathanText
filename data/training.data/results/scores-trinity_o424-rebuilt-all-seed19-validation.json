@@ -1,0 +1,2575 @@
+{
+  "run": "trinity_o424-rebuilt-all-seed19-validation",
+  "referenceSchema": "leviathan-training-transcriptions-v2",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "expectedPages": 54,
+  "scoredPages": 54,
+  "complete": false,
+  "failures": [
+    {
+      "witness": "trinity_o424",
+      "page": "f001r",
+      "folio": "1r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f001v",
+      "folio": "1v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f002r",
+      "folio": "2r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f002v",
+      "folio": "2v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f003r",
+      "folio": "3r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f003v",
+      "folio": "3v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f004r",
+      "folio": "4r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f004v",
+      "folio": "4v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f005r",
+      "folio": "5r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f005v",
+      "folio": "5v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f006r",
+      "folio": "6r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f006v",
+      "folio": "6v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f007r",
+      "folio": "7r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f007v",
+      "folio": "7v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f008r",
+      "folio": "8r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f008v",
+      "folio": "8v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f009r",
+      "folio": "9r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f009v",
+      "folio": "9v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f010r",
+      "folio": "10r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f010v",
+      "folio": "10v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f011r",
+      "folio": "11r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f011v",
+      "folio": "11v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f012r",
+      "folio": "12r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f012v",
+      "folio": "12v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f013r",
+      "folio": "13r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f013v",
+      "folio": "13v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f017r",
+      "folio": "17r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f017v",
+      "folio": "17v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f018r",
+      "folio": "18r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f018v",
+      "folio": "18v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f019r",
+      "folio": "19r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f019v",
+      "folio": "19v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f020r",
+      "folio": "20r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f020v",
+      "folio": "20v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f021r",
+      "folio": "21r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f021v",
+      "folio": "21v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f022r",
+      "folio": "22r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f022v",
+      "folio": "22v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f023r",
+      "folio": "23r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f023v",
+      "folio": "23v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f024r",
+      "folio": "24r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f024v",
+      "folio": "24v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f025r",
+      "folio": "25r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f025v",
+      "folio": "25v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f026r",
+      "folio": "26r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f026v",
+      "folio": "26v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f027r",
+      "folio": "27r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "trinity_o424",
+      "page": "f027v",
+      "folio": "27v",
+      "reason": "missing output",
+      "status": "missing-record"
+    }
+  ],
+  "overall": {
+    "profiles": {
+      "full_text": {
+        "edits": 106245,
+        "reference": 118011,
+        "cer": 0.9002974299006025,
+        "pages": 54
+      },
+      "strict": {
+        "edits": 106247,
+        "reference": 118011,
+        "cer": 0.9003143774732864,
+        "pages": 54
+      },
+      "letters": {
+        "edits": 87434,
+        "reference": 97127,
+        "cer": 0.900202827226209,
+        "pages": 54
+      },
+      "letters_and_spaces": {
+        "edits": 105814,
+        "reference": 117579,
+        "cer": 0.8999396150673165,
+        "pages": 54
+      }
+    }
+  },
+  "witnesses": {
+    "trinity_o424": {
+      "summary": {
+        "pages": 54,
+        "expectedPages": 54,
+        "missingOrFailed": 48,
+        "complete": false,
+        "lineCountMismatches": [
+          {
+            "page": "f001r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f001v",
+            "reference": 30,
+            "recognized": 0
+          },
+          {
+            "page": "f002r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f002v",
+            "reference": 32,
+            "recognized": 0
+          },
+          {
+            "page": "f003r",
+            "reference": 32,
+            "recognized": 0
+          },
+          {
+            "page": "f003v",
+            "reference": 34,
+            "recognized": 0
+          },
+          {
+            "page": "f004r",
+            "reference": 34,
+            "recognized": 0
+          },
+          {
+            "page": "f004v",
+            "reference": 32,
+            "recognized": 0
+          },
+          {
+            "page": "f005r",
+            "reference": 33,
+            "recognized": 0
+          },
+          {
+            "page": "f005v",
+            "reference": 33,
+            "recognized": 0
+          },
+          {
+            "page": "f006r",
+            "reference": 34,
+            "recognized": 0
+          },
+          {
+            "page": "f006v",
+            "reference": 33,
+            "recognized": 0
+          },
+          {
+            "page": "f007r",
+            "reference": 34,
+            "recognized": 0
+          },
+          {
+            "page": "f007v",
+            "reference": 32,
+            "recognized": 0
+          },
+          {
+            "page": "f008r",
+            "reference": 33,
+            "recognized": 0
+          },
+          {
+            "page": "f008v",
+            "reference": 33,
+            "recognized": 0
+          },
+          {
+            "page": "f009r",
+            "reference": 34,
+            "recognized": 0
+          },
+          {
+            "page": "f009v",
+            "reference": 31,
+            "recognized": 0
+          },
+          {
+            "page": "f010r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f010v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f011r",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f011v",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f012r",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f012v",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f013r",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f013v",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f014v",
+            "reference": 29,
+            "recognized": 31
+          },
+          {
+            "page": "f015r",
+            "reference": 28,
+            "recognized": 29
+          },
+          {
+            "page": "f016v",
+            "reference": 28,
+            "recognized": 26
+          },
+          {
+            "page": "f017r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f017v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f018r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f018v",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f019r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f019v",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "f020r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f020v",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f021r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f021v",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f022r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f022v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f023r",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f023v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f024r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f024v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f025r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f025v",
+            "reference": 28,
+            "recognized": 0
+          },
+          {
+            "page": "f026r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f026v",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f027r",
+            "reference": 27,
+            "recognized": 0
+          },
+          {
+            "page": "f027v",
+            "reference": 9,
+            "recognized": 0
+          }
+        ],
+        "profiles": {
+          "full_text": {
+            "pooled": {
+              "edits": 106245,
+              "reference": 118011,
+              "cer": 0.9002974299006025,
+              "pages": 54
+            },
+            "pageMeanCer": 0.8943985455479607,
+            "pagesScored": 54
+          },
+          "strict": {
+            "pooled": {
+              "edits": 106247,
+              "reference": 118011,
+              "cer": 0.9003143774732864,
+              "pages": 54
+            },
+            "pageMeanCer": 0.8944161906346864,
+            "pagesScored": 54
+          },
+          "letters": {
+            "pooled": {
+              "edits": 87434,
+              "reference": 97127,
+              "cer": 0.900202827226209,
+              "pages": 54
+            },
+            "pageMeanCer": 0.8942739108080021,
+            "pagesScored": 54
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 105814,
+              "reference": 117579,
+              "cer": 0.8999396150673165,
+              "pages": 54
+            },
+            "pageMeanCer": 0.8939383748489933,
+            "pagesScored": 54
+          }
+        }
+      },
+      "pages": {
+        "f001r": {
+          "witness": "trinity_o424",
+          "page": "f001r",
+          "folio": "1r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1844,
+              "reference": 1844,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1844,
+              "reference": 1844,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1520,
+              "reference": 1520,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1834,
+              "reference": 1834,
+              "cer": 1.0
+            }
+          }
+        },
+        "f001v": {
+          "witness": "trinity_o424",
+          "page": "f001v",
+          "folio": "1v",
+          "referenceLines": 30,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2161,
+              "reference": 2161,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2161,
+              "reference": 2161,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1804,
+              "reference": 1804,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2161,
+              "reference": 2161,
+              "cer": 1.0
+            }
+          }
+        },
+        "f002r": {
+          "witness": "trinity_o424",
+          "page": "f002r",
+          "folio": "2r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1814,
+              "reference": 1814,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1814,
+              "reference": 1814,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1500,
+              "reference": 1500,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1812,
+              "reference": 1812,
+              "cer": 1.0
+            }
+          }
+        },
+        "f002v": {
+          "witness": "trinity_o424",
+          "page": "f002v",
+          "folio": "2v",
+          "referenceLines": 32,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2279,
+              "reference": 2279,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2279,
+              "reference": 2279,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1908,
+              "reference": 1908,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2279,
+              "reference": 2279,
+              "cer": 1.0
+            }
+          }
+        },
+        "f003r": {
+          "witness": "trinity_o424",
+          "page": "f003r",
+          "folio": "3r",
+          "referenceLines": 32,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2274,
+              "reference": 2274,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2274,
+              "reference": 2274,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1871,
+              "reference": 1871,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2274,
+              "reference": 2274,
+              "cer": 1.0
+            }
+          }
+        },
+        "f003v": {
+          "witness": "trinity_o424",
+          "page": "f003v",
+          "folio": "3v",
+          "referenceLines": 34,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2549,
+              "reference": 2549,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2549,
+              "reference": 2549,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2101,
+              "reference": 2101,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2547,
+              "reference": 2547,
+              "cer": 1.0
+            }
+          }
+        },
+        "f004r": {
+          "witness": "trinity_o424",
+          "page": "f004r",
+          "folio": "4r",
+          "referenceLines": 34,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2415,
+              "reference": 2415,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2415,
+              "reference": 2415,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1995,
+              "reference": 1995,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2415,
+              "reference": 2415,
+              "cer": 1.0
+            }
+          }
+        },
+        "f004v": {
+          "witness": "trinity_o424",
+          "page": "f004v",
+          "folio": "4v",
+          "referenceLines": 32,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2448,
+              "reference": 2448,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2448,
+              "reference": 2448,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2033,
+              "reference": 2033,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2448,
+              "reference": 2448,
+              "cer": 1.0
+            }
+          }
+        },
+        "f005r": {
+          "witness": "trinity_o424",
+          "page": "f005r",
+          "folio": "5r",
+          "referenceLines": 33,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2656,
+              "reference": 2656,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2656,
+              "reference": 2656,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2191,
+              "reference": 2191,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2656,
+              "reference": 2656,
+              "cer": 1.0
+            }
+          }
+        },
+        "f005v": {
+          "witness": "trinity_o424",
+          "page": "f005v",
+          "folio": "5v",
+          "referenceLines": 33,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2678,
+              "reference": 2678,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2678,
+              "reference": 2678,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2209,
+              "reference": 2209,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2678,
+              "reference": 2678,
+              "cer": 1.0
+            }
+          }
+        },
+        "f006r": {
+          "witness": "trinity_o424",
+          "page": "f006r",
+          "folio": "6r",
+          "referenceLines": 34,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2682,
+              "reference": 2682,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2682,
+              "reference": 2682,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2218,
+              "reference": 2218,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2682,
+              "reference": 2682,
+              "cer": 1.0
+            }
+          }
+        },
+        "f006v": {
+          "witness": "trinity_o424",
+          "page": "f006v",
+          "folio": "6v",
+          "referenceLines": 33,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2705,
+              "reference": 2705,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2705,
+              "reference": 2705,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2249,
+              "reference": 2249,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2705,
+              "reference": 2705,
+              "cer": 1.0
+            }
+          }
+        },
+        "f007r": {
+          "witness": "trinity_o424",
+          "page": "f007r",
+          "folio": "7r",
+          "referenceLines": 34,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2718,
+              "reference": 2718,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2718,
+              "reference": 2718,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2265,
+              "reference": 2265,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2716,
+              "reference": 2716,
+              "cer": 1.0
+            }
+          }
+        },
+        "f007v": {
+          "witness": "trinity_o424",
+          "page": "f007v",
+          "folio": "7v",
+          "referenceLines": 32,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2484,
+              "reference": 2484,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2484,
+              "reference": 2484,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2043,
+              "reference": 2043,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2484,
+              "reference": 2484,
+              "cer": 1.0
+            }
+          }
+        },
+        "f008r": {
+          "witness": "trinity_o424",
+          "page": "f008r",
+          "folio": "8r",
+          "referenceLines": 33,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2504,
+              "reference": 2504,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2504,
+              "reference": 2504,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2086,
+              "reference": 2086,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2504,
+              "reference": 2504,
+              "cer": 1.0
+            }
+          }
+        },
+        "f008v": {
+          "witness": "trinity_o424",
+          "page": "f008v",
+          "folio": "8v",
+          "referenceLines": 33,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2639,
+              "reference": 2639,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2639,
+              "reference": 2639,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2177,
+              "reference": 2177,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2635,
+              "reference": 2635,
+              "cer": 1.0
+            }
+          }
+        },
+        "f009r": {
+          "witness": "trinity_o424",
+          "page": "f009r",
+          "folio": "9r",
+          "referenceLines": 34,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2646,
+              "reference": 2646,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2646,
+              "reference": 2646,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 2177,
+              "reference": 2177,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2646,
+              "reference": 2646,
+              "cer": 1.0
+            }
+          }
+        },
+        "f009v": {
+          "witness": "trinity_o424",
+          "page": "f009v",
+          "folio": "9v",
+          "referenceLines": 31,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2391,
+              "reference": 2391,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2391,
+              "reference": 2391,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1954,
+              "reference": 1954,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2375,
+              "reference": 2375,
+              "cer": 1.0
+            }
+          }
+        },
+        "f010r": {
+          "witness": "trinity_o424",
+          "page": "f010r",
+          "folio": "10r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1940,
+              "reference": 1940,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1940,
+              "reference": 1940,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1609,
+              "reference": 1609,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1940,
+              "reference": 1940,
+              "cer": 1.0
+            }
+          }
+        },
+        "f010v": {
+          "witness": "trinity_o424",
+          "page": "f010v",
+          "folio": "10v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1983,
+              "reference": 1983,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1983,
+              "reference": 1983,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1640,
+              "reference": 1640,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1983,
+              "reference": 1983,
+              "cer": 1.0
+            }
+          }
+        },
+        "f011r": {
+          "witness": "trinity_o424",
+          "page": "f011r",
+          "folio": "11r",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2262,
+              "reference": 2262,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2262,
+              "reference": 2262,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1860,
+              "reference": 1860,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2230,
+              "reference": 2230,
+              "cer": 1.0
+            }
+          }
+        },
+        "f011v": {
+          "witness": "trinity_o424",
+          "page": "f011v",
+          "folio": "11v",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2085,
+              "reference": 2085,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2085,
+              "reference": 2085,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1708,
+              "reference": 1708,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2085,
+              "reference": 2085,
+              "cer": 1.0
+            }
+          }
+        },
+        "f012r": {
+          "witness": "trinity_o424",
+          "page": "f012r",
+          "folio": "12r",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2187,
+              "reference": 2187,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2187,
+              "reference": 2187,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1776,
+              "reference": 1776,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2167,
+              "reference": 2167,
+              "cer": 1.0
+            }
+          }
+        },
+        "f012v": {
+          "witness": "trinity_o424",
+          "page": "f012v",
+          "folio": "12v",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2058,
+              "reference": 2058,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2058,
+              "reference": 2058,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1703,
+              "reference": 1703,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2051,
+              "reference": 2051,
+              "cer": 1.0
+            }
+          }
+        },
+        "f013r": {
+          "witness": "trinity_o424",
+          "page": "f013r",
+          "folio": "13r",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1984,
+              "reference": 1984,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1984,
+              "reference": 1984,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1636,
+              "reference": 1636,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1976,
+              "reference": 1976,
+              "cer": 1.0
+            }
+          }
+        },
+        "f013v": {
+          "witness": "trinity_o424",
+          "page": "f013v",
+          "folio": "13v",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2145,
+              "reference": 2145,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2145,
+              "reference": 2145,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1778,
+              "reference": 1778,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2139,
+              "reference": 2139,
+              "cer": 1.0
+            }
+          }
+        },
+        "f014r": {
+          "witness": "trinity_o424",
+          "page": "f014r",
+          "folio": "14r",
+          "referenceLines": 27,
+          "recognizedLines": 27,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "d8a7c800e78afc06100df95794639fe25eef71fdb688a3bfe18cb42f4aa75fd6",
+          "outputSha256": "fea84b7df14a28f5b68f8fbb4aed944829b087fbf447b04387d98dbbd2bc566d",
+          "metrics": {
+            "full_text": {
+              "edits": 49,
+              "reference": 1950,
+              "cer": 0.025128205128205128
+            },
+            "strict": {
+              "edits": 49,
+              "reference": 1950,
+              "cer": 0.025128205128205128
+            },
+            "letters": {
+              "edits": 31,
+              "reference": 1591,
+              "cer": 0.01948460087994972
+            },
+            "letters_and_spaces": {
+              "edits": 35,
+              "reference": 1936,
+              "cer": 0.018078512396694214
+            }
+          }
+        },
+        "f014v": {
+          "witness": "trinity_o424",
+          "page": "f014v",
+          "folio": "14v",
+          "referenceLines": 29,
+          "recognizedLines": 31,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "ac788f707db41d2b3e70df7cb52844cd087b60878eea03bf2a8b36cd7e641685",
+          "outputSha256": "540aa5d1baf07cab418f9d7f7e8f83b17b92d8bf444f5c4aec62de5564a243fe",
+          "metrics": {
+            "full_text": {
+              "edits": 82,
+              "reference": 2201,
+              "cer": 0.0372557928214448
+            },
+            "strict": {
+              "edits": 82,
+              "reference": 2201,
+              "cer": 0.0372557928214448
+            },
+            "letters": {
+              "edits": 63,
+              "reference": 1829,
+              "cer": 0.03444505194095134
+            },
+            "letters_and_spaces": {
+              "edits": 77,
+              "reference": 2197,
+              "cer": 0.03504779244424215
+            }
+          }
+        },
+        "f015r": {
+          "witness": "trinity_o424",
+          "page": "f015r",
+          "folio": "15r",
+          "referenceLines": 28,
+          "recognizedLines": 29,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "18fc4494628859df4882a06e257aefe2bb998123c3a6dcc328e0b1f3ac2742b3",
+          "outputSha256": "a0b36fd34e615df2100cae26346569f9793fd93fa78fa37711141bddc9b01f82",
+          "metrics": {
+            "full_text": {
+              "edits": 101,
+              "reference": 2099,
+              "cer": 0.04811815150071463
+            },
+            "strict": {
+              "edits": 103,
+              "reference": 2099,
+              "cer": 0.049070986183897096
+            },
+            "letters": {
+              "edits": 80,
+              "reference": 1714,
+              "cer": 0.046674445740956826
+            },
+            "letters_and_spaces": {
+              "edits": 90,
+              "reference": 2087,
+              "cer": 0.04312410158121706
+            }
+          }
+        },
+        "f015v": {
+          "witness": "trinity_o424",
+          "page": "f015v",
+          "folio": "15v",
+          "referenceLines": 28,
+          "recognizedLines": 28,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "2bfe1357455b59fb318e8e227e86b157cb09410f94485682e5bbf5df17becd54",
+          "outputSha256": "f793db0b45be737678976db0c1a253e1f424c5180b47796bf680c8a736e8c0dd",
+          "metrics": {
+            "full_text": {
+              "edits": 33,
+              "reference": 2142,
+              "cer": 0.015406162464985995
+            },
+            "strict": {
+              "edits": 33,
+              "reference": 2142,
+              "cer": 0.015406162464985995
+            },
+            "letters": {
+              "edits": 32,
+              "reference": 1764,
+              "cer": 0.018140589569160998
+            },
+            "letters_and_spaces": {
+              "edits": 33,
+              "reference": 2142,
+              "cer": 0.015406162464985995
+            }
+          }
+        },
+        "f016r": {
+          "witness": "trinity_o424",
+          "page": "f016r",
+          "folio": "16r",
+          "referenceLines": 27,
+          "recognizedLines": 27,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "bb519bd103322ac30efb7b4666c9fb418dda0c072f96939bec90b5956e233be8",
+          "outputSha256": "bb3e21449571e46be302af92792d51c5eb7b17583a00ef6364cce33feaca41c2",
+          "metrics": {
+            "full_text": {
+              "edits": 159,
+              "reference": 2025,
+              "cer": 0.07851851851851852
+            },
+            "strict": {
+              "edits": 159,
+              "reference": 2025,
+              "cer": 0.07851851851851852
+            },
+            "letters": {
+              "edits": 131,
+              "reference": 1669,
+              "cer": 0.07849011384062313
+            },
+            "letters_and_spaces": {
+              "edits": 148,
+              "reference": 2013,
+              "cer": 0.07352210630899156
+            }
+          }
+        },
+        "f016v": {
+          "witness": "trinity_o424",
+          "page": "f016v",
+          "folio": "16v",
+          "referenceLines": 28,
+          "recognizedLines": 26,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "guarded-segment",
+          "layoutFlags": null,
+          "imageSha256": "65b675c60e9de1b226a20eb41936732354a8cd894276c15af1756292f0906495",
+          "outputSha256": "2c071ff00c643826df7fa8c45ba5e9e08aabe87a78bfbaee8e180a6ad6ad1bb9",
+          "metrics": {
+            "full_text": {
+              "edits": 182,
+              "reference": 1955,
+              "cer": 0.09309462915601023
+            },
+            "strict": {
+              "edits": 182,
+              "reference": 1955,
+              "cer": 0.09309462915601023
+            },
+            "letters": {
+              "edits": 151,
+              "reference": 1614,
+              "cer": 0.09355638166047088
+            },
+            "letters_and_spaces": {
+              "edits": 170,
+              "reference": 1943,
+              "cer": 0.08749356664951106
+            }
+          }
+        },
+        "f017r": {
+          "witness": "trinity_o424",
+          "page": "f017r",
+          "folio": "17r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2114,
+              "reference": 2114,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2114,
+              "reference": 2114,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1717,
+              "reference": 1717,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2110,
+              "reference": 2110,
+              "cer": 1.0
+            }
+          }
+        },
+        "f017v": {
+          "witness": "trinity_o424",
+          "page": "f017v",
+          "folio": "17v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2050,
+              "reference": 2050,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2050,
+              "reference": 2050,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1691,
+              "reference": 1691,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2038,
+              "reference": 2038,
+              "cer": 1.0
+            }
+          }
+        },
+        "f018r": {
+          "witness": "trinity_o424",
+          "page": "f018r",
+          "folio": "18r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2124,
+              "reference": 2124,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2124,
+              "reference": 2124,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1731,
+              "reference": 1731,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2100,
+              "reference": 2100,
+              "cer": 1.0
+            }
+          }
+        },
+        "f018v": {
+          "witness": "trinity_o424",
+          "page": "f018v",
+          "folio": "18v",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2133,
+              "reference": 2133,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2133,
+              "reference": 2133,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1751,
+              "reference": 1751,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2127,
+              "reference": 2127,
+              "cer": 1.0
+            }
+          }
+        },
+        "f019r": {
+          "witness": "trinity_o424",
+          "page": "f019r",
+          "folio": "19r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2254,
+              "reference": 2254,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2254,
+              "reference": 2254,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1834,
+              "reference": 1834,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2233,
+              "reference": 2233,
+              "cer": 1.0
+            }
+          }
+        },
+        "f019v": {
+          "witness": "trinity_o424",
+          "page": "f019v",
+          "folio": "19v",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2220,
+              "reference": 2220,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2220,
+              "reference": 2220,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1817,
+              "reference": 1817,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2212,
+              "reference": 2212,
+              "cer": 1.0
+            }
+          }
+        },
+        "f020r": {
+          "witness": "trinity_o424",
+          "page": "f020r",
+          "folio": "20r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2082,
+              "reference": 2082,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2082,
+              "reference": 2082,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1716,
+              "reference": 1716,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2080,
+              "reference": 2080,
+              "cer": 1.0
+            }
+          }
+        },
+        "f020v": {
+          "witness": "trinity_o424",
+          "page": "f020v",
+          "folio": "20v",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2007,
+              "reference": 2007,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2007,
+              "reference": 2007,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1657,
+              "reference": 1657,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1999,
+              "reference": 1999,
+              "cer": 1.0
+            }
+          }
+        },
+        "f021r": {
+          "witness": "trinity_o424",
+          "page": "f021r",
+          "folio": "21r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1977,
+              "reference": 1977,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1977,
+              "reference": 1977,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1617,
+              "reference": 1617,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1965,
+              "reference": 1965,
+              "cer": 1.0
+            }
+          }
+        },
+        "f021v": {
+          "witness": "trinity_o424",
+          "page": "f021v",
+          "folio": "21v",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1926,
+              "reference": 1926,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1926,
+              "reference": 1926,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1587,
+              "reference": 1587,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1918,
+              "reference": 1918,
+              "cer": 1.0
+            }
+          }
+        },
+        "f022r": {
+          "witness": "trinity_o424",
+          "page": "f022r",
+          "folio": "22r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2106,
+              "reference": 2106,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2106,
+              "reference": 2106,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1736,
+              "reference": 1736,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2098,
+              "reference": 2098,
+              "cer": 1.0
+            }
+          }
+        },
+        "f022v": {
+          "witness": "trinity_o424",
+          "page": "f022v",
+          "folio": "22v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2144,
+              "reference": 2144,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2144,
+              "reference": 2144,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1771,
+              "reference": 1771,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2142,
+              "reference": 2142,
+              "cer": 1.0
+            }
+          }
+        },
+        "f023r": {
+          "witness": "trinity_o424",
+          "page": "f023r",
+          "folio": "23r",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2019,
+              "reference": 2019,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2019,
+              "reference": 2019,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1641,
+              "reference": 1641,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2005,
+              "reference": 2005,
+              "cer": 1.0
+            }
+          }
+        },
+        "f023v": {
+          "witness": "trinity_o424",
+          "page": "f023v",
+          "folio": "23v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2135,
+              "reference": 2135,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2135,
+              "reference": 2135,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1730,
+              "reference": 1730,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2120,
+              "reference": 2120,
+              "cer": 1.0
+            }
+          }
+        },
+        "f024r": {
+          "witness": "trinity_o424",
+          "page": "f024r",
+          "folio": "24r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2135,
+              "reference": 2135,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2135,
+              "reference": 2135,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1733,
+              "reference": 1733,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2111,
+              "reference": 2111,
+              "cer": 1.0
+            }
+          }
+        },
+        "f024v": {
+          "witness": "trinity_o424",
+          "page": "f024v",
+          "folio": "24v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2163,
+              "reference": 2163,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2163,
+              "reference": 2163,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1781,
+              "reference": 1781,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2151,
+              "reference": 2151,
+              "cer": 1.0
+            }
+          }
+        },
+        "f025r": {
+          "witness": "trinity_o424",
+          "page": "f025r",
+          "folio": "25r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2203,
+              "reference": 2203,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2203,
+              "reference": 2203,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1791,
+              "reference": 1791,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2185,
+              "reference": 2185,
+              "cer": 1.0
+            }
+          }
+        },
+        "f025v": {
+          "witness": "trinity_o424",
+          "page": "f025v",
+          "folio": "25v",
+          "referenceLines": 28,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2191,
+              "reference": 2191,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2191,
+              "reference": 2191,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1797,
+              "reference": 1797,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2185,
+              "reference": 2185,
+              "cer": 1.0
+            }
+          }
+        },
+        "f026r": {
+          "witness": "trinity_o424",
+          "page": "f026r",
+          "folio": "26r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2232,
+              "reference": 2232,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2232,
+              "reference": 2232,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1838,
+              "reference": 1838,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2213,
+              "reference": 2213,
+              "cer": 1.0
+            }
+          }
+        },
+        "f026v": {
+          "witness": "trinity_o424",
+          "page": "f026v",
+          "folio": "26v",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2171,
+              "reference": 2171,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2171,
+              "reference": 2171,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1779,
+              "reference": 1779,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2157,
+              "reference": 2157,
+              "cer": 1.0
+            }
+          }
+        },
+        "f027r": {
+          "witness": "trinity_o424",
+          "page": "f027r",
+          "folio": "27r",
+          "referenceLines": 27,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 2079,
+              "reference": 2079,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 2079,
+              "reference": 2079,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 1700,
+              "reference": 1700,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 2055,
+              "reference": 2055,
+              "cer": 1.0
+            }
+          }
+        },
+        "f027v": {
+          "witness": "trinity_o424",
+          "page": "f027v",
+          "folio": "27v",
+          "referenceLines": 9,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 643,
+              "reference": 643,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 643,
+              "reference": 643,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 520,
+              "reference": 520,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 635,
+              "reference": 635,
+              "cer": 1.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

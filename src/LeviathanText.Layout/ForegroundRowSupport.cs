@@ -12,7 +12,7 @@ namespace LeviathanText.Layout;
 /// are added. Frames without enough paper area and isolated short/dark rows (titles)
 /// are preserved.
 /// </summary>
-internal static class ForegroundRowSupport
+public static class ForegroundRowSupport
 {
     public const string Method = "foreground-row-guard-v1";
     private const int Width = 600;
@@ -155,7 +155,7 @@ internal static class ForegroundRowSupport
     }
 
     /// <summary>Whether a proposed paper-grid extension row carries foreground comparable to the fitted rows.</summary>
-    internal static bool SupportsExtension(SKBitmap page, IReadOnlyList<SKRectI> fitted, SKRectI extension)
+    public static bool SupportsExtension(SKBitmap page, IReadOnlyList<SKRectI> fitted, SKRectI extension)
     {
         if (fitted.Count == 0 || extension.Width <= 0 || extension.Height <= 0) return true;
         if (!LayoutContrast.HasSupportedPaperArea(page, out _)) return true;

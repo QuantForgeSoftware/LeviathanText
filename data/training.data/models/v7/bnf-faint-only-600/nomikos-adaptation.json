@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-bnf-faint-only-600-2026-12-23",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "4a2f6efebe5479fb057bb408c845c1972ffdfd067382fe5d32e3e84293d84a83",
+  "trainingReceiptSha256": "3eebac91e82525980d5b57a8b6320b0aeb757f4a689bd0ddbcbcf975cbd5d0e8",
+  "classes": 259
+}

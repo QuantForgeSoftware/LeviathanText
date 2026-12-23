@@ -1,111 +1,255 @@
 {
-  "schema": "training-data-model-versions-v1",
-  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
-  "packages": {
-    "v1": {
-      "bezae": {
-        "path": "models/bezae-adapted",
-        "descriptor": "models/bezae-adapted/nomikos-adaptation.json",
-        "receipt": "models/bezae-adapted/training-receipt.json",
-        "modelId": "nomikos-training-data-bezae-2026-12-17",
-        "weightsSha256": "4cc38dae1c272b2016c47120ccd0503d9e1d9971adee56cf0e41d6787175d6f5",
-        "trainingReceiptSha256": "e158d036becf7610611e8bae078adc9310c8afa3d0b33470104412fdd044d147",
-        "classes": 259
-      },
-      "bnf_grec17": {
-        "path": "models/bnf_grec17-adapted",
-        "descriptor": "models/bnf_grec17-adapted/nomikos-adaptation.json",
-        "receipt": "models/bnf_grec17-adapted/training-receipt.json",
-        "modelId": "nomikos-training-data-bnf_grec17-2026-12-17",
-        "weightsSha256": "6995eea4d75a32829518634e3c1f7a791a973d80041231e91bee00f2c693e302",
-        "trainingReceiptSha256": "44d179f1917d7b120a4cd6c0d5175bfbe7c6105a3fd9da02960bae6c6a87d3e3",
-        "classes": 259
-      },
-      "trinity_o424": {
-        "path": "models/trinity_o424-adapted",
-        "descriptor": "models/trinity_o424-adapted/nomikos-adaptation.json",
-        "receipt": "models/trinity_o424-adapted/training-receipt.json",
-        "modelId": "nomikos-training-data-trinity_o424-2026-12-17",
-        "weightsSha256": "fa66bd1005f9361809870c52f6e51c711e7fc750bc80006c67a2e2ac41855c7b",
-        "trainingReceiptSha256": "ab55b684b572fbc581d2dbfa2d6b23c0fd8d1201bfec2b8f388af76cd0511062",
-        "classes": 259
-      }
-    },
-    "v2": {
-      "bezae": {
-        "path": "models/v2/bezae-adapted",
-        "descriptor": "models/v2/bezae-adapted/nomikos-adaptation.json",
-        "receipt": "models/v2/bezae-adapted/training-receipt.json",
-        "modelId": "nomikos-review-v2-bezae-2026-12-17",
-        "weightsSha256": "d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca",
-        "trainingReceiptSha256": "ab74ceafc6e02d8ca3cc5c7b91284ccdfb133a0b5cc3eb0b2aee87fd76e632e2",
-        "classes": 259
-      },
-      "bnf_grec17": {
-        "path": "models/v2/bnf_grec17-adapted",
-        "descriptor": "models/v2/bnf_grec17-adapted/nomikos-adaptation.json",
-        "receipt": "models/v2/bnf_grec17-adapted/training-receipt.json",
-        "modelId": "nomikos-review-v2-bnf_grec17-2026-12-17",
-        "weightsSha256": "522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de",
-        "trainingReceiptSha256": "f4791b5fb766b1c98dc93c80d76d495ca5bf79a08a517dbb5907536ed316eea7",
-        "classes": 259
-      },
-      "trinity_o424": {
-        "path": "models/v2/trinity_o424-adapted",
-        "descriptor": "models/v2/trinity_o424-adapted/nomikos-adaptation.json",
-        "receipt": "models/v2/trinity_o424-adapted/training-receipt.json",
-        "modelId": "nomikos-review-v2-trinity_o424-2026-12-17",
-        "weightsSha256": "d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8",
-        "trainingReceiptSha256": "1d554021a78ffa494046a1b9a4c738ab5303cd1f05cffce614d97d2fc5bf2b3d",
-        "classes": 259
-      }
-    },
-    "v3": {
-      "bezae": {
-        "path": "models/v3/bezae-adapted",
-        "descriptor": "models/v3/bezae-adapted/nomikos-adaptation.json",
-        "receipt": "models/v3/bezae-adapted/training-receipt.json",
-        "modelId": "nomikos-rebuilt-v3-bezae-2026-12-19",
-        "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
-        "trainingReceiptSha256": "eed63d94a90b4c2a9c7c0163104be47ec5923344bf2f93ada3e298ad3970c8fd",
-        "classes": 259
-      }
-    }
+ "schema": "training-data-model-versions-v1",
+ "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+ "packages": {
+  "v1": {
+   "bezae": {
+    "path": "models/bezae-adapted",
+    "descriptor": "models/bezae-adapted/nomikos-adaptation.json",
+    "receipt": "models/bezae-adapted/training-receipt.json",
+    "modelId": "nomikos-training-data-bezae-2026-12-17",
+    "weightsSha256": "4cc38dae1c272b2016c47120ccd0503d9e1d9971adee56cf0e41d6787175d6f5",
+    "trainingReceiptSha256": "e158d036becf7610611e8bae078adc9310c8afa3d0b33470104412fdd044d147",
+    "classes": 259
+   },
+   "bnf_grec17": {
+    "path": "models/bnf_grec17-adapted",
+    "descriptor": "models/bnf_grec17-adapted/nomikos-adaptation.json",
+    "receipt": "models/bnf_grec17-adapted/training-receipt.json",
+    "modelId": "nomikos-training-data-bnf_grec17-2026-12-17",
+    "weightsSha256": "6995eea4d75a32829518634e3c1f7a791a973d80041231e91bee00f2c693e302",
+    "trainingReceiptSha256": "44d179f1917d7b120a4cd6c0d5175bfbe7c6105a3fd9da02960bae6c6a87d3e3",
+    "classes": 259
+   },
+   "trinity_o424": {
+    "path": "models/trinity_o424-adapted",
+    "descriptor": "models/trinity_o424-adapted/nomikos-adaptation.json",
+    "receipt": "models/trinity_o424-adapted/training-receipt.json",
+    "modelId": "nomikos-training-data-trinity_o424-2026-12-17",
+    "weightsSha256": "fa66bd1005f9361809870c52f6e51c711e7fc750bc80006c67a2e2ac41855c7b",
+    "trainingReceiptSha256": "ab55b684b572fbc581d2dbfa2d6b23c0fd8d1201bfec2b8f388af76cd0511062",
+    "classes": 259
+   }
   },
-  "wordSpacing": {
-    "bezae": {
-      "path": "models/word-spacing/bezae-v2.json",
-      "sha256": "3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51",
-      "formatVersion": 1,
-      "additionThreshold": 0.7,
-      "removalThreshold": 0.15,
-      "features": 133221,
-      "weights": 133221,
-      "lexicon": 0
-    },
-    "bnf_grec17": {
-      "path": "models/word-spacing/bnf_grec17-v2.json",
-      "sha256": "7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c",
-      "formatVersion": 1,
-      "additionThreshold": 0.7,
-      "removalThreshold": 0.15,
-      "features": 23545,
-      "weights": 23545,
-      "lexicon": 0
-    }
+  "v2": {
+   "bezae": {
+    "path": "models/v2/bezae-adapted",
+    "descriptor": "models/v2/bezae-adapted/nomikos-adaptation.json",
+    "receipt": "models/v2/bezae-adapted/training-receipt.json",
+    "modelId": "nomikos-review-v2-bezae-2026-12-17",
+    "weightsSha256": "d0ebc2e473e6e004af41c955712fb5085835bb36eedc8e1ab340e9542c088eca",
+    "trainingReceiptSha256": "ab74ceafc6e02d8ca3cc5c7b91284ccdfb133a0b5cc3eb0b2aee87fd76e632e2",
+    "classes": 259
+   },
+   "bnf_grec17": {
+    "path": "models/v2/bnf_grec17-adapted",
+    "descriptor": "models/v2/bnf_grec17-adapted/nomikos-adaptation.json",
+    "receipt": "models/v2/bnf_grec17-adapted/training-receipt.json",
+    "modelId": "nomikos-review-v2-bnf_grec17-2026-12-17",
+    "weightsSha256": "522e3da4c7290bd3f836f9350a0dfd5f6ebc0ccd83dfb5ab3dbc3e43cac783de",
+    "trainingReceiptSha256": "f4791b5fb766b1c98dc93c80d76d495ca5bf79a08a517dbb5907536ed316eea7",
+    "classes": 259
+   },
+   "trinity_o424": {
+    "path": "models/v2/trinity_o424-adapted",
+    "descriptor": "models/v2/trinity_o424-adapted/nomikos-adaptation.json",
+    "receipt": "models/v2/trinity_o424-adapted/training-receipt.json",
+    "modelId": "nomikos-review-v2-trinity_o424-2026-12-17",
+    "weightsSha256": "d8d6c4c7b0ab1ac7e6c41712849de2c6a77d787736b2e6c262271dcc47ffccc8",
+    "trainingReceiptSha256": "1d554021a78ffa494046a1b9a4c738ab5303cd1f05cffce614d97d2fc5bf2b3d",
+    "classes": 259
+   }
   },
-  "fittingRecipe": {
-    "script": "scripts/fit_spacing_model.py",
-    "trainingOnly": true,
-    "splitRule": "prepare_dataset.split_for_folio == train",
-    "thresholds": {
-      "addition": 0.7,
-      "removal": 0.15
-    },
-    "lexicon": {}
+  "v3": {
+   "bezae": {
+    "path": "models/v3/bezae-adapted",
+    "descriptor": "models/v3/bezae-adapted/nomikos-adaptation.json",
+    "receipt": "models/v3/bezae-adapted/training-receipt.json",
+    "modelId": "nomikos-rebuilt-v3-bezae-2026-12-19",
+    "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
+    "trainingReceiptSha256": "eed63d94a90b4c2a9c7c0163104be47ec5923344bf2f93ada3e298ad3970c8fd",
+    "classes": 259
+   }
   },
-  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
-  "packageNotes": {
-    "v3": "Experimental Bezae v3 candidate from the rebuilt 354-side leave-target-leaf pair set. Selected on whole-page validation across the 600-line 3-epoch budget and checked across three seeds; ONNX weights remain Git-ignored and are bound by descriptor/receipt checksums. Fresh-leaf confirmation pending."
+  "v4": {
+   "bezae": {
+    "path": "models/v4/bezae-adapted",
+    "descriptor": "models/v4/bezae-adapted/nomikos-adaptation.json",
+    "receipt": "models/v4/bezae-adapted/training-receipt.json",
+    "modelId": "nomikos-rebuilt-v4-bezae-2026-12-22",
+    "weightsSha256": "a1ee172c421643d4392abd48885210ec7c1b82bf4433a3a97efc05471a2d1fdf",
+    "trainingReceiptSha256": "04c9fb5f0e2ea194fbe9c70ca511c8c0d5187341d0d7199cc3f7d78f3d2f6913",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-newpairs-all",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "spacingSha256": "3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51"
+   },
+   "bnf_grec17": {
+    "path": "models/v4/bnf_grec17-adapted",
+    "descriptor": "models/v4/bnf_grec17-adapted/nomikos-adaptation.json",
+    "receipt": "models/v4/bnf_grec17-adapted/training-receipt.json",
+    "modelId": "nomikos-rebuilt-v4-bnf_grec17-2026-12-22",
+    "weightsSha256": "96198a560d73689f77cd1a2dc0d46215657f62a2fb2b7289d8573dcb6dfca078",
+    "trainingReceiptSha256": "0a2b7867619afdcf0ac706f7b49f25cc352c65d28c2f63b5101ae58127d0588e",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bnf-newpairs-all",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "spacingSha256": "7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c"
+   },
+   "trinity_o424": {
+    "path": "models/v4/trinity_o424-adapted",
+    "descriptor": "models/v4/trinity_o424-adapted/nomikos-adaptation.json",
+    "receipt": "models/v4/trinity_o424-adapted/training-receipt.json",
+    "modelId": "nomikos-rebuilt-v4-trinity_o424-2026-12-22",
+    "weightsSha256": "743c29bbdffac07b88109018af71b5205fa7e7b103315dd1eb317c9a307ca22a",
+    "trainingReceiptSha256": "9bb1c26c2486aa5d7d326e44f0399281ee2d44c838c34ddc0826e81915f2eb15",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/trinity-newpairs-all",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3
+   }
+  },
+  "v6-experiments": {
+   "bezae-teacher-on-fold0": {
+    "path": "models/teacher-fold0",
+    "descriptor": "models/teacher-fold0/nomikos-adaptation.json",
+    "receipt": "models/teacher-fold0/training-receipt.json",
+    "modelId": "nomikos-bezae-teacher-on-fold0-2026-12-22",
+    "weightsSha256": "2a264cec3242bd117b61eebc44a4ac9988639ac015f9f455ff3acdf2f9edae9c",
+    "trainingReceiptSha256": "81b9624dd5b52c7bb42b5f1ec2ddef22280c123fb33946ba03ae1b34fcf16ee3",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-teacher-on-fold0",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "trainedOn": "fold 0 (even leaves) only",
+    "aligns": "fold 1"
+   },
+   "bezae-teacher-on-fold1": {
+    "path": "models/teacher-fold1",
+    "descriptor": "models/teacher-fold1/nomikos-adaptation.json",
+    "receipt": "models/teacher-fold1/training-receipt.json",
+    "modelId": "nomikos-bezae-teacher-on-fold1-2026-12-22",
+    "weightsSha256": "95641dadda0880fa0e6c7219e08a79eac4ec7970139744ea8a5448923bdba4ee",
+    "trainingReceiptSha256": "e7af97cb2c536b31f257c62042a2b7571493aa699afd60c4da7d4e9e0f2a6ee7",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-teacher-on-fold1",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "trainedOn": "fold 1 (odd leaves) only",
+    "aligns": "fold 0"
+   },
+   "bezae-independent-600": {
+    "path": "models/bezae-independent-600",
+    "descriptor": "models/bezae-independent-600/nomikos-adaptation.json",
+    "receipt": "models/bezae-independent-600/training-receipt.json",
+    "modelId": "nomikos-bezae-independent-600-2026-12-22",
+    "weightsSha256": "14f58c93a2adb5668aa680fdd973e7be3d012d7348d43818dd975894cad13da5",
+    "trainingReceiptSha256": "97bb15a9573b6360f7b5f6f0343b2fa5081dec73c2db926ac81b5b12bc8702ac",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-independent-600",
+    "datasetSha256": "28e94c57037cffbd55fe6e8fa1f83186123afad4149e74f2f57acf5c487fd82d",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "pool": "independent (fold teachers)",
+    "trainLines": 600
+   },
+   "bezae-combined-600-control": {
+    "path": "models/bezae-combined-600-control",
+    "descriptor": "models/bezae-combined-600-control/nomikos-adaptation.json",
+    "receipt": "models/bezae-combined-600-control/training-receipt.json",
+    "modelId": "nomikos-bezae-combined-600-control-2026-12-22",
+    "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
+    "trainingReceiptSha256": "437450cba6337e90a9f07458d31639e9fc4b4b5d18ead57773fd5264dca27e70",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-combined-600-control",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "trainLines": 600
+   },
+   "bezae-combined-2000-control": {
+    "path": "models/bezae-combined-2000-control",
+    "descriptor": "models/bezae-combined-2000-control/nomikos-adaptation.json",
+    "receipt": "models/bezae-combined-2000-control/training-receipt.json",
+    "modelId": "nomikos-bezae-combined-2000-control-2026-12-22",
+    "weightsSha256": "5a45b651d66daf28b06d8b450157307177311510cea0fb125e1331ff176c8abd",
+    "trainingReceiptSha256": "5f48689beedb9c7839c04958535ef62474abf07f7712d144f51cf4a36538d5f7",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-combined-2000-control",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "trainLines": 2000
+   },
+   "bezae-combined-2000-contrast": {
+    "path": "models/bezae-combined-2000-contrast",
+    "descriptor": "models/bezae-combined-2000-contrast/nomikos-adaptation.json",
+    "receipt": "models/bezae-combined-2000-contrast/training-receipt.json",
+    "modelId": "nomikos-bezae-combined-2000-contrast-2026-12-22",
+    "weightsSha256": "252e26ccc90f2043e612b83531a73ccc99aa2388fb79a375c52ed62261da1d6e",
+    "trainingReceiptSha256": "85cf62c5493a33e67a065cb80661060d8033f85c57f8b5709057a33d31d51010",
+    "classes": 259,
+    "seed": 20261217,
+    "fitRun": "work/adaptation-v6/bezae-combined-2000-contrast",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "splitRule": "run_ocr.split_for_folio (physical leaf, residue mod 20)",
+    "selectedEpoch": 3,
+    "trainLines": 2000,
+    "augmentation": "contrast-variation [0.55, 1.45], train rows only"
+   }
   }
+ },
+ "wordSpacing": {
+  "bezae": {
+   "path": "models/word-spacing/bezae-v2.json",
+   "sha256": "3908d29a59173a08486c14c595a25d2a309ca226215eeff1f9f358d0e2e31f51",
+   "formatVersion": 1,
+   "additionThreshold": 0.7,
+   "removalThreshold": 0.15,
+   "features": 133221,
+   "weights": 133221,
+   "lexicon": 0
+  },
+  "bnf_grec17": {
+   "path": "models/word-spacing/bnf_grec17-v2.json",
+   "sha256": "7fc7d7e2e7471bdb6acf94284fed0d83f029ea3d11c1a1cd12e541be64bb680c",
+   "formatVersion": 1,
+   "additionThreshold": 0.7,
+   "removalThreshold": 0.15,
+   "features": 23545,
+   "weights": 23545,
+   "lexicon": 0
+  }
+ },
+ "fittingRecipe": {
+  "script": "scripts/fit_spacing_model.py",
+  "trainingOnly": true,
+  "splitRule": "prepare_dataset.split_for_folio == train",
+  "thresholds": {
+   "addition": 0.7,
+   "removal": 0.15
+  },
+  "lexicon": {}
+ },
+ "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+ "packageNotes": {
+  "v3": "Experimental Bezae v3 candidate from the rebuilt 354-side leave-target-leaf pair set. Selected on whole-page validation across the 600-line 3-epoch budget and checked across three seeds; ONNX weights remain Git-ignored and are bound by descriptor/receipt checksums. Fresh-leaf confirmation pending.",
+  "v4": "Seed-20261217 rebuilt all-pair packages (all three witnesses, 3-epoch 600-line budget). Unique modelIds and manifest hashes; weights and receipts byte-identical to the work/plan-review-v8 exports. Fresh-leaf confirmation pending.",
+  "v6-experiments": "Disjoint-fold teachers (600 lines, 3 epochs, seed 20261217), the independent 8,747-line pool built from them, and the 600/2000-line equal-budget comparisons plus the contrast-variation pair. Validation is the fixed 20-leaf split; no fresh-leaf confirmation yet."
+ }
 }

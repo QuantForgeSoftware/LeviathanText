@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-bezae-combined-600-control-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "5d5d4e54815488c53235c4d0f138b291ebaf457da59c1f49aab3bb6bb88f75ae",
+  "trainingReceiptSha256": "437450cba6337e90a9f07458d31639e9fc4b4b5d18ead57773fd5264dca27e70",
+  "classes": 259
+}

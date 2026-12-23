@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-bezae-independent-600-2026-12-22",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "14f58c93a2adb5668aa680fdd973e7be3d012d7348d43818dd975894cad13da5",
+  "trainingReceiptSha256": "97bb15a9573b6360f7b5f6f0343b2fa5081dec73c2db926ac81b5b12bc8702ac",
+  "classes": 259
+}

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manuscript pair review</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f4f2ec; color: #252522; }
+    body { max-width: 1250px; padding: 20px; margin: auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    p { line-height: 1.5; }
+    .panel { background: white; border: 1px solid #ccc8bc; border-radius: 8px; padding: 18px; margin: 16px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    button, select, input { font: inherit; padding: 9px; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #235bba; }
+    button:disabled { cursor: default; }
+    #text { font: 1.7rem/1.6 Georgia, serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .viewport { overflow: auto; max-height: 520px; background: #e8e5dc; }
+    canvas { display: block; max-width: none; }
+    textarea { box-sizing: border-box; display: block; width: 100%; min-height: 85px; font: inherit; padding: 10px; }
+    fieldset { border: 0; padding: 0; margin: 18px 0; }
+    fieldset label { display: inline-block; padding: 10px; margin-right: 10px; background: #eee; border-radius: 5px; }
+    #message { min-height: 1.5em; color: #7b3a00; }
+    #token { font-family: monospace; overflow-wrap: anywhere; }
+    .hint { color: #555; font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <h1>Manuscript pair review</h1>
+  <p>Does the proposed visible text match exactly one complete line in the outlined image region?
+    Check the letters, word spaces, line extent and pairing, using neighboring rows as context.
+    Mark <strong>incorrect</strong> for a mismatch, missing/extra text or wrong region.
+    Mark <strong>uncertain</strong> when damage or ambiguity prevents a reliable decision.
+    Do not reconstruct text that cannot be seen.</p>
+  <div class="panel controls">
+    <button id="previous" type="button">Previous</button>
+    <span id="progress"></span>
+    <button id="next" type="button">Next</button>
+    <button id="unfinished" type="button">Next unjudged</button>
+    <button id="export" type="button">Export judgments</button>
+  </div>
+  <div id="message" role="status" aria-live="polite"></div>
+  <div class="panel">
+    <div class="hint">Pair <span id="token"></span></div>
+    <h2>Proposed visible text</h2>
+    <div id="text" lang="grc"></div>
+  </div>
+  <div class="panel">
+    <h2>Line and neighboring context</h2>
+    <p class="hint">The blue outline identifies the candidate region. The image is not deskewed or retouched.
+      Scroll sideways when zoomed in.</p>
+    <label>Zoom <input id="zoom" type="range" min="25" max="200" value="75" step="5"></label>
+    <div class="viewport"><canvas id="context" role="img" aria-label="Manuscript line with outlined candidate region"></canvas></div>
+  </div>
+  <div class="panel">
+    <fieldset>
+      <legend>Your judgment</legend>
+      <label><input type="radio" name="judgment" value="correct"> Correct</label>
+      <label><input type="radio" name="judgment" value="incorrect"> Incorrect</label>
+      <label><input type="radio" name="judgment" value="uncertain"> Uncertain</label>
+      <button id="clear" type="button">Clear judgment</button>
+    </fieldset>
+    <label for="notes">Notes (optional)</label>
+    <textarea id="notes" placeholder="Explain a mismatch or uncertainty; do not use outside text."></textarea>
+  </div>
+  <p id="persistence" class="hint"></p>
+  <p class="hint">Export before closing or moving this folder. Opening it in a different browser or location
+    may not retain local progress. Exported decisions are for human audit only.</p>
+  <script src="bundle.js"></script>
+  <script>
+  "use strict";
+  (() => {
+    const data = window.PAIR_REVIEW;
+    const byId = id => document.getElementById(id);
+    const message = text => { byId("message").textContent = text; };
+    if (!data || data.schema !== "leviathan-blinded-pairs-v1" ||
+        !Array.isArray(data.items) || !data.items.length) {
+      message("No valid review package found. Keep bundle.js and assets beside this page.");
+      for (const button of document.querySelectorAll("button")) button.disabled = true;
+      return;
+    }
+    const items = data.items;
+    const pairs = new Map(items.map(item => [item.id, item]));
+    const storageKey = "manuscript-pair-review:" + data.buildId;
+    const radios = [...document.querySelectorAll('input[name="judgment"]')];
+    const allowed = new Set(["correct", "incorrect", "uncertain"]);
+    let index = 0;
+    let decisions = Object.create(null);
+    let image = null;
+    let loadSequence = 0;
+    let storageWorks = true;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const state = JSON.parse(saved);
+        if (state.buildId !== data.buildId || !Array.isArray(state.judgments)) throw new Error("wrong state");
+        for (const row of state.judgments) {
+          if (!pairs.has(row.id) || pairs.get(row.id).pairHash !== row.pairHash ||
+              !(allowed.has(row.judgment) || row.judgment === null) || typeof row.notes !== "string" ||
+              Object.hasOwn(decisions, row.id)) throw new Error("invalid saved state");
+          decisions[row.id] = row;
+        }
+        if (Number.isInteger(state.index) && state.index >= 0 && state.index < items.length) index = state.index;
+      }
+    } catch (_) {
+      decisions = Object.create(null);
+      message("Local progress could not be loaded. No decisions were inferred.");
+    }
+    function store() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          buildId: data.buildId, index, judgments: Object.values(decisions)
+        }));
+        storageWorks = true;
+      } catch (_) {
+        storageWorks = false;
+      }
+      byId("persistence").textContent = storageWorks
+        ? "Progress saved locally in this browser. Export a JSON backup regularly."
+        : "Local saving is unavailable. Keep this page open and export your judgments now.";
+    }
+    function updateProgress() {
+      const done = Object.values(decisions).filter(row => allowed.has(row.judgment)).length;
+      byId("progress").textContent = `${index + 1} / ${items.length} · ${done} judged`;
+    }
+    function saveDecision() {
+      const item = items[index];
+      decisions[item.id] = {
+        id: item.id, pairHash: item.pairHash,
+        judgment: radios.find(radio => radio.checked)?.value || null,
+        notes: byId("notes").value
+      };
+      store();
+      updateProgress();
+    }
+    function draw() {
+      if (!image) return;
+      const canvas = byId("context");
+      const scale = Number(byId("zoom").value) / 100;
+      canvas.width = Math.ceil(image.naturalWidth * scale);
+      canvas.height = Math.ceil(image.naturalHeight * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.drawImage(image, 0, 0);
+      const [x0, y0, x1, y1] = items[index].bbox;
+      ctx.strokeStyle = "#0075ff";
+      ctx.lineWidth = 2 / scale;
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    }
+    function render() {
+      const item = items[index];
+      const decision = decisions[item.id];
+      byId("token").textContent = item.id;
+      byId("text").textContent = item.visibleText;
+      byId("notes").value = decision?.notes || "";
+      for (const radio of radios) radio.checked = radio.value === decision?.judgment;
+      byId("previous").disabled = index === 0;
+      byId("next").disabled = index === items.length - 1;
+      updateProgress();
+      image = null;
+      const canvas = byId("context");
+      canvas.width = 1; canvas.height = 1;
+      const sequence = ++loadSequence;
+      const nextImage = new Image();
+      nextImage.onload = () => {
+        if (sequence !== loadSequence) return;
+        image = nextImage;
+        draw();
+      };
+      nextImage.onerror = () => {
+        if (sequence === loadSequence) message("Image could not be loaded. Keep the complete assets folder; do not judge a missing image.");
+      };
+      nextImage.src = item.image;
+      store();
+    }
+    for (const radio of radios) radio.addEventListener("change", saveDecision);
+    byId("notes").addEventListener("input", saveDecision);
+    byId("zoom").addEventListener("input", draw);
+    byId("previous").addEventListener("click", () => { if (index > 0) { index--; render(); } });
+    byId("next").addEventListener("click", () => { if (index + 1 < items.length) { index++; render(); } });
+    byId("clear").addEventListener("click", () => {
+      for (const radio of radios) radio.checked = false;
+      saveDecision();
+    });
+    byId("unfinished").addEventListener("click", () => {
+      for (let step = 1; step <= items.length; step++) {
+        const candidate = (index + step) % items.length;
+        if (!allowed.has(decisions[items[candidate].id]?.judgment)) {
+          index = candidate;
+          render();
+          return;
+        }
+      }
+      message("Every pair has a judgment. You can still revise decisions before exporting.");
+    });
+    byId("export").addEventListener("click", () => {
+      const judgments = items.map(item => decisions[item.id]).filter(row => row && allowed.has(row.judgment));
+      const documentData = {
+        schema: "leviathan-blinded-judgments-v1", buildId: data.buildId, judgments
+      };
+      const blob = new Blob([JSON.stringify(documentData, null, 2) + "\n"], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "pair-judgments-" + data.buildId.slice(0, 12) + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message(`Exported ${judgments.length} judgments. Unjudged pairs were not filled in.`);
+    });
+    render();
+  })();
+  </script>
+</body>
+</html>

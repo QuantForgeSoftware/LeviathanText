@@ -62,6 +62,14 @@
 5. **Document Results**: Record review results in the relevant handoff or `project-plan.md`; do not leave them as unchecked work.
 6. **Capture Lessons**: Update `lessons.md` after corrections
 
+## Biblical manuscript OCR
+
+Use biblical context routinely when reviewing OCR. Identify the passage and
+language, consult the closest reliable witness, and check proposed readings
+or missing lines against the scan. Preserve raw OCR and report
+reference-assisted readings separately. Follow the
+[training workflow](data/training.data/PLAN.md#passage-aware-ocr-review).
+
 ## Core Principles
 
 — **Simplicity First**: Make every change as simple as possible. Impact minimal code.

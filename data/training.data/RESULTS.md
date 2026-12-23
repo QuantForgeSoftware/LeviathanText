@@ -1,7 +1,9 @@
 # Results — training-data evaluation and improvements
 
-Updated 2026-12-17. Companion to `PLAN.md`. This is the requested record of the
+Updated 2026-12-20. Companion to `PLAN.md`. This is the requested record of the
 changes made and the measured improvements (before/after counts).
+The [seventh cycle](#seventh-cycle--source-bound-human-review-workflows-2026-12-20)
+adds review infrastructure; it does not claim a new CER or human-productivity gain.
 
 ## Source acquisition — complete
 
@@ -889,7 +891,15 @@ files and word-division receipts.
   was rejected rather than used. The accepted rebuild is
   `guarded-v8-training-transfer`, using BnF v2 transferred to Bezae, Bezae v2
   transferred to BnF and stock NOMIKOS on Trinity: no target leaf was seen by
-  its OCR model.
+  its OCR model **as a pair-building target**. That per-leaf property is not
+  independence of the training histories: the BnF v2 initializer is the Bezae
+  v2 epoch-3 checkpoint (`008fb9a12fa9…`, verified in
+  `models/v2/bnf_grec17-adapted/training-receipt.json`), and its 600 training
+  lines came from 243 of the 280 Bezae training leaves later aligned by BnF
+  v2 — 7,681 of the 8,775 rebuilt Bezae pairs. This is reuse within the
+  training split; the validation and test leaves are disjoint from those
+  fits. See PLAN §1.3 and §1.4 for the stock-teacher control and disjoint-fold
+  rebuild required before calling these alignments independent.
 - Accepted **11,304** training pairs versus 10,010 in dataset-v2: Bezae 8,775
   (from 7,676), BnF 1,406 (from 1,274), Trinity 1,123 (from 1,060). All eight
   previously zero-pair training pages now yield pairs (Bezae 102v 28, 104v 30,
@@ -1011,3 +1021,432 @@ review UI; human approval/export of the fused-cut proposals; all-pair and
 all-witness finalist checks; blinded human pair audit; fresh-leaf/unseen-witness
 confirmation (no new leaves exist locally). Local scripts/logs/receipts are under ignored
 `work/plan-review-v6/` and new code/tests are tracked.
+
+## Seventh cycle — source-bound human review workflows (2026-12-20)
+
+### Confidence export and an equal-time intervention queue
+
+Implemented the next high-value review item without using reference text to
+rank or propose tasks. `image ocr --format json --include-confidence` exports
+each line's mean known grapheme confidence and count; absent confidence stays
+explicitly `null`/0. This works for line, segment, PAGE and ALTO input. Without
+the flag, the previous JSON and text contracts are unchanged.
+
+The new training-only run, `review-v7-training-confidence`, completed all
+**354 sides with zero failures**: 280 Bezae, 32 BnF and 42 Trinity. It used the
+same leave-target-leaf packages and geometry policies as
+`guarded-v8-training-transfer` (BnF v2→Bezae, Bezae v2→BnF, stock→Trinity).
+[The verification receipt](results/v7/confidence-export-verification.json)
+checks the complete selected page set, image/model bindings and every ordered
+line box and reading: **all 12,028 readings and boxes are identical**. It also
+supports stock-model package bindings stored in legacy per-page run receipts,
+instead of mistaking two absent adaptation metadata objects for verification.
+
+- **Confidence:** 11,939 lines have a known mean; 89 explicitly have no
+  confidence. There are 90 blank OCR lines, one of which has known confidence.
+- **Queue:** 12,194 tasks: the 12,028 line regions plus 166 geometry-only
+  interior-gap proposals (135 Bezae, 28 BnF, 3 Trinity). No proposal asserts
+  that the gap contains a missing row.
+- **Control:** the frozen seed `20261220-review-v1` allocates disjoint physical
+  leaves within each witness. Rectos, versos and supplements cannot cross
+  arms. Arm A has 6,016 tasks on 158 leaves; arm B has 6,178 on 159. Both use
+  the same witness round-robin schedule, with confidence ranked within
+  witness. Each arm has a 600-second active wall-time budget.
+- **Reviewer:** the standalone offline HTML shows the original scan, target
+  and neighboring context, hides strategy/confidence, requires explicit
+  verification for accepted decisions, and exports a source-bound receipt.
+  Time includes navigation and unfinished work; hidden tabs, window focus
+  loss and missing scans pause it. Drafts resume paused, storage conflicts
+  stop writes, and the budget cannot be reset by switching arms.
+- **Report:** validates source hashes, arm membership, queue order,
+  duplicate receipts, active time and recovered-row counts. It reports raw
+  reviewer-verified Unicode edit operations per minute, not independently
+  audited errors removed. Both complete budgets from the same reviewer are
+  required before labeling the comparison equal-time complete.
+
+The versioned [queue summary](results/v7/review-queue-summary.json) binds bundle
+`f80ca67a83363b03c8cf224a468257aedbdb82e67439169247c278a8a103334f`.
+The original-source bundle is under ignored `work/review-v7/training/`.
+A second independent build with `PYTHONHASHSEED=20261220` at
+`work/review-v7/training-reproduction/` reproduced the exact bundle ID,
+all task data and both arm orders. Use the second directory's offline reviewer:
+its current UI prevents textarea newline normalization alone from counting as
+a human correction. The earlier bundle is preserved. CLI DLL SHA-256 is
+`9789332a2764c16e525f4fcd6a78b953d90fd3e72551ed341db25d8c365059b2`;
+the verification receipt records script hashes and all per-page input/output
+hashes. Reproduction commands and interpretation limits are in
+[scripts/REVIEW_QUEUE.md](scripts/REVIEW_QUEUE.md).
+
+No human intervention sessions have been measured. These tasks neither
+replace the blinded training-pair audit nor approve data for adaptation.
+The equal-time human comparison, independent correction-accuracy audit and
+fresh-leaf confirmation remain open.
+
+### Independent blinded pair audit
+
+Prepared and independently reverified a separate offline audit package at
+`work/blinded-review-v7-ready/`. Its 568 cases comprise **565 main candidate pairs**
+and **three supplemental BnF ambiguity cases**. Each manuscript contributes
+100 accepted pairs; rejected samples contain 100 Bezae, 100 BnF and 65 Trinity
+pairs. Trinity therefore has a **35-case rejected-sample shortfall**, explicitly
+recorded rather than filled with duplicates or unlocated rows. After visible
+label validation, eligible rejected pools contain 281, 124 and 65 pairs,
+respectively.
+
+The [preparation receipt](results/v7/blinded-pair-preparation.json) binds source
+datasets, transcriptions, exceptions, images, crop provenance and reviewer
+assets to build
+`4c49dcf569d5d2677be429ea2247cf34d72fcdf371f4da8a739a94e8fa15bce1`.
+Only the `reviewer/` subdirectory is shareable with blinded reviewers: it
+contains opaque IDs, proposed visible labels and identical context-crop
+presentations, without teacher OCR, acceptance, costs or original source
+identifiers. The private key remains outside it. No decisions are prefilled.
+The earlier package is preserved. The ready package binds a corrected reporting
+implementation: judgment exports are hashed before parsing and rechecked before
+publication, preventing concurrent receipt replacement from attributing old
+judgments to new file hashes. A regression reproduces the former failure and
+verifies that rejection preserves the previous report and a fresh retry works.
+
+The report validates human exports against original sources and package
+assets, separates ambiguity cases, and leaves the accepted-precision gate
+pending until all 100 accepted cases per manuscript have human judgments.
+At least 98 must be correct; uncertain never counts as correct. Rejected
+matches are potentially recoverable candidate pairs, not automatically
+approved training pairs or measured recovered rows. Preparation alone does
+not measure damaged-text coverage or satisfy the human-audit checklist item.
+See [scripts/BLINDED_PAIR_REVIEW.md](scripts/BLINDED_PAIR_REVIEW.md).
+
+### Fused-cut approval and export
+
+Prepared and reverified the final independent offline bundle at
+`work/review-v7/fused-cuts-ready/`: **99 proposals, 198 tested cuts, 170 copied
+assets and zero approvals**. Its source-bound bundle ID is
+`bf453f83db964f7b611e83a11892385fa226a15fac15c810ec235e3672338de0`.
+The earlier `fused-cuts/` and `fused-cuts-final/` packages are preserved. The
+ready HTML invalidates saved approval and verification when the selected cut
+changes and rejects multiline/control-containing labels before saving them.
+
+The reviewer shows the original scan, neighboring context, tested alternatives
+and visible-label suggestions. An approval requires a human-selected tested
+cut and explicit verification of the scan and both nonempty labels. The
+exporter rechecks original sources, geometry, copied assets and receipt, then
+publishes two unmodified-pixel PNG crops and two exact-label `.gt.txt` files
+per approved proposal into a new directory. The manifest binds output hashes,
+page geometry, original source rows, label changes and the human receipt.
+Publication is staged and exclusive; failures cannot replace an existing
+pool. A regression exercise exposed two receipt-provenance problems: JSON
+reserialization changed the copied receipt's bytes, and receipt replacement
+during initial validation could mix older crop labels with a newer receipt.
+The exporter now snapshots and binds receipt bytes before validation,
+rejects changes, and preserves the exact original receipt bytes in the pool.
+Synthetic tests reproduce both failures and pass after the fix; labels also
+reject Unicode C1 controls and line separators. No proposals were automatically
+accepted and no real approved export or adaptation run was created.
+
+See [scripts/FUSED_CUT_REVIEW.md](scripts/FUSED_CUT_REVIEW.md) for commands,
+receipt requirements, failure/retry tests and the source-checkout-bound
+verification limit. Both this workflow and the blinded audit remain separate
+from the timed intervention queue.
+
+### Regression verification and remaining work
+
+The Release solution build completed with **0 errors** and 96 existing NuGet
+dependency-advisory warnings (including the already referenced ImageSharp
+3.1.11). No dependency versions were changed in this cycle.
+The full solution test confirmation passed **4,692 tests, 113 skipped,
+0 failed**, including 846 CLI, 1,031 Application, 774 API, 175 Layout and
+107 Worker tests. The preceding full run had one five-second Worker
+`IndependentRenewalTests` timeout; all 107 Worker tests passed in isolation
+and the subsequent complete solution run passed without source changes.
+Native .NET tests required the normal NuGet package directory and host
+loopback/native-library access; sandbox-only startup failures are not counted
+as product regressions or silently presented as passing tests.
+
+Python script regression tests passed **126/126**; the timed-review JavaScript
+suite passed **17/17**. Coverage includes all four OCR runner paths, explicit
+unknown confidence, missing/failed pages, stale cache receipts, source changes,
+session timing/resumption, report bindings and atomic export failures/retries.
+An interrupted-receipt regression also exposed failed first retries in all four
+OCR paths: truncated JSON, a non-object JSON value or invalid UTF-8 caused an
+exception before OCR could rerun. Such receipts now count as cache misses;
+the first retry recognizes the page and writes a valid receipt, without
+relaxing the source/model/output checks for actual cache hits.
+Run the checks from the repository root:
+
+```sh
+NUGET_PACKAGES="$HOME/.nuget/packages" dotnet build LeviathanText.slnx -c Release --no-restore -m:1
+NUGET_PACKAGES="$HOME/.nuget/packages" dotnet test LeviathanText.slnx -c Release --no-build --no-restore -m:1
+cd data/training.data
+python3 -B -m unittest discover -s scripts -p 'test_*.py'
+node --test scripts/review_queue_ui_test.mjs
+```
+
+The source-bound OCR and both separate human-review packages were verified
+against real local inputs. Synthetic fixture decisions test reporting and
+export only; none were submitted as human evidence. UI coverage executes
+the actual JavaScript with a model-free DOM harness, not a rendered-browser
+visual or accessibility review. No new held-out CER, human correction
+accuracy, reviewer productivity or approved adaptation data was measured.
+The human actions in PLAN remain unchecked.
+
+## Eighth cycle — all-pair finalist completion for Trinity and BnF (2026-12-22)
+
+The interrupted Dec 19 all-pair runs in `work/adaptation-v6/` (epoch weights
+only, no `fit-frozen.json`) were completed at 3 epochs, seed 20261217,
+12 threads, with validation crops and the 250-line cap held fixed. One
+variable changed at a time: rebuilt `guarded-v8-training-transfer` pairs
+(`combined-dataset.json`, SHA-256 prefix `bf6057f1`, `tensors-v6-combined`)
+versus old pairs (`dataset-v2/dataset.json`, prefix `eac8b299`,
+`tensors-v2`). Selection is minimum validation letters edits, earliest
+epoch on ties; test split untouched during fitting.
+
+| Witness | Pairs (train) | Rebuilt-all letters | Old-all letters | Rebuilt weight prefix |
+|---|---|---|---|---|
+| Trinity O.4.24 | 1,123 vs 1,060 | **344 / 9,772 = 3.52%** (epoch 3, strict 388/11,680) | 364 / 9,772 = 3.72% (strict 406/11,680) | `7ccc659473c5` |
+| BnF grec 17 | 1,406 vs 1,274 | **278 / 3,915 = 7.10%** (epoch 3, strict 659/4,594) | 302 / 3,915 = 7.71% (strict 699/4,594) | `6cbc0a107dcada47` |
+
+Rebuilt pairs win both all-pair checks (20 and 24 letter edits), reversing
+the 600-line result where rebuilt was worse for Trinity (458 vs 432) and
+BnF base (449 vs 427); Bezae rebuilt was already better at 600 lines
+(793 vs 810). Bezae all-pair (8,775 train, `work/adaptation-v6/bezae-newpairs-all`,
+18 threads, 3 epochs, seed 20261217) froze at epoch 3:
+**465 / 6,574 = 7.07%** letters (strict 789/7,674; weight
+`7ca11447885b54cc…`), versus 590 at 2,000 lines and 793 at 600 lines.
+The paired old-pairs 7,676-line Bezae all run was not run: it would have
+taken another ~70 CPU-minutes past the cycle budget, and no rebuilt
+candidate has beaten frozen v2/v3 on whole-page validation including
+failed pages, so 3-seed finalist runs and the §4 new-leaf freeze are not
+justified yet. Manual target-block/baseline/
+reading-order marks, human fused-cut approvals, the equal-time human
+comparison and the blinded pair audit remain unchecked; the
+sustained-ink guard portion of PLAN §2 is verified above.
+
+Verification rerun 22 Dec 2026 (after the repository move to
+`/Users/johnbaima/Code/LeviathanText`): Python script suite 126/126;
+`review_queue_ui_test.mjs` 17/17; `LeviathanText.Cli.Tests` 846 passed,
+5 skipped (including `ImageOcrConfidenceTests` 28/28); Layout 175 passed,
+14 skipped. `review_queue.py verify` reproduced the v7 bundle
+(354 pages, 12,194 tasks) and `verify_review_workflow.py` reran the
+confidence export end to end with identical counts (354 pages, 12,028
+lines, 11,939 known / 89 unknown confidence) and identical `checks`,
+differing from the saved receipt only in `baselineRoot` (pre-move
+`.LeviathanText.pre-ssd-20261221` path).
+
+### Three-seed repeat and Bezae old-pairs completion (22 Dec 2026)
+
+Seeds 20261218 and 20261219 were trained for Trinity (1,123 lines) and
+BnF (1,406 lines) at 6 threads and Bezae (8,775 lines) at 12 threads,
+3 epochs, validation crops held fixed, then exported and evaluated
+whole-page on the full validation splits (58 Bezae, 8 Trinity and 14 BnF
+sides, guarded-segment OCR, errors=0). Crop validation subsets differ
+slightly by seed (the 250-line cap samples differently), so whole-page
+scores are the comparable metric.
+
+| Witness | Seed 17 crop → whole-page full text | Seed 18 crop → whole-page full text | Seed 19 crop → whole-page full text | Pooled whole-page full text |
+|---|---|---|---|---|
+| Trinity O.4.24 | 344/9,772 → 611/12,372 (4.94%) | 353/9,772 → 614/12,372 (4.96%) | 350/9,772 → 606/12,372 (4.90%) | 1,831/37,116 = 4.93% |
+| BnF grec 17 | 278/3,915 → 990/6,273 (15.79%) | 268/3,946 → 952/6,273 (15.18%) | 274/3,904 → 955/6,273 (15.23%) | 2,897/18,819 = 15.40% |
+| Bezae | 465/6,574 → 7,027/59,526 (11.80%) | 495/6,544 → 6,947/59,526 (11.67%) | 406/6,521 → 7,133/59,526 (11.98%) | 21,107/178,578 = 11.82% |
+
+Frozen weights: Trinity 18 `e749d82cbc8d`, 19 `5d0527fb02bb`; BnF 18
+`b1c9a25979bc`, 19 `6775039a730c`; Bezae 18 `fa3d3680e0bc`,
+19 `1555a3cf1393`. All selected epoch 3. Pooled letters: Trinity
+1,467/30,543 = 4.80%, BnF 1,391/15,237 = 9.13%, Bezae
+12,262/147,639 = 8.31%. Seed spread is ±0.15 pp on Bezae full text;
+crop letters for Bezae seed 19 (406) do not predict its whole-page
+score (worst of the three), so crop selection alone is unreliable at
+this scale.
+
+The missing paired Bezae old-pairs all run (7,676 lines,
+`dataset-v2`/`tensors-v2`, seed 20261217, 18 threads, 3 epochs, frozen
+epoch 3 at 466/6,574 = 7.09% letters, weight `2d7b3edd4b46`) ties
+rebuilt-all seed 17 on crops by one letter edit, but whole-page
+validation is 8,198/59,526 = 13.77% full text and 4,839/49,213 = 9.83%
+letters versus rebuilt-all seed 17's 7,027 (11.80%) and 4,077 letters
+(8.28%). Rebuilt pairs therefore win the paired comparison on the
+selection metric, whole-page validation including failed pages, for all
+three witnesses. No package is versioned from these runs: frozen v2/v3
+remain selected pending §4 fresh-leaf confirmation, and the rebuilt-all
+pool (not old pairs) is the basis for any next finalist.
+
+### Stock-teacher control, spacing CV, faint check (22 Dec 2026)
+
+Stock NOMIKOS alignment of all 354 training sides
+(`guarded-v8-training-stock`, `work/dataset-stock-control/`) accepts
+5,467 Bezae train lines vs 8,775 from the BnF v2 transfer teacher
+(rejected low-cost 2,336 vs 20; 36 pages with <10 accepted lines vs
+~30 each). Shared `(page, ref, ocr)` keys (4,968) carry identical
+training labels by construction; OCR text never matches because the
+teachers detect different rows. BnF stock accepts 111 vs 1,406;
+Trinity stock == transfer (1,123) as expected, since Trinity used
+stock in both. Stock quantifies teacher dependence — the transfer
+teacher recovers 3,308 more Bezae lines — but is not a usable pool.
+Disjoint-fold teachers and the equal-budget whole-page comparison
+remain open (three fine-tunes; recipe in PLAN §1.4).
+
+Spacing boundary CV (`scripts/evaluate_spacing_cv.py`, 3 physical-leaf
+folds over train references, addition threshold 0.70, continuous
+input): Bezae P 0.9842 / R 0.9053 (F1 0.9431); BnF P 0.9706 / R 0.7899
+(F1 0.8710, fold R 0.749–0.820). Thresholds unchanged; `results/spacing-cv-v2.json`.
+
+Faint-line check (`scripts/check_faint_contrast.py`, v4 packages,
+guarded-segment, validation pages, letter accuracy): at 50% blend
+toward white Bezae 115v 0.8398→0.8716 and 194v 0.8648→0.9716 (guarded
+contrast recovery selected on the faint copy), BnF 14r 0.3278→0.3302;
+at 75% wash 115v 0.9136 but 194v 0.7114, BnF flat. No monotone
+contrast degradation in n=3 pages; no contrast-variation training
+change justified yet.
+
+### Layout §2, BnF diagnosis, spacing re-verification, freeze (22 Dec 2026)
+
+Tall-box trigger and row-repair in `GuardedPageOcr`: compare-all stays
+available; the trigger evaluates alternates only on suspicious primary
+geometry (tall/empty/clipped rows), and row-repair merges only
+ink-supported candidate rows into suspicious primary rows, adopting
+only when the merged confidence sum beats the chosen layout by the
+existing gain threshold. Freeze (exit 0 throughout): tall-trigger
+matched compare-all on 8/9 pages (39v, 79v, 319v, 479v, 115v, 194v,
+f016v, f017v); f019r keeps its trigger-clear geometry, so the slope
+win is missed there by design. Tall-repair equalled tall-trigger on
+all 9 after the gain gate rejected every merged attempt. CERs:
+115v 0.1877→0.0836, 194v 0.1673→0.0570, 319v 0.1840→0.0723 (default→
+tall-trigger). `GuardedPageOcrRowRepair` tests: 11 passed.
+
+BnF (v4 `bnf_grec17-adapted`, `--auto-columns`): validation 6 sides,
+letters 465/5079 = 9.16% (matches the PLAN baseline); 15r 189/878
+letters, 56 boxes vs 54 reference — one spurious marginal box at the
+top and one 159px box (median 64px) spanning two rows at bottom-right.
+Splitting that box and OCRing the halves recovers the top row
+(`ΠΟΙΗΣΕΤΕ ΤΟΥΣ ΥΙΟΥΣ` vs fused `ΟΟΧΕΥΣΡ`); PIL autocontrast was
+worse on both halves. Train split: 5r 21/29 lines, 5v 20/29 —
+quarantine confirmed (one column only); 7v 5/4 lines. Column-boundary
+marking and a shipped layout split still need human marks.
+
+Word-division re-verification on current v4 guarded runs
+(`results/v5/word-division-v4-reverification.json`, 70 validation
+sides, all hash/geometry/reversibility assertions passed): raw
+full-text edits 9,593 → draft 7,933 (Bezae 7,419→6,035; BnF
+990→714); letter edits identical (5,735 both); 2,346 rows preserved;
+Trinity unchanged. Raw improved vs the prior reproduction
+(15,325→9,593) with the §2 trigger.
+
+Freeze on the 71 reused test sides, identical flow per package
+(single-column: `--guarded-layout-recovery --tall-box-trigger`;
+BnF: `--auto-columns --normalize-layout-contrast`), artifacts
+`results/v5/freeze-test-{stock,v2,v4}.json`, `freeze-test-v3-bezae.json`:
+
+| Package | Bezae full / letters | BnF full / letters | Trinity full / letters | Overall full / letters |
+| --- | --- | --- | --- | --- |
+| stock | 74.81% / 72.55% | 103.95% / 106.63% | 58.36% / 45.11% | 74.45% / 70.80% |
+| v2 | 23.45% / 15.99% | 19.03% / 11.47% | 19.12% / 19.04% | 22.43% / 16.13% |
+| v3 (Bezae only) | 20.96% / 13.62% | — | — | — |
+| v4 | 12.21% / 8.85% | 16.90% / 9.44% | 14.38% / 14.69% | 12.92% / 9.81% |
+
+v4 wins every witness; v3 remains Bezae-only. No new-leaf (§4)
+confirmation was run — these are the reused test sides. Disjoint-fold
+teachers, contrast-variation training and a 2,000-line Bezae pool
+remain open: they need new training code (no contrast-augmentation
+or line-cap controls exist) and multi-hour CPU fine-tunes; continuous
+targets and trigram rescoring were already evaluated and stay
+separate (visible-target v3 selected, trigram diagnostic only).
+Verification after the last edit: Application.Tests 1,042 passed,
+Cli.Tests 846 passed, Layout.Tests 175 passed; Python suites
+`test_evaluate_ocr`, `test_line_selection`, `test_run_ocr`,
+`test_review_queue`, `test_blinded_pair_review`,
+`test_fused_cut_review`, `test_review_workflow` all OK.
+
+### Disjoint-fold teachers, independent pool and contrast variation (22 Dec 2026, evening)
+
+The "remain open" items in the previous entry are closed by this run.
+Teachers: 2-fold physical-leaf split of Bezae train
+(`scripts/fold_split.py`; fold 0 = even leaves, fold 1 = odd leaves).
+Each teacher trained on the other fold only, 600 lines / 3 epochs /
+seed 20261217, validation crops fixed. Teacher trained on fold 0
+(even leaves, aligns fold 1): crop letters CER 12.05%; teacher
+trained on fold 1 (odd leaves, aligns fold 0): 15.39%. Both aligned their fold with guarded segment OCR
+(`work/ocr/teacher-fold{0,1}-align-fold{1,0}`, 141/139 pages, 0
+errors), giving an independent pool of 8,747 train lines
+(`work/dataset-v6/independent/dataset.json`) — no page was trained
+on by the teacher that aligned it. Equal-budget student fits
+(600 lines, 3 epochs, seed 20261217, 250 validation lines):
+
+| Model | Crop letters CER | Whole-page validation (58 sides) full / letters |
+| --- | --- | --- |
+| bezae-independent-600 | 12.49% | 21.32% / 13.86% |
+| bezae-combined-600-control | 12.06% | 20.99% / 13.36% |
+
+The control reproduces `bezae-rebuilt-600` byte-for-byte. Independence
+costs +0.50 pp letters CER whole-page; the independent pool is a
+usable, honest training set. Evidence:
+`results/v6/bezae-{independent,combined}-600-control-validation.json`.
+
+Contrast variation (`fine_tune.py --contrast-variation`, deterministic
+per-record factor in [0.55, 1.45] around the crop mean, train rows
+only) at 2000 lines, 3 epochs, seed 20261217, combined pool:
+
+| Model | Crop letters CER | Whole-page validation full / letters |
+| --- | --- | --- |
+| bezae-combined-2000-control | 8.97% | 16.45% / 10.59% |
+| bezae-combined-2000-contrast | 8.93% | 16.48% / 10.61% |
+
+Neutral: 3 edits better on crops, 6 edits worse whole-page. Not
+adopted; retained as a control. Faint-line *verified* training (PLAN
+§3) remains open. Continuous-letter targets and trigram rescoring
+stay separate, as recorded in the Sixth cycle. All six packages are
+registered under `v6-experiments` in `models/versions.json`.
+
+## Twelfth cycle — 12-epoch all-pairs refits (2026-12-23)
+
+All three witnesses refit on the 2000-line all-pairs combined pool
+(`work/dataset-v6/combined-dataset.json`, `work/tensors-v6-combined`),
+seed 20261217, patience 3, 12-epoch maximum, base initialization.
+Tensor-crop validation (selection metric) vs the 3-epoch all-pairs fits:
+
+| Model | Frozen epoch | Crop letters edits | Crop letters CER |
+| --- | --- | --- | --- |
+| bnf_grec17 base (3ep) | 3 | 278 / 3915 | 7.11% |
+| bnf_grec17 base (12ep) | 12 | 185 / 3915 | 4.73% |
+| bnf_grec17 Bezae-init (3ep) | 3 | 257 / 3915 | 6.56% |
+| trinity_o424 base (12ep) | 12 | 258 / 9772 | 2.64% |
+| bezae base (12ep) | 11 | 477 / 6574 | 7.26% |
+
+Guarded whole-page evaluation, identical recipe per witness
+(BnF `--auto-columns --normalize-layout-contrast`; Trinity and Bezae
+`--guarded-segment-ocr`), packages under `models/v7/`:
+
+| Model | Validation letters | Test letters (regression) |
+| --- | --- | --- |
+| bnf_grec17 12ep | 344 / 5079 (6.77%) | 324 / 5041 (6.43%) |
+| bnf_grec17 v4 (same recipe) | 465 / 5079 (9.16%) | — |
+| trinity_o424 12ep | 518 / 10181 (5.09%) | 794 / 10541 (7.53%) |
+| trinity_o424 seed17 3ep | — | 967 / 10541 (9.17%) |
+| bezae 12ep | 4218 / 49213 (8.57%) | 4497 / 51674 (8.70%) |
+| bezae v4 (same recipe) | 4077 / 49213 (8.28%) | — |
+
+Findings: the 12-epoch schedule transfers to guarded whole-page OCR for
+BnF (−121 validation edits vs v4) and Trinity (−173 test edits vs the
+3-epoch seed17 fit under segment OCR). For Bezae the crop gain
+(587→477) does not transfer: guarded validation is 141 edits worse
+than v4. Trinity under `--auto-columns` is much worse (1581 test
+edits) — segment OCR is its recipe. Faint-line verified training
+(control vs faint-only, 600 lines, 3 epochs) is running; the faint
+quartile was regenerated (`work/faint-bnf_grec17-quartile.json`, 352
+of 1406 lines, threshold mean brightness 199.3). Fresh-leaf harness
+`scripts/fresh_leaf_eval.py` is built and smoke-tested (raw/draft
+separate, coverage, median/p90, wins/ties/losses, paired bootstrap
+CI); new physical leaves are still required to confirm any freeze.
+Blinded audit bundle already built (`work/blinded-review-v7`,
+build 5d90a97d…), pending human judgments.
+
+Faint-line verified training (600 lines, 3 epochs, BnF, contrast
+0.55–1.45; control = contrast variation on all lines, faint-only =
+variation restricted to the 352 measured-faint lines): crop letters
+433 vs 457; guarded validation letters 656 vs 679 (−23 edits, same
+margin). Directionally consistent but confounded with the 600-line
+budget (cf. 2000-line 12ep: 344). Not adopted as a recipe change;
+needs a matched 2000-line comparison before any claim.
+
+Seed repeat, BnF 12ep all-pairs: seed 20261218 froze epoch 12 at
+165 crop letters (4.21%); guarded validation 317/5079 (6.24%) vs
+seed 20261217's 185 / 344 (6.77%). Two seeds agree within 20 crop
+edits; a third seed and Trinity/Bezae repeats remain open.

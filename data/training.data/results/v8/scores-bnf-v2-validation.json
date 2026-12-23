@@ -1,0 +1,2133 @@
+{
+  "run": "bnf-v2-validation",
+  "referenceSchema": "leviathan-training-transcriptions-v2",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "expectedPages": 44,
+  "scoredPages": 44,
+  "complete": false,
+  "failures": [
+    {
+      "witness": "bnf_grec17",
+      "page": "1r",
+      "folio": "1r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "1v",
+      "folio": "1v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "2r",
+      "folio": "2r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "2v",
+      "folio": "2v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "3r",
+      "folio": "3r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "3v",
+      "folio": "3v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "4r",
+      "folio": "4r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "4v",
+      "folio": "4v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "5r",
+      "folio": "5r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "5v",
+      "folio": "5v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "6r",
+      "folio": "6r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "6v",
+      "folio": "6v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "7r",
+      "folio": "7r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "7v",
+      "folio": "7v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "8r",
+      "folio": "8r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "8v",
+      "folio": "8v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "9r",
+      "folio": "9r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "9v",
+      "folio": "9v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "10r",
+      "folio": "10r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "10v",
+      "folio": "10v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "11r",
+      "folio": "11r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "11v",
+      "folio": "11v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "12r",
+      "folio": "12r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "12v",
+      "folio": "12v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "13r",
+      "folio": "13r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "13v",
+      "folio": "13v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "17r",
+      "folio": "17r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "17v",
+      "folio": "17v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "18r",
+      "folio": "18r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "18v",
+      "folio": "18v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "19r",
+      "folio": "19r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "19v",
+      "folio": "19v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "20r",
+      "folio": "20r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "20v",
+      "folio": "20v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "21r",
+      "folio": "21r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "21v",
+      "folio": "21v",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "22r",
+      "folio": "22r",
+      "reason": "missing output",
+      "status": "missing-record"
+    },
+    {
+      "witness": "bnf_grec17",
+      "page": "22v",
+      "folio": "22v",
+      "reason": "missing output",
+      "status": "missing-record"
+    }
+  ],
+  "overall": {
+    "profiles": {
+      "full_text": {
+        "edits": 38725,
+        "reference": 43893,
+        "cer": 0.8822591301574283,
+        "pages": 44
+      },
+      "strict": {
+        "edits": 38725,
+        "reference": 43893,
+        "cer": 0.8822591301574283,
+        "pages": 44
+      },
+      "letters": {
+        "edits": 30692,
+        "reference": 35234,
+        "cer": 0.8710904240222512,
+        "pages": 44
+      },
+      "letters_and_spaces": {
+        "edits": 38317,
+        "reference": 43490,
+        "cer": 0.8810531156587721,
+        "pages": 44
+      }
+    }
+  },
+  "witnesses": {
+    "bnf_grec17": {
+      "summary": {
+        "pages": 44,
+        "expectedPages": 44,
+        "missingOrFailed": 38,
+        "complete": false,
+        "lineCountMismatches": [
+          {
+            "page": "1r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "1v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "2r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "2v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "3r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "3v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "4r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "4v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "5r",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "5v",
+            "reference": 29,
+            "recognized": 0
+          },
+          {
+            "page": "6r",
+            "reference": 52,
+            "recognized": 0
+          },
+          {
+            "page": "6v",
+            "reference": 52,
+            "recognized": 0
+          },
+          {
+            "page": "7r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "7v",
+            "reference": 4,
+            "recognized": 0
+          },
+          {
+            "page": "8r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "8v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "9r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "9v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "10r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "10v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "11r",
+            "reference": 52,
+            "recognized": 0
+          },
+          {
+            "page": "11v",
+            "reference": 52,
+            "recognized": 0
+          },
+          {
+            "page": "12r",
+            "reference": 48,
+            "recognized": 0
+          },
+          {
+            "page": "12v",
+            "reference": 48,
+            "recognized": 0
+          },
+          {
+            "page": "13r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "13v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "14r",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "14v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "15r",
+            "reference": 54,
+            "recognized": 56
+          },
+          {
+            "page": "15v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "16v",
+            "reference": 54,
+            "recognized": 55
+          },
+          {
+            "page": "17r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "17v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "18r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "18v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "19r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "19v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "20r",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "20v",
+            "reference": 54,
+            "recognized": 0
+          },
+          {
+            "page": "21r",
+            "reference": 56,
+            "recognized": 0
+          },
+          {
+            "page": "21v",
+            "reference": 56,
+            "recognized": 0
+          },
+          {
+            "page": "22r",
+            "reference": 56,
+            "recognized": 0
+          },
+          {
+            "page": "22v",
+            "reference": 56,
+            "recognized": 0
+          }
+        ],
+        "profiles": {
+          "full_text": {
+            "pooled": {
+              "edits": 38725,
+              "reference": 43893,
+              "cer": 0.8822591301574283,
+              "pages": 44
+            },
+            "pageMeanCer": 0.8874938326192364,
+            "pagesScored": 44
+          },
+          "strict": {
+            "pooled": {
+              "edits": 38725,
+              "reference": 43893,
+              "cer": 0.8822591301574283,
+              "pages": 44
+            },
+            "pageMeanCer": 0.8874938326192364,
+            "pagesScored": 44
+          },
+          "letters": {
+            "pooled": {
+              "edits": 30692,
+              "reference": 35234,
+              "cer": 0.8710904240222512,
+              "pages": 44
+            },
+            "pageMeanCer": 0.8778936738511796,
+            "pagesScored": 44
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 38317,
+              "reference": 43490,
+              "cer": 0.8810531156587721,
+              "pages": 44
+            },
+            "pageMeanCer": 0.8873304432861278,
+            "pagesScored": 44
+          }
+        }
+      },
+      "pages": {
+        "1r": {
+          "witness": "bnf_grec17",
+          "page": "1r",
+          "folio": "1r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1079,
+              "reference": 1079,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1079,
+              "reference": 1079,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 890,
+              "reference": 890,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1079,
+              "reference": 1079,
+              "cer": 1.0
+            }
+          }
+        },
+        "1v": {
+          "witness": "bnf_grec17",
+          "page": "1v",
+          "folio": "1v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1052,
+              "reference": 1052,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1052,
+              "reference": 1052,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 863,
+              "reference": 863,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1052,
+              "reference": 1052,
+              "cer": 1.0
+            }
+          }
+        },
+        "2r": {
+          "witness": "bnf_grec17",
+          "page": "2r",
+          "folio": "2r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1058,
+              "reference": 1058,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1058,
+              "reference": 1058,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 872,
+              "reference": 872,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1052,
+              "reference": 1052,
+              "cer": 1.0
+            }
+          }
+        },
+        "2v": {
+          "witness": "bnf_grec17",
+          "page": "2v",
+          "folio": "2v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1014,
+              "reference": 1014,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1014,
+              "reference": 1014,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 833,
+              "reference": 833,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1014,
+              "reference": 1014,
+              "cer": 1.0
+            }
+          }
+        },
+        "3r": {
+          "witness": "bnf_grec17",
+          "page": "3r",
+          "folio": "3r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 999,
+              "reference": 999,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 999,
+              "reference": 999,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 818,
+              "reference": 818,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 999,
+              "reference": 999,
+              "cer": 1.0
+            }
+          }
+        },
+        "3v": {
+          "witness": "bnf_grec17",
+          "page": "3v",
+          "folio": "3v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1060,
+              "reference": 1060,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1060,
+              "reference": 1060,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 857,
+              "reference": 857,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1044,
+              "reference": 1044,
+              "cer": 1.0
+            }
+          }
+        },
+        "4r": {
+          "witness": "bnf_grec17",
+          "page": "4r",
+          "folio": "4r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1038,
+              "reference": 1038,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1038,
+              "reference": 1038,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 844,
+              "reference": 844,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1030,
+              "reference": 1030,
+              "cer": 1.0
+            }
+          }
+        },
+        "4v": {
+          "witness": "bnf_grec17",
+          "page": "4v",
+          "folio": "4v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1055,
+              "reference": 1055,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1055,
+              "reference": 1055,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 867,
+              "reference": 867,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1055,
+              "reference": 1055,
+              "cer": 1.0
+            }
+          }
+        },
+        "5r": {
+          "witness": "bnf_grec17",
+          "page": "5r",
+          "folio": "5r",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 568,
+              "reference": 568,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 568,
+              "reference": 568,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 391,
+              "reference": 391,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 484,
+              "reference": 484,
+              "cer": 1.0
+            }
+          }
+        },
+        "5v": {
+          "witness": "bnf_grec17",
+          "page": "5v",
+          "folio": "5v",
+          "referenceLines": 29,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 600,
+              "reference": 600,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 600,
+              "reference": 600,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 432,
+              "reference": 432,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 530,
+              "reference": 530,
+              "cer": 1.0
+            }
+          }
+        },
+        "6r": {
+          "witness": "bnf_grec17",
+          "page": "6r",
+          "folio": "6r",
+          "referenceLines": 52,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1000,
+              "reference": 1000,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1000,
+              "reference": 1000,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 812,
+              "reference": 812,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1000,
+              "reference": 1000,
+              "cer": 1.0
+            }
+          }
+        },
+        "6v": {
+          "witness": "bnf_grec17",
+          "page": "6v",
+          "folio": "6v",
+          "referenceLines": 52,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 957,
+              "reference": 957,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 957,
+              "reference": 957,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 780,
+              "reference": 780,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 957,
+              "reference": 957,
+              "cer": 1.0
+            }
+          }
+        },
+        "7r": {
+          "witness": "bnf_grec17",
+          "page": "7r",
+          "folio": "7r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1020,
+              "reference": 1020,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1020,
+              "reference": 1020,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 819,
+              "reference": 819,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1017,
+              "reference": 1017,
+              "cer": 1.0
+            }
+          }
+        },
+        "7v": {
+          "witness": "bnf_grec17",
+          "page": "7v",
+          "folio": "7v",
+          "referenceLines": 4,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 60,
+              "reference": 60,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 60,
+              "reference": 60,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 50,
+              "reference": 50,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 60,
+              "reference": 60,
+              "cer": 1.0
+            }
+          }
+        },
+        "8r": {
+          "witness": "bnf_grec17",
+          "page": "8r",
+          "folio": "8r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1041,
+              "reference": 1041,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1041,
+              "reference": 1041,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 840,
+              "reference": 840,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1041,
+              "reference": 1041,
+              "cer": 1.0
+            }
+          }
+        },
+        "8v": {
+          "witness": "bnf_grec17",
+          "page": "8v",
+          "folio": "8v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1063,
+              "reference": 1063,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1063,
+              "reference": 1063,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 857,
+              "reference": 857,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1061,
+              "reference": 1061,
+              "cer": 1.0
+            }
+          }
+        },
+        "9r": {
+          "witness": "bnf_grec17",
+          "page": "9r",
+          "folio": "9r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1044,
+              "reference": 1044,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1044,
+              "reference": 1044,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 846,
+              "reference": 846,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1044,
+              "reference": 1044,
+              "cer": 1.0
+            }
+          }
+        },
+        "9v": {
+          "witness": "bnf_grec17",
+          "page": "9v",
+          "folio": "9v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1009,
+              "reference": 1009,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1009,
+              "reference": 1009,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 818,
+              "reference": 818,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1009,
+              "reference": 1009,
+              "cer": 1.0
+            }
+          }
+        },
+        "10r": {
+          "witness": "bnf_grec17",
+          "page": "10r",
+          "folio": "10r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1028,
+              "reference": 1028,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1028,
+              "reference": 1028,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 818,
+              "reference": 818,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1028,
+              "reference": 1028,
+              "cer": 1.0
+            }
+          }
+        },
+        "10v": {
+          "witness": "bnf_grec17",
+          "page": "10v",
+          "folio": "10v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1049,
+              "reference": 1049,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1049,
+              "reference": 1049,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 839,
+              "reference": 839,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1049,
+              "reference": 1049,
+              "cer": 1.0
+            }
+          }
+        },
+        "11r": {
+          "witness": "bnf_grec17",
+          "page": "11r",
+          "folio": "11r",
+          "referenceLines": 52,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 995,
+              "reference": 995,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 995,
+              "reference": 995,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 797,
+              "reference": 797,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 995,
+              "reference": 995,
+              "cer": 1.0
+            }
+          }
+        },
+        "11v": {
+          "witness": "bnf_grec17",
+          "page": "11v",
+          "folio": "11v",
+          "referenceLines": 52,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1016,
+              "reference": 1016,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1016,
+              "reference": 1016,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 821,
+              "reference": 821,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1016,
+              "reference": 1016,
+              "cer": 1.0
+            }
+          }
+        },
+        "12r": {
+          "witness": "bnf_grec17",
+          "page": "12r",
+          "folio": "12r",
+          "referenceLines": 48,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 928,
+              "reference": 928,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 928,
+              "reference": 928,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 729,
+              "reference": 729,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 898,
+              "reference": 898,
+              "cer": 1.0
+            }
+          }
+        },
+        "12v": {
+          "witness": "bnf_grec17",
+          "page": "12v",
+          "folio": "12v",
+          "referenceLines": 48,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 886,
+              "reference": 886,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 886,
+              "reference": 886,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 696,
+              "reference": 696,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 856,
+              "reference": 856,
+              "cer": 1.0
+            }
+          }
+        },
+        "13r": {
+          "witness": "bnf_grec17",
+          "page": "13r",
+          "folio": "13r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1095,
+              "reference": 1095,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1095,
+              "reference": 1095,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 852,
+              "reference": 852,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1095,
+              "reference": 1095,
+              "cer": 1.0
+            }
+          }
+        },
+        "13v": {
+          "witness": "bnf_grec17",
+          "page": "13v",
+          "folio": "13v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1048,
+              "reference": 1048,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1048,
+              "reference": 1048,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 838,
+              "reference": 838,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1048,
+              "reference": 1048,
+              "cer": 1.0
+            }
+          }
+        },
+        "14r": {
+          "witness": "bnf_grec17",
+          "page": "14r",
+          "folio": "14r",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "ef762d83550f15be2e037c4674560747596b67e056d87fde8ac49ca6ec2a583c",
+          "outputSha256": "f82351dce4b29874edc18a6ae9eb0506af9701231ac10bff67eda383d9cf1db8",
+          "metrics": {
+            "full_text": {
+              "edits": 129,
+              "reference": 1050,
+              "cer": 0.12285714285714286
+            },
+            "strict": {
+              "edits": 129,
+              "reference": 1050,
+              "cer": 0.12285714285714286
+            },
+            "letters": {
+              "edits": 36,
+              "reference": 842,
+              "cer": 0.04275534441805225
+            },
+            "letters_and_spaces": {
+              "edits": 128,
+              "reference": 1050,
+              "cer": 0.1219047619047619
+            }
+          }
+        },
+        "14v": {
+          "witness": "bnf_grec17",
+          "page": "14v",
+          "folio": "14v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "805eafb7947fedd119e54eacb563adc548d2e72baf2e45ba1202faf42611272a",
+          "outputSha256": "5726e4f99edf72d144cf4715f3e59b11b85d967a436824d535bb7fa6b98b29ff",
+          "metrics": {
+            "full_text": {
+              "edits": 168,
+              "reference": 1039,
+              "cer": 0.1616939364773821
+            },
+            "strict": {
+              "edits": 168,
+              "reference": 1039,
+              "cer": 0.1616939364773821
+            },
+            "letters": {
+              "edits": 60,
+              "reference": 842,
+              "cer": 0.07125890736342043
+            },
+            "letters_and_spaces": {
+              "edits": 167,
+              "reference": 1039,
+              "cer": 0.16073147256977863
+            }
+          }
+        },
+        "15r": {
+          "witness": "bnf_grec17",
+          "page": "15r",
+          "folio": "15r",
+          "referenceLines": 54,
+          "recognizedLines": 56,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "88372d0f825ab88eec6655ab7f6bbcc046775fe32e70137a69598f87c1173e10",
+          "outputSha256": "fe094be57fe5d4389b0adec7160f3f91d2bd97d59c691eac1253327063d499bd",
+          "metrics": {
+            "full_text": {
+              "edits": 350,
+              "reference": 1087,
+              "cer": 0.3219871205151794
+            },
+            "strict": {
+              "edits": 350,
+              "reference": 1087,
+              "cer": 0.3219871205151794
+            },
+            "letters": {
+              "edits": 222,
+              "reference": 878,
+              "cer": 0.2528473804100228
+            },
+            "letters_and_spaces": {
+              "edits": 343,
+              "reference": 1083,
+              "cer": 0.31671283471837486
+            }
+          }
+        },
+        "15v": {
+          "witness": "bnf_grec17",
+          "page": "15v",
+          "folio": "15v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "7e2ccc99b86f236ad9eeb19044378871a3e92cf726750c71ece845e01f82d26a",
+          "outputSha256": "fa2299c6c44e3ccaac2428df4b35a20ad0f01a8ae8cefc8421510759798a1e76",
+          "metrics": {
+            "full_text": {
+              "edits": 187,
+              "reference": 1026,
+              "cer": 0.18226120857699804
+            },
+            "strict": {
+              "edits": 187,
+              "reference": 1026,
+              "cer": 0.18226120857699804
+            },
+            "letters": {
+              "edits": 98,
+              "reference": 835,
+              "cer": 0.11736526946107785
+            },
+            "letters_and_spaces": {
+              "edits": 187,
+              "reference": 1026,
+              "cer": 0.18226120857699804
+            }
+          }
+        },
+        "16r": {
+          "witness": "bnf_grec17",
+          "page": "16r",
+          "folio": "16r",
+          "referenceLines": 54,
+          "recognizedLines": 54,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "a8f4612df9a0932c17281ed9b3961b2c79a100621adf83aee227d92e028bbcfe",
+          "outputSha256": "11950aeadb954408c910928dcf96e48ca4cbbf8e1641f2fbeb66d0bf58e81fd4",
+          "metrics": {
+            "full_text": {
+              "edits": 108,
+              "reference": 1019,
+              "cer": 0.10598626104023552
+            },
+            "strict": {
+              "edits": 108,
+              "reference": 1019,
+              "cer": 0.10598626104023552
+            },
+            "letters": {
+              "edits": 41,
+              "reference": 826,
+              "cer": 0.04963680387409201
+            },
+            "letters_and_spaces": {
+              "edits": 108,
+              "reference": 1019,
+              "cer": 0.10598626104023552
+            }
+          }
+        },
+        "16v": {
+          "witness": "bnf_grec17",
+          "page": "16v",
+          "folio": "16v",
+          "referenceLines": 54,
+          "recognizedLines": 55,
+          "status": "ok",
+          "outputValid": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "2eb7aa86323043bcd4939bfdf56ee51adc8e4358587f7fb90cdcf00bba90661b",
+          "outputSha256": "2b1a57585c294d5d620d29c36b3639ebe43aea4c2ee7190dbb18f80f5c5fd20e",
+          "metrics": {
+            "full_text": {
+              "edits": 163,
+              "reference": 1052,
+              "cer": 0.15494296577946767
+            },
+            "strict": {
+              "edits": 163,
+              "reference": 1052,
+              "cer": 0.15494296577946767
+            },
+            "letters": {
+              "edits": 80,
+              "reference": 856,
+              "cer": 0.09345794392523364
+            },
+            "letters_and_spaces": {
+              "edits": 163,
+              "reference": 1052,
+              "cer": 0.15494296577946767
+            }
+          }
+        },
+        "17r": {
+          "witness": "bnf_grec17",
+          "page": "17r",
+          "folio": "17r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1060,
+              "reference": 1060,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1060,
+              "reference": 1060,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 857,
+              "reference": 857,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1056,
+              "reference": 1056,
+              "cer": 1.0
+            }
+          }
+        },
+        "17v": {
+          "witness": "bnf_grec17",
+          "page": "17v",
+          "folio": "17v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1069,
+              "reference": 1069,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1069,
+              "reference": 1069,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 857,
+              "reference": 857,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1064,
+              "reference": 1064,
+              "cer": 1.0
+            }
+          }
+        },
+        "18r": {
+          "witness": "bnf_grec17",
+          "page": "18r",
+          "folio": "18r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1045,
+              "reference": 1045,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1045,
+              "reference": 1045,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 843,
+              "reference": 843,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1045,
+              "reference": 1045,
+              "cer": 1.0
+            }
+          }
+        },
+        "18v": {
+          "witness": "bnf_grec17",
+          "page": "18v",
+          "folio": "18v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1038,
+              "reference": 1038,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1038,
+              "reference": 1038,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 819,
+              "reference": 819,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1025,
+              "reference": 1025,
+              "cer": 1.0
+            }
+          }
+        },
+        "19r": {
+          "witness": "bnf_grec17",
+          "page": "19r",
+          "folio": "19r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1037,
+              "reference": 1037,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1037,
+              "reference": 1037,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 838,
+              "reference": 838,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1037,
+              "reference": 1037,
+              "cer": 1.0
+            }
+          }
+        },
+        "19v": {
+          "witness": "bnf_grec17",
+          "page": "19v",
+          "folio": "19v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1030,
+              "reference": 1030,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1030,
+              "reference": 1030,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 827,
+              "reference": 827,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1030,
+              "reference": 1030,
+              "cer": 1.0
+            }
+          }
+        },
+        "20r": {
+          "witness": "bnf_grec17",
+          "page": "20r",
+          "folio": "20r",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1002,
+              "reference": 1002,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1002,
+              "reference": 1002,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 818,
+              "reference": 818,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1000,
+              "reference": 1000,
+              "cer": 1.0
+            }
+          }
+        },
+        "20v": {
+          "witness": "bnf_grec17",
+          "page": "20v",
+          "folio": "20v",
+          "referenceLines": 54,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1062,
+              "reference": 1062,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1062,
+              "reference": 1062,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 841,
+              "reference": 841,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1036,
+              "reference": 1036,
+              "cer": 1.0
+            }
+          }
+        },
+        "21r": {
+          "witness": "bnf_grec17",
+          "page": "21r",
+          "folio": "21r",
+          "referenceLines": 56,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1088,
+              "reference": 1088,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1088,
+              "reference": 1088,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 874,
+              "reference": 874,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1064,
+              "reference": 1064,
+              "cer": 1.0
+            }
+          }
+        },
+        "21v": {
+          "witness": "bnf_grec17",
+          "page": "21v",
+          "folio": "21v",
+          "referenceLines": 56,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1081,
+              "reference": 1081,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1081,
+              "reference": 1081,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 872,
+              "reference": 872,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1071,
+              "reference": 1071,
+              "cer": 1.0
+            }
+          }
+        },
+        "22r": {
+          "witness": "bnf_grec17",
+          "page": "22r",
+          "folio": "22r",
+          "referenceLines": 56,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1170,
+              "reference": 1170,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1170,
+              "reference": 1170,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 911,
+              "reference": 911,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1142,
+              "reference": 1142,
+              "cer": 1.0
+            }
+          }
+        },
+        "22v": {
+          "witness": "bnf_grec17",
+          "page": "22v",
+          "folio": "22v",
+          "referenceLines": 56,
+          "recognizedLines": 0,
+          "status": "missing-record",
+          "outputValid": false,
+          "flow": null,
+          "layoutFlags": null,
+          "imageSha256": null,
+          "outputSha256": null,
+          "metrics": {
+            "full_text": {
+              "edits": 1176,
+              "reference": 1176,
+              "cer": 1.0
+            },
+            "strict": {
+              "edits": 1176,
+              "reference": 1176,
+              "cer": 1.0
+            },
+            "letters": {
+              "edits": 919,
+              "reference": 919,
+              "cer": 1.0
+            },
+            "letters_and_spaces": {
+              "edits": 1138,
+              "reference": 1138,
+              "cer": 1.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

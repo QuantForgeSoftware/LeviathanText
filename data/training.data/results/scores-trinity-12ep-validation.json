@@ -1,0 +1,376 @@
+{
+  "run": "trinity-12ep-validation",
+  "referenceSchema": "leviathan-training-transcriptions-v2",
+  "referenceSha256": "0063e60d27bde70e6dd3a9373761fbf12e5fedd103a9be0c9c7a26b38e829ea7",
+  "selectedSplits": [
+    "validation"
+  ],
+  "expectedPages": 6,
+  "scoredPages": 6,
+  "complete": true,
+  "failures": [],
+  "meta": {
+    "path": "/Users/johnbaima/Code/LeviathanText/data/training.data/work/ocr/trinity-12ep-validation/_run-meta.json",
+    "verified": true,
+    "problems": [],
+    "cliDllSha256": "96062fba1c58a50b7626d29b59471cca60a5c9376fe57a74d2c6ecd451d9989f",
+    "selectedSplits": [
+      "validation"
+    ],
+    "package": "/Users/johnbaima/Code/LeviathanText/data/training.data/models/v7/trinity_o424-base-allpairs-12ep"
+  },
+  "overall": {
+    "profiles": {
+      "full_text": {
+        "edits": 677,
+        "reference": 12372,
+        "cer": 0.05472033624312965,
+        "pages": 6
+      },
+      "strict": {
+        "edits": 679,
+        "reference": 12372,
+        "cer": 0.05488199159392176,
+        "pages": 6
+      },
+      "letters": {
+        "edits": 518,
+        "reference": 10181,
+        "cer": 0.05087908849818289,
+        "pages": 6
+      },
+      "letters_and_spaces": {
+        "edits": 602,
+        "reference": 12318,
+        "cer": 0.048871570060074684,
+        "pages": 6
+      }
+    }
+  },
+  "witnesses": {
+    "trinity_o424": {
+      "summary": {
+        "pages": 6,
+        "expectedPages": 6,
+        "missingOrFailed": 0,
+        "complete": true,
+        "lineCountMismatches": [
+          {
+            "page": "f014r",
+            "reference": 27,
+            "recognized": 29
+          },
+          {
+            "page": "f014v",
+            "reference": 29,
+            "recognized": 33
+          },
+          {
+            "page": "f015r",
+            "reference": 28,
+            "recognized": 29
+          },
+          {
+            "page": "f015v",
+            "reference": 28,
+            "recognized": 30
+          },
+          {
+            "page": "f016r",
+            "reference": 27,
+            "recognized": 29
+          },
+          {
+            "page": "f016v",
+            "reference": 28,
+            "recognized": 27
+          }
+        ],
+        "profiles": {
+          "full_text": {
+            "pooled": {
+              "edits": 677,
+              "reference": 12372,
+              "cer": 0.05472033624312965,
+              "pages": 6
+            },
+            "pageMeanCer": 0.05433604687865649,
+            "pagesScored": 6
+          },
+          "strict": {
+            "pooled": {
+              "edits": 679,
+              "reference": 12372,
+              "cer": 0.05488199159392176,
+              "pages": 6
+            },
+            "pageMeanCer": 0.05450698704959666,
+            "pagesScored": 6
+          },
+          "letters": {
+            "pooled": {
+              "edits": 518,
+              "reference": 10181,
+              "cer": 0.05087908849818289,
+              "pages": 6
+            },
+            "pageMeanCer": 0.050371116234657815,
+            "pagesScored": 6
+          },
+          "letters_and_spaces": {
+            "pooled": {
+              "edits": 602,
+              "reference": 12318,
+              "cer": 0.048871570060074684,
+              "pages": 6
+            },
+            "pageMeanCer": 0.04839869160638522,
+            "pagesScored": 6
+          }
+        }
+      },
+      "pages": {
+        "f014r": {
+          "witness": "trinity_o424",
+          "page": "f014r",
+          "folio": "14r",
+          "split": "validation",
+          "referenceLines": 27,
+          "recognizedLines": 29,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "d8a7c800e78afc06100df95794639fe25eef71fdb688a3bfe18cb42f4aa75fd6",
+          "outputSha256": "3d9296ba0e14764addde8f09dcf630414644ca6b3c38599aa2fb496cca7df7fa",
+          "metrics": {
+            "full_text": {
+              "edits": 86,
+              "reference": 1950,
+              "cer": 0.0441025641025641
+            },
+            "strict": {
+              "edits": 88,
+              "reference": 1950,
+              "cer": 0.04512820512820513
+            },
+            "letters": {
+              "edits": 57,
+              "reference": 1591,
+              "cer": 0.035826524198617225
+            },
+            "letters_and_spaces": {
+              "edits": 68,
+              "reference": 1936,
+              "cer": 0.03512396694214876
+            }
+          }
+        },
+        "f014v": {
+          "witness": "trinity_o424",
+          "page": "f014v",
+          "folio": "14v",
+          "split": "validation",
+          "referenceLines": 29,
+          "recognizedLines": 33,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "ac788f707db41d2b3e70df7cb52844cd087b60878eea03bf2a8b36cd7e641685",
+          "outputSha256": "e48d399491cd9a12a749fe9755b41e751ed38a78b4c474c92421a16ee325e510",
+          "metrics": {
+            "full_text": {
+              "edits": 187,
+              "reference": 2201,
+              "cer": 0.08496138119036802
+            },
+            "strict": {
+              "edits": 187,
+              "reference": 2201,
+              "cer": 0.08496138119036802
+            },
+            "letters": {
+              "edits": 153,
+              "reference": 1829,
+              "cer": 0.08365226899945326
+            },
+            "letters_and_spaces": {
+              "edits": 179,
+              "reference": 2197,
+              "cer": 0.081474738279472
+            }
+          }
+        },
+        "f015r": {
+          "witness": "trinity_o424",
+          "page": "f015r",
+          "folio": "15r",
+          "split": "validation",
+          "referenceLines": 28,
+          "recognizedLines": 29,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "18fc4494628859df4882a06e257aefe2bb998123c3a6dcc328e0b1f3ac2742b3",
+          "outputSha256": "d3b3a7acaed109f2524f24b4a0aaeb7d567ce84438794a64a48cda34b5ccd991",
+          "metrics": {
+            "full_text": {
+              "edits": 210,
+              "reference": 2099,
+              "cer": 0.10004764173415913
+            },
+            "strict": {
+              "edits": 210,
+              "reference": 2099,
+              "cer": 0.10004764173415913
+            },
+            "letters": {
+              "edits": 167,
+              "reference": 1714,
+              "cer": 0.09743290548424738
+            },
+            "letters_and_spaces": {
+              "edits": 194,
+              "reference": 2087,
+              "cer": 0.09295639674173455
+            }
+          }
+        },
+        "f015v": {
+          "witness": "trinity_o424",
+          "page": "f015v",
+          "folio": "15v",
+          "split": "validation",
+          "referenceLines": 28,
+          "recognizedLines": 30,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "2bfe1357455b59fb318e8e227e86b157cb09410f94485682e5bbf5df17becd54",
+          "outputSha256": "8e858137a618c5add418678a61abf819e589c6a605ede30c5d1c8acb16d58917",
+          "metrics": {
+            "full_text": {
+              "edits": 26,
+              "reference": 2142,
+              "cer": 0.012138188608776844
+            },
+            "strict": {
+              "edits": 26,
+              "reference": 2142,
+              "cer": 0.012138188608776844
+            },
+            "letters": {
+              "edits": 21,
+              "reference": 1764,
+              "cer": 0.011904761904761904
+            },
+            "letters_and_spaces": {
+              "edits": 24,
+              "reference": 2142,
+              "cer": 0.011204481792717087
+            }
+          }
+        },
+        "f016r": {
+          "witness": "trinity_o424",
+          "page": "f016r",
+          "folio": "16r",
+          "split": "validation",
+          "referenceLines": 27,
+          "recognizedLines": 29,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "bb519bd103322ac30efb7b4666c9fb418dda0c072f96939bec90b5956e233be8",
+          "outputSha256": "238e63e96f9519e2cc5b49bc836ca2d3ab30cf7a76a698162c2c4518ef0ab315",
+          "metrics": {
+            "full_text": {
+              "edits": 66,
+              "reference": 2025,
+              "cer": 0.03259259259259259
+            },
+            "strict": {
+              "edits": 66,
+              "reference": 2025,
+              "cer": 0.03259259259259259
+            },
+            "letters": {
+              "edits": 46,
+              "reference": 1669,
+              "cer": 0.02756141402037148
+            },
+            "letters_and_spaces": {
+              "edits": 49,
+              "reference": 2013,
+              "cer": 0.024341778440139097
+            }
+          }
+        },
+        "f016v": {
+          "witness": "trinity_o424",
+          "page": "f016v",
+          "folio": "16v",
+          "split": "validation",
+          "referenceLines": 28,
+          "recognizedLines": 27,
+          "status": "ok",
+          "outputValid": true,
+          "imageVerified": true,
+          "flow": "project:--columns,--normalize-layout-contrast",
+          "layoutFlags": [
+            "--columns",
+            "--normalize-layout-contrast"
+          ],
+          "imageSha256": "65b675c60e9de1b226a20eb41936732354a8cd894276c15af1756292f0906495",
+          "outputSha256": "8baa93e6b38628ee8b352f9680d571d88e46fd698cf8b1a4a8de40fb261feb9a",
+          "metrics": {
+            "full_text": {
+              "edits": 102,
+              "reference": 1955,
+              "cer": 0.05217391304347826
+            },
+            "strict": {
+              "edits": 102,
+              "reference": 1955,
+              "cer": 0.05217391304347826
+            },
+            "letters": {
+              "edits": 74,
+              "reference": 1614,
+              "cer": 0.04584882280049566
+            },
+            "letters_and_spaces": {
+              "edits": 88,
+              "reference": 1943,
+              "cer": 0.04529078744209985
+            }
+          }
+        }
+      }
+    }
+  }
+}

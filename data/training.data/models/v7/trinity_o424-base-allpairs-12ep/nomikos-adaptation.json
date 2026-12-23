@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "modelId": "nomikos-training-data-trinity_o424-base-allpairs-12ep-2026-12-23",
+  "baseWeightsSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+  "weightsSha256": "5e20bfcc66ccd101e5e55bf4f05478ade4c3d3208f59c19eab5427864dd1f2d8",
+  "trainingReceiptSha256": "e0809b1517fcd8ebd28e25e6a258f7c6608bc50a2fb98ee9b1bc395e9a3065f0",
+  "classes": 259
+}

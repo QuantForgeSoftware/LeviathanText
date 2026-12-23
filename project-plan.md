@@ -2704,7 +2704,49 @@ Full-page pooled letters CER fell from **68.76%** to **19.89%** across 495 pages
 - [x] Validation (70 sides, frozen v2 weights, JPEG inputs): full text 16,678→15,325 (19.60%), letters 9,826→8,500 (13.18%), meeting the ≤20%/≤15% pooled validation milestone with 22/48/0 and 23/47/0 better/tied/worse vs the prior guarded run; independent verification 140 checks.
 - [x] Froze the recipe and ran the 71 test sides once: full text 20.31% and letters 14.05% vs 23.16%/17.66% raw v2 fixed layouts (29/40/2; record 197r and 297v regressions). Python 11, Layout 172 passed/14 skipped, CLI 816 passed/5 skipped.
 - [x] [Recheck guarded OCR and frozen word spacing](data/training.data/PLAN.md) on 19 December. On the 71 regression sides, the optional Bezae and BnF spacing draft lowered full-text CER from 20.31% to 15.53%. Letter CER stayed at 14.05%.
-- [ ] [Make the evaluated workflow reproducible and improve recognition](data/training.data/PLAN.md#next-implementation-cycle). Protect short pages, regenerate and audit training pairs on current layouts, then compare larger fits on fresh leaves.
+- [x] Version the guarded v2 and spacing workflow, protect short pages and rebuild candidate pairs. The [current plan](data/training.data/PLAN.md#next-implementation-cycle) tracks the remaining audit and fresh-leaf comparison.
+
+## Whole-page review of the larger OCR models — December 22, 2026
+
+- [x] Verify the 70 validation and 71 reused regression sides. The all-pair candidate reached 12.19% raw full text, 10.30% with optional spacing and 9.30% Greek letters on regression. See the [page counts and hashes](data/training.data/results/v8/full-page-review.tsv).
+- [x] Check missing text, the Bezae alignment model's training history and the review bundles. Comparing skipped layouts on validation saved 536 letter edits but lost six exact line matches.
+- [ ] Follow the [training plan](data/training.data/PLAN.md#next-implementation-cycle) to isolate the aligner's training leaves, preserve correct rows during layout repair, reduce BnF errors and confirm on fresh leaves.
+
+## Automatic merged line recovery
+
+- [x] Add a guarded OCR split for two sustained body rows inside one tall crop. Preserve nearby rows and screen short detached right-side catchwords.
+- [x] Verify the frozen f017r replay, seven Trinity pages and 32 Bezae pages. Record page CER, unmatched lines and clipping in [the training plan](data/training.data/PLAN.md#automatic-merged-line-recovery).
+- [x] Recover the clipped upper and right edges on f017r and verify the three-way split on Bezae 7v. Rerun the same Trinity and Bezae pages. See the [edge and three-row retest](data/training.data/PLAN.md#body-edge-and-three-row-retest).
+
+## Bezae 7v row recovery
+
+- [x] Recover Bezae 7v from an image-defined body region and compare all 31 reference lines. All eight previously unmatched lines now match.
+- [x] Rerun the same Trinity and Bezae cohort and record CER and clipping in the [training plan](data/training.data/PLAN.md#bezae-7v-body-region-recovery).
+- [x] Detect the 7v body directly from the scan and restore remaining clipped strokes. Verify touching strokes separately and rerun the same page cohort.
+- [x] Compare 7v recognition on the fixed recovered raster. Run automatic body detection on the other Bezae sides with unmatched rows and rerun the same 39-side cohort. [Recognition and layout retest](data/training.data/PLAN.md#bezae-recognition-and-automatic-body-detection-on-additional-pages)
+
+## Bezae 104v row recovery
+
+- [x] Trace rows 1 and 14 from the 104v scan and verify that the crops exclude the frame and marginal writing.
+- [x] Retest the 39-side cohort using local model packages, verify the 7v recovered pixels, and record CER and remaining line and clipping findings. [104v local retest](data/training.data/PLAN.md#bezae-104v-heading-and-merged-line-retest)
+- [x] Trace the two 104v contacts around row 13, test the legibility of the heading with local OCR, and retest the same 39 sides with the 7v recovery preserved. [104v stroke retest](data/training.data/PLAN.md#bezae-104v-row-13-stroke-retest)
+- [x] Review all 58 passage-assistance differences on 104v against the scan and compare raw and image-verified assisted CER using the local CLI. [Image-verified review](data/training.data/PLAN.md#bezae-104v-image-verified-passage-assistance)
+
+## Bezae 299r Latin retest
+
+- [x] Bind the 299r scan to its published Latin transcription, tighten the body crop, retain the footer inscriptions as separate lines, and remove box 36.
+- [x] Score the new layout with local OCR and record the corrected reference, CER, and remaining issues in the training plan. [299r Latin retest](data/training.data/PLAN.md#bezae-299r-latin-reference-and-layout-retest)
+- [x] Review the Latin body and Greek footer of 299r against the scan. Apply image-supported corrections to separate readings and compare them with local raw OCR. [Image-verified review](data/training.data/PLAN.md#bezae-299r-image-verified-passage-assistance)
+
+## Bezae 478v image review
+
+- [x] Verify the physical locations of reference rows 2 and 27, try targeted local OCR, and review the Greek reading against the scan.
+- [x] Compare raw and assisted CER and document unresolved text and layout in the training plan. [478v image-verified review](data/training.data/PLAN.md#bezae-478v-image-verified-passage-assistance)
+
+## Bezae 474v image review
+
+- [x] Diagnose the high CER, test source-guided crop changes with local OCR, and review the scan with the matching Greek transcription.
+- [x] Compare raw and image-assisted results and document remaining issues in the training plan. [474v image-verified review](data/training.data/PLAN.md#bezae-474v-image-verified-passage-assistance)
 
 ## Bezae 66v image review
 

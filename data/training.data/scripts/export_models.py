@@ -31,6 +31,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--witness", required=True)
     parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--out-dir", type=Path,
+                        help="Package directory; default models/<witness>-adapted.")
+    parser.add_argument("--model-id", help="Descriptor modelId; default nomikos-training-data-<witness>-2026-12-17.")
     args = parser.parse_args()
     run_dir = args.run_dir if args.run_dir is not None else (WORK / "adaptation" / args.witness)
     fit_path = run_dir / "fit-frozen.json"
@@ -38,7 +41,7 @@ def main() -> None:
     selected = fit["selected"]
     weight = run_dir / selected["weightFile"]
     assert sha256_file(weight) == selected["weightSha256"], "frozen weight hash mismatch"
-    package = MODELS / f"{args.witness}-adapted"
+    package = args.out_dir if args.out_dir is not None else MODELS / f"{args.witness}-adapted"
     package.mkdir(parents=True, exist_ok=True)
     destination = package / "adapted-nomikos.onnx"
     torch.set_num_threads(4)
@@ -69,7 +72,7 @@ def main() -> None:
     }, ensure_ascii=False, indent=2) + "\n")
     descriptor = {
         "formatVersion": 1,
-        "modelId": f"nomikos-training-data-{args.witness}-2026-12-17",
+        "modelId": args.model_id or f"nomikos-training-data-{args.witness}-2026-12-17",
         "baseWeightsSha256": INSTALLED_SHA,
         "weightsSha256": info["onnxSha256"],
         "trainingReceiptSha256": sha256_file(receipt),

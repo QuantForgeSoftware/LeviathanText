@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Offline OCR review</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #192737; background: #f0f3f6; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; padding: 20px; max-width: 1600px; }
+    h1 { font-size: 1.5rem; margin: 0 0 8px; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    p { margin: 8px 0; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    label { display: block; font-weight: 600; }
+    input, select, button, textarea { font: inherit; }
+    input:not([type=checkbox]), select, textarea { border: 1px solid #8493a1; border-radius: 5px; padding: 8px; background: white; color: inherit; }
+    input[type=checkbox] { width: 19px; height: 19px; vertical-align: middle; }
+    button { border: 1px solid #48627a; border-radius: 5px; padding: 8px 14px; background: #fff; color: #163750; cursor: pointer; }
+    button.primary { background: #174c77; color: white; }
+    button:disabled, input:disabled, select:disabled { opacity: .55; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid #aa6200; outline-offset: 3px; }
+    textarea { display: block; width: 100%; min-height: 120px; resize: vertical; font: 20px/1.6 ui-monospace, monospace; }
+    textarea[readonly] { background: #f4f6f8; }
+    .card { padding: 18px; background: white; border: 1px solid #d1d9e0; border-radius: 9px; margin-bottom: 16px; }
+    .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+    .row > .grow { flex: 1; min-width: 220px; }
+    .hint { font-size: .9rem; color: #43566a; font-weight: 400; }
+    .notice { padding: 10px 14px; border-left: 4px solid #174c77; background: #eaf2fa; margin-bottom: 12px; white-space: pre-wrap; }
+    .warning { border-color: #a35300; background: #fff1db; }
+    .error { border-color: #ae2430; background: #fff0f0; }
+    [hidden] { display: none !important; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 12px 0; }
+    .stats strong { font-variant-numeric: tabular-nums; }
+    progress { width: 100%; height: 14px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: 16px; align-items: start; }
+    #scanViewport { overflow: auto; max-height: 70vh; min-height: 180px; background: #e1e6eb; border: 1px solid #aab7c2; margin-top: 12px; }
+    #scanCanvas { display: block; background: white; }
+    #taskMetadata { overflow-wrap: anywhere; }
+    .check { display: flex; align-items: start; gap: 8px; margin: 14px 0; font-weight: 400; }
+    .check input { flex-shrink: 0; margin-top: 3px; }
+    .field { margin-bottom: 14px; }
+    #recoveredRows { width: 110px; }
+    #neighbors { white-space: pre-wrap; overflow-wrap: anywhere; font: 17px/1.6 ui-monospace, monospace; }
+    #judgmentError { margin-top: 12px; }
+    @media (max-width: 950px) { .workspace { grid-template-columns: 1fr; } body { padding: 12px; } }
+  </style>
+</head>
+<body>
+  <header class="card">
+    <h1>Offline OCR review</h1>
+    <p>Review the marked region against the scan. Work in your assigned arm, A or B.
+      Each arm has the same active-time budget. Navigation and editing count; paused time does not.
+      Hiding this tab or leaving the browser window pauses the timer. No data is sent anywhere.</p>
+    <p class="hint">Open a session, then Start. Save each judgment to advance. Export before closing:
+      browser storage is a convenience, not a backup. An unfinished region's active time is included in the export.</p>
+  </header>
+
+  <div id="fatalError" class="notice error" role="alert" hidden></div>
+  <div id="storageWarning" class="notice warning" role="status" hidden></div>
+  <div id="conflictWarning" class="notice error" role="alert" hidden></div>
+
+  <section class="card" aria-labelledby="sessionHeading">
+    <h2 id="sessionHeading">Session</h2>
+    <div class="row">
+      <div class="grow">
+        <label for="reviewer">Reviewer name</label>
+        <input id="reviewer" type="text" required autocomplete="off" maxlength="160" placeholder="Your name">
+      </div>
+      <div>
+        <label for="arm">Assigned arm</label>
+        <select id="arm"><option value="A">A</option><option value="B">B</option></select>
+      </div>
+      <button id="openSession" type="button">Open / resume session</button>
+      <button id="startPause" type="button" class="primary" disabled>Start</button>
+      <button id="exportSession" type="button" disabled>Export session JSON</button>
+    </div>
+    <p id="sessionIdentity" class="hint">No session open.</p>
+    <div class="stats">
+      <span>Status: <strong id="sessionStatus">Not started</strong></span>
+      <span>Active: <strong id="elapsedTime">0:00</strong></span>
+      <span>Remaining: <strong id="remainingTime">—</strong></span>
+      <span>Saved: <strong id="taskProgress">0</strong></span>
+    </div>
+    <label for="timeProgress" class="hint">Active-time budget used</label>
+    <progress id="timeProgress" value="0" max="1"></progress>
+    <p id="sessionMessage" role="status" class="hint">Enter your name and select your assigned arm.</p>
+  </section>
+
+  <main id="workspace" class="workspace" hidden>
+    <section class="card" aria-labelledby="scanHeading">
+      <h2 id="scanHeading">Scan</h2>
+      <p id="taskMetadata"></p>
+      <p id="regionDescription" class="hint"></p>
+      <div class="row">
+        <label class="check"><input id="fullPage" type="checkbox"> Show full page</label>
+        <div>
+          <label for="zoom">Scan zoom</label>
+          <select id="zoom">
+            <option value="fit">Fit width</option>
+            <option value="1">100%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+            <option value="3">300%</option>
+          </select>
+        </div>
+      </div>
+      <p id="imageStatus" class="hint" role="status"></p>
+      <button id="retryImage" type="button" hidden>Retry image</button>
+      <div id="scanViewport">
+        <canvas id="scanCanvas" role="img" aria-label="Page scan with the review region outlined in orange" hidden></canvas>
+      </div>
+      <details>
+        <summary>Nearby OCR (context only)</summary>
+        <div id="neighbors"></div>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="judgmentHeading">
+      <h2 id="judgmentHeading">Judgment</h2>
+      <form id="judgmentForm" novalidate>
+        <fieldset id="judgmentFields" disabled>
+          <div class="field">
+            <label for="originalText">Original OCR (read only)</label>
+            <textarea id="originalText" readonly spellcheck="false" dir="auto"></textarea>
+          </div>
+          <div class="field">
+            <label for="correctedText">Corrected text</label>
+            <p id="editHelp" class="hint">Use “Corrected” to record an edit. Other decisions keep the original OCR.</p>
+            <textarea id="correctedText" spellcheck="false" dir="auto" aria-describedby="editHelp"></textarea>
+          </div>
+          <div class="field">
+            <label for="decision">Decision</label>
+            <select id="decision" required>
+              <option value="">Choose a decision</option>
+              <option value="correct">Correct — original OCR is accurate</option>
+              <option value="corrected">Corrected — record my edit</option>
+              <option value="not-target">Not target — no target text here</option>
+              <option value="uncertain">Uncertain — cannot decide</option>
+            </select>
+          </div>
+          <label class="check">
+            <input id="verified" type="checkbox">
+            I verified this region against the scan (required for Correct / Corrected).
+          </label>
+          <div class="field">
+            <label for="recoveredRows">Recovered rows</label>
+            <input id="recoveredRows" type="number" min="0" step="1" value="0" inputmode="numeric" aria-describedby="rowsHelp">
+            <p id="rowsHelp" class="hint">For a corrected gap or empty page, enter the number of recovered rows, matching the nonempty lines of corrected text. Put each recovered row on its own line. Otherwise this is zero.</p>
+          </div>
+          <button id="saveJudgment" class="primary" type="submit">Save judgment &amp; next</button>
+        </fieldset>
+      </form>
+      <p id="judgmentError" class="notice error" role="alert" hidden></p>
+      <p class="hint">Pause to take a break. Judgments can only be saved while the timer is running and the scan is loaded.</p>
+    </section>
+  </main>
+
+  <!-- The bundle producer must JSON-encode data and escape literal "<" as "\u003c". -->
+  <script id="reviewBundle" type="application/json">__BUNDLE_JSON__</script>
+  <script>
+    'use strict';
+    (() => {
+      const $ = id => document.getElementById(id);
+      const ui = Object.fromEntries([
+        'fatalError', 'storageWarning', 'conflictWarning', 'reviewer', 'arm', 'openSession',
+        'startPause', 'exportSession', 'sessionIdentity', 'sessionStatus', 'elapsedTime',
+        'remainingTime', 'taskProgress', 'timeProgress', 'sessionMessage', 'workspace',
+        'taskMetadata', 'regionDescription', 'fullPage', 'zoom', 'imageStatus', 'retryImage',
+        'scanViewport', 'scanCanvas', 'neighbors', 'judgmentForm', 'judgmentFields',
+        'originalText', 'correctedText', 'decision', 'verified', 'recoveredRows',
+        'saveJudgment', 'judgmentError'
+      ].map(id => [id, $(id)]));
+      const decisions = new Set(['correct', 'corrected', 'not-target', 'uncertain']);
+      const memory = new Map();
+      let bundle, budgetMs, pages, tasks;
+      let session = null, storageKey = null, savedRaw = null;
+      let running = false, anchor = null, lastPersist = 0, conflict = false;
+      let storageAvailable = true, image = null, imageReady = false, imageGeneration = 0;
+      let message = 'Enter your name and select your assigned arm.';
+
+      function notice(element, text) {
+        element.textContent = text;
+        element.hidden = !text;
+      }
+
+      function uniqueId() {
+        if (globalThis.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+        if (globalThis.crypto && typeof crypto.getRandomValues === 'function') {
+          const bytes = crypto.getRandomValues(new Uint8Array(16));
+          bytes[6] = (bytes[6] & 15) | 64;
+          bytes[8] = (bytes[8] & 63) | 128;
+          const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+          return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+        }
+        return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      }
+
+      function unavailableStorage() {
+        storageAvailable = false;
+        notice(ui.storageWarning, 'Browser storage is unavailable. Progress is kept only in this open page; switching sessions here preserves it, but closing or reloading may lose it. Export your session JSON before leaving.');
+      }
+
+      function readStorage(key) {
+        if (storageAvailable) {
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw !== null) memory.set(key, raw);
+            return raw;
+          } catch (_) { unavailableStorage(); }
+        }
+        return memory.get(key) ?? null;
+      }
+
+      function armIds() { return bundle.arms[session.arm].taskIds; }
+      function currentTask() {
+        return session ? tasks.get(armIds()[session.judgments.length]) ?? null : null;
+      }
+      function original(task) { return task.text ?? ''; }
+      function freshDraft(task) {
+        return task ? {
+          taskId: task.id, decision: '', correctedText: task.kind === 'line' ? original(task) : '',
+          verified: false, recoveredRows: '0'
+        } : null;
+      }
+
+      // The monotonic anchor is never serialized: restored sessions always begin paused.
+      // Every active millisecond is assigned to both the session and its pending item.
+      function checkpoint(now = performance.now()) {
+        if (!running || !session) return;
+        const delta = Math.min(Math.max(0, now - anchor), Math.max(0, budgetMs - session.elapsedMs));
+        session.elapsedMs += delta;
+        session.itemMs += delta;
+        anchor = now;
+        if (session.elapsedMs >= budgetMs) {
+          session.elapsedMs = budgetMs;
+          running = false;
+          anchor = null;
+          message = 'Time limit reached. The unfinished region’s time is counted; no judgment is required. Export your session.';
+        }
+      }
+
+      function storageConflict() {
+        checkpoint();
+        running = false;
+        anchor = null;
+        conflict = true;
+        notice(ui.conflictWarning, 'This session changed in another tab. This tab is paused and will not overwrite it. Export this tab’s data if needed, then use Open / resume session to load the saved version. Use only one tab per session.');
+        message = 'Paused: another tab updated this session.';
+        renderStatus();
+      }
+
+      function persist() {
+        if (!session || conflict) return;
+        const raw = JSON.stringify(session);
+        if (storageAvailable) {
+          try {
+            if (localStorage.getItem(storageKey) !== savedRaw) {
+              storageConflict();
+              return;
+            }
+            localStorage.setItem(storageKey, raw);
+          } catch (_) { unavailableStorage(); }
+        }
+        memory.set(storageKey, raw);
+        savedRaw = raw;
+        lastPersist = performance.now();
+      }
+
+      function pause(reason) {
+        checkpoint();
+        running = false;
+        anchor = null;
+        if (reason && session && session.elapsedMs < budgetMs) message = reason;
+        persist();
+        renderStatus();
+      }
+
+      function formatTime(ms, roundUp = false) {
+        const seconds = (roundUp ? Math.ceil : Math.floor)(Math.max(0, ms) / 1000);
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      }
+
+      function renderStatus() {
+        const task = currentTask();
+        const complete = session && !task;
+        const exhausted = session && session.elapsedMs >= budgetMs;
+        ui.startPause.textContent = running ? 'Pause' : 'Start / resume';
+        ui.startPause.disabled = !session || complete || exhausted || conflict || (!running && !imageReady);
+        ui.reviewer.disabled = running;
+        ui.arm.disabled = running;
+        ui.openSession.disabled = running;
+        ui.exportSession.disabled = !session;
+        ui.judgmentFields.disabled = !running || !task || !imageReady || conflict;
+        ui.sessionStatus.textContent = !session ? 'Not started' : conflict ? 'Conflict — paused'
+          : complete ? 'Queue complete' : exhausted ? 'Time limit reached' : running ? 'Active' : 'Paused';
+        ui.elapsedTime.textContent = formatTime(session ? session.elapsedMs : 0);
+        ui.remainingTime.textContent = formatTime(session ? budgetMs - session.elapsedMs : budgetMs, true);
+        ui.timeProgress.max = budgetMs;
+        ui.timeProgress.value = session ? session.elapsedMs : 0;
+        ui.taskProgress.textContent = session ? `${session.judgments.length} / ${armIds().length}` : '0';
+        ui.sessionMessage.textContent = message;
+        const needsVerification = ['correct', 'corrected'].includes(ui.decision.value);
+        ui.verified.disabled = !needsVerification;
+        const needsRows = task && task.kind !== 'line' && ui.decision.value === 'corrected';
+        ui.recoveredRows.disabled = !needsRows;
+        ui.recoveredRows.min = needsRows ? '1' : '0';
+      }
+
+      function readDraft() {
+        if (!session || !currentTask() || conflict) return;
+        session.draft = {
+          taskId: currentTask().id, decision: ui.decision.value, correctedText: ui.correctedText.value,
+          verified: ui.verified.checked, recoveredRows: ui.recoveredRows.value
+        };
+      }
+
+      function drawScan() {
+        if (!imageReady || !image || !currentTask()) return;
+        const task = currentTask();
+        const w = image.naturalWidth, h = image.naturalHeight;
+        const box = ui.fullPage.checked ? [0, 0, w, h] : boundedBox(task.contextBbox, w, h);
+        if (!box) { imageFailure('The review context lies outside this image.'); return; }
+        const [left, top, right, bottom] = box;
+        const cw = right - left, ch = bottom - top;
+        // Bound the backing surface, including for very large full-page scans.
+        const backingScale = Math.min(1, 4096 / cw, 4096 / ch);
+        const canvas = ui.scanCanvas;
+        canvas.width = Math.max(1, Math.ceil(cw * backingScale));
+        canvas.height = Math.max(1, Math.ceil(ch * backingScale));
+        const displayScale = ui.zoom.value === 'fit'
+          ? Math.max(0.01, (ui.scanViewport.clientWidth - 2) / cw)
+          : Number(ui.zoom.value);
+        canvas.style.width = `${Math.max(1, Math.round(cw * displayScale))}px`;
+        canvas.style.height = `${Math.max(1, Math.round(ch * displayScale))}px`;
+        const context = canvas.getContext('2d');
+        if (!context) { imageFailure('This browser cannot draw the scan canvas.'); return; }
+        try {
+          context.drawImage(image, left, top, cw, ch, 0, 0, canvas.width, canvas.height);
+          context.save();
+          context.scale(canvas.width / cw, canvas.height / ch);
+          const target = boundedBox(task.bbox, w, h);
+          context.strokeStyle = '#e06100';
+          context.lineWidth = Math.max(2 / displayScale, 1 / backingScale);
+          const inset = context.lineWidth / 2;
+          context.strokeRect(target[0] - left + inset, target[1] - top + inset,
+            Math.max(1, target[2] - target[0] - 2 * inset), Math.max(1, target[3] - target[1] - 2 * inset));
+          context.restore();
+          canvas.hidden = false;
+        } catch (_) { imageFailure('The scan could not be drawn. Pause or export, and check the image file.'); }
+      }
+
+      function boundedBox(box, width, height) {
+        const l = Math.max(0, Math.min(width, box[0]));
+        const t = Math.max(0, Math.min(height, box[1]));
+        const r = Math.max(0, Math.min(width, box[2]));
+        const b = Math.max(0, Math.min(height, box[3]));
+        return r > l && b > t ? [l, t, r, b] : null;
+      }
+
+      function imageFailure(text) {
+        imageReady = false;
+        ui.scanCanvas.hidden = true;
+        ui.imageStatus.textContent = `${text} Judgments are blocked until the scan loads.`;
+        ui.retryImage.hidden = false;
+        pause('Paused because the scan is unavailable. You can retry the image or export your progress.');
+      }
+
+      function loadImage() {
+        const task = currentTask();
+        if (!task) return;
+        const page = pages.get(task.pageId);
+        const generation = ++imageGeneration;
+        imageReady = false;
+        image = null;
+        ui.scanCanvas.hidden = true;
+        ui.retryImage.hidden = true;
+        ui.imageStatus.textContent = 'Loading local scan…';
+        renderStatus();
+        const pendingImage = new Image();
+        pendingImage.onload = () => {
+          if (generation !== imageGeneration) return;
+          image = pendingImage;
+          if (!image.naturalWidth || !image.naturalHeight ||
+              !boundedBox(task.bbox, image.naturalWidth, image.naturalHeight)) {
+            imageFailure('The image is empty or the target lies outside it.');
+            return;
+          }
+          if (image.naturalWidth !== page.width || image.naturalHeight !== page.height) {
+            imageFailure('The scan dimensions differ from the source-bound review bundle.');
+            return;
+          }
+          const context = boundedBox(task.contextBbox, image.naturalWidth, image.naturalHeight);
+          const target = boundedBox(task.bbox, image.naturalWidth, image.naturalHeight);
+          if (!context || target[0] < context[0] || target[1] < context[1] ||
+              target[2] > context[2] || target[3] > context[3]) {
+            imageFailure('The scan context does not contain the target region.');
+            return;
+          }
+          imageReady = true;
+          ui.imageStatus.textContent = 'Orange border: region to review. Zoom or show the full page for context.';
+          drawScan();
+          renderStatus();
+        };
+        pendingImage.onerror = () => {
+          if (generation === imageGeneration) imageFailure('Could not load the local scan. Keep the HTML and image folders in their exported relative locations.');
+        };
+        // Only local relative URLs are accepted by validateBundle.
+        pendingImage.src = page.image.href;
+      }
+
+      function renderTask() {
+        const task = currentTask();
+        ui.workspace.hidden = !task;
+        notice(ui.judgmentError, '');
+        if (!task) {
+          ++imageGeneration;
+          imageReady = false;
+          message = 'All regions in this arm have saved judgments. Export your session.';
+          renderStatus();
+          return;
+        }
+        const page = pages.get(task.pageId);
+        ui.taskMetadata.textContent = `${page.witness} · page ${page.page} · leaf ${page.leaf}`;
+        ui.regionDescription.textContent = task.kind === 'line'
+          ? 'Review the marked OCR line.'
+          : task.kind === 'gap' ? 'Review the marked gap for omitted target text.'
+          : 'Review this page region for omitted target text.';
+        const draft = session.draft && session.draft.taskId === task.id ? session.draft : freshDraft(task);
+        session.draft = draft;
+        ui.originalText.value = original(task);
+        ui.correctedText.value = draft.correctedText;
+        ui.decision.value = draft.decision;
+        ui.verified.checked = draft.verified;
+        ui.recoveredRows.value = draft.recoveredRows;
+        ui.neighbors.textContent = (task.neighbors ?? []).map(n => n.text ?? '').join('\n\n') || 'No nearby OCR supplied.';
+        ui.scanViewport.scrollTop = 0;
+        ui.scanViewport.scrollLeft = 0;
+        loadImage();
+      }
+
+      function validateJudgment(judgment, task) {
+        if (!decisions.has(judgment.decision)) return 'Choose a decision.';
+        if (typeof judgment.correctedText !== 'string' || typeof judgment.verified !== 'boolean') return 'Invalid judgment data.';
+        const edited = judgment.decision === 'corrected';
+        if (['correct', 'corrected'].includes(judgment.decision) && !judgment.verified) return 'Verify the region against the scan and check the verification box.';
+        if (!Number.isSafeInteger(judgment.recoveredRows) || judgment.recoveredRows < 0) return 'Recovered rows must be a nonnegative whole number.';
+        if (edited && task.kind !== 'line') {
+          const rows = judgment.correctedText.split(/\r\n|[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/).filter(row => row.trim()).length;
+          if (judgment.recoveredRows < 1 || judgment.recoveredRows !== rows) return 'Recovered rows must match the number of nonempty lines of corrected text, with at least one recovered row.';
+        } else if (judgment.recoveredRows !== 0) return 'Recovered rows must be zero for this judgment.';
+        if (edited && judgment.correctedText === original(task)) return 'Corrected text must differ from the original. Use Correct if no edit is needed.';
+        if (!edited && judgment.correctedText !== original(task)) return 'Only Corrected can record text changes. Restore the original OCR or choose Corrected.';
+        if (!Number.isFinite(judgment.seconds) || judgment.seconds <= 0) return 'Review the scan while the timer is running before saving a judgment.';
+        return '';
+      }
+
+      function validateProgress(value, reviewer, arm) {
+        if (!value || value.schema !== 'lt-review-progress-v1' || value.bundleId !== bundle.bundleId ||
+            value.reviewer !== reviewer || value.arm !== arm || typeof value.sessionId !== 'string' || !value.sessionId ||
+            !Number.isFinite(value.elapsedMs) || value.elapsedMs < 0 || value.elapsedMs > budgetMs ||
+            !Number.isFinite(value.itemMs) || value.itemMs < 0 || !Array.isArray(value.judgments)) {
+          throw new Error('The saved session has an incompatible or invalid format.');
+        }
+        const ids = bundle.arms[arm].taskIds;
+        if (value.judgments.length > ids.length) throw new Error('The saved session contains too many judgments.');
+        let used = value.itemMs;
+        value.judgments.forEach((judgment, index) => {
+          if (!judgment || judgment.taskId !== ids[index]) throw new Error('The saved task order does not match this bundle.');
+          const error = validateJudgment(judgment, tasks.get(judgment.taskId));
+          if (error) throw new Error(`The saved session contains an invalid judgment: ${error}`);
+          used += judgment.seconds * 1000;
+        });
+        if (Math.abs(used - value.elapsedMs) > 0.01) throw new Error('Saved item times do not match the session clock.');
+        const task = tasks.get(ids[value.judgments.length]);
+        if (!task && value.itemMs !== 0) throw new Error('The completed session has unexpected pending time.');
+        const d = value.draft;
+        if (d && (!task || d.taskId !== task.id || typeof d.correctedText !== 'string' ||
+            typeof d.verified !== 'boolean' || typeof d.recoveredRows !== 'string' ||
+            (d.decision !== '' && !decisions.has(d.decision)))) {
+          throw new Error('The saved draft has an invalid format.');
+        }
+        return value;
+      }
+
+      function openSession() {
+        const reviewer = ui.reviewer.value.trim();
+        const arm = ui.arm.value;
+        if (!reviewer) {
+          message = 'A reviewer name is required.';
+          renderStatus();
+          ui.reviewer.focus();
+          return;
+        }
+        if (running) return;
+        if (session && !conflict) { readDraft(); persist(); }
+        const key = `lt-review:v1:${bundle.bundleId}:${encodeURIComponent(reviewer)}:${arm}`;
+        const raw = readStorage(key);
+        let next;
+        try {
+          next = raw !== null ? validateProgress(JSON.parse(raw), reviewer, arm) : {
+            schema: 'lt-review-progress-v1', bundleId: bundle.bundleId, sessionId: uniqueId(),
+            reviewer, arm, elapsedMs: 0, itemMs: 0, judgments: [], draft: null
+          };
+        } catch (error) {
+          message = `Cannot open saved session: ${error.message} Existing data has not been overwritten. Export any currently open session; recover the saved data from browser storage before retrying.`;
+          renderStatus();
+          return;
+        }
+        session = next;
+        storageKey = key;
+        savedRaw = raw;
+        conflict = false;
+        notice(ui.conflictWarning, '');
+        session.draft = session.draft || freshDraft(currentTask());
+        ui.reviewer.value = reviewer;
+        ui.sessionIdentity.textContent = `Open session: ${reviewer} · arm ${arm}. Changes above apply only after Open / resume session.`;
+        message = session.elapsedMs >= budgetMs
+          ? 'Time limit reached. Export your session.'
+          : raw ? 'Saved progress restored, paused. Start to continue.' : 'Session ready. Start when you are ready to review.';
+        renderTask();
+        persist();
+        if (storageAvailable) {
+          try { localStorage.setItem(`lt-review:last:${bundle.bundleId}`, JSON.stringify({ reviewer, arm })); }
+          catch (_) { unavailableStorage(); }
+        }
+      }
+
+      function saveJudgment(event) {
+        event.preventDefault();
+        const wasRunning = running;
+        checkpoint();
+        if (!wasRunning || !running || !imageReady || !currentTask() || conflict) {
+          persist();
+          renderStatus();
+          notice(ui.judgmentError, 'Start / resume with a loaded scan before saving. At the time limit, export your session.');
+          return;
+        }
+        const task = currentTask(), decision = ui.decision.value;
+        const judgment = {
+          taskId: task.id, decision,
+          correctedText: decision === 'corrected' ? ui.correctedText.value : original(task),
+          verified: ['correct', 'corrected'].includes(decision) && ui.verified.checked,
+          recoveredRows: decision === 'corrected' && task.kind !== 'line'
+            ? (ui.recoveredRows.value.trim() === '' ? NaN : Number(ui.recoveredRows.value)) : 0,
+          seconds: session.itemMs / 1000
+        };
+        // Textareas normalize CRLF/CR. Preserve the bundle's exact bytes for
+        // Correct, and never count an unchanged textarea as a human correction.
+        const error = decision === 'corrected' && ui.correctedText.value === ui.originalText.value
+          ? 'Corrected text must differ from the original. Use Correct if no edit is needed.'
+          : decision === 'correct' && ui.correctedText.value !== ui.originalText.value
+          ? 'Only Corrected can record text changes. Restore the original OCR or choose Corrected.'
+          : validateJudgment(judgment, task);
+        if (error) {
+          notice(ui.judgmentError, error);
+          readDraft();
+          persist();
+          renderStatus();
+          return;
+        }
+        session.judgments.push(judgment);
+        session.itemMs = 0;
+        session.draft = freshDraft(currentTask());
+        if (!currentTask()) {
+          running = false;
+          anchor = null;
+        }
+        message = 'Judgment saved. Continue with the next marked region.';
+        persist();
+        renderTask();
+        if (running) ui.decision.focus();
+      }
+
+      function exportSession() {
+        if (!session) return;
+        pause('Paused for export. Start to continue if time remains.');
+        readDraft();
+        persist();
+        const judgments = session.judgments.map(judgment => ({ ...judgment }));
+        const payload = {
+          schema: 'lt-review-session-v1', bundleId: bundle.bundleId, sessionId: session.sessionId,
+          reviewer: session.reviewer, arm: session.arm,
+          elapsedSeconds: Math.max(session.elapsedMs / 1000, judgments.reduce((sum, j) => sum + j.seconds, 0)),
+          completedAt: new Date().toISOString(), judgments
+        };
+        const safeName = session.reviewer.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'reviewer';
+        const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `review_${safeName}_${session.arm}_${session.sessionId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+
+      function validateBundle(value) {
+        const fail = text => { throw new Error(text); };
+        if (!value || value.schema !== 'lt-review-bundle-v1' ||
+            typeof value.bundleId !== 'string' || !/^[a-f0-9]+$/i.test(value.bundleId) ||
+            !Array.isArray(value.pages) || !Array.isArray(value.tasks) || !value.arms) fail('Invalid review bundle.');
+        if (value.armSeconds === undefined) value.armSeconds = 600;
+        if (!Number.isFinite(value.armSeconds) || value.armSeconds <= 0 ||
+            !Number.isFinite(value.armSeconds * 1000)) fail('Invalid active-time budget.');
+        const pageMap = new Map(), taskMap = new Map();
+        const validBox = box => Array.isArray(box) && box.length === 4 && box.every(Number.isFinite) && box[2] > box[0] && box[3] > box[1];
+        value.pages.forEach(page => {
+          if (!page || typeof page.id !== 'string' || pageMap.has(page.id) || !page.image ||
+              typeof page.image.href !== 'string' || !page.image.href ||
+              /^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(page.image.href) ||
+              page.image.href !== page.image.href.trim() ||
+              /[\\\u0000-\u001f\u007f]/.test(page.image.href)) fail('Invalid page or non-relative image URL.');
+          // Resolving against a fixed origin catches encoded/network URL edge cases
+          // without consulting the network or rewriting local file-relative paths.
+          const url = new URL(page.image.href, 'https://offline.invalid/bundle/');
+          if (url.origin !== 'https://offline.invalid') fail('Image URLs must be local and relative.');
+          pageMap.set(page.id, page);
+        });
+        value.tasks.forEach(task => {
+          if (!task || typeof task.id !== 'string' || taskMap.has(task.id) || !pageMap.has(task.pageId) ||
+              !['line', 'gap', 'empty-page'].includes(task.kind) ||
+              typeof task.text !== 'string' || !validBox(task.bbox) || !validBox(task.contextBbox) ||
+              !Array.isArray(task.neighbors) || task.neighbors.some(n => !n || typeof n.text !== 'string')) fail('Invalid review task.');
+          taskMap.set(task.id, task);
+        });
+        for (const arm of ['A', 'B']) {
+          const ids = value.arms[arm] && value.arms[arm].taskIds;
+          if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some(id => !taskMap.has(id))) fail(`Invalid task list for arm ${arm}.`);
+        }
+        return { pageMap, taskMap };
+      }
+
+      try {
+        bundle = JSON.parse($('reviewBundle').textContent);
+        const maps = validateBundle(bundle);
+        pages = maps.pageMap;
+        tasks = maps.taskMap;
+        budgetMs = bundle.armSeconds * 1000;
+      } catch (error) {
+        notice(ui.fatalError, `Cannot load this review bundle: ${error.message} Use the generated, bundled HTML file rather than this template.`);
+        ui.openSession.disabled = true;
+        return;
+      }
+
+      ui.openSession.addEventListener('click', openSession);
+      ui.reviewer.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); openSession(); }
+      });
+      ui.startPause.addEventListener('click', () => {
+        if (running) { pause('Paused. Start to continue.'); return; }
+        if (!session || conflict || !currentTask() || !imageReady || session.elapsedMs >= budgetMs) return;
+        if (document.hidden) { message = 'Return to this visible tab before starting.'; renderStatus(); return; }
+        // Check the saved version before starting a clock that another tab may own.
+        if (readStorage(storageKey) !== savedRaw) { storageConflict(); return; }
+        running = true;
+        anchor = performance.now();
+        message = 'Timer running. Review the marked region, then save a judgment.';
+        persist();
+        renderStatus();
+      });
+      ui.judgmentForm.addEventListener('submit', saveJudgment);
+      ui.exportSession.addEventListener('click', exportSession);
+      ui.fullPage.addEventListener('change', drawScan);
+      ui.zoom.addEventListener('change', drawScan);
+      ui.retryImage.addEventListener('click', loadImage);
+      window.addEventListener('resize', drawScan);
+      for (const element of [ui.correctedText, ui.decision, ui.verified, ui.recoveredRows]) {
+        element.addEventListener('input', () => {
+          checkpoint();
+          if (element === ui.decision) {
+            if (!['correct', 'corrected'].includes(ui.decision.value)) ui.verified.checked = false;
+            if (!(currentTask() && currentTask().kind !== 'line' && ui.decision.value === 'corrected')) ui.recoveredRows.value = '0';
+          }
+          readDraft();
+          persist();
+          renderStatus();
+          notice(ui.judgmentError, '');
+        });
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && running) pause('Paused because the tab was hidden. Start to continue.');
+      });
+      window.addEventListener('blur', () => {
+        if (running) pause('Paused because the browser window lost focus. Start to continue.');
+      });
+      window.addEventListener('pagehide', () => pause('Paused when leaving the page. Start to continue.'));
+      window.addEventListener('beforeunload', () => pause('Paused when leaving the page. Start to continue.'));
+      window.addEventListener('storage', event => {
+        if (session && event.storageArea === localStorage && (event.key === storageKey || event.key === null) &&
+            event.newValue !== savedRaw) storageConflict();
+      });
+      setInterval(() => {
+        if (!running) return;
+        checkpoint();
+        if (!running || performance.now() - lastPersist >= 1000) persist();
+        renderStatus();
+      }, 100);
+      renderStatus();
+      try {
+        const raw = readStorage(`lt-review:last:${bundle.bundleId}`);
+        if (raw) {
+          const last = JSON.parse(raw);
+          if (typeof last.reviewer === 'string' && ['A', 'B'].includes(last.arm)) {
+            ui.reviewer.value = last.reviewer;
+            ui.arm.value = last.arm;
+            openSession();
+          }
+        }
+      } catch (_) { /* A malformed convenience hint never replaces saved sessions. */ }
+    })();
+  </script>
+</body>
+</html>

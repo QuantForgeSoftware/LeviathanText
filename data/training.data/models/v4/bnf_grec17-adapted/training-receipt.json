@@ -1,0 +1,122 @@
+{
+  "fitFrozen": {
+    "witness": "bnf_grec17",
+    "datasetRun": "stock-isolated",
+    "datasetSha256": "bf6057f11aeff925208cde720fbb063bdd5dcaf50992e30fdd8e99715644fcce",
+    "datasetSummary": {},
+    "frozenAt": "2026-12-22T11:21:15.352510+00:00",
+    "baseTorchSha256": "e76bd0848e732eff21eca1d7aaa88164d91d3d85ff1e7bd209803f609e505899",
+    "installedOnnxSha256": "ad92239e4c66096c833ae70c756529212adf10472fbe3ce1b558baa18a24006b",
+    "trainingRecords": 1406,
+    "validationRecords": 250,
+    "capacityExcludedTrain": 0,
+    "capacityExcludedValidation": 0,
+    "trainingCharsExtras": [],
+    "unseenValidationChars": {},
+    "codecClasses": 259,
+    "codecSha256": "803f705d896c7ab4f15e9d0881662b204a20c6978da0037d7e719748499e18b2",
+    "optimizer": {
+      "name": "AdamW",
+      "learningRate": 0.0001,
+      "weightDecay": 0.01,
+      "batchLines": 4,
+      "clipGradNorm": 5.0,
+      "seed": 20261217,
+      "epochs": 3,
+      "device": "cpu",
+      "threads": 12,
+      "torch": "2.11.0"
+    },
+    "selection": "Minimum validation letters edits (case-insensitive Greek base letters against cleaned visible labels); earliest epoch on ties. Test split untouched during fitting/selection.",
+    "baseValidation": {
+      "lettersEdits": 3852,
+      "lettersScalars": 3915,
+      "lettersCer": 0.9839080459770115,
+      "strictEdits": 5205,
+      "strictScalars": 4594,
+      "strictCer": 1.132999564649543
+    },
+    "initialization": null,
+    "initialValidation": {
+      "lettersEdits": 3852,
+      "lettersScalars": 3915,
+      "lettersCer": 0.9839080459770115,
+      "strictEdits": 5205,
+      "strictScalars": 4594,
+      "strictCer": 1.132999564649543
+    },
+    "targetFormat": "visible-cleaned",
+    "selected": {
+      "epoch": 3,
+      "trainLossMean": 0.5178635154240055,
+      "validationLettersEdits": 278,
+      "validationLettersScalars": 3915,
+      "validationLettersCer": 0.07100893997445722,
+      "validationStrictEdits": 659,
+      "validationStrictScalars": 4594,
+      "validationStrictCer": 0.1434479756203744,
+      "epochSeconds": 182.495,
+      "weightFile": "adapted-epoch-3.pt",
+      "weightSha256": "6cbc0a107dcada47a8b80be5303946f4429ddf6ad376285bf64eda153bb9b107"
+    },
+    "candidates": [
+      {
+        "epoch": 1,
+        "trainLossMean": 1.4626655175084324,
+        "validationLettersEdits": 528,
+        "validationLettersScalars": 3915,
+        "validationLettersCer": 0.13486590038314175,
+        "validationStrictEdits": 1030,
+        "validationStrictScalars": 4594,
+        "validationStrictCer": 0.2242054854157597,
+        "epochSeconds": 179.42,
+        "weightFile": "adapted-epoch-1.pt",
+        "weightSha256": "180b1aa083accaed28d88fd38799bac25d5c8268a2a51f95fb61e8e09f368179"
+      },
+      {
+        "epoch": 2,
+        "trainLossMean": 0.6764576747976403,
+        "validationLettersEdits": 339,
+        "validationLettersScalars": 3915,
+        "validationLettersCer": 0.08659003831417625,
+        "validationStrictEdits": 765,
+        "validationStrictScalars": 4594,
+        "validationStrictCer": 0.16652154984762735,
+        "epochSeconds": 178.571,
+        "weightFile": "adapted-epoch-2.pt",
+        "weightSha256": "80912d46413fa5003093cece13d36182b9ac85b7a0d0fad9c4851b4bc13afd61"
+      },
+      {
+        "epoch": 3,
+        "trainLossMean": 0.5178635154240055,
+        "validationLettersEdits": 278,
+        "validationLettersScalars": 3915,
+        "validationLettersCer": 0.07100893997445722,
+        "validationStrictEdits": 659,
+        "validationStrictScalars": 4594,
+        "validationStrictCer": 0.1434479756203744,
+        "epochSeconds": 182.495,
+        "weightFile": "adapted-epoch-3.pt",
+        "weightSha256": "6cbc0a107dcada47a8b80be5303946f4429ddf6ad376285bf64eda153bb9b107"
+      }
+    ],
+    "totalSeconds": 540.98
+  },
+  "fitFrozenSha256": "ad09f337be92870359bc05caa61de1350846a899c1831e84fa1f4151551a6cef",
+  "onnxExport": {
+    "frozenTorchSha256": "6cbc0a107dcada47a8b80be5303946f4429ddf6ad376285bf64eda153bb9b107",
+    "onnxSha256": "96198a560d73689f77cd1a2dc0d46215657f62a2fb2b7289d8573dcb6dfca078",
+    "onnxByteLength": 10328202,
+    "onnxModuleVersion": "1.24.0",
+    "torchVersion": "2.11.0",
+    "onnxOpsets": {
+      "default": 17
+    },
+    "onnxIrVersion": 8,
+    "classes": 259,
+    "blankIndex": 0,
+    "lineHeight": 48,
+    "codecSha256": "803f705d896c7ab4f15e9d0881662b204a20c6978da0037d7e719748499e18b2"
+  },
+  "note": "Private local training-data adaptation; base NOMIKOS attribution retained in package metadata."
+}
